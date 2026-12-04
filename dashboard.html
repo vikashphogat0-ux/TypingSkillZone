@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Typing Skill Zone Dashboard - Track your typing progress, practice exams, and analyze performance">
+  <title>Dashboard - Typing Skill Zone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/global.css">
+</head>
+<body>
+  <!-- Dashboard Layout -->
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="dashboard-sidebar" id="sidebar" role="navigation" aria-label="Dashboard navigation">
+      <div class="sidebar-header">
+        <a href="/dashboard" class="sidebar-logo">
+          <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="currentColor"/>
+            <path d="M8 12h16M8 16h12M8 20h8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <span class="logo-text">Typing Skill Zone</span>
+        </a>
+        <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list" role="list">
+          <li class="nav-section">
+            <span class="nav-section-title">Main</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard" class="nav-link active" data-page="dashboard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                <span>Dashboard</span>
+              </a></li>
+              <li><a href="/dashboard/practice" class="nav-link" data-page="practice">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                <span>Practice</span>
+              </a></li>
+              <li><a href="/dashboard/mock-exams" class="nav-link" data-page="mock-exams">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/></svg>
+                <span>Mock Exams</span>
+              </a></li>
+              <li><a href="/dashboard/passages" class="nav-link" data-page="passages">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                <span>Passage Library</span>
+              </a></li>
+            </ul>
+          </li>
+
+          <li class="nav-section">
+            <span class="nav-section-title">Progress</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard/results" class="nav-link" data-page="results">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                <span>Results</span>
+              </a></li>
+              <li><a href="/dashboard/analytics" class="nav-link" data-page="analytics">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                <span>Analytics</span>
+              </a></li>
+            </ul>
+          </li>
+
+          <li class="nav-section">
+            <span class="nav-section-title">Account</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard/profile" class="nav-link" data-page="profile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Profile</span>
+              </a></li>
+              <li><a href="/dashboard/subscription" class="nav-link" data-page="subscription">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                <span>Subscription</span>
+              </a></li>
+              <li><a href="/dashboard/notifications" class="nav-link" data-page="notifications">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span>Notifications</span>
+                <span class="nav-badge">3</span>
+              </a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="avatar avatar-sm" id="sidebar-avatar">P</div>
+          <div class="user-details">
+            <p class="user-name" id="sidebar-name">Priya Sharma</p>
+            <p class="user-plan" id="sidebar-plan">Premium</p>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-block" id="sidebar-logout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- Main Content -->
+    <main class="dashboard-main" role="main">
+      <!-- Top Bar -->
+      <header class="dashboard-topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="page-title" id="page-title">Dashboard</h1>
+        </div>
+
+        <div class="topbar-right">
+          <div class="topbar-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" class="form-input" placeholder="Search passages, exams..." aria-label="Search">
+          </div>
+
+          <button class="btn btn-ghost topbar-btn" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notification-badge">3</span>
+          </button>
+
+          <div class="dropdown user-dropdown-topbar">
+            <button class="btn btn-ghost topbar-btn user-trigger" aria-expanded="false" aria-haspopup="true">
+              <div class="avatar avatar-sm" id="topbar-avatar">P</div>
+              <span class="user-name-hidden" id="topbar-name">Priya Sharma</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="dropdown-menu" role="menu" style="display: none;">
+              <a href="/dashboard/profile" class="dropdown-item" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                Profile
+              </a>
+              <a href="/dashboard/subscription" class="dropdown-item" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                Subscription
+              </a>
+              <a href="/dashboard/settings" class="dropdown-item" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Settings
+              </a>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item btn-logout" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dashboard Content -->
+      <div class="dashboard-content" id="dashboard-content">
+        <!-- Welcome Section -->
+        <section class="welcome-section">
+          <div class="welcome-content">
+            <h2 class="welcome-title">Welcome back, <span id="welcome-name">Priya</span>!</h2>
+            <p class="welcome-subtitle">Here's your typing progress overview</p>
+          </div>
+          <div class="welcome-actions">
+            <a href="/dashboard/practice" class="btn btn-primary">Start Practice</a>
+            <a href="/dashboard/mock-exams" class="btn btn-outline">Take Mock Exam</a>
+          </div>
+        </section>
+
+        <!-- Profile Completion -->
+        <section class="profile-completion-section">
+          <div class="profile-completion-card">
+            <div class="completion-header">
+              <h3 class="completion-title">Profile Completion</h3>
+              <div class="completion-percentage" id="completion-percentage">85%</div>
+            </div>
+            <div class="completion-progress">
+              <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill" style="width: 85%"></div>
+              </div>
+              <p class="completion-message" id="completion-message">Complete your profile to unlock personalized recommendations</p>
+            </div>
+            <a href="/dashboard/profile" class="btn btn-sm btn-primary">Complete Profile</a>
+          </div>
+        </section>
+
+        <!-- Key Stats -->
+        <section class="stats-section" aria-labelledby="stats-title">
+          <h2 id="stats-title" class="sr-only">Key Statistics</h2>
+          <div class="stats-grid" id="stats-grid">
+            <!-- Stats rendered by JS -->
+          </div>
+        </section>
+
+        <!-- Examination Profiles -->
+        <section class="profiles-section" aria-labelledby="profiles-title">
+          <div class="section-header-row">
+            <h2 id="profiles-title" class="section-title">Your Examination Profiles</h2>
+            <a href="/dashboard/profile" class="btn btn-ghost btn-sm">Manage Profiles</a>
+          </div>
+          <div class="profiles-grid" id="profiles-grid">
+            <!-- Profile cards rendered by JS -->
+          </div>
+        </section>
+
+        <!-- Two Column Layout -->
+        <div class="dashboard-two-column">
+          <!-- Recent Activity -->
+          <section class="activity-section" aria-labelledby="activity-title">
+            <div class="section-header-row">
+              <h2 id="activity-title" class="section-title">Recent Activity</h2>
+              <a href="/dashboard/results" class="btn btn-ghost btn-sm">View All</a>
+            </div>
+            <div class="activity-list" id="activity-list">
+              <!-- Activity items rendered by JS -->
+            </div>
+          </section>
+
+          <!-- Quick Stats Charts -->
+          <section class="charts-section" aria-labelledby="charts-title">
+            <div class="section-header-row">
+              <h2 id="charts-title" class="section-title">Performance Overview</h2>
+              <select class="form-select chart-period" id="chart-period" aria-label="Time period">
+                <option value="week">This Week</option>
+                <option value="month" selected>This Month</option>
+                <option value="quarter">Last 3 Months</option>
+                <option value="year">This Year</option>
+              </select>
+            </div>
+            <div class="charts-grid">
+              <div class="chart-card">
+                <h3 class="chart-title">Speed Progression</h3>
+                <div class="chart-container" id="speed-chart">
+                  <!-- Chart rendered by JS -->
+                </div>
+              </div>
+              <div class="chart-card">
+                <h3 class="chart-title">Accuracy Trend</h3>
+                <div class="chart-container" id="accuracy-chart">
+                  <!-- Chart rendered by JS -->
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Error Distribution & Weekly Activity -->
+        <div class="dashboard-two-column">
+          <section class="chart-card" aria-labelledby="error-title">
+            <h3 id="error-title" class="chart-title">Error Distribution</h3>
+            <div class="chart-container" id="error-chart">
+              <!-- Chart rendered by JS -->
+            </div>
+            <div class="chart-legend" id="error-legend"></div>
+          </section>
+
+          <section class="chart-card" aria-labelledby="weekly-title">
+            <h3 id="weekly-title" class="chart-title">Weekly Practice Activity</h3>
+            <div class="chart-container" id="weekly-chart">
+              <!-- Chart rendered by JS -->
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="src/components/Header.html"></script>
+  <script>
+  // ========================================
+  // DASHBOARD PAGE JAVASCRIPT
+  // ========================================
+
+  (function() {
+    'use strict';
+
+    // Check authentication
+    function checkAuth() {
+      const isAuth = localStorage.getItem('tsz_authenticated') === 'true';
+      if (!isAuth) {
+        window.location.href = '/login?redirect=/dashboard';
+        return false;
+      }
+      return true;
+    }
+
+    // Sample user data (in real app, fetched from API)
+    const userData = {
+      name: 'Priya Sharma',
+      email: 'priya.sharma@example.com',
+      initial: 'P',
+      plan: 'Premium',
+      profileCompletion: 85,
+      stats: {
+        totalTests: 47,
+        totalPracticeTime: '12h 34m',
+        avgSpeed: 42,
+        bestSpeed: 58,
+        avgAccuracy: 94.2,
+        totalErrors: 234,
+        currentStreak: 7,
+        weeklyTests: 5
+      },
+      profiles: [
+        {
+          id: 'ssc-cgl-eng',
+          examName: 'SSC CGL',
+          language: 'English',
+          assignedPassages: 24,
+          completedPassages: 12,
+          latestSpeed: 42,
+          latestAccuracy: 94,
+          progress: 50,
+          color: '#2563EB'
+        },
+        {
+          id: 'delhi-police-eng',
+          examName: 'Delhi Police HCM',
+          language: 'English',
+          assignedPassages: 15,
+          completedPassages: 8,
+          latestSpeed: 38,
+          latestAccuracy: 91,
+          progress: 53,
+          color: '#DC2626'
+        },
+        {
+          id: 'bsf-hcm-eng',
+          examName: 'BSF HCM',
+          language: 'English',
+          assignedPassages: 10,
+          completedPassages: 3,
+          latestSpeed: 31,
+          latestAccuracy: 88,
+          progress: 30,
+          color: '#F59E0B'
+        },
+        {
+          id: 'uppsc-hin',
+          examName: 'UPPSC RO/ARO',
+          language: 'Hindi',
+          assignedPassages: 18,
+          completedPassages: 5,
+          latestSpeed: 35,
+          latestAccuracy: 89,
+          progress: 28,
+          color: '#16A34A'
+        }
+      ],
+      recentActivity: [
+        { type: 'practice', exam: 'SSC CGL English', passage: 'Passage 12', speed: 42, accuracy: 94, time: '2 hours ago', icon: 'practice' },
+        { type: 'mock', exam: 'Delhi Police HCM English', passage: 'Mock Test 3', speed: 38, accuracy: 91, time: '1 day ago', icon: 'mock' },
+        { type: 'practice', exam: 'BSF HCM English', passage: 'Passage 3', speed: 31, accuracy: 88, time: '2 days ago', icon: 'practice' },
+        { type: 'practice', exam: 'SSC CGL English', passage: 'Passage 11', speed: 45, accuracy: 96, time: '3 days ago', icon: 'practice' },
+        { type: 'mock', exam: 'UPPSC RO/ARO Hindi', passage: 'Mock Test 1', speed: 35, accuracy: 89, time: '5 days ago', icon: 'mock' },
+        { type: 'practice', exam: 'Delhi Police HCM English', passage: 'Passage 7', speed: 40, accuracy: 93, time: '1 week ago', icon: 'practice' }
+      ],
+      speedData: {
+        week: [38, 40, 42, 41, 43, 42, 44],
+        month: [35, 37, 39, 38, 40, 41, 40, 42, 41, 43, 42, 44, 43, 45, 44, 46, 45, 47, 46, 48, 47, 49, 48, 50, 49, 51, 50, 52, 51, 53, 52],
+        quarter: [32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 42, 43],
+        year: [28, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+      },
+      accuracyData: {
+        week: [92, 93, 94, 93, 94, 94, 95],
+        month: [89, 90, 91, 90, 91, 92, 92, 93, 93, 94, 94, 94, 94, 95, 95, 95, 95, 96, 95, 96, 96, 96, 96, 96, 96, 97, 96, 97, 97, 97],
+        quarter: [85, 87, 88, 89, 90, 91, 91, 92, 92, 93, 93, 94],
+        year: [80, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92]
+      },
+      errorDistribution: {
+        'Substitution': 45,
+        'Omission': 32,
+        'Insertion': 18,
+        'Transposition': 12,
+        'Spacing': 28,
+        'Punctuation': 15,
+        'Capitalization': 8
+      },
+      weeklyActivity: [
+        { day: 'Mon', tests: 2, minutes: 45 },
+        { day: 'Tue', tests: 1, minutes: 20 },
+        { day: 'Wed', tests: 3, minutes: 60 },
+        { day: 'Thu', tests: 0, minutes: 0 },
+        { day: 'Fri', tests: 2, minutes: 40 },
+        { day: 'Sat', tests: 1, minutes: 30 },
+        { day: 'Sun', tests: 0, minutes: 0 }
+      ]
+    };
+
+    // DOM Elements
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const userTrigger = document.querySelector('.user-trigger');
+    const userDropdown = document.querySelector('.user-dropdown-topbar .dropdown-menu');
+    const logoutBtns = document.querySelectorAll('.btn-logout, #sidebar-logout');
+
+    // Initialize user data in UI
+    function initUserData() {
+      const name = localStorage.getItem('tsz_user_name') || userData.name;
+      const email = localStorage.getItem('tsz_user_email') || userData.email;
+      const initial = name.charAt(0).toUpperCase();
+
+      document.getElementById('welcome-name').textContent = name.split(' ')[0];
+      document.getElementById('sidebar-name').textContent = name;
+      document.getElementById('sidebar-plan').textContent = userData.plan;
+      document.getElementById('topbar-name').textContent = name;
+      document.querySelectorAll('#sidebar-avatar, #topbar-avatar').forEach(el => el.textContent = initial);
+
+      // Profile completion
+      document.getElementById('completion-percentage').textContent = userData.profileCompletion + '%';
+      document.getElementById('progress-fill').style.width = userData.profileCompletion + '%';
+      if (userData.profileCompletion >= 100) {
+        document.getElementById('completion-message').textContent = 'Profile complete!';
+      }
+    }
+
+    // Render Stats
+    function renderStats() {
+      const stats = userData.stats;
+      const statsGrid = document.getElementById('stats-grid');
+
+      const statItems = [
+        { label: 'Total Tests', value: stats.totalTests, icon: 'clipboard', trend: '+5 this week', trendPositive: true },
+        { label: 'Practice Time', value: stats.totalPracticeTime, icon: 'clock', trend: '+2h this week', trendPositive: true },
+        { label: 'Avg Speed', value: stats.avgSpeed + ' WPM', icon: 'speed', trend: '+3 WPM', trendPositive: true },
+        { label: 'Best Speed', value: stats.bestSpeed + ' WPM', icon: 'trophy', trend: 'Personal best', trendPositive: true },
+        { label: 'Avg Accuracy', value: stats.avgAccuracy + '%', icon: 'target', trend: '+1.2%', trendPositive: true },
+        { label: 'Current Streak', value: stats.currentStreak + ' days', icon: 'fire', trend: 'Keep it up!', trendPositive: true }
+      ];
+
+      statsGrid.innerHTML = statItems.map(stat => `
+        <div class="stat-card">
+          <div class="stat-icon stat-icon-${stat.icon}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${getStatIcon(stat.icon)}</svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value">${stat.value}</div>
+            <div class="stat-label">${stat.label}</div>
+            <div class="stat-trend ${stat.trendPositive ? 'positive' : 'negative'}">${stat.trend}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function getStatIcon(type) {
+      const icons = {
+        clipboard: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>',
+        clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+        speed: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
+        trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2.34"/><path d="M18 9h-3"/><path d="M6 9H3"/><path d="M14 9h3"/><path d="M20 9h3"/>',
+        target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+        fire: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2.5-1-3.5.52-.1 1.02-.15 1.5-.15a2.5 2.5 0 0 1 0 5c-.5 0-1-.08-1.5-.15A2.5 2.5 0 0 1 8.5 14.5z"/><path d="M10.5 17.5A1.5 1.5 0 0 0 12 16c0-.81-.3-1.5-1-2.5.5-.1 1-.15 1.5-.15a1.5 1.5 0 0 1 0 3c-.5 0-1-.08-1.5-.15A1.5 1.5 0 0 0 10.5 17.5z"/>'
+      };
+      return icons[type] || icons.clipboard;
+    }
+
+    // Render Profiles
+    function renderProfiles() {
+      const profilesGrid = document.getElementById('profiles-grid');
+
+      profilesGrid.innerHTML = userData.profiles.map(profile => `
+        <article class="card profile-card" style="--profile-color: ${profile.color}">
+          <div class="profile-header">
+            <div class="profile-info">
+              <h3 class="profile-exam">${profile.examName}</h3>
+              <span class="profile-language">${profile.language}</span>
+            </div>
+            <div class="profile-progress-circle" style="--progress: ${profile.progress}%">
+              <svg viewBox="0 0 60 60" class="progress-svg">
+                <circle class="progress-bg" cx="30" cy="30" r="26"/>
+                <circle class="progress-fill" cx="30" cy="30" r="26" style="stroke: var(--profile-color)"/>
+              </svg>
+              <span class="progress-text">${profile.progress}%</span>
+            </div>
+          </div>
+          <div class="profile-meta">
+            <div class="meta-item">
+              <span class="meta-value">${profile.completedPassages}/${profile.assignedPassages}</span>
+              <span class="meta-label">Passages</span>
+            </div>
+            <div class="meta-divider"></div>
+            <div class="meta-item">
+              <span class="meta-value">${profile.latestSpeed} WPM</span>
+              <span class="meta-label">Latest Speed</span>
+            </div>
+            <div class="meta-divider"></div>
+            <div class="meta-item">
+              <span class="meta-value">${profile.latestAccuracy}%</span>
+              <span class="meta-label">Accuracy</span>
+            </div>
+          </div>
+          <div class="profile-actions">
+            <a href="/dashboard/practice?exam=${profile.id}" class="btn btn-primary btn-sm" style="--btn-color: ${profile.color}">Practice</a>
+            <a href="/dashboard/mock-exams?exam=${profile.id}" class="btn btn-outline btn-sm" style="--btn-color: ${profile.color}">Mock Test</a>
+            <a href="/dashboard/results?exam=${profile.id}" class="btn btn-ghost btn-sm">Results</a>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // Render Activity
+    function renderActivity() {
+      const activityList = document.getElementById('activity-list');
+
+      activityList.innerHTML = userData.recentActivity.map(activity => `
+        <article class="activity-item">
+          <div class="activity-icon activity-${activity.icon}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${getActivityIcon(activity.icon)}</svg>
+          </div>
+          <div class="activity-content">
+            <div class="activity-main">
+              <span class="activity-exam">${activity.exam}</span>
+              <span class="activity-passage">${activity.passage}</span>
+            </div>
+            <div class="activity-meta">
+              <span class="activity-speed">${activity.speed} WPM</span>
+              <span class="activity-separator">•</span>
+              <span class="activity-accuracy">${activity.accuracy}% accuracy</span>
+            </div>
+          </div>
+          <time class="activity-time" datetime="${formatActivityTime(activity.time)}">${activity.time}</time>
+        </article>
+      `).join('');
+    }
+
+    function getActivityIcon(type) {
+      const icons = {
+        practice: '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+        mock: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/>'
+      };
+      return icons[type] || icons.practice;
+    }
+
+    function formatActivityTime(timeStr) {
+      // Convert relative time to approximate ISO for datetime attribute
+      return new Date().toISOString();
+    }
+
+    // Charts using Canvas
+    function renderCharts() {
+      renderLineChart('speed-chart', userData.speedData.month, '#2563EB', 'WPM');
+      renderLineChart('accuracy-chart', userData.accuracyData.month, '#16A34A', '%');
+      renderDoughnutChart('error-chart', userData.errorDistribution);
+      renderBarChart('weekly-chart', userData.weeklyActivity);
+    }
+
+    function renderLineChart(canvasId, data, color, unit) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width = canvas.offsetWidth;
+      const height = canvas.height = canvas.offsetHeight;
+      const padding = 40;
+      const chartWidth = width - padding * 2;
+      const chartHeight = height - padding * 2;
+
+      const maxVal = Math.max(...data) * 1.1;
+      const minVal = Math.min(...data) * 0.9;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Grid lines
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padding + (chartHeight / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(padding, y);
+        ctx.lineTo(width - padding, y);
+        ctx.stroke();
+      }
+
+      // Y-axis labels
+      ctx.fillStyle = '#64748B';
+      ctx.font = '11px "IBM Plex Sans"';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 4; i++) {
+        const val = maxVal - (maxVal - minVal) * (i / 4);
+        const y = padding + (chartHeight / 4) * i;
+        ctx.fillText(Math.round(val) + unit, padding - 8, y);
+      }
+
+      // Line
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+
+      data.forEach((val, i) => {
+        const x = padding + (chartWidth / (data.length - 1)) * i;
+        const y = padding + chartHeight - ((val - minVal) / (maxVal - minVal)) * chartHeight;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Points
+      ctx.fillStyle = color;
+      data.forEach((val, i) => {
+        const x = padding + (chartWidth / (data.length - 1)) * i;
+        const y = padding + chartHeight - ((val - minVal) / (maxVal - minVal)) * chartHeight;
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // X-axis labels (monthly)
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '10px "IBM Plex Sans"';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const labels = ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18', 'W19', 'W20', 'W21', 'W22', 'W23', 'W24', 'W25', 'W26', 'W27', 'W28', 'W29', 'W30'];
+      const step = Math.ceil(data.length / 6);
+      labels.forEach((label, i) => {
+        if (i % step === 0 && i < data.length) {
+          const x = padding + (chartWidth / (data.length - 1)) * i;
+          ctx.fillText(label, x, height - padding + 8);
+        }
+      });
+    }
+
+    function renderDoughnutChart(canvasId, data) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      const size = Math.min(canvas.offsetWidth, canvas.offsetHeight);
+      canvas.width = size;
+      canvas.height = size;
+
+      const centerX = size / 2;
+      const centerY = size / 2;
+      const radius = size / 2 - 20;
+      const innerRadius = radius * 0.6;
+
+      const total = Object.values(data).reduce((a, b) => a + b, 0);
+      const colors = ['#DC2626', '#F59E0B', '#2563EB', '#16A34A', '#8B5CF6', '#EC4899', '#64748B'];
+
+      let startAngle = -Math.PI / 2;
+      const legend = document.getElementById('error-legend');
+
+      ctx.clearRect(0, 0, size, size);
+
+      Object.entries(data).forEach(([label, value], i) => {
+        const sliceAngle = (value / total) * Math.PI * 2;
+        const color = colors[i % colors.length];
+
+        // Draw slice
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, radius, startAngle, startAngle + sliceAngle);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        // Inner cutout
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, innerRadius, startAngle, startAngle + sliceAngle);
+        ctx.closePath();
+        ctx.fillStyle = '#F5F7FB';
+        ctx.fill();
+
+        startAngle += sliceAngle;
+      });
+
+      // Center text
+      ctx.fillStyle = '#172033';
+      ctx.font = 'bold 18px "IBM Plex Mono"';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(total, centerX, centerY - 4);
+      ctx.font = '11px "IBM Plex Sans"';
+      ctx.fillStyle = '#64748B';
+      ctx.fillText('Total Errors', centerX, centerY + 18);
+
+      // Legend
+      if (legend) {
+        legend.innerHTML = Object.entries(data).map(([label, value], i) => {
+          const color = colors[i % colors.length];
+          const pct = ((value / total) * 100).toFixed(1);
+          return `
+            <div class="legend-item">
+              <span class="legend-color" style="background: ${color}"></span>
+              <span class="legend-label">${label}</span>
+              <span class="legend-value">${value} (${pct}%)</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderBarChart(canvasId, data) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width = canvas.offsetWidth;
+      const height = canvas.height = canvas.offsetHeight;
+      const padding = { top: 20, right: 10, bottom: 40, left: 40 };
+      const chartWidth = width - padding.left - padding.right;
+      const chartHeight = height - padding.top - padding.bottom;
+
+      const maxVal = Math.max(...data.map(d => d.minutes)) * 1.2 || 1;
+      const barWidth = chartWidth / data.length * 0.6;
+      const gap = chartWidth / data.length * 0.4;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Y-axis
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padding.top + (chartHeight / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(width - padding.right, y);
+        ctx.stroke();
+      }
+
+      // Y labels
+      ctx.fillStyle = '#64748B';
+      ctx.font = '11px "IBM Plex Sans"';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 4; i++) {
+        const val = Math.round(maxVal * (1 - i / 4));
+        const y = padding.top + (chartHeight / 4) * i;
+        ctx.fillText(val + 'm', padding.left - 8, y);
+      }
+
+      // Bars
+      data.forEach((item, i) => {
+        const x = padding.left + (chartWidth / data.length) * i + gap / 2;
+        const barHeight = (item.minutes / maxVal) * chartHeight;
+        const y = height - padding.bottom - barHeight;
+
+        // Bar
+        const isActive = item.tests > 0;
+        ctx.fillStyle = isActive ? '#2563EB' : '#E2E8F0';
+        ctx.beginPath();
+        ctx.roundRect(x, y, barWidth, barHeight, 4);
+        ctx.fill();
+
+        // Day label
+        ctx.fillStyle = '#64748B';
+        ctx.font = '11px "IBM Plex Sans"';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(item.day, x + barWidth / 2, height - padding.bottom + 8);
+
+        // Test count on bar
+        if (item.tests > 0) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 11px "IBM Plex Sans"';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(item.tests + ' test' + (item.tests > 1 ? 's' : ''), x + barWidth / 2, y - 4);
+        }
+      });
+    }
+
+    // Sidebar toggle
+    function toggleSidebar() {
+      const isCollapsed = sidebar.classList.toggle('collapsed');
+      sidebarToggle.setAttribute('aria-expanded', !isCollapsed);
+      document.querySelector('.dashboard-main').classList.toggle('sidebar-collapsed');
+    }
+
+    function openMobileSidebar() {
+      sidebar.classList.add('open');
+      sidebarOverlay.classList.add('open');
+      mobileMenuBtn.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMobileSidebar() {
+      sidebar.classList.remove('open');
+      sidebarOverlay.classList.remove('open');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+    }
+
+    // User dropdown
+    let dropdownOpen = false;
+    function toggleUserDropdown(e) {
+      e.stopPropagation();
+      dropdownOpen = !dropdownOpen;
+      userDropdown.style.display = dropdownOpen ? 'block' : 'none';
+      userTrigger.setAttribute('aria-expanded', dropdownOpen);
+    }
+
+    function closeUserDropdown() {
+      dropdownOpen = false;
+      userDropdown.style.display = 'none';
+      userTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    // Handle logout
+    logoutBtns.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        localStorage.removeItem('tsz_authenticated');
+        localStorage.removeItem('tsz_user_name');
+        localStorage.removeItem('tsz_user_email');
+        window.location.href = '/';
+      });
+    });
+
+    // Event listeners
+    sidebarToggle?.addEventListener('click', toggleSidebar);
+    mobileMenuBtn?.addEventListener('click', openMobileSidebar);
+    sidebarOverlay?.addEventListener('click', closeMobileSidebar);
+    userTrigger?.addEventListener('click', toggleUserDropdown);
+
+    document.addEventListener('click', (e) => {
+      if (dropdownOpen && !userTrigger.contains(e.target) && !userDropdown.contains(e.target)) {
+        closeUserDropdown();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeUserDropdown();
+        closeMobileSidebar();
+      }
+    });
+
+    // Chart period selector
+    document.getElementById('chart-period')?.addEventListener('change', (e) => {
+      const period = e.target.value;
+      renderLineChart('speed-chart', userData.speedData[period], '#2563EB', 'WPM');
+      renderLineChart('accuracy-chart', userData.accuracyData[period], '#16A34A', '%');
+    });
+
+    // Handle resize for charts
+    let resizeTimeout;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(renderCharts, 100);
+    });
+
+    // Active nav link
+    document.querySelectorAll('.nav-link').forEach(link => {
+      link.addEventListener('click', (e) => {
+        // In real app, handle SPA navigation
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+        document.getElementById('page-title').textContent = link.querySelector('span').textContent;
+        closeMobileSidebar();
+      });
+    });
+
+    // Initialize
+    if (checkAuth()) {
+      initUserData();
+      renderStats();
+      renderProfiles();
+      renderActivity();
+      renderCharts();
+    }
+  })();
+  </script>
+
+  <style>
+  /* ========================================
+     DASHBOARD LAYOUT STYLES
+     ======================================== */
+
+  .dashboard-layout {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .dashboard-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-width);
+    background: var(--color-primary);
+    color: var(--color-text-inverse);
+    z-index: var(--z-fixed);
+    display: flex;
+    flex-direction: column;
+    transition: width var(--transition-normal), transform var(--transition-normal);
+  }
+
+  .dashboard-sidebar.collapsed {
+    width: var(--sidebar-collapsed);
+  }
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--header-height);
+    padding: 0 var(--space-4);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text-inverse);
+    font-family: var(--font-sans-condensed);
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-h3);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .dashboard-sidebar.collapsed .logo-text {
+    display: none;
+  }
+
+  .sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-inverse);
+    transition: background var(--transition-fast);
+  }
+
+  .sidebar-toggle:hover {
+    background: rgba(255,255,255,0.1);
+  }
+
+  .sidebar-toggle svg { width: 20px; height: 20px; transition: transform var(--transition-normal); }
+  .dashboard-sidebar.collapsed .sidebar-toggle svg { transform: rotate(180deg); }
+
+  /* Sidebar Nav */
+  .sidebar-nav {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--space-4);
+  }
+
+  .nav-section { margin-bottom: var(--space-6); }
+
+  .nav-section-title {
+    display: block;
+    font-size: var(--text-caption);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wider);
+    color: rgba(255,255,255,0.4);
+    padding: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-2);
+  }
+
+  .dashboard-sidebar.collapsed .nav-section-title {
+    display: none;
+  }
+
+  .nav-sublist { list-style: none; }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    color: rgba(255,255,255,0.8);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    transition: all var(--transition-fast);
+    position: relative;
+  }
+
+  .nav-link:hover {
+    background: rgba(255,255,255,0.1);
+    color: var(--color-text-inverse);
+  }
+
+  .nav-link.active {
+    background: var(--color-accent);
+    color: var(--color-white);
+  }
+
+  .nav-link svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+  .nav-link span { white-space: nowrap; overflow: hidden; }
+
+  .dashboard-sidebar.collapsed .nav-link span { display: none; }
+  .dashboard-sidebar.collapsed .nav-link { justify-content: center; padding: var(--space-3); }
+
+  .nav-badge {
+    margin-left: auto;
+    background: var(--color-danger);
+    color: var(--color-white);
+    font-size: var(--text-caption);
+    font-weight: var(--font-weight-semibold);
+    padding: 2px 6px;
+    border-radius: var(--radius-full);
+    min-width: 18px;
+    text-align: center;
+  }
+
+  .dashboard-sidebar.collapsed .nav-badge { display: none; }
+
+  /* Sidebar Footer */
+  .sidebar-footer {
+    padding: var(--space-4);
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .user-info {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .dashboard-sidebar.collapsed .user-details { display: none; }
+  .dashboard-sidebar.collapsed .user-info { justify-content: center; }
+
+  .user-name { font-weight: var(--font-weight-medium); font-size: var(--text-body-sm); margin: 0; }
+  .user-plan { font-size: var(--text-caption); color: var(--color-accent); margin: 0; }
+
+  #sidebar-logout { justify-content: center; }
+  .dashboard-sidebar.collapsed #sidebar-logout span { display: none; }
+
+  /* Sidebar Overlay */
+  .sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 43, 78, 0.5);
+    z-index: calc(var(--z-fixed) - 1);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--transition-normal), visibility var(--transition-normal);
+  }
+
+  .sidebar-overlay.open {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  @media (max-width: 1024px) {
+    .dashboard-sidebar {
+      transform: translateX(-100%);
+    }
+    .dashboard-sidebar.open {
+      transform: translateX(0);
+    }
+    .sidebar-overlay { display: block; }
+  }
+
+  /* Main Content */
+  .dashboard-main {
+    flex: 1;
+    margin-left: var(--sidebar-width);
+    min-height: 100vh;
+    background: var(--color-background);
+    transition: margin-left var(--transition-normal);
+  }
+
+  .dashboard-main.sidebar-collapsed {
+    margin-left: var(--sidebar-collapsed);
+  }
+
+  @media (max-width: 1024px) {
+    .dashboard-main { margin-left: 0; }
+    .dashboard-main.sidebar-collapsed { margin-left: 0; }
+  }
+
+  /* Top Bar */
+  .dashboard-topbar {
+    position: sticky;
+    top: 0;
+    height: var(--topbar-height);
+    background: var(--color-white);
+    border-bottom: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--space-6);
+    z-index: var(--z-sticky);
+  }
+
+  .topbar-left { display: flex; align-items: center; gap: var(--space-4); }
+
+  .mobile-menu-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-primary);
+    transition: background var(--transition-fast);
+  }
+
+  .mobile-menu-btn:hover { background: var(--color-slate-100); }
+
+  @media (max-width: 1024px) {
+    .mobile-menu-btn { display: flex; }
+  }
+
+  .page-title { font-size: var(--text-h2); margin: 0; }
+
+  .topbar-right { display: flex; align-items: center; gap: var(--space-3); }
+
+  .topbar-search {
+    position: relative;
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .topbar-search { display: block; }
+  }
+
+  .topbar-search svg {
+    position: absolute;
+    left: var(--space-3);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: var(--color-text-muted);
+  }
+
+  .topbar-search .form-input {
+    width: 280px;
+    padding-left: 40px;
+    font-size: var(--text-body-sm);
+  }
+
+  .topbar-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    transition: all var(--transition-fast);
+    position: relative;
+  }
+
+  .topbar-btn:hover {
+    background: var(--color-slate-100);
+    color: var(--color-text-primary);
+  }
+
+  .topbar-btn svg { width: 20px; height: 20px; }
+
+  .notification-badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    min-width: 16px;
+    height: 16px;
+    background: var(--color-danger);
+    color: var(--color-white);
+    font-size: var(--text-caption);
+    font-weight: var(--font-weight-semibold);
+    border-radius: var(--radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+  }
+
+  .user-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+  }
+
+  .user-name-hidden {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .user-name-hidden { display: block; }
+  }
+
+  .user-dropdown-topbar .dropdown-menu {
+    right: 0;
+    left: auto;
+    min-width: 220px;
+  }
+
+  /* Dashboard Content */
+  .dashboard-content {
+    padding: var(--space-6) var(--space-6) var(--space-12);
+    max-width: var(--container-max);
+    margin: 0 auto;
+  }
+
+  /* Welcome Section */
+  .welcome-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-8);
+    flex-wrap: wrap;
+  }
+
+  .welcome-title { font-size: var(--text-display-md); margin: 0; }
+  .welcome-subtitle { font-size: var(--text-body); color: var(--color-text-secondary); margin: var(--space-1) 0 0; }
+
+  .welcome-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+
+  /* Profile Completion */
+  .profile-completion-section { margin-bottom: var(--space-8); }
+
+  .profile-completion-card {
+    background: linear-gradient(135deg, var(--color-blue-50) 0%, var(--color-white) 100%);
+    border: 1px solid var(--color-blue-50);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+  }
+
+  .completion-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-4);
+  }
+
+  .completion-title { font-size: var(--text-h3); margin: 0; }
+
+  .completion-percentage {
+    font-family: var(--font-mono);
+    font-size: var(--text-display-md);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-accent);
+  }
+
+  .completion-progress { margin-bottom: var(--space-4); }
+
+  .progress-bar {
+    height: 8px;
+    background: var(--color-slate-200);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+    margin-bottom: var(--space-2);
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--color-accent);
+    border-radius: var(--radius-full);
+    transition: width var(--transition-slow);
+  }
+
+  .completion-message { font-size: var(--text-body-sm); color: var(--color-text-secondary); margin: 0; }
+
+  /* Stats Grid */
+  .stats-section { margin-bottom: var(--space-8); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 768px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 1024px) { .stats-grid { grid-template-columns: repeat(6, 1fr); } }
+
+  .stat-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    transition: box-shadow var(--transition-normal), border-color var(--transition-normal);
+  }
+
+  .stat-card:hover { box-shadow: var(--shadow-md); border-color: var(--color-border-strong); }
+
+  .stat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+    background: var(--color-blue-50);
+    color: var(--color-accent);
+    flex-shrink: 0;
+  }
+
+  .stat-icon svg { width: 22px; height: 22px; }
+
+  .stat-icon-clipboard { background: var(--color-blue-50); color: var(--color-accent); }
+  .stat-icon-clock { background: var(--color-emerald-50); color: var(--color-success); }
+  .stat-icon-speed { background: var(--color-amber-50); color: var(--color-warning); }
+  .stat-icon-trophy { background: var(--color-warning-bg); color: var(--color-warning); }
+  .stat-icon-target { background: var(--color-emerald-50); color: var(--color-success); }
+  .stat-icon-fire { background: var(--color-red-50); color: var(--color-danger); }
+
+  .stat-info { flex: 1; min-width: 0; }
+
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: var(--text-h2);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.2;
+    margin-bottom: var(--space-1);
+  }
+
+  .stat-label { font-size: var(--text-body-sm); color: var(--color-text-secondary); margin-bottom: var(--space-1); }
+
+  .stat-trend { font-size: var(--text-caption); font-weight: var(--font-weight-medium); }
+  .stat-trend.positive { color: var(--color-success); }
+  .stat-trend.negative { color: var(--color-danger); }
+
+  /* Section Header Row */
+  .section-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-4);
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .section-title { font-size: var(--text-h2); margin: 0; }
+
+  /* Profiles Grid */
+  .profiles-section { margin-bottom: var(--space-8); }
+
+  .profiles-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 768px) { .profiles-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1200px) { .profiles-grid { grid-template-columns: repeat(4, 1fr); } }
+
+  .profile-card {
+    border: 1px solid var(--color-border);
+    border-top: 3px solid var(--profile-color);
+    overflow: hidden;
+  }
+
+  .profile-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: var(--space-5);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .profile-exam { font-size: var(--text-h3); margin: 0; }
+  .profile-language {
+    display: block;
+    font-size: var(--text-body-sm);
+    color: var(--color-text-secondary);
+    margin-top: var(--space-1);
+  }
+
+  .profile-progress-circle { position: relative; width: 60px; height: 60px; flex-shrink: 0; }
+
+  .progress-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+
+  .progress-bg { fill: none; stroke: var(--color-border); stroke-width: 5; }
+
+  .progress-fill {
+    fill: none;
+    stroke: var(--profile-color);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 163.36;
+    stroke-dashoffset: calc(163.36 * (1 - var(--progress) / 100));
+    transition: stroke-dashoffset var(--transition-slow);
+  }
+
+  .progress-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-mono);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+  }
+
+  .profile-meta {
+    display: flex;
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .meta-item { flex: 1; text-align: center; }
+  .meta-value { display: block; font-family: var(--font-mono); font-size: var(--text-h3); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+  .meta-label { font-size: var(--text-caption); color: var(--color-text-muted); }
+  .meta-divider { width: 1px; background: var(--color-border); margin: var(--space-2); }
+
+  .profile-actions {
+    display: flex;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-5);
+    flex-wrap: wrap;
+  }
+
+  .profile-actions .btn {
+    --btn-color: var(--color-accent);
+  }
+
+  .profile-actions .btn-primary {
+    background: var(--btn-color);
+    border-color: var(--btn-color);
+  }
+
+  .profile-actions .btn-primary:hover { filter: brightness(0.9); }
+
+  .profile-actions .btn-outline { color: var(--btn-color); border-color: var(--btn-color); }
+  .profile-actions .btn-outline:hover { background: var(--btn-color); color: white; }
+
+  /* Two Column Layout */
+  .dashboard-two-column {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+    margin-bottom: var(--space-8);
+  }
+
+  @media (min-width: 992px) { .dashboard-two-column { grid-template-columns: 1fr 1fr; } }
+
+  /* Activity Section */
+  .activity-section { background: var(--color-white); border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; }
+
+  .activity-list { padding: 0; }
+
+  .activity-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--color-border);
+    transition: background var(--transition-fast);
+  }
+
+  .activity-item:last-child { border-bottom: none; }
+
+  .activity-item:hover { background: var(--color-slate-50); }
+
+  .activity-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    flex-shrink: 0;
+  }
+
+  .activity-icon svg { width: 20px; height: 20px; }
+
+  .activity-practice { background: var(--color-blue-50); color: var(--color-accent); }
+  .activity-mock { background: var(--color-amber-50); color: var(--color-warning); }
+
+  .activity-content { flex: 1; min-width: 0; }
+
+  .activity-main { display: flex; flex-direction: column; gap: 2px; }
+
+  .activity-exam { font-weight: var(--font-weight-medium); font-size: var(--text-body-sm); color: var(--color-text-primary); }
+  .activity-passage { font-size: var(--text-caption); color: var(--color-text-muted); }
+
+  .activity-meta { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+
+  .activity-speed { font-family: var(--font-mono); font-size: var(--text-body-sm); font-weight: var(--font-weight-medium); color: var(--color-accent); }
+  .activity-separator { color: var(--color-text-muted); }
+  .activity-accuracy { font-size: var(--text-body-sm); color: var(--color-text-secondary); }
+
+  .activity-time { font-size: var(--text-caption); color: var(--color-text-muted); white-space: nowrap; flex-shrink: 0; }
+
+  /* Chart Cards */
+  .charts-section { margin-bottom: var(--space-8); }
+
+  .chart-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+  }
+
+  .chart-title { font-size: var(--text-h3); margin-bottom: var(--space-4); }
+
+  .charts-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
+  @media (min-width: 768px) { .charts-grid { grid-template-columns: 1fr 1fr; } }
+
+  .chart-container {
+    width: 100%;
+    height: 280px;
+    position: relative;
+  }
+
+  .chart-legend { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+
+  .legend-item { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-body-sm); }
+  .legend-color { width: 12px; height: 12px; border-radius: var(--radius-sm); }
+  .legend-label { color: var(--color-text-secondary); }
+  .legend-value { color: var(--color-text-muted); font-family: var(--font-mono); }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .dashboard-content { padding: var(--space-4); }
+    .welcome-section { flex-direction: column; align-items: flex-start; }
+    .welcome-actions { width: 100%; }
+    .welcome-actions .btn { flex: 1; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .profile-meta { flex-direction: column; gap: var(--space-3); }
+    .meta-divider { display: none; }
+    .chart-container { height: 220px; }
+  }
+  </style>
+</body>
+</html>

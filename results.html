@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Results History - Typing Skill Zone Dashboard">
+  <title>Results - Typing Skill Zone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/global.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <aside class="dashboard-sidebar" id="sidebar" role="navigation" aria-label="Dashboard navigation">
+      <div class="sidebar-header">
+        <a href="/dashboard" class="sidebar-logo">
+          <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="currentColor"/>
+            <path d="M8 12h16M8 16h12M8 20h8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <span class="logo-text">Typing Skill Zone</span>
+        </a>
+        <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list" role="list">
+          <li class="nav-section">
+            <span class="nav-section-title">Main</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard" class="nav-link" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a></li>
+              <li><a href="/dashboard/practice" class="nav-link" data-page="practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>Practice</span></a></li>
+              <li><a href="/dashboard/mock-exams" class="nav-link" data-page="mock-exams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/></svg><span>Mock Exams</span></a></li>
+              <li><a href="/dashboard/passages" class="nav-link" data-page="passages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Passage Library</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Progress</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard/results" class="nav-link active" data-page="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Results</span></a></li>
+              <li><a href="/dashboard/analytics" class="nav-link" data-page="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><span>Analytics</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Account</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard/profile" class="nav-link" data-page="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profile</span></a></li>
+              <li><a href="/dashboard/subscription" class="nav-link" data-page="subscription"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Subscription</span></a></li>
+              <li><a href="/dashboard/notifications" class="nav-link" data-page="notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Notifications</span><span class="nav-badge">3</span></a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="avatar avatar-sm" id="sidebar-avatar">P</div>
+          <div class="user-details">
+            <p class="user-name" id="sidebar-name">Priya Sharma</p>
+            <p class="user-plan" id="sidebar-plan">Premium</p>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-block" id="sidebar-logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout</span></button>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+    <main class="dashboard-main" role="main">
+      <header class="dashboard-topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <h1 class="page-title" id="page-title">Results</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="topbar-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="search" class="form-input" placeholder="Search results..." aria-label="Search results"></div>
+          <button class="btn btn-ghost topbar-btn" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="notification-badge">3</span></button>
+          <div class="dropdown user-dropdown-topbar"><button class="btn btn-ghost topbar-btn user-trigger" aria-expanded="false" aria-haspopup="true"><div class="avatar avatar-sm" id="topbar-avatar">P</div><span class="user-name-hidden" id="topbar-name">Priya Sharma</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div class="dropdown-menu" role="menu" style="display: none;"><a href="/dashboard/profile" class="dropdown-item" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile</a><a href="/dashboard/subscription" class="dropdown-item" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Subscription</a><a href="/dashboard/settings" class="dropdown-item" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</a><div class="dropdown-divider"></div><button class="dropdown-item btn-logout" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</button></div></div>
+        </div>
+      </header>
+
+      <div class="dashboard-content" id="dashboard-content">
+        <!-- Filters -->
+        <section class="results-filters-section">
+          <div class="filters-bar">
+            <div class="filter-chips" id="active-result-filters" role="group" aria-label="Active filters"></div>
+            <div class="filter-controls">
+              <select class="form-select filter-select" id="exam-filter" aria-label="Filter by exam">
+                <option value="all">All Exams</option>
+                <option value="ssc-cgl-eng">SSC CGL English</option>
+                <option value="delhi-police-eng">Delhi Police HCM English</option>
+                <option value="bsf-hcm-eng">BSF HCM English</option>
+                <option value="uppsc-hin">UPPSC RO/ARO Hindi</option>
+              </select>
+              <select class="form-select filter-select" id="type-filter" aria-label="Filter by type">
+                <option value="all">All Types</option>
+                <option value="practice">Practice</option>
+                <option value="mock">Mock Exam</option>
+              </select>
+              <select class="form-select filter-select" id="status-filter" aria-label="Filter by status">
+                <option value="all">All Status</option>
+                <option value="qualified">Qualified</option>
+                <option value="not-qualified">Not Qualified</option>
+              </select>
+              <select class="form-select filter-select" id="period-filter" aria-label="Filter by period">
+                <option value="all">All Time</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+                <option value="quarter">Last 3 Months</option>
+                <option value="year">This Year</option>
+              </select>
+              <button class="btn btn-outline btn-sm" id="clear-result-filters">Clear</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Results Summary Stats -->
+        <section class="results-summary">
+          <div class="summary-grid">
+            <div class="summary-card">
+              <span class="summary-label">Total Attempts</span>
+              <span class="summary-value" id="total-attempts">47</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-label">Qualified</span>
+              <span class="summary-value success" id="qualified-count">32</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-label">Best Net WPM</span>
+              <span class="summary-value" id="best-net-wpm">58</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-label">Avg Accuracy</span>
+              <span class="summary-value" id="avg-accuracy">94.2%</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Results Table -->
+        <section class="results-table-section">
+          <div class="table-wrapper" id="results-table-wrapper">
+            <table class="table" id="results-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Exam</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Passage</th>
+                  <th scope="col">Gross WPM</th>
+                  <th scope="col">Net WPM</th>
+                  <th scope="col">Accuracy</th>
+                  <th scope="col">Errors</th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="results-tbody">
+                <!-- Rows rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="empty-state" id="results-empty" style="display: none;">
+            <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            <h3 class="empty-state-title">No results found</h3>
+            <p class="empty-state-description">Try adjusting your filters or complete some typing tests to see results here.</p>
+          </div>
+
+          <nav class="pagination" id="results-pagination" aria-label="Results pagination" style="display: none;">
+            <button type="button" class="btn btn-secondary btn-sm pagination-btn" id="results-prev" aria-label="Previous page" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+            <div class="pagination-pages" id="results-pages"></div>
+            <button type="button" class="btn btn-secondary btn-sm pagination-btn" id="results-next" aria-label="Next page" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+          </nav>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-overlay" id="detail-modal-overlay" aria-hidden="true">
+    <div class="modal modal-xl" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+      <div class="modal-header">
+        <h2 id="detail-modal-title">Result Details</h2>
+        <button class="modal-close" id="detail-modal-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="detail-modal-body">
+        <!-- Detail content rendered by JS -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="detail-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare Modal -->
+  <div class="modal-overlay" id="compare-modal-overlay" aria-hidden="true">
+    <div class="modal modal-xl" id="compare-modal" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title">
+      <div class="modal-header">
+        <h2 id="compare-modal-title">Compare Attempts</h2>
+        <button class="modal-close" id="compare-modal-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="compare-modal-body">
+        <p class="compare-hint">Select up to 3 attempts from the results table to compare</p>
+        <div class="compare-selection" id="compare-selection"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="compare-clear">Clear Selection</button>
+        <button type="button" class="btn btn-primary" id="compare-generate" disabled>Generate Comparison</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  // ========================================
+  // RESULTS PAGE JAVASCRIPT
+  // ========================================
+
+  (function() {
+    'use strict';
+
+    function checkAuth() {
+      const isAuth = localStorage.getItem('tsz_authenticated') === 'true';
+      if (!isAuth) {
+        window.location.href = '/login?redirect=/dashboard/results';
+        return false;
+      }
+      return true;
+    }
+
+    // Sample results data
+    const allResults = [
+      { id: 'r1', date: '2025-03-15T10:30:00', examId: 'ssc-cgl-eng', examName: 'SSC CGL English', type: 'practice', passage: 'Passage 12 - Government Recruitment', grossWPM: 42, netWPM: 40, accuracy: 94.2, errors: 4, time: 600, qualified: true, attempt: 1 },
+      { id: 'r2', date: '2025-03-14T14:20:00', examId: 'delhi-police-eng', examName: 'Delhi Police HCM English', type: 'mock', passage: 'Mock Test 3', grossWPM: 38, netWPM: 35, accuracy: 91.5, errors: 6, time: 600, qualified: true, attempt: 3 },
+      { id: 'r3', date: '2025-03-13T09:15:00', examId: 'bsf-hcm-eng', examName: 'BSF HCM English', type: 'practice', passage: 'Passage 3 - Border Security', grossWPM: 31, netWPM: 28, accuracy: 88.7, errors: 8, time: 600, qualified: false, attempt: 1 },
+      { id: 'r4', date: '2025-03-12T16:45:00', examId: 'ssc-cgl-eng', examName: 'SSC CGL English', type: 'practice', passage: 'Passage 11 - Digital India', grossWPM: 45, netWPM: 43, accuracy: 96.1, errors: 3, time: 600, qualified: true, attempt: 2 },
+      { id: 'r5', date: '2025-03-10T11:00:00', examId: 'uppsc-hin', examName: 'UPPSC RO/ARO Hindi', type: 'mock', passage: 'Mock Test 1', grossWPM: 35, netWPM: 32, accuracy: 89.3, errors: 7, time: 900, qualified: true, attempt: 1 },
+      { id: 'r6', date: '2025-03-08T15:30:00', examId: 'delhi-police-eng', examName: 'Delhi Police HCM English', type: 'practice', passage: 'Passage 7 - Traffic Rules', grossWPM: 40, netWPM: 38, accuracy: 93.2, errors: 5, time: 600, qualified: true, attempt: 2 },
+      { id: 'r7', date: '2025-03-05T10:00:00', examId: 'ssc-cgl-eng', examName: 'SSC CGL English', type: 'mock', passage: 'Mock Test 2', grossWPM: 41, netWPM: 38, accuracy: 92.8, errors: 5, time: 600, qualified: true, attempt: 2 },
+      { id: 'r8', date: '2025-03-03T14:00:00', examId: 'bsf-hcm-eng', examName: 'BSF HCM English', type: 'practice', passage: 'Passage 1 - Border Duties', grossWPM: 29, netWPM: 25, accuracy: 85.4, errors: 10, time: 600, qualified: false, attempt: 1 },
+      { id: 'r9', date: '2025-03-01T09:30:00', examId: 'ssc-cgl-eng', examName: 'SSC CGL English', type: 'practice', passage: 'Passage 10 - Administrative Law', grossWPM: 44, netWPM: 42, accuracy: 95.5, errors: 3, time: 600, qualified: true, attempt: 1 },
+      { id: 'r10', date: '2025-02-28T16:20:00', examId: 'delhi-police-eng', examName: 'Delhi Police HCM English', type: 'practice', passage: 'Passage 6 - Evidence Act', grossWPM: 37, netWPM: 34, accuracy: 90.8, errors: 6, time: 600, qualified: true, attempt: 1 },
+      { id: 'r11', date: '2025-02-25T11:45:00', examId: 'ssc-cgl-eng', examName: 'SSC CGL English', type: 'practice', passage: 'Passage 9 - Public Policy', grossWPM: 40, netWPM: 37, accuracy: 92.5, errors: 6, time: 600, qualified: true, attempt: 2 },
+      { id: 'r12', date: '2025-02-22T13:10:00', examId: 'uppsc-hin', examName: 'UPPSC RO/ARO Hindi', type: 'practice', passage: 'Passage 5 - अर्थव्यवस्था', grossWPM: 33, netWPM: 30, accuracy: 88.9, errors: 8, time: 900, qualified: false, attempt: 1 },
+      { id: 'r13', date: '2025-02-20T10:00:00', examId: 'bsf-hcm-eng', examName: 'BSF HCM English', type: 'mock', passage: 'Mock Test 1', grossWPM: 30, netWPM: 27, accuracy: 87.2, errors: 9, time: 600, qualified: false, attempt: 1 },
+      { id: 'r14', date: '2025-02-18T15:00:00', examId: 'ssc-cgl-eng', examName: 'SSC CGL English', type: 'practice', passage: 'Passage 8 - Audit', grossWPM: 43, netWPM: 41, accuracy: 95.1, errors: 4, time: 600, qualified: true, attempt: 1 },
+      { id: 'r15', date: '2025-02-15T09:00:00', examId: 'delhi-police-eng', examName: 'Delhi Police HCM English', type: 'practice', passage: 'Passage 5 - Cyber Crime', grossWPM: 36, netWPM: 32, accuracy: 89.7, errors: 7, time: 600, qualified: false, attempt: 1 },
+      { id: 'r16', date: '2025-02-12T14:30:00', examId: 'ssc-cgl-eng', examName: 'SSC CGL English', type: 'mock', passage: 'Mock Test 1', grossWPM: 39, netWPM: 36, accuracy: 91.8, errors: 5, time: 600, qualified: true, attempt: 1 },
+      { id: 'r17', date: '2025-02-10T11:20:00', examId: 'uppsc-hin', examName: 'UPPSC RO/ARO Hindi', type: 'practice', passage: 'Passage 3 - भूगोल', grossWPM: 34, netWPM: 31, accuracy: 89.5, errors: 7, time: 900, qualified: false, attempt: 1 },
+      { id: 'r18', date: '2025-02-08T16:00:00', examId: 'bsf-hcm-eng', examName: 'BSF HCM English', type: 'practice', passage: 'Passage 2 - Surveillance', grossWPM: 32, netWPM: 29, accuracy: 88.1, errors: 8, time: 600, qualified: false, attempt: 1 },
+      { id: 'r19', date: '2025-02-05T10:30:00', examId: 'ssc-cgl-eng', examName: 'SSC CGL English', type: 'practice', passage: 'Passage 7 - Financial Mgmt', grossWPM: 41, netWPM: 39, accuracy: 94.7, errors: 4, time: 600, qualified: true, attempt: 2 },
+      { id: 'r20', date: '2025-02-03T09:00:00', examId: 'delhi-police-eng', examName: 'Delhi Police HCM English', type: 'mock', passage: 'Mock Test 2', grossWPM: 38, netWPM: 35, accuracy: 91.2, errors: 6, time: 600, qualified: true, attempt: 2 },
+      { id: 'r21', date: '2025-01-31T14:00:00', examId: 'ssc-cgl-eng', examName: 'SSC CGL English', type: 'practice', passage: 'Passage 6 - Parliamentary', grossWPM: 42, netWPM: 40, accuracy: 94.3, errors: 4, time: 600, qualified: true, attempt: 1 },
+      { id: 'r22', date: '2025-01-29T11:00:00', examId: 'uppsc-hin', examName: 'UPPSC RO/ARO Hindi', type: 'practice', passage: 'Passage 2 - इतिहास', grossWPM: 35, netWPM: 32, accuracy: 90.1, errors: 7, time: 900, qualified: true, attempt: 2 },
+      { id: 'r23', date: '2025-01-27T15:30:00', examId: 'bsf-hcm-eng', examName: 'BSF HCM English', type: 'practice', passage: 'Passage 1 - Border Duties', grossWPM: 28, netWPM: 24, accuracy: 84.8, errors: 11, time: 600, qualified: false, attempt: 2 },
+      { id: 'r24', date: '2025-01-25T10:00:00', examId: 'ssc-cgl-eng', examName: 'SSC CGL English', type: 'practice', passage: 'Passage 5 - E-Governance', grossWPM: 44, netWPM: 42, accuracy: 95.8, errors: 3, time: 600, qualified: true, attempt: 1 }
+    ];
+
+    // State
+    let filteredResults = [...allResults];
+    let currentPage = 1;
+    const resultsPerPage = 10;
+    let activeFilters = { exam: 'all', type: 'all', status: 'all', period: 'all' };
+    let selectedForCompare = [];
+
+    // DOM Elements
+    const tbody = document.getElementById('results-tbody');
+    const emptyState = document.getElementById('results-empty');
+    const tableWrapper = document.getElementById('results-table-wrapper');
+    const pagination = document.getElementById('results-pagination');
+    const paginationPages = document.getElementById('results-pages');
+    const prevBtn = document.getElementById('results-prev');
+    const nextBtn = document.getElementById('results-next');
+    const examFilter = document.getElementById('exam-filter');
+    const typeFilter = document.getElementById('type-filter');
+    const statusFilter = document.getElementById('status-filter');
+    const periodFilter = document.getElementById('period-filter');
+    const clearFiltersBtn = document.getElementById('clear-result-filters');
+    const activeFiltersContainer = document.getElementById('active-result-filters');
+    const detailModalOverlay = document.getElementById('detail-modal-overlay');
+    const detailModalBody = document.getElementById('detail-modal-body');
+    const detailCloseBtn = document.getElementById('detail-close');
+    const detailModalCloseBtn = document.getElementById('detail-modal-close');
+    const compareModalOverlay = document.getElementById('compare-modal-overlay');
+    const compareModalBody = document.getElementById('compare-modal-body');
+    const compareSelection = document.getElementById('compare-selection');
+    const compareClearBtn = document.getElementById('compare-clear');
+    const compareGenerateBtn = document.getElementById('compare-generate');
+    const compareModalCloseBtn = document.getElementById('compare-modal-close');
+
+    // Init user data
+    function initUserData() {
+      const name = localStorage.getItem('tsz_user_name') || 'Priya Sharma';
+      const initial = name.charAt(0).toUpperCase();
+      document.getElementById('sidebar-name').textContent = name;
+      document.getElementById('topbar-name').textContent = name;
+      document.querySelectorAll('#sidebar-avatar, #topbar-avatar').forEach(el => el.textContent = initial);
+    }
+
+    // Format date
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    // Format time
+    function formatDuration(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    // Apply filters
+    function applyFilters() {
+      let results = [...allResults];
+
+      // Exam filter
+      if (activeFilters.exam !== 'all') {
+        results = results.filter(r => r.examId === activeFilters.exam);
+      }
+
+      // Type filter
+      if (activeFilters.type !== 'all') {
+        results = results.filter(r => r.type === activeFilters.type);
+      }
+
+      // Status filter
+      if (activeFilters.status !== 'all') {
+        results = results.filter(r => activeFilters.status === 'qualified' ? r.qualified : !r.qualified);
+      }
+
+      // Period filter
+      if (activeFilters.period !== 'all') {
+        const now = new Date();
+        let cutoff;
+        switch (activeFilters.period) {
+          case 'week': cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000); break;
+          case 'month': cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); break;
+          case 'quarter': cutoff = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000); break;
+          case 'year': cutoff = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000); break;
+        }
+        if (cutoff) {
+          results = results.filter(r => new Date(r.date) >= cutoff);
+        }
+      }
+
+      // Sort by date descending
+      results.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      filteredResults = results;
+      currentPage = 1;
+      renderResults();
+      updateSummary();
+      updateActiveFiltersDisplay();
+    }
+
+    // Render results table
+    function renderResults() {
+      const total = filteredResults.length;
+      const start = (currentPage - 1) * resultsPerPage;
+      const end = Math.min(start + resultsPerPage, total);
+      const pageResults = filteredResults.slice(start, end);
+
+      if (pageResults.length > 0) {
+        tbody.innerHTML = pageResults.map((result, index) => renderResultRow(result, start + index)).join('');
+        tableWrapper.style.display = 'block';
+        emptyState.style.display = 'none';
+      } else {
+        tbody.innerHTML = '';
+        tableWrapper.style.display = 'none';
+        emptyState.style.display = 'flex';
+      }
+
+      // Pagination
+      const totalPages = Math.ceil(total / resultsPerPage);
+      if (totalPages > 1) {
+        pagination.style.display = 'flex';
+        renderPagination(totalPages);
+      } else {
+        pagination.style.display = 'none';
+      }
+
+      // Add row click handlers
+      tbody.querySelectorAll('tr[data-result-id]').forEach(row => {
+        row.addEventListener('click', (e) => {
+          if (!e.target.closest('button, a, input')) {
+            openDetailModal(row.dataset.resultId);
+          }
+        });
+      });
+
+      // Add action button handlers
+      tbody.querySelectorAll('.view-detail-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); openDetailModal(btn.dataset.resultId); });
+      });
+      tbody.querySelectorAll('.reattempt-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); reattempt(btn.dataset.resultId); });
+      });
+      tbody.querySelectorAll('.compare-checkbox').forEach(cb => {
+        cb.addEventListener('change', (e) => { e.stopPropagation(); toggleCompareSelection(cb.dataset.resultId, cb.checked); });
+      });
+    }
+
+    function renderResultRow(result, index) {
+      const typeBadge = result.type === 'mock' ? '<span class="badge badge-warning">Mock</span>' : '<span class="badge badge-primary">Practice</span>';
+      const statusBadge = result.qualified ? '<span class="badge badge-success">Qualified</span>' : '<span class="badge badge-danger">Not Qualified</span>';
+      const examColor = getExamColor(result.examId);
+
+      return `
+        <tr data-result-id="${result.id}" style="--exam-color: ${examColor}">
+          <td><input type="checkbox" class="compare-checkbox" data-result-id="${result.id}" aria-label="Select for comparison"></td>
+          <td>${formatDate(result.date)}</td>
+          <td>
+            <div class="exam-cell">
+              <span class="exam-indicator" style="background: ${examColor}"></span>
+              <span>${result.examName}</span>
+            </div>
+          </td>
+          <td>${typeBadge}</td>
+          <td class="passage-cell">${result.passage}</td>
+          <td><span class="metric-value">${result.grossWPM}</span></td>
+          <td><span class="metric-value highlighted">${result.netWPM}</span></td>
+          <td><span class="metric-value ${result.accuracy >= 95 ? 'success' : result.accuracy >= 90 ? 'warning' : 'danger'}">${result.accuracy}%</span></td>
+          <td><span class="metric-value ${result.errors <= 3 ? 'success' : result.errors <= 6 ? 'warning' : 'danger'}">${result.errors}</span></td>
+          <td><span class="metric-value">${formatDuration(result.time)}</span></td>
+          <td>${statusBadge}</td>
+          <td>
+            <div class="action-buttons">
+              <button class="btn btn-ghost btn-sm view-detail-btn" data-result-id="${result.id}" aria-label="View details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <button class="btn btn-ghost btn-sm reattempt-btn" data-result-id="${result.id}" aria-label="Reattempt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function getExamColor(examId) {
+      const colors = {
+        'ssc-cgl-eng': '#2563EB',
+        'delhi-police-eng': '#DC2626',
+        'bsf-hcm-eng': '#F59E0B',
+        'uppsc-hin': '#16A34A'
+      };
+      return colors[examId] || '#64748B';
+    }
+
+    // Update summary stats
+    function updateSummary() {
+      const total = filteredResults.length;
+      const qualified = filteredResults.filter(r => r.qualified).length;
+      const bestNet = filteredResults.length > 0 ? Math.max(...filteredResults.map(r => r.netWPM)) : 0;
+      const avgAcc = filteredResults.length > 0 ? (filteredResults.reduce((sum, r) => sum + r.accuracy, 0) / filteredResults.length).toFixed(1) : 0;
+
+      document.getElementById('total-attempts').textContent = total;
+      document.getElementById('qualified-count').textContent = qualified;
+      document.getElementById('best-net-wpm').textContent = bestNet;
+      document.getElementById('avg-accuracy').textContent = avgAcc + '%';
+    }
+
+    // Render pagination
+    function renderPagination(totalPages) {
+      let html = '';
+      const maxVisible = 5;
+      let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+      let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+
+      if (endPage - startPage + 1 < maxVisible) {
+        startPage = Math.max(1, endPage - maxVisible + 1);
+      }
+
+      prevBtn.disabled = currentPage === 1;
+
+      if (startPage > 1) {
+        html += `<button type="button" class="pagination-page" data-page="1">1</button>`;
+        if (startPage > 2) html += `<span class="pagination-ellipsis">…</span>`;
+      }
+
+      for (let i = startPage; i <= endPage; i++) {
+        html += `<button type="button" class="pagination-page ${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+      }
+
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) html += `<span class="pagination-ellipsis">…</span>`;
+        html += `<button type="button" class="pagination-page" data-page="${totalPages}">${totalPages}</button>`;
+      }
+
+      paginationPages.innerHTML = html;
+      nextBtn.disabled = currentPage === totalPages;
+
+      paginationPages.querySelectorAll('.pagination-page').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentPage = parseInt(btn.dataset.page, 10);
+          renderResults();
+          window.scrollTo({ top: tableWrapper.offsetTop - 100, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // Update active filters display
+    function updateActiveFiltersDisplay() {
+      const chips = [];
+      const filterLabels = {
+        exam: { all: '', 'ssc-cgl-eng': 'SSC CGL English', 'delhi-police-eng': 'Delhi Police HCM', 'bsf-hcm-eng': 'BSF HCM', 'uppsc-hin': 'UPPSC Hindi' },
+        type: { all: '', practice: 'Practice', mock: 'Mock' },
+        status: { all: '', qualified: 'Qualified', 'not-qualified': 'Not Qualified' },
+        period: { all: '', week: 'This Week', month: 'This Month', quarter: 'Last 3 Months', year: 'This Year' }
+      };
+
+      Object.entries(activeFilters).forEach(([type, value]) => {
+        if (value !== 'all') {
+          chips.push(`<span class="filter-chip" data-type="${type}" data-value="${value}">${filterLabels[type][value]} <button class="filter-chip-remove" data-type="${type}" data-value="${value}">×</button></span>`);
+        }
+      });
+
+      activeFiltersContainer.innerHTML = chips.join('');
+
+      activeFiltersContainer.querySelectorAll('.filter-chip-remove').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeFilters[btn.dataset.type] = 'all';
+          document.getElementById(btn.dataset.type + '-filter').value = 'all';
+          applyFilters();
+        });
+      });
+    }
+
+    // Clear all filters
+    function clearAllFilters() {
+      activeFilters = { exam: 'all', type: 'all', status: 'all', period: 'all' };
+      examFilter.value = 'all';
+      typeFilter.value = 'all';
+      statusFilter.value = 'all';
+      periodFilter.value = 'all';
+      applyFilters();
+    }
+
+    // Open detail modal
+    function openDetailModal(resultId) {
+      const result = allResults.find(r => r.id === resultId);
+      if (!result) return;
+
+      detailModalBody.innerHTML = renderDetailContent(result);
+      detailModalOverlay.hidden = false;
+      detailModalOverlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeDetailModal() {
+      detailModalOverlay.hidden = true;
+      detailModalOverlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    function renderDetailContent(result) {
+      const examColor = getExamColor(result.examId);
+      const typeLabel = result.type === 'mock' ? 'Mock Exam' : 'Practice Session';
+      const statusLabel = result.qualified ? 'Qualified' : 'Not Qualified';
+      const statusClass = result.qualified ? 'success' : 'danger';
+
+      // Generate mock error breakdown
+      const errorTypes = [
+        { type: 'Substitution', count: Math.floor(result.errors * 0.4), color: '#DC2626' },
+        { type: 'Omission', count: Math.floor(result.errors * 0.25), color: '#F59E0B' },
+        { type: 'Insertion', count: Math.floor(result.errors * 0.15), color: '#2563EB' },
+        { type: 'Transposition', count: Math.floor(result.errors * 0.1), color: '#16A34A' },
+        { type: 'Spacing', count: Math.floor(result.errors * 0.07), color: '#8B5CF6' },
+        { type: 'Punctuation', count: Math.floor(result.errors * 0.03), color: '#EC4899' }
+      ];
+
+      return `
+        <div class="detail-header" style="--exam-color: ${examColor}">
+          <div class="detail-main">
+            <div class="detail-exam">${result.examName}</div>
+            <div class="detail-passage">${result.passage}</div>
+            <div class="detail-meta">
+              <span>${typeLabel}</span>
+              <span>•</span>
+              <span>${formatDate(result.date)}</span>
+              <span>•</span>
+              <span>Attempt #${result.attempt}</span>
+            </div>
+          </div>
+          <div class="detail-status ${statusClass}">${statusLabel}</div>
+        </div>
+
+        <div class="detail-metrics">
+          <div class="detail-metric">
+            <span class="detail-metric-label">Gross WPM</span>
+            <span class="detail-metric-value">${result.grossWPM}</span>
+          </div>
+          <div class="detail-metric highlight">
+            <span class="detail-metric-label">Net WPM</span>
+            <span class="detail-metric-value">${result.netWPM}</span>
+          </div>
+          <div class="detail-metric">
+            <span class="detail-metric-label">Accuracy</span>
+            <span class="detail-metric-value">${result.accuracy}%</span>
+          </div>
+          <div class="detail-metric">
+            <span class="detail-metric-label">Total Errors</span>
+            <span class="detail-metric-value">${result.errors}</span>
+          </div>
+          <div class="detail-metric">
+            <span class="detail-metric-label">Time Taken</span>
+            <span class="detail-metric-value">${formatDuration(result.time)}</span>
+          </div>
+          <div class="detail-metric">
+            <span class="detail-metric-label">Characters Typed</span>
+            <span class="detail-metric-value">${Math.round(result.grossWPM * 5 * (result.time / 60))}</span>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h3 class="detail-section-title">Error Breakdown</h3>
+          <div class="error-breakdown">
+            ${errorTypes.map(e => `
+              <div class="error-breakdown-item">
+                <div class="error-type-info">
+                  <span class="error-type-color" style="background: ${e.color}"></span>
+                  <span class="error-type-name">${e.type}</span>
+                </div>
+                <div class="error-type-count">${e.count}</div>
+                <div class="error-type-bar">
+                  <div class="error-type-fill" style="width: ${result.errors > 0 ? (e.count / result.errors * 100) : 0}%; background: ${e.color}"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h3 class="detail-section-title">Requirements Check</h3>
+          <div class="requirements-check">
+            <div class="requirement-item ${result.netWPM >= 30 ? 'met' : 'not-met'}">
+              <span class="requirement-label">Minimum Net WPM (≥ 30)</span>
+              <span class="requirement-value">${result.netWPM} WPM</span>
+              <span class="requirement-status">${result.netWPM >= 30 ? '✓' : '✗'}</span>
+            </div>
+            <div class="requirement-item ${result.accuracy >= 90 ? 'met' : 'not-met'}">
+              <span class="requirement-label">Minimum Accuracy (≥ 90%)</span>
+              <span class="requirement-value">${result.accuracy}%</span>
+              <span class="requirement-status">${result.accuracy >= 90 ? '✓' : '✗'}</span>
+            </div>
+            <div class="requirement-item ${result.errors <= 5 ? 'met' : 'not-met'}">
+              <span class="requirement-label">Maximum Errors (≤ 5)</span>
+              <span class="requirement-value">${result.errors} errors</span>
+              <span class="requirement-status">${result.errors <= 5 ? '✓' : '✗'}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-actions">
+          <button class="btn btn-primary reattempt-btn" data-result-id="${result.id}">Reattempt Passage</button>
+          <button class="btn btn-outline" onclick="window.TSZResults.downloadResult('${result.id}')">Download PDF</button>
+        </div>
+      `;
+    }
+
+    // Compare selection
+    function toggleCompareSelection(resultId, selected) {
+      if (selected) {
+        if (selectedForCompare.length >= 3) {
+          alert('You can compare up to 3 attempts at a time.');
+          // Uncheck the checkbox
+          const cb = document.querySelector(`.compare-checkbox[data-result-id="${resultId}"]`);
+          if (cb) cb.checked = false;
+          return;
+        }
+        selectedForCompare.push(resultId);
+      } else {
+        selectedForCompare = selectedForCompare.filter(id => id !== resultId);
+      }
+      updateCompareUI();
+    }
+
+    function updateCompareUI() {
+      compareGenerateBtn.disabled = selectedForCompare.length < 2;
+      compareGenerateBtn.textContent = selectedForCompare.length >= 2
+        ? `Compare ${selectedForCompare.length} Attempts`
+        : 'Select 2-3 Attempts';
+
+      if (selectedForCompare.length > 0) {
+        compareSelection.innerHTML = selectedForCompare.map(id => {
+          const result = allResults.find(r => r.id === id);
+          if (!result) return '';
+          return `
+            <div class="compare-selected-item" data-result-id="${id}">
+              <span>${result.examName} - ${result.passage} (${formatDate(result.date)})</span>
+              <button class="compare-remove" data-result-id="${id}">×</button>
+            </div>
+          `;
+        }).join('');
+
+        compareSelection.querySelectorAll('.compare-remove').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.resultId;
+            selectedForCompare = selectedForCompare.filter(x => x !== id);
+            const cb = document.querySelector(`.compare-checkbox[data-result-id="${id}"]`);
+            if (cb) cb.checked = false;
+            updateCompareUI();
+            renderResults(); // Re-render to update checkboxes
+          });
+        });
+      } else {
+        compareSelection.innerHTML = '<p class="compare-hint">Select up to 3 attempts from the results table to compare</p>';
+      }
+    }
+
+    function clearCompareSelection() {
+      selectedForCompare = [];
+      document.querySelectorAll('.compare-checkbox').forEach(cb => cb.checked = false);
+      updateCompareUI();
+      renderResults();
+    }
+
+    function generateComparison() {
+      if (selectedForCompare.length < 2) return;
+
+      const results = selectedForCompare.map(id => allResults.find(r => r.id === id)).filter(Boolean);
+
+      compareModalBody.innerHTML = `
+        <div class="compare-header">
+          <h3>Comparison of ${results.length} Attempts</h3>
+        </div>
+        <div class="compare-table-wrapper">
+          <table class="table compare-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                ${results.map(r => `<th style="--exam-color: ${getExamColor(r.examId)}">${r.examName}<br><small>${r.passage}</small><br>${formatDate(r.date)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Gross WPM</td>${results.map(r => `<td class="metric-value">${r.grossWPM}</td>`).join('')}</tr>
+              <tr><td>Net WPM</td>${results.map(r => `<td class="metric-value highlighted">${r.netWPM}</td>`).join('')}</tr>
+              <tr><td>Accuracy</td>${results.map(r => `<td class="metric-value ${r.accuracy >= 95 ? 'success' : r.accuracy >= 90 ? 'warning' : 'danger'}">${r.accuracy}%</td>`).join('')}</tr>
+              <tr><td>Errors</td>${results.map(r => `<td class="metric-value ${r.errors <= 3 ? 'success' : r.errors <= 6 ? 'warning' : 'danger'}">${r.errors}</td>`).join('')}</tr>
+              <tr><td>Time</td>${results.map(r => `<td class="metric-value">${formatDuration(r.time)}</td>`).join('')}</tr>
+              <tr><td>Status</td>${results.map(r => `<td><span class="badge ${r.qualified ? 'badge-success' : 'badge-danger'}">${r.qualified ? 'Qualified' : 'Not Qualified'}</span></td>`).join('')}</tr>
+              <tr><td>Type</td>${results.map(r => `<td><span class="badge ${r.type === 'mock' ? 'badge-warning' : 'badge-primary'}">${r.type === 'mock' ? 'Mock' : 'Practice'}</span></td>`).join('')}</tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="compare-analysis">
+          <h4>Analysis</h4>
+          <p>${generateAnalysis(results)}</p>
+        </div>
+      `;
+
+      compareModalOverlay.hidden = false;
+      compareModalOverlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function generateAnalysis(results) {
+      const bestNet = results.reduce((best, r) => r.netWPM > best.netWPM ? r : best, results[0]);
+      const bestAcc = results.reduce((best, r) => r.accuracy > best.accuracy ? r : best, results[0]);
+      const worstErrors = results.reduce((worst, r) => r.errors > worst.errors ? r : worst, results[0]);
+
+      let analysis = `Best speed: <strong>${bestNet.examName}</strong> (${bestNet.netWPM} WPM). `;
+      analysis += `Best accuracy: <strong>${bestAcc.examName}</strong> (${bestAcc.accuracy}%). `;
+      analysis += `Most errors: <strong>${worstErrors.examName}</strong> (${worstErrors.errors} errors). `;
+
+      if (results.length === 2) {
+        const diff = results[1].netWPM - results[0].netWPM;
+        if (diff > 0) analysis += `Speed improved by ${diff} WPM.`;
+        else if (diff < 0) analysis += `Speed decreased by ${Math.abs(diff)} WPM.`;
+        else analysis += `Speed remained consistent.`;
+      }
+
+      return analysis;
+    }
+
+    function closeCompareModal() {
+      compareModalOverlay.hidden = true;
+      compareModalOverlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    function reattempt(resultId) {
+      const result = allResults.find(r => r.id === resultId);
+      if (!result) return;
+      // Navigate to passage or test page
+      window.location.href = `/test/${result.examId}/new`;
+    }
+
+    // Event listeners
+    examFilter.addEventListener('change', () => { activeFilters.exam = examFilter.value; applyFilters(); });
+    typeFilter.addEventListener('change', () => { activeFilters.type = typeFilter.value; applyFilters(); });
+    statusFilter.addEventListener('change', () => { activeFilters.status = statusFilter.value; applyFilters(); });
+    periodFilter.addEventListener('change', () => { activeFilters.period = periodFilter.value; applyFilters(); });
+    clearFiltersBtn.addEventListener('click', clearAllFilters);
+
+    prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderResults(); } });
+    nextBtn.addEventListener('click', () => { const totalPages = Math.ceil(filteredResults.length / resultsPerPage); if (currentPage < totalPages) { currentPage++; renderResults(); } });
+
+    detailCloseBtn.addEventListener('click', closeDetailModal);
+    detailModalCloseBtn.addEventListener('click', closeDetailModal);
+    detailModalOverlay.addEventListener('click', (e) => { if (e.target === detailModalOverlay) closeDetailModal(); });
+
+    compareClearBtn.addEventListener('click', clearCompareSelection);
+    compareGenerateBtn.addEventListener('click', generateComparison);
+    compareModalCloseBtn.addEventListener('click', closeCompareModal);
+    compareModalOverlay.addEventListener('click', (e) => { if (e.target === compareModalOverlay) closeCompareModal(); });
+
+    // Sidebar & dropdown (shared)
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const userTrigger = document.querySelector('.user-trigger');
+    const userDropdown = document.querySelector('.user-dropdown-topbar .dropdown-menu');
+    const logoutBtns = document.querySelectorAll('.btn-logout, #sidebar-logout');
+
+    let dropdownOpen = false;
+    function toggleUserDropdown(e) { e.stopPropagation(); dropdownOpen = !dropdownOpen; userDropdown.style.display = dropdownOpen ? 'block' : 'none'; userTrigger.setAttribute('aria-expanded', dropdownOpen); }
+    function closeUserDropdown() { dropdownOpen = false; userDropdown.style.display = 'none'; userTrigger.setAttribute('aria-expanded', 'false'); }
+    function toggleSidebar() { sidebar.classList.toggle('collapsed'); sidebarToggle.setAttribute('aria-expanded', !sidebar.classList.contains('collapsed')); document.querySelector('.dashboard-main').classList.toggle('sidebar-collapsed'); }
+    function openMobileSidebar() { sidebar.classList.add('open'); sidebarOverlay.classList.add('open'); mobileMenuBtn.setAttribute('aria-expanded', 'true'); document.body.style.overflow = 'hidden'; }
+    function closeMobileSidebar() { sidebar.classList.remove('open'); sidebarOverlay.classList.remove('open'); mobileMenuBtn.setAttribute('aria-expanded', 'false'); document.body.style.overflow = ''; }
+
+    sidebarToggle?.addEventListener('click', toggleSidebar);
+    mobileMenuBtn?.addEventListener('click', openMobileSidebar);
+    sidebarOverlay?.addEventListener('click', closeMobileSidebar);
+    userTrigger?.addEventListener('click', toggleUserDropdown);
+    document.addEventListener('click', (e) => { if (dropdownOpen && !userTrigger.contains(e.target) && !userDropdown.contains(e.target)) closeUserDropdown(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeUserDropdown(); closeMobileSidebar(); closeDetailModal(); closeCompareModal(); } });
+
+    logoutBtns.forEach(btn => { btn.addEventListener('click', (e) => { e.preventDefault(); localStorage.removeItem('tsz_authenticated'); localStorage.removeItem('tsz_user_name'); localStorage.removeItem('tsz_user_email'); window.location.href = '/'; }); });
+
+    document.querySelectorAll('.nav-link').forEach(link => { link.addEventListener('click', (e) => { document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active')); link.classList.add('active'); document.getElementById('page-title').textContent = link.querySelector('span').textContent; closeMobileSidebar(); }); });
+
+    // Download result (placeholder)
+    window.TSZResults = {
+      downloadResult: (id) => { alert('PDF download would be implemented here.'); }
+    };
+
+    // Initialize
+    if (checkAuth()) {
+      initUserData();
+      applyFilters();
+    }
+  })();
+  </script>
+
+  <style>
+  /* ========================================
+     RESULTS PAGE STYLES
+     ======================================== */
+
+  .results-filters-section { margin-bottom: var(--space-6); }
+
+  .filters-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+
+  .filter-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); min-height: 28px; }
+
+  .filter-controls { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+  .filter-select { width: auto; min-width: 160px; }
+
+  /* Summary */
+  .results-summary { margin-bottom: var(--space-6); }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+  }
+  @media (min-width: 768px) { .summary-grid { grid-template-columns: repeat(4, 1fr); } }
+
+  .summary-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+    text-align: center;
+  }
+
+  .summary-label { display: block; font-size: var(--text-caption); color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: var(--tracking-wide); margin-bottom: var(--space-2); }
+  .summary-value { font-family: var(--font-mono); font-size: var(--text-display-md); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+  .summary-value.success { color: var(--color-success); }
+  .summary-value.warning { color: var(--color-warning); }
+  .summary-value.danger { color: var(--color-danger); }
+
+  /* Table */
+  .results-table-section { background: var(--color-white); border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; }
+
+  .table-wrapper { overflow-x: auto; }
+
+  .table th, .table td {
+    padding: var(--space-3) var(--space-4);
+    vertical-align: middle;
+  }
+
+  .table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .table tbody tr {
+    cursor: pointer;
+    transition: background var(--transition-fast);
+  }
+
+  .table tbody tr:hover { background: var(--color-slate-50); }
+
+  .table tbody tr td:first-child { width: 40px; text-align: center; }
+
+  .compare-checkbox { width: 16px; height: 16px; accent-color: var(--color-accent); cursor: pointer; }
+
+  .exam-cell { display: flex; align-items: center; gap: var(--space-2); }
+  .exam-indicator { width: 8px; height: 8px; border-radius: var(--radius-full); flex-shrink: 0; }
+
+  .passage-cell { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .metric-value { font-family: var(--font-mono); font-size: var(--text-body-sm); font-weight: var(--font-weight-medium); }
+  .metric-value.highlighted { color: var(--color-accent); font-weight: var(--font-weight-semibold); }
+  .metric-value.success { color: var(--color-success); }
+  .metric-value.warning { color: var(--color-warning); }
+  .metric-value.danger { color: var(--color-danger); }
+
+  .action-buttons { display: flex; gap: var(--space-1); justify-content: flex-end; }
+  .action-buttons .btn { padding: var(--space-1) var(--space-2); }
+
+  /* Detail Modal */
+  .modal-xl { max-width: 800px; }
+
+  .detail-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-bottom: var(--space-4);
+    margin-bottom: var(--space-6);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .detail-exam { font-size: var(--text-h2); font-weight: var(--font-weight-semibold); margin: 0; }
+  .detail-passage { font-size: var(--text-body); color: var(--color-text-secondary); margin: var(--space-1) 0 0; }
+  .detail-meta { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-body-sm); color: var(--color-text-muted); margin-top: var(--space-2); }
+  .detail-status { padding: var(--space-2) var(--space-4); border-radius: var(--radius-full); font-size: var(--text-body-sm); font-weight: var(--font-weight-medium); white-space: nowrap; }
+  .detail-status.success { background: var(--color-success-bg); color: var(--color-success); }
+  .detail-status.danger { background: var(--color-danger-bg); color: var(--color-danger); }
+
+  .detail-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+  @media (min-width: 768px) { .detail-metrics { grid-template-columns: repeat(6, 1fr); } }
+
+  .detail-metric {
+    background: var(--color-slate-50);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+    text-align: center;
+  }
+  .detail-metric.highlight { background: var(--color-blue-50); border: 1px solid var(--color-blue-50); }
+  .detail-metric-label { display: block; font-size: var(--text-caption); color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: var(--tracking-wide); margin-bottom: var(--space-1); }
+  .detail-metric-value { font-family: var(--font-mono); font-size: var(--text-h2); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+
+  .detail-section { margin-bottom: var(--space-6); }
+  .detail-section-title { font-size: var(--text-h3); margin-bottom: var(--space-4); }
+
+  .error-breakdown { display: flex; flex-direction: column; gap: var(--space-3); }
+  .error-breakdown-item { display: flex; align-items: center; gap: var(--space-3); }
+  .error-type-info { display: flex; align-items: center; gap: var(--space-2); min-width: 140px; }
+  .error-type-color { width: 12px; height: 12px; border-radius: var(--radius-sm); flex-shrink: 0; }
+  .error-type-name { font-size: var(--text-body-sm); color: var(--color-text-primary); }
+  .error-type-count { font-family: var(--font-mono); font-weight: var(--font-weight-semibold); min-width: 40px; text-align: right; }
+  .error-type-bar { flex: 1; height: 8px; background: var(--color-slate-100); border-radius: var(--radius-full); overflow: hidden; }
+  .error-type-fill { height: 100%; border-radius: var(--radius-full); transition: width var(--transition-normal); }
+
+  .requirements-check { display: flex; flex-direction: column; gap: var(--space-3); }
+  .requirement-item { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4); background: var(--color-slate-50); border-radius: var(--radius-md); }
+  .requirement-item.met { background: var(--color-success-bg); border: 1px solid var(--color-success); }
+  .requirement-item.not-met { background: var(--color-danger-bg); border: 1px solid var(--color-danger); }
+  .requirement-label { font-size: var(--text-body-sm); color: var(--color-text-primary); }
+  .requirement-value { font-family: var(--font-mono); font-weight: var(--font-weight-medium); }
+  .requirement-status { font-size: var(--text-h3); }
+  .requirement-item.met .requirement-status { color: var(--color-success); }
+  .requirement-item.not-met .requirement-status { color: var(--color-danger); }
+
+  .detail-actions { display: flex; gap: var(--space-3); justify-content: flex-end; padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+
+  /* Compare Modal */
+  .compare-hint { color: var(--color-text-secondary); text-align: center; padding: var(--space-4); }
+  .compare-selection { max-height: 200px; overflow-y: auto; margin-bottom: var(--space-4); }
+  .compare-selected-item { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3); background: var(--color-slate-50); border-radius: var(--radius-md); margin-bottom: var(--space-2); }
+  .compare-selected-item:last-child { margin-bottom: 0; }
+  .compare-remove { background: none; border: none; color: var(--color-text-muted); font-size: var(--text-h2); line-height: 1; cursor: pointer; padding: var(--space-1); }
+  .compare-remove:hover { color: var(--color-danger); }
+
+  .compare-table-wrapper { overflow-x: auto; margin-bottom: var(--space-6); }
+  .compare-table th { text-align: center; }
+  .compare-table td { text-align: center; }
+  .compare-table .metric-value { font-size: var(--text-body); }
+
+  .compare-analysis { padding: var(--space-4); background: var(--color-blue-50); border-radius: var(--radius-md); border: 1px solid var(--color-blue-50); }
+  .compare-analysis h4 { margin-bottom: var(--space-2); }
+  .compare-analysis p { margin: 0; color: var(--color-text-secondary); }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .dashboard-content { padding: var(--space-4); }
+    .filters-bar { flex-direction: column; align-items: stretch; }
+    .filter-controls { flex-direction: column; }
+    .filter-select { width: 100%; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .detail-metrics { grid-template-columns: repeat(2, 1fr); }
+    .detail-metric-value { font-size: var(--text-h3); }
+    .requirement-item { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+  }
+  </style>
+</body>
+</html>

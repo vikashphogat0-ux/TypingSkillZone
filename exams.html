@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Browse all government typing examinations on Typing Skill Zone - SSC, High Courts, Police, Railways and more">
+  <title>Examinations - Typing Skill Zone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/global.css">
+</head>
+<body>
+  <div id="header-container"></div>
+
+  <main>
+    <!-- Page Header -->
+    <section class="page-header">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <ol>
+            <li><a href="/">Home</a></li>
+            <li aria-current="page">Examinations</li>
+          </ol>
+        </nav>
+        <h1 class="page-title">Examinations</h1>
+        <p class="page-description">Explore 100+ government typing examinations with official patterns, rules, and practice passages</p>
+      </div>
+    </section>
+
+    <!-- Filters & Search -->
+    <section class="filters-section">
+      <div class="container">
+        <div class="filters-bar">
+          <div class="search-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="exam-search" class="form-input search-input" placeholder="Search examinations..." aria-label="Search examinations" autocomplete="off">
+          </div>
+
+          <div class="filters-group">
+            <button type="button" class="btn btn-secondary filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="filter-panel">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/><line x1="22" y1="3" x2="2" y2="3"/></svg>
+              <span>Filters</span>
+              <span class="filter-count" id="filter-count" style="display: none;">0</span>
+            </button>
+
+            <div class="filter-chips" id="active-filters" role="group" aria-label="Active filters"></div>
+          </div>
+        </div>
+
+        <!-- Filter Panel (Collapsible) -->
+        <div class="filter-panel" id="filter-panel" role="region" aria-label="Examination filters">
+          <div class="filter-grid">
+            <fieldset class="filter-fieldset">
+              <legend>Category</legend>
+              <div class="filter-options" id="category-filters"></div>
+            </fieldset>
+
+            <fieldset class="filter-fieldset">
+              <legend>Language</legend>
+              <div class="filter-options" id="language-filters"></div>
+            </fieldset>
+
+            <fieldset class="filter-fieldset">
+              <legend>Access</legend>
+              <div class="filter-options" id="access-filters"></div>
+            </fieldset>
+
+            <fieldset class="filter-fieldset">
+              <legend>Speed Requirement</legend>
+              <div class="filter-options" id="speed-filters"></div>
+            </fieldset>
+          </div>
+
+          <div class="filter-actions">
+            <button type="button" class="btn btn-outline" id="clear-filters">Clear All</button>
+            <button type="button" class="btn btn-primary" id="apply-filters">Apply Filters</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="results-section">
+      <div class="container">
+        <div class="results-header">
+          <div class="results-info">
+            <span id="results-count">Showing <strong>0</strong> of <strong>0</strong> examinations</span>
+          </div>
+          <div class="results-sort">
+            <label for="sort-select" class="sr-only">Sort by</label>
+            <select id="sort-select" class="form-select sort-select">
+              <option value="name">Name (A-Z)</option>
+              <option value="name-desc">Name (Z-A)</option>
+              <option value="speed">Speed (Low to High)</option>
+              <option value="speed-desc">Speed (High to Low)</option>
+              <option value="category">Category</option>
+              <option value="popularity">Most Popular</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Exam Grid -->
+        <div class="exam-grid" id="exam-grid" role="list" aria-label="Examinations">
+          <!-- Exam cards rendered by JS -->
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="empty-state" style="display: none;">
+          <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <h3 class="empty-state-title">No examinations found</h3>
+          <p class="empty-state-description">Try adjusting your search or filters to find what you're looking for.</p>
+          <button type="button" class="btn btn-primary" id="clear-all-btn">Clear All Filters</button>
+        </div>
+
+        <!-- Pagination -->
+        <nav class="pagination" id="pagination" aria-label="Pagination" style="display: none;">
+          <button type="button" class="btn btn-secondary btn-sm pagination-btn" id="prev-page" aria-label="Previous page" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="pagination-pages" id="pagination-pages"></div>
+          <button type="button" class="btn btn-secondary btn-sm pagination-btn" id="next-page" aria-label="Next page" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-section">
+      <div class="container">
+        <div class="cta-card">
+          <h2 class="cta-title">Can't find your exam?</h2>
+          <p class="cta-description">We're continuously adding new examinations. Let us know which exam you're preparing for.</p>
+          <a href="/contact" class="btn btn-primary">Request an Exam</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="/" class="footer-logo">
+            <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <rect width="32" height="32" rx="6" fill="currentColor"/>
+              <path d="M8 12h16M8 16h12M8 20h8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <span>Typing Skill Zone</span>
+          </a>
+          <p class="footer-tagline">India's leading platform for government typing examination preparation.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <div class="footer-nav-group">
+            <h4 class="footer-nav-title">Platform</h4>
+            <ul class="footer-nav-list">
+              <li><a href="/exams">Examinations</a></li>
+              <li><a href="/practice">Practice</a></li>
+              <li><a href="/library">Passage Library</a></li>
+              <li><a href="/pricing">Pricing</a></li>
+            </ul>
+          </div>
+          <div class="footer-nav-group">
+            <h4 class="footer-nav-title">Resources</h4>
+            <ul class="footer-nav-list">
+              <li><a href="/faq">FAQ</a></li>
+              <li><a href="/guidelines">Typing Guidelines</a></li>
+              <li><a href="/keyboard-layouts">Keyboard Layouts</a></li>
+            </ul>
+          </div>
+          <div class="footer-nav-group">
+            <h4 class="footer-nav-title">Support</h4>
+            <ul class="footer-nav-list">
+              <li><a href="/contact">Contact Us</a></li>
+              <li><a href="/help">Help Center</a></li>
+              <li><a href="/privacy">Privacy Policy</a></li>
+              <li><a href="/terms">Terms of Service</a></li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p class="copyright">© 2025 Typing Skill Zone. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="src/components/Header.html"></script>
+  <script>
+  // ========================================
+  // EXAMINATIONS PAGE JAVASCRIPT
+  // ========================================
+
+  (function() {
+    'use strict';
+
+    // Complete exam data (in real app, fetched from API)
+    const allExams = [
+      // Central Govt
+      { id: 'ssc-cgl', name: 'SSC CGL', authority: 'Staff Selection Commission', category: 'Central Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: false, popularity: 95 },
+      { id: 'ssc-chsl', name: 'SSC CHSL', authority: 'Staff Selection Commission', category: 'Central Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: false, popularity: 92 },
+      { id: 'ssc-mts', name: 'SSC MTS', authority: 'Staff Selection Commission', category: 'Central Govt', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: false, popularity: 85 },
+      { id: 'ssc-steno', name: 'SSC Stenographer', authority: 'Staff Selection Commission', category: 'Central Govt', languages: ['English', 'Hindi'], speed: 40, duration: 10, premium: true, popularity: 78 },
+      { id: 'rrb-ntpc', name: 'RRB NTPC', authority: 'Railway Recruitment Board', category: 'Railways', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: false, popularity: 90 },
+      { id: 'rrb-group-d', name: 'RRB Group D', authority: 'Railway Recruitment Board', category: 'Railways', languages: ['English', 'Hindi'], speed: 25, duration: 10, premium: false, popularity: 75 },
+      { id: 'rrb-alp', name: 'RRB ALP', authority: 'Railway Recruitment Board', category: 'Railways', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 70 },
+
+      // Judiciary
+      { id: 'delhi-high-court', name: 'Delhi High Court', authority: 'Delhi High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 40, duration: 10, premium: true, popularity: 88 },
+      { id: 'patna-high-court', name: 'Patna High Court', authority: 'Patna High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 82 },
+      { id: 'allahabad-high-court', name: 'Allahabad High Court', authority: 'Allahabad High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 80 },
+      { id: 'bombay-high-court', name: 'Bombay High Court', authority: 'Bombay High Court', category: 'Judiciary', languages: ['English'], speed: 40, duration: 10, premium: true, popularity: 78 },
+      { id: 'rajasthan-high-court', name: 'Rajasthan High Court', authority: 'Rajasthan High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 75 },
+      { id: 'mp-high-court', name: 'MP High Court', authority: 'MP High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 72 },
+      { id: 'punjab-haryana-hc', name: 'Punjab & Haryana HC', authority: 'Punjab & Haryana High Court', category: 'Judiciary', languages: ['English'], speed: 35, duration: 10, premium: true, popularity: 68 },
+      { id: 'chhattisgarh-hc', name: 'Chhattisgarh HC', authority: 'Chhattisgarh High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 60 },
+      { id: 'uttarakhand-hc', name: 'Uttarakhand HC', authority: 'Uttarakhand High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 58 },
+      { id: 'jharkhand-hc', name: 'Jharkhand HC', authority: 'Jharkhand High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 55 },
+
+      // Police/Paramilitary
+      { id: 'delhi-police-hcm', name: 'Delhi Police HCM', authority: 'Delhi Police', category: 'Police', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 85 },
+      { id: 'up-police', name: 'UP Police SI/ASI', authority: 'UP Police', category: 'Police', languages: ['English', 'Hindi'], speed: 25, duration: 10, premium: true, popularity: 80 },
+      { id: 'bihar-police', name: 'Bihar Police', authority: 'BPSSC', category: 'Police', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 75 },
+      { id: 'mp-police', name: 'MP Police ASI/LDC', authority: 'MP Police', category: 'Police', languages: ['Hindi'], speed: 25, duration: 10, premium: true, popularity: 65 },
+      { id: 'bsf-hcm', name: 'BSF HCM', authority: 'Border Security Force', category: 'Paramilitary', languages: ['English', 'Hindi'], speed: 25, duration: 10, premium: true, popularity: 70 },
+      { id: 'ssb-hcm', name: 'SSB HCM', authority: 'Sashastra Seema Bal', category: 'Paramilitary', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 65 },
+      { id: 'air-force', name: 'Air Force Group C', authority: 'Indian Air Force', category: 'Paramilitary', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 60 },
+
+      // State PSC
+      { id: 'uppsc', name: 'UPPSC RO/ARO', authority: 'Uttar Pradesh PSC', category: 'State PSC', languages: ['English', 'Hindi'], speed: 30, duration: 15, premium: true, popularity: 85 },
+      { id: 'mpsc', name: 'MPSC Group C', authority: 'Maharashtra PSC', category: 'State PSC', languages: ['English', 'Marathi'], speed: 30, duration: 10, premium: true, popularity: 80 },
+      { id: 'bpsc', name: 'BPSC', authority: 'Bihar PSC', category: 'State PSC', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 75 },
+      { id: 'rpsc', name: 'RPSC', authority: 'Rajasthan PSC', category: 'State PSC', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 70 },
+      { id: 'ukpsc', name: 'UKPSC RO/ARO', authority: 'Uttarakhand PSC', category: 'State PSC', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 65 },
+      { id: 'jpsc', name: 'JPSC', authority: 'Jharkhand PSC', category: 'State PSC', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 60 },
+
+      // State Govt
+      { id: 'dsssb', name: 'DSSSB LDC/JSA', authority: 'Delhi Subordinate Services', category: 'State Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: false, popularity: 88 },
+      { id: 'kvs', name: 'KVS', authority: 'Kendriya Vidyalaya Sangathan', category: 'State Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 80 },
+      { id: 'nvs', name: 'NVS', authority: 'Navodaya Vidyalaya Samiti', category: 'State Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 75 },
+      { id: 'rssb', name: 'RSSB LDC/IA', authority: 'Rajasthan Staff Selection', category: 'State Govt', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 72 },
+      { id: 'upsssc', name: 'UPSSSC', authority: 'UP Subordinate Services', category: 'State Govt', languages: ['English', 'Hindi'], speed: 25, duration: 10, premium: true, popularity: 70 },
+      { id: 'bssc', name: 'BSSC Inter Level', authority: 'Bihar Staff Selection', category: 'State Govt', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 68 },
+      { id: 'pscwb', name: 'PSCWB', authority: 'WB Public Service Commission', category: 'State Govt', languages: ['English', 'Bengali'], speed: 30, duration: 10, premium: true, popularity: 65 },
+      { id: 'dda', name: 'DDA JSA/ASO', authority: 'Delhi Development Authority', category: 'State Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 65 },
+
+      // Medical/Education
+      { id: 'aiims', name: 'AIIMS CRE', authority: 'AIIMS', category: 'Medical', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 75 },
+      { id: 'cbse', name: 'CBSE', authority: 'CBSE', category: 'Education', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 65 },
+      { id: 'emrs', name: 'EMRS JSA', authority: 'Eklavya Model Schools', category: 'Education', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 55 },
+
+      // Defense
+      { id: 'army-agniveer', name: 'Army Agniveer', authority: 'Indian Army', category: 'Defense', languages: ['English'], speed: 35, duration: 10, premium: true, popularity: 70 },
+    ];
+
+    // State
+    let filteredExams = [...allExams];
+    let currentPage = 1;
+    const examsPerPage = 12;
+    let activeFilters = {
+      category: [],
+      language: [],
+      access: [],
+      speed: []
+    };
+    let searchQuery = '';
+    let sortBy = 'name';
+
+    // DOM Elements
+    const examGrid = document.getElementById('exam-grid');
+    const emptyState = document.getElementById('empty-state');
+    const resultsCount = document.getElementById('results-count');
+    const pagination = document.getElementById('pagination');
+    const paginationPages = document.getElementById('pagination-pages');
+    const prevPageBtn = document.getElementById('prev-page');
+    const nextPageBtn = document.getElementById('next-page');
+    const searchInput = document.getElementById('exam-search');
+    const sortSelect = document.getElementById('sort-select');
+    const filterToggle = document.getElementById('filter-toggle');
+    const filterPanel = document.getElementById('filter-panel');
+    const filterCount = document.getElementById('filter-count');
+    const activeFiltersContainer = document.getElementById('active-filters');
+    const clearFiltersBtn = document.getElementById('clear-filters');
+    const applyFiltersBtn = document.getElementById('apply-filters');
+    const clearAllBtn = document.getElementById('clear-all-btn');
+
+    // Initialize filters
+    function initializeFilters() {
+      // Categories
+      const categories = [...new Set(allExams.map(e => e.category))].sort();
+      const categoryContainer = document.getElementById('category-filters');
+      categories.forEach(cat => {
+        categoryContainer.appendChild(createFilterCheckbox('category', cat, cat));
+      });
+
+      // Languages
+      const languages = [...new Set(allExams.flatMap(e => e.languages))].sort();
+      const languageContainer = document.getElementById('language-filters');
+      languages.forEach(lang => {
+        languageContainer.appendChild(createFilterCheckbox('language', lang, lang));
+      });
+
+      // Access
+      const accessContainer = document.getElementById('access-filters');
+      accessContainer.appendChild(createFilterCheckbox('access', 'free', 'Free'));
+      accessContainer.appendChild(createFilterCheckbox('access', 'premium', 'Premium'));
+
+      // Speed ranges
+      const speedContainer = document.getElementById('speed-filters');
+      const speedRanges = [
+        { value: '0-25', label: 'Up to 25 WPM' },
+        { value: '26-30', label: '26-30 WPM' },
+        { value: '31-35', label: '31-35 WPM' },
+        { value: '36-40', label: '36-40 WPM' },
+        { value: '40+', label: '40+ WPM' }
+      ];
+      speedRanges.forEach(range => {
+        speedContainer.appendChild(createFilterCheckbox('speed', range.value, range.label));
+      });
+    }
+
+    function createFilterCheckbox(type, value, label) {
+      const labelEl = document.createElement('label');
+      labelEl.className = 'form-check';
+      labelEl.innerHTML = `
+        <input type="checkbox" name="${type}" value="${value}" class="form-check-input filter-checkbox">
+        <span class="form-check-label">${label}</span>
+      `;
+      return labelEl;
+    }
+
+    // Render exam card
+    function renderExamCard(exam) {
+      const langBadges = exam.languages.map(lang =>
+        `<span class="badge badge-primary">${lang}</span>`
+      ).join('');
+
+      return `
+        <article class="card exam-card" role="listitem">
+          <div class="card-header">
+            <div class="exam-card-header">
+              <h3 class="exam-name">${exam.name}</h3>
+              <span class="exam-authority">${exam.authority}</span>
+            </div>
+            <div class="exam-languages">${langBadges}</div>
+          </div>
+          <div class="card-body">
+            <dl class="exam-meta">
+              <div><dt>Speed Required</dt><dd>${exam.speed} WPM</dd></div>
+              <div><dt>Duration</dt><dd>${exam.duration} min</dd></div>
+              <div><dt>Category</dt><dd>${exam.category}</dd></div>
+            </dl>
+            <div class="exam-status">
+              <span class="badge ${exam.premium ? 'badge-warning' : 'badge-success'}">
+                ${exam.premium ? 'Premium' : 'Free'}
+              </span>
+            </div>
+          </div>
+          <div class="card-footer">
+            <a href="/exams/${exam.id}" class="btn btn-primary btn-block btn-sm">Explore Examination</a>
+          </div>
+        </article>
+      `;
+    }
+
+    // Filter exams
+    function applyFilters() {
+      let exams = [...allExams];
+
+      // Search
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        exams = exams.filter(e =>
+          e.name.toLowerCase().includes(query) ||
+          e.authority.toLowerCase().includes(query) ||
+          e.category.toLowerCase().includes(query) ||
+          e.languages.some(l => l.toLowerCase().includes(query))
+        );
+      }
+
+      // Category filter
+      if (activeFilters.category.length > 0) {
+        exams = exams.filter(e => activeFilters.category.includes(e.category));
+      }
+
+      // Language filter
+      if (activeFilters.language.length > 0) {
+        exams = exams.filter(e => e.languages.some(l => activeFilters.language.includes(l)));
+      }
+
+      // Access filter
+      if (activeFilters.access.length > 0) {
+        exams = exams.filter(e => {
+          if (activeFilters.access.includes('free') && !e.premium) return true;
+          if (activeFilters.access.includes('premium') && e.premium) return true;
+          return false;
+        });
+      }
+
+      // Speed filter
+      if (activeFilters.speed.length > 0) {
+        exams = exams.filter(e => {
+          return activeFilters.speed.some(range => {
+            if (range === '0-25') return e.speed <= 25;
+            if (range === '26-30') return e.speed >= 26 && e.speed <= 30;
+            if (range === '31-35') return e.speed >= 31 && e.speed <= 35;
+            if (range === '36-40') return e.speed >= 36 && e.speed <= 40;
+            if (range === '40+') return e.speed > 40;
+            return false;
+          });
+        });
+      }
+
+      // Sort
+      exams.sort((a, b) => {
+        switch (sortBy) {
+          case 'name': return a.name.localeCompare(b.name);
+          case 'name-desc': return b.name.localeCompare(a.name);
+          case 'speed': return a.speed - b.speed;
+          case 'speed-desc': return b.speed - a.speed;
+          case 'category': return a.category.localeCompare(b.category);
+          case 'popularity': return b.popularity - a.popularity;
+          default: return 0;
+        }
+      });
+
+      filteredExams = exams;
+      currentPage = 1;
+      renderResults();
+    }
+
+    // Render results
+    function renderResults() {
+      const total = filteredExams.length;
+      const start = (currentPage - 1) * examsPerPage;
+      const end = Math.min(start + examsPerPage, total);
+      const pageExams = filteredExams.slice(start, end);
+
+      // Update count
+      resultsCount.innerHTML = `Showing <strong>${total > 0 ? start + 1 : 0}</strong> to <strong>${end}</strong> of <strong>${total}</strong> examinations`;
+
+      // Render grid
+      if (pageExams.length > 0) {
+        examGrid.innerHTML = pageExams.map(renderExamCard).join('');
+        examGrid.style.display = 'grid';
+        emptyState.style.display = 'none';
+      } else {
+        examGrid.innerHTML = '';
+        examGrid.style.display = 'none';
+        emptyState.style.display = 'flex';
+      }
+
+      // Pagination
+      const totalPages = Math.ceil(total / examsPerPage);
+      if (totalPages > 1) {
+        pagination.style.display = 'flex';
+        renderPagination(totalPages);
+      } else {
+        pagination.style.display = 'none';
+      }
+    }
+
+    // Render pagination
+    function renderPagination(totalPages) {
+      let html = '';
+      const maxVisible = 5;
+      let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+      let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+
+      if (endPage - startPage + 1 < maxVisible) {
+        startPage = Math.max(1, endPage - maxVisible + 1);
+      }
+
+      // Previous
+      prevPageBtn.disabled = currentPage === 1;
+
+      // Pages
+      if (startPage > 1) {
+        html += `<button type="button" class="pagination-page" data-page="1">1</button>`;
+        if (startPage > 2) html += `<span class="pagination-ellipsis">…</span>`;
+      }
+
+      for (let i = startPage; i <= endPage; i++) {
+        html += `<button type="button" class="pagination-page ${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+      }
+
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) html += `<span class="pagination-ellipsis">…</span>`;
+        html += `<button type="button" class="pagination-page" data-page="${totalPages}">${totalPages}</button>`;
+      }
+
+      paginationPages.innerHTML = html;
+      nextPageBtn.disabled = currentPage === totalPages;
+
+      // Add click handlers
+      paginationPages.querySelectorAll('.pagination-page').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentPage = parseInt(btn.dataset.page, 10);
+          renderResults();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // Update active filters display
+    function updateActiveFiltersDisplay() {
+      const chips = [];
+
+      activeFilters.category.forEach(val => {
+        chips.push(createFilterChip('category', val, val));
+      });
+      activeFilters.language.forEach(val => {
+        chips.push(createFilterChip('language', val, val));
+      });
+      activeFilters.access.forEach(val => {
+        chips.push(createFilterChip('access', val, val === 'free' ? 'Free' : 'Premium'));
+      });
+      activeFilters.speed.forEach(val => {
+        const labels = { '0-25': 'Up to 25 WPM', '26-30': '26-30 WPM', '31-35': '31-35 WPM', '36-40': '36-40 WPM', '40+': '40+ WPM' };
+        chips.push(createFilterChip('speed', val, labels[val]));
+      });
+
+      activeFiltersContainer.innerHTML = chips.join('');
+
+      const totalFilters = Object.values(activeFilters).flat().length;
+      filterCount.textContent = totalFilters;
+      filterCount.style.display = totalFilters > 0 ? 'inline-flex' : 'none';
+
+      // Add remove handlers
+      activeFiltersContainer.querySelectorAll('.filter-chip-remove').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const type = btn.dataset.type;
+          const value = btn.dataset.value;
+          removeFilter(type, value);
+        });
+      });
+    }
+
+    function createFilterChip(type, value, label) {
+      return `<span class="filter-chip" data-type="${type}" data-value="${value}">${label} <button type="button" class="filter-chip-remove" data-type="${type}" data-value="${value}" aria-label="Remove ${label} filter">×</button></span>`;
+    }
+
+    function removeFilter(type, value) {
+      activeFilters[type] = activeFilters[type].filter(v => v !== value);
+      // Update checkbox
+      const checkbox = document.querySelector(`.filter-checkbox[name="${type}"][value="${value}"]`);
+      if (checkbox) checkbox.checked = false;
+      applyFilters();
+      updateActiveFiltersDisplay();
+    }
+
+    function clearAllFilters() {
+      activeFilters = { category: [], language: [], access: [], speed: [] };
+      searchQuery = '';
+      sortBy = 'name';
+      searchInput.value = '';
+      sortSelect.value = 'name';
+      document.querySelectorAll('.filter-checkbox').forEach(cb => cb.checked = false);
+      applyFilters();
+      updateActiveFiltersDisplay();
+    }
+
+    // Toggle filter panel
+    function toggleFilterPanel() {
+      const isOpen = filterPanel.classList.toggle('open');
+      filterToggle.setAttribute('aria-expanded', isOpen);
+    }
+
+    // Event Listeners
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      applyFilters();
+    });
+
+    sortSelect.addEventListener('change', (e) => {
+      sortBy = e.target.value;
+      applyFilters();
+    });
+
+    document.querySelectorAll('.filter-checkbox').forEach(checkbox => {
+      checkbox.addEventListener('change', (e) => {
+        const type = e.target.name;
+        const value = e.target.value;
+        if (e.target.checked) {
+          activeFilters[type].push(value);
+        } else {
+          activeFilters[type] = activeFilters[type].filter(v => v !== value);
+        }
+        updateActiveFiltersDisplay();
+      });
+    });
+
+    clearFiltersBtn.addEventListener('click', clearAllFilters);
+    applyFiltersBtn.addEventListener('click', () => {
+      applyFilters();
+      filterPanel.classList.remove('open');
+      filterToggle.setAttribute('aria-expanded', 'false');
+    });
+
+    clearAllBtn.addEventListener('click', clearAllFilters);
+
+    filterToggle.addEventListener('click', toggleFilterPanel);
+
+    prevPageBtn.addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderResults();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    nextPageBtn.addEventListener('click', () => {
+      const totalPages = Math.ceil(filteredExams.length / examsPerPage);
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderResults();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    // Close filter panel on outside click
+    document.addEventListener('click', (e) => {
+      if (filterPanel.classList.contains('open') &&
+          !filterPanel.contains(e.target) &&
+          !filterToggle.contains(e.target)) {
+        filterPanel.classList.remove('open');
+        filterToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // Initialize
+    initializeFilters();
+    applyFilters();
+  })();
+  </script>
+
+  <style>
+  /* ========================================
+     EXAMS PAGE SPECIFIC STYLES
+     ======================================== */
+
+  .page-header {
+    padding: calc(var(--header-height) + var(--space-8)) 0 var(--space-6);
+    background: var(--color-white);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-body-sm);
+    color: var(--color-text-muted);
+    margin-bottom: var(--space-3);
+  }
+
+  .breadcrumb a { color: var(--color-text-muted); }
+  .breadcrumb a:hover { color: var(--color-accent); }
+  .breadcrumb [aria-current="page"] { color: var(--color-text-primary); font-weight: var(--font-weight-medium); }
+
+  .page-title { font-size: var(--text-display-lg); margin-bottom: var(--space-2); }
+  .page-description { font-size: var(--text-body-lg); color: var(--color-text-secondary); margin: 0; max-width: 700px; }
+
+  /* Filters */
+  .filters-section {
+    padding: var(--space-6) 0;
+    background: var(--color-slate-50);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .filters-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+
+  .search-wrapper {
+    position: relative;
+    flex: 1;
+    max-width: 400px;
+    min-width: 200px;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: var(--space-3);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    color: var(--color-text-muted);
+    pointer-events: none;
+  }
+
+  .search-input {
+    padding-left: 44px;
+  }
+
+  .filters-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .filter-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .filter-toggle svg { width: 18px; height: 18px; }
+
+  .filter-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    background: var(--color-accent);
+    color: var(--color-white);
+    font-size: var(--text-caption);
+    font-weight: var(--font-weight-semibold);
+    border-radius: var(--radius-full);
+  }
+
+  .filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    background: var(--color-blue-50);
+    color: var(--color-accent);
+    font-size: var(--text-caption);
+    font-weight: var(--font-weight-medium);
+    border-radius: var(--radius-full);
+  }
+
+  .filter-chip-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: var(--radius-full);
+    color: var(--color-accent);
+    font-size: var(--text-body);
+    line-height: 1;
+  }
+
+  .filter-chip-remove:hover {
+    background: var(--color-accent);
+    color: var(--color-white);
+  }
+
+  /* Filter Panel */
+  .filter-panel {
+    display: none;
+    padding: var(--space-6);
+    margin-top: var(--space-4);
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    animation: slideDown var(--transition-normal);
+  }
+
+  .filter-panel.open {
+    display: block;
+  }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .filter-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+
+  @media (min-width: 768px) {
+    .filter-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (min-width: 992px) {
+    .filter-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .filter-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .filter-fieldset legend {
+    font-size: var(--text-label);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+    margin-bottom: var(--space-3);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+  }
+
+  .filter-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .filter-options .form-check {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    transition: all var(--transition-fast);
+  }
+
+  .filter-options .form-check:hover {
+    background: var(--color-slate-50);
+    border-color: var(--color-border-strong);
+  }
+
+  .filter-options .form-check-input:checked + .form-check-label {
+    color: var(--color-accent);
+  }
+
+  .filter-options .form-check:has(.form-check-input:checked) {
+    background: var(--color-blue-50);
+    border-color: var(--color-accent);
+  }
+
+  .filter-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+    margin-top: var(--space-4);
+  }
+
+  /* Results */
+  .results-section {
+    padding: var(--space-8) 0 var(--space-12);
+  }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+    flex-wrap: wrap;
+  }
+
+  .results-info { font-size: var(--text-body-sm); color: var(--color-text-secondary); }
+
+  .sort-select {
+    width: auto;
+    min-width: 200px;
+    padding-right: 40px;
+  }
+
+  /* Exam Grid */
+  .exam-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 640px) {
+    .exam-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (min-width: 992px) {
+    .exam-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  @media (min-width: 1200px) {
+    .exam-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  /* Pagination */
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-top: var(--space-8);
+  }
+
+  .pagination-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .pagination-btn svg { width: 20px; height: 20px; }
+
+  .pagination-pages {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .pagination-page {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border);
+    background: var(--color-white);
+    color: var(--color-text-primary);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-medium);
+    border-radius: var(--radius-md);
+    transition: all var(--transition-fast);
+  }
+
+  .pagination-page:hover:not(.active) {
+    background: var(--color-slate-50);
+    border-color: var(--color-border-strong);
+  }
+
+  .pagination-page.active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-white);
+  }
+
+  .pagination-ellipsis {
+    color: var(--color-text-muted);
+    padding: 0 var(--space-2);
+  }
+
+  /* CTA */
+  .cta-section {
+    padding: var(--space-12) 0;
+    background: var(--color-slate-50);
+  }
+
+  .cta-card {
+    text-align: center;
+    padding: var(--space-10) var(--space-6);
+    max-width: 600px;
+    margin: 0 auto;
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .cta-title { font-size: var(--text-display-md); margin-bottom: var(--space-3); }
+  .cta-description { font-size: var(--text-body); color: var(--color-text-secondary); margin-bottom: var(--space-6); }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .filters-bar { flex-direction: column; align-items: stretch; }
+    .search-wrapper { max-width: none; }
+    .filters-group { justify-content: space-between; }
+    .filter-chips { order: -1; }
+    .results-header { flex-direction: column; align-items: flex-start; }
+  }
+  </style>
+</body>
+</html>

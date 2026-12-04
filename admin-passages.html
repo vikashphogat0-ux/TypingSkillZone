@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Passage Management - Typing Skill Zone Admin">
+  <title>Passage Management - Typing Skill Zone Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/global.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <!-- Admin Sidebar -->
+    <aside class="admin-sidebar" id="admin-sidebar" role="navigation" aria-label="Admin navigation">
+      <div class="admin-sidebar-header">
+        <a href="/admin" class="admin-sidebar-logo">
+          <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="currentColor"/>
+            <path d="M8 12h16M8 16h12M8 20h8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <span>Typing Skill Zone <span class="admin-badge">Admin</span></span>
+        </a>
+        <button class="admin-sidebar-toggle" id="admin-sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <nav class="admin-sidebar-nav">
+        <ul class="nav-list" role="list">
+          <li class="nav-section">
+            <span class="nav-section-title">Overview</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin" class="nav-link" data-page="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Management</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/students" class="nav-link" data-page="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Students</span></a></li>
+              <li><a href="/admin/institutes" class="nav-link" data-page="institutes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16"/><path d="M22 21H2"/><path d="M6 17H4"/><path d="M10 21H8"/><path d="M14 17h2"/><path d="M18 21h2"/></svg><span>Institutes</span></a></li>
+              <li><a href="/admin/exams" class="nav-link" data-page="exams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Exam Management</span></a></li>
+              <li><a href="/admin/exam-profiles" class="nav-link" data-page="exam-profiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Exam Profiles</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Passages</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/passages" class="nav-link active" data-page="passages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Passage Management</span></a></li>
+              <li><a href="/admin/passage-formatter" class="nav-link" data-page="passage-formatter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12"/><path d="M18 15h-12"/><path d="M6 21h12"/><path d="M18 3h-12"/><path d="M6 9h12"/></svg><span>Passage Formatter</span></a></li>
+              <li><a href="/admin/passage-distribution" class="nav-link" data-page="passage-distribution"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Passage Distribution</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Testing</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/typing-tests" class="nav-link" data-page="typing-tests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>Typing Test Management</span></a></li>
+              <li><a href="/admin/results" class="nav-link" data-page="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Results</span></a></li>
+              <li><a href="/admin/analytics" class="nav-link" data-page="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><span>Analytics</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">System</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/subscriptions" class="nav-link" data-page="subscriptions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Subscriptions</span></a></li>
+              <li><a href="/admin/payments" class="nav-link" data-page="payments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Payments</span></a></li>
+              <li><a href="/admin/notifications" class="nav-link" data-page="notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Notifications</span></a></li>
+              <li><a href="/admin/roles" class="nav-link" data-page="roles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Roles & Permissions</span></a></li>
+              <li><a href="/admin/content" class="nav-link" data-page="content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span>Website Content</span></a></li>
+              <li><a href="/admin/settings" class="nav-link" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>System Settings</span></a></li>
+              <li><a href="/admin/audit-logs" class="nav-link" data-page="audit-logs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Audit Logs</span></a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="admin-sidebar-footer">
+        <div class="admin-user-info">
+          <div class="avatar avatar-sm" id="admin-avatar">A</div>
+          <div class="user-details">
+            <p class="user-name" id="admin-name">Admin User</p>
+            <p class="user-role">Super Admin</p>
+          </div>
+        </div>
+        <a href="/" class="btn btn-ghost btn-sm btn-block" target="_blank">View Site</a>
+        <button class="btn btn-ghost btn-sm btn-block" id="admin-logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout</span></button>
+      </div>
+    </aside>
+
+    <div class="admin-sidebar-overlay" id="admin-sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- Main Content -->
+    <main class="admin-main" role="main">
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="admin-mobile-menu-btn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <h1 class="page-title" id="admin-page-title">Passage Management</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary" id="add-passage-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Add Passage</span></button>
+          <button class="btn btn-secondary" id="bulk-upload-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Bulk Upload</span></button>
+        </div>
+      </header>
+
+      <div class="admin-content">
+        <!-- Filters Bar -->
+        <section class="admin-filters-section">
+          <div class="filters-bar">
+            <div class="search-wrapper">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="passage-search" class="form-input search-input" placeholder="Search passages..." aria-label="Search passages">
+            </div>
+
+            <div class="filters-group">
+              <select class="form-select filter-select" id="exam-filter" aria-label="Filter by exam profile">
+                <option value="all">All Exam Profiles</option>
+                <option value="ssc-cgl-eng">SSC CGL English</option>
+                <option value="delhi-police-eng">Delhi Police HCM English</option>
+                <option value="bsf-hcm-eng">BSF HCM English</option>
+                <option value="uppsc-hin">UPPSC RO/ARO Hindi</option>
+                <option value="ssc-chsl-eng">SSC CHSL English</option>
+                <option value="patna-hc-eng">Patna High Court English</option>
+              </select>
+              <select class="form-select filter-select" id="status-filter" aria-label="Filter by status">
+                <option value="all">All Status</option>
+                <option value="draft">Draft</option>
+                <option value="published">Published</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="archived">Archived</option>
+              </select>
+              <select class="form-select filter-select" id="format-filter" aria-label="Filter by format">
+                <option value="all">All Formats</option>
+                <option value="continuous">Continuous</option>
+                <option value="paragraph">Paragraph</option>
+                <option value="tab">Tab Format</option>
+                <option value="line-break">Line Break</option>
+                <option value="custom">Custom</option>
+              </select>
+              <select class="form-select filter-select" id="month-filter" aria-label="Filter by month">
+                <option value="all">All Months</option>
+                <option value="2025-01">January 2025</option>
+                <option value="2025-02">February 2025</option>
+                <option value="2025-03">March 2025</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- Passage Table -->
+        <section class="admin-table-section">
+          <div class="table-toolbar">
+            <div class="toolbar-left">
+              <span class="results-count" id="passage-count">Showing <strong>0</strong> of <strong>0</strong> passages</span>
+            </div>
+            <div class="toolbar-right">
+              <select class="form-select" id="bulk-action" aria-label="Bulk action" disabled>
+                <option value="">Bulk Actions</option>
+                <option value="publish">Publish</option>
+                <option value="unpublish">Unpublish</option>
+                <option value="archive">Archive</option>
+                <option value="assign">Assign to Profile</option>
+                <option value="delete">Delete</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" id="apply-bulk" disabled>Apply</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="table" id="passages-table">
+              <thead>
+                <tr>
+                  <th scope="col" style="width: 40px;"><input type="checkbox" id="select-all" aria-label="Select all"></th>
+                  <th scope="col">#</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Exam Profile</th>
+                  <th scope="col">Language</th>
+                  <th scope="col">Month</th>
+                  <th scope="col">Format</th>
+                  <th scope="col">Words</th>
+                  <th scope="col">Difficulty</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Created</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="passages-tbody">
+                <!-- Rows rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="empty-state" id="passages-empty" style="display: none;">
+            <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <h3 class="empty-state-title">No passages found</h3>
+            <p class="empty-state-description">Try adjusting your filters or add a new passage.</p>
+          </div>
+
+          <nav class="pagination" id="passages-pagination" aria-label="Passage pagination" style="display: none;">
+            <button type="button" class="btn btn-secondary btn-sm pagination-btn" id="passages-prev" aria-label="Previous page" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+            <div class="pagination-pages" id="passages-pages"></div>
+            <button type="button" class="btn btn-secondary btn-sm pagination-btn" id="passages-next" aria-label="Next page" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+          </nav>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add/Edit Passage Modal -->
+  <div class="modal-overlay" id="passage-modal-overlay" aria-hidden="true">
+    <div class="modal modal-xl" id="passage-modal" role="dialog" aria-modal="true" aria-labelledby="passage-modal-title">
+      <div class="modal-header">
+        <h2 id="passage-modal-title">Add New Passage</h2>
+        <button class="modal-close" id="passage-modal-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <form id="passage-form" class="admin-form" novalidate>
+          <input type="hidden" name="id" id="passage-id">
+
+          <!-- Step 1: Basic Info -->
+          <div class="form-step active" data-step="1">
+            <h3 class="step-title">Basic Information</h3>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="passage-title" class="form-label">Passage Title <span class="required">*</span></label>
+                <input type="text" id="passage-title" name="title" class="form-input" placeholder="Enter passage title" required>
+              </div>
+              <div class="form-group">
+                <label for="passage-exam" class="form-label">Exam Profile <span class="required">*</span></label>
+                <select id="passage-exam" name="examProfile" class="form-select" required>
+                  <option value="">Select Exam Profile</option>
+                  <option value="ssc-cgl-eng">SSC CGL English</option>
+                  <option value="delhi-police-eng">Delhi Police HCM English</option>
+                  <option value="bsf-hcm-eng">BSF HCM English</option>
+                  <option value="uppsc-hin">UPPSC RO/ARO Hindi</option>
+                  <option value="ssc-chsl-eng">SSC CHSL English</option>
+                  <option value="patna-hc-eng">Patna High Court English</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="passage-language" class="form-label">Language <span class="required">*</span></label>
+                <select id="passage-language" name="language" class="form-select" required>
+                  <option value="">Select Language</option>
+                  <option value="English">English</option>
+                  <option value="Hindi">Hindi</option>
+                  <option value="Marathi">Marathi</option>
+                  <option value="Bengali">Bengali</option>
+                  <option value="Odia">Odia</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="passage-month" class="form-label">Month <span class="required">*</span></label>
+                <select id="passage-month" name="month" class="form-select" required>
+                  <option value="">Select Month</option>
+                  <option value="2025-01">January 2025</option>
+                  <option value="2025-02">February 2025</option>
+                  <option value="2025-03">March 2025</option>
+                  <option value="2025-04">April 2025</option>
+                  <option value="2025-05">May 2025</option>
+                  <option value="2025-06">June 2025</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="passage-number" class="form-label">Passage Number <span class="required">*</span></label>
+                <input type="number" id="passage-number" name="number" class="form-input" min="1" max="999" required>
+              </div>
+              <div class="form-group">
+                <label for="passage-year" class="form-label">Year <span class="required">*</span></label>
+                <input type="number" id="passage-year" name="year" class="form-input" min="2020" max="2030" value="2025" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="passage-difficulty" class="form-label">Difficulty Level</label>
+              <select id="passage-difficulty" name="difficulty" class="form-select">
+                <option value="easy">Easy</option>
+                <option value="medium" selected>Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="passage-duration" class="form-label">Estimated Duration (minutes)</label>
+              <input type="number" id="passage-duration" name="duration" class="form-input" min="1" max="60" value="10">
+            </div>
+
+            <div class="step-navigation">
+              <button type="button" class="btn btn-secondary" id="step1-prev" style="display: none;">Previous</button>
+              <button type="button" class="btn btn-primary" id="step1-next">Next: Upload Content</button>
+            </div>
+          </div>
+
+          <!-- Step 2: Content Upload -->
+          <div class="form-step" data-step="2">
+            <h3 class="step-title">Upload Content</h3>
+
+            <div class="form-group">
+              <label class="form-label">Upload Source File</label>
+              <div class="file-upload-area" id="file-upload-area">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <p>Drag & drop a file here, or click to browse</p>
+                <p class="file-types">Supported: .txt, .docx, .doc, .pdf, .html</p>
+                <input type="file" id="passage-file" name="sourceFile" accept=".txt,.docx,.doc,.pdf,.html" hidden>
+                <button type="button" class="btn btn-secondary" id="browse-file-btn">Browse Files</button>
+              </div>
+              <div class="form-hint">Maximum file size: 10MB. The system will extract text content automatically.</div>
+            </div>
+
+            <div class="form-group" id="extracted-content-section" style="display: none;">
+              <label for="extracted-content" class="form-label">Extracted Content (Review & Edit)</label>
+              <textarea id="extracted-content" name="extractedContent" class="form-textarea font-mono" rows="15" placeholder="Extracted content will appear here..."></textarea>
+              <div class="form-hint">Review the extracted content. Make corrections if needed before proceeding.</div>
+            </div>
+
+            <div class="step-navigation">
+              <button type="button" class="btn btn-secondary" id="step2-prev">Previous</button>
+              <button type="button" class="btn btn-primary" id="step2-next" disabled>Next: Select Format</button>
+            </div>
+          </div>
+
+          <!-- Step 3: Format Selection -->
+          <div class="form-step" data-step="3">
+            <h3 class="step-title">Select Passage Format</h3>
+
+            <div class="format-options" role="radiogroup" aria-label="Passage format">
+              <label class="format-option" data-format="continuous">
+                <input type="radio" name="format" value="continuous" required>
+                <div class="format-card">
+                  <div class="format-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></div>
+                  <div class="format-info">
+                    <h4>Continuous Passage</h4>
+                    <p>All text appears as one continuous paragraph with proper sentence spacing.</p>
+                  </div>
+                </div>
+              </label>
+
+              <label class="format-option" data-format="paragraph">
+                <input type="radio" name="format" value="paragraph">
+                <div class="format-card">
+                  <div class="format-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h8"/></svg></div>
+                  <div class="format-info">
+                    <h4>Paragraph Format</h4>
+                    <p>Text divided into separate paragraphs with configurable spacing.</p>
+                  </div>
+                </div>
+              </label>
+
+              <label class="format-option" data-format="tab">
+                <input type="radio" name="format" value="tab">
+                <div class="format-card">
+                  <div class="format-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h8M4 18h12"/></svg></div>
+                  <div class="format-info">
+                    <h4>Tab Format</h4>
+                    <p>Tab-separated sections with preserved alignment and configurable tab width.</p>
+                  </div>
+                </div>
+              </label>
+
+              <label class="format-option" data-format="line-break">
+                <input type="radio" name="format" value="line-break">
+                <div class="format-card">
+                  <div class="format-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></div>
+                  <div class="format-info">
+                    <h4>Line Break Format</h4>
+                    <p>Text divided using line breaks with preserved line structure.</p>
+                  </div>
+                </div>
+              </label>
+
+              <label class="format-option" data-format="custom">
+                <input type="radio" name="format" value="custom">
+                <div class="format-card">
+                  <div class="format-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+                  <div class="format-info">
+                    <h4>Custom Format</h4>
+                    <p>Define custom paragraph spacing, line spacing, tab width, alignment, and more.</p>
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <!-- Custom Format Options -->
+            <div class="custom-format-options" id="custom-format-options" style="display: none;">
+              <h4 class="sub-title">Custom Format Settings</h4>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="custom-paragraph-spacing" class="form-label">Paragraph Spacing (em)</label>
+                  <input type="number" id="custom-paragraph-spacing" name="paragraphSpacing" class="form-input" step="0.5" min="0" max="5" value="1.5">
+                </div>
+                <div class="form-group">
+                  <label for="custom-line-spacing" class="form-label">Line Spacing (em)</label>
+                  <input type="number" id="custom-line-spacing" name="lineSpacing" class="form-input" step="0.1" min="1" max="3" value="1.6">
+                </div>
+                <div class="form-group">
+                  <label for="custom-tab-width" class="form-label">Tab Width (chars)</label>
+                  <input type="number" id="custom-tab-width" name="tabWidth" class="form-input" min="2" max="20" value="8">
+                </div>
+                <div class="form-group">
+                  <label for="custom-alignment" class="form-label">Text Alignment</label>
+                  <select id="custom-alignment" name="alignment" class="form-select">
+                    <option value="left">Left</option>
+                    <option value="justify">Justify</option>
+                    <option value="center">Center</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="custom-indentation" class="form-label">First Line Indent (em)</label>
+                  <input type="number" id="custom-indentation" name="indentation" class="form-input" step="0.5" min="0" max="5" value="0">
+                </div>
+                <div class="form-group">
+                  <label for="custom-font-size" class="form-label">Font Size (px)</label>
+                  <input type="number" id="custom-font-size" name="fontSize" class="form-input" min="12" max="24" value="16">
+                </div>
+                <div class="form-group">
+                  <label for="custom-container-width" class="form-label">Container Width (px)</label>
+                  <input type="number" id="custom-container-width" name="containerWidth" class="form-input" min="600" max="1200" value="800">
+                </div>
+              </div>
+            </div>
+
+            <div class="step-navigation">
+              <button type="button" class="btn btn-secondary" id="step3-prev">Previous</button>
+              <button type="button" class="btn btn-primary" id="step3-next">Next: Preview</button>
+            </div>
+          </div>
+
+          <!-- Step 4: Preview -->
+          <div class="form-step" data-step="4">
+            <h3 class="step-title">Live Preview</h3>
+
+            <div class="preview-container">
+              <div class="preview-header">
+                <span class="preview-title" id="preview-title"></span>
+                <div class="preview-controls">
+                  <select class="form-select form-select-sm" id="preview-font" aria-label="Preview font">
+                    <option value="IBM Plex Mono">IBM Plex Mono</option>
+                    <option value="IBM Plex Sans">IBM Plex Sans</option>
+                    <option value="Noto Sans Devanagari">Noto Sans Devanagari</option>
+                  </select>
+                  <button type="button" class="btn btn-ghost btn-sm" id="fullscreen-preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
+                </div>
+              </div>
+              <div class="preview-content" id="preview-content">
+                <!-- Preview rendered here -->
+              </div>
+            </div>
+
+            <div class="step-navigation">
+              <button type="button" class="btn btn-secondary" id="step4-prev">Previous</button>
+              <button type="button" class="btn btn-primary" id="step4-save" form="passage-form">Save Passage</button>
+            </div>
+          </div>
+
+          <!-- Progress Steps Indicator -->
+          <div class="form-progress">
+            <div class="progress-step active" data-step="1"><span>1</span><span class="step-label">Basic Info</span></div>
+            <div class="progress-step" data-step="2"><span>2</span><span class="step-label">Content</span></div>
+            <div class="progress-step" data-step="3"><span>3</span><span class="step-label">Format</span></div>
+            <div class="progress-step" data-step="4"><span>4</span><span class="step-label">Preview</span></div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  <script>
+  // ========================================
+  // ADMIN PASSAGE MANAGEMENT JAVASCRIPT
+  // ========================================
+
+  (function() {
+    'use strict';
+
+    // Check authentication (admin)
+    function checkAuth() {
+      const isAuth = localStorage.getItem('tsz_authenticated') === 'true';
+      if (!isAuth) {
+        window.location.href = '/login?redirect=/admin/passages';
+        return false;
+      }
+      return true;
+    }
+
+    // Sample passage data
+    let allPassages = [
+      { id: 'p1', number: '01', title: 'Government Recruitment Process', examProfile: 'ssc-cgl-eng', examName: 'SSC CGL English', language: 'English', month: '2025-01', year: 2025, format: 'continuous', wordCount: 485, difficulty: 'easy', duration: 10, status: 'published', createdBy: 'Admin User', createdAt: '2025-01-10T10:00:00', updatedAt: '2025-01-10T10:00:00' },
+      { id: 'p2', number: '02', title: 'Digital India Initiative', examProfile: 'ssc-cgl-eng', examName: 'SSC CGL English', language: 'English', month: '2025-01', year: 2025, format: 'paragraph', wordCount: 512, difficulty: 'easy', duration: 10, status: 'published', createdBy: 'Admin User', createdAt: '2025-01-11T10:00:00', updatedAt: '2025-01-11T10:00:00' },
+      { id: 'p3', number: '03', title: 'Administrative Reforms', examProfile: 'ssc-cgl-eng', examName: 'SSC CGL English', language: 'English', month: '2025-01', year: 2025, format: 'continuous', wordCount: 498, difficulty: 'medium', duration: 10, status: 'published', createdBy: 'Admin User', createdAt: '2025-01-12T10:00:00', updatedAt: '2025-01-12T10:00:00' },
+      { id: 'p4', number: '04', title: 'Public Service Ethics', examProfile: 'ssc-cgl-eng', examName: 'SSC CGL English', language: 'English', month: '2025-01', year: 2025, format: 'tab', wordCount: 520, difficulty: 'medium', duration: 10, status: 'published', createdBy: 'Admin User', createdAt: '2025-01-13T10:00:00', updatedAt: '2025-01-13T10:00:00' },
+      { id: 'p5', number: '05', title: 'E-Governance Framework', examProfile: 'ssc-cgl-eng', examName: 'SSC CGL English', language: 'English', month: '2025-01', year: 2025, format: 'continuous', wordCount: 505, difficulty: 'medium', duration: 10, status: 'draft', createdBy: 'Admin User', createdAt: '2025-01-14T10:00:00', updatedAt: '2025-01-14T10:00:00' },
+      { id: 'p6', number: '06', title: 'Police Act Overview', examProfile: 'delhi-police-eng', examName: 'Delhi Police HCM English', language: 'English', month: '2025-01', year: 2025, format: 'continuous', wordCount: 480, difficulty: 'easy', duration: 10, status: 'published', createdBy: 'Admin User', createdAt: '2025-01-15T10:00:00', updatedAt: '2025-01-15T10:00:00' },
+      { id: 'p7', number: '07', title: 'Criminal Procedure', examProfile: 'delhi-police-eng', examName: 'Delhi Police HCM English', language: 'English', month: '2025-01', year: 2025, format: 'paragraph', wordCount: 505, difficulty: 'medium', duration: 10, status: 'published', createdBy: 'Admin User', createdAt: '2025-01-16T10:00:00', updatedAt: '2025-01-16T10:00:00' },
+      { id: 'p8', number: '08', title: 'Border Security Duties', examProfile: 'bsf-hcm-eng', examName: 'BSF HCM English', language: 'English', month: '2025-01', year: 2025, format: 'continuous', wordCount: 470, difficulty: 'easy', duration: 10, status: 'published', createdBy: 'Admin User', createdAt: '2025-01-17T10:00:00', updatedAt: '2025-01-17T10:00:00' },
+      { id: 'p9', number: '01', title: 'भारतीय संविधान', examProfile: 'uppsc-hin', examName: 'UPPSC RO/ARO Hindi', language: 'Hindi', month: '2025-01', year: 2025, format: 'continuous', wordCount: 450, difficulty: 'easy', duration: 15, status: 'published', createdBy: 'Admin User', createdAt: '2025-01-18T10:00:00', updatedAt: '2025-01-18T10:00:00' },
+      { id: 'p10', number: '02', title: 'भारत का इतिहास', examProfile: 'uppsc-hin', examName: 'UPPSC RO/ARO Hindi', language: 'Hindi', month: '2025-01', year: 2025, format: 'paragraph', wordCount: 480, difficulty: 'medium', duration: 15, status: 'published', createdBy: 'Admin User', createdAt: '2025-01-19T10:00:00', updatedAt: '2025-01-19T10:00:00' }
+    ];
+
+    // State
+    let filteredPassages = [...allPassages];
+    let currentPage = 1;
+    const passagesPerPage = 10;
+    let selectedPassages = new Set();
+    let currentModalMode = 'add'; // 'add' or 'edit'
+    let currentEditId = null;
+    let currentFormStep = 1;
+
+    // DOM Elements
+    const tbody = document.getElementById('passages-tbody');
+    const emptyState = document.getElementById('passages-empty');
+    const tableWrapper = document.querySelector('.table-wrapper');
+    const pagination = document.getElementById('passages-pagination');
+    const paginationPages = document.getElementById('passages-pages');
+    const prevBtn = document.getElementById('passages-prev');
+    const nextBtn = document.getElementById('passages-next');
+    const countEl = document.getElementById('passage-count');
+    const selectAll = document.getElementById('select-all');
+    const bulkAction = document.getElementById('bulk-action');
+    const applyBulk = document.getElementById('apply-bulk');
+
+    // Filters
+    const searchInput = document.getElementById('passage-search');
+    const examFilter = document.getElementById('exam-filter');
+    const statusFilter = document.getElementById('status-filter');
+    const formatFilter = document.getElementById('format-filter');
+    const monthFilter = document.getElementById('month-filter');
+
+    // Modal
+    const modalOverlay = document.getElementById('passage-modal-overlay');
+    const modal = document.getElementById('passage-modal');
+    const modalTitle = document.getElementById('passage-modal-title');
+    const closeModalBtn = document.getElementById('passage-modal-close');
+    const form = document.getElementById('passage-form');
+
+    // Form steps
+    const steps = document.querySelectorAll('.form-step');
+    const progressSteps = document.querySelectorAll('.progress-step');
+    const stepNavButtons = {
+      1: { next: document.getElementById('step1-next') },
+      2: { prev: document.getElementById('step2-prev'), next: document.getElementById('step2-next') },
+      3: { prev: document.getElementById('step3-prev'), next: document.getElementById('step3-next') },
+      4: { prev: document.getElementById('step4-prev'), save: document.getElementById('step4-save') }
+    };
+
+    // Format options
+    const formatOptions = document.querySelectorAll('.format-option');
+    const customFormatOptions = document.getElementById('custom-format-options');
+
+    // File upload
+    const fileUploadArea = document.getElementById('file-upload-area');
+    const fileInput = document.getElementById('passage-file');
+    const browseBtn = document.getElementById('browse-file-btn');
+    const extractedSection = document.getElementById('extracted-content-section');
+    const extractedContent = document.getElementById('extracted-content');
+
+    // Preview
+    const previewContent = document.getElementById('preview-content');
+    const previewTitle = document.getElementById('preview-title');
+    const previewFont = document.getElementById('preview-font');
+
+    // Init
+    function init() {
+      if (!checkAuth()) return;
+      renderTable();
+      setupEventListeners();
+      setupModal();
+      setupFormSteps();
+      setupFileUpload();
+      setupFormatSelection();
+    }
+
+    // Render table
+    function renderTable() {
+      const total = filteredPassages.length;
+      const start = (currentPage - 1) * passagesPerPage;
+      const end = Math.min(start + passagesPerPage, total);
+      const pagePassages = filteredPassages.slice(start, end);
+
+      countEl.innerHTML = `Showing <strong>${total > 0 ? start + 1 : 0}</strong> to <strong>${end}</strong> of <strong>${total}</strong> passages`;
+
+      if (pagePassages.length > 0) {
+        tbody.innerHTML = pagePassages.map((passage, index) => renderRow(passage, start + index)).join('');
+        tableWrapper.style.display = 'block';
+        emptyState.style.display = 'none';
+      } else {
+        tbody.innerHTML = '';
+        tableWrapper.style.display = 'none';
+        emptyState.style.display = 'flex';
+      }
+
+      // Pagination
+      const totalPages = Math.ceil(total / passagesPerPage);
+      if (totalPages > 1) {
+        pagination.style.display = 'flex';
+        renderPagination(totalPages);
+      } else {
+        pagination.style.display = 'none';
+      }
+
+      // Update select all
+      selectAll.checked = false;
+      selectAll.indeterminate = false;
+      updateBulkActionState();
+    }
+
+    function renderRow(passage, index) {
+      const statusConfig = {
+        draft: { label: 'Draft', class: 'badge-neutral' },
+        published: { label: 'Published', class: 'badge-success' },
+        scheduled: { label: 'Scheduled', class: 'badge-warning' },
+        archived: { label: 'Archived', class: 'badge-neutral' }
+      };
+      const config = statusConfig[passage.status] || statusConfig.draft;
+      const formatLabels = { continuous: 'Continuous', paragraph: 'Paragraph', tab: 'Tab', 'line-break': 'Line Break', custom: 'Custom' };
+      const isSelected = selectedPassages.has(passage.id);
+
+      return `
+        <tr data-passage-id="${passage.id}" ${isSelected ? 'class="selected"' : ''}>
+          <td><input type="checkbox" class="row-checkbox" value="${passage.id}" ${isSelected ? 'checked' : ''} aria-label="Select ${passage.title}"></td>
+          <td>${passage.number}</td>
+          <td>
+            <div class="passage-title-cell">
+              <span class="passage-title-text">${escapeHtml(passage.title)}</span>
+            </div>
+          </td>
+          <td>${escapeHtml(passage.examName)}</td>
+          <td><span class="badge badge-primary">${escapeHtml(passage.language)}</span></td>
+          <td>${formatMonth(passage.month)}</td>
+          <td><span class="format-badge">${formatLabels[passage.format] || passage.format}</span></td>
+          <td><span class="metric-value">${passage.wordCount}</span></td>
+          <td><span class="difficulty-badge difficulty-${passage.difficulty}">${passage.difficulty}</span></td>
+          <td><span class="badge ${config.class}">${config.label}</span></td>
+          <td>${formatDate(passage.createdAt)}</td>
+          <td>
+            <div class="action-buttons">
+              <button class="btn btn-ghost btn-sm view-btn" data-id="${passage.id}" aria-label="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <button class="btn btn-ghost btn-sm edit-btn" data-id="${passage.id}" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+              <button class="btn btn-ghost btn-sm duplicate-btn" data-id="${passage.id}" aria-label="Duplicate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              <button class="btn btn-ghost btn-sm delete-btn" data-id="${passage.id}" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatMonth(monthStr) {
+      const date = new Date(monthStr + '-01');
+      return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    }
+
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    // Pagination
+    function renderPagination(totalPages) {
+      let html = '';
+      const maxVisible = 5;
+      let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+      let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+
+      if (endPage - startPage + 1 < maxVisible) {
+        startPage = Math.max(1, endPage - maxVisible + 1);
+      }
+
+      prevBtn.disabled = currentPage === 1;
+
+      if (startPage > 1) {
+        html += `<button type="button" class="pagination-page" data-page="1">1</button>`;
+        if (startPage > 2) html += `<span class="pagination-ellipsis">…</span>`;
+      }
+
+      for (let i = startPage; i <= endPage; i++) {
+        html += `<button type="button" class="pagination-page ${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+      }
+
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) html += `<span class="pagination-ellipsis">…</span>`;
+        html += `<button type="button" class="pagination-page" data-page="${totalPages}">${totalPages}</button>`;
+      }
+
+      paginationPages.innerHTML = html;
+      nextBtn.disabled = currentPage === totalPages;
+
+      paginationPages.querySelectorAll('.pagination-page').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentPage = parseInt(btn.dataset.page, 10);
+          renderTable();
+        });
+      });
+    }
+
+    // Apply filters
+    function applyFilters() {
+      let passages = [...allPassages];
+
+      // Search
+      const query = searchInput.value.toLowerCase().trim();
+      if (query) {
+        passages = passages.filter(p =>
+          p.title.toLowerCase().includes(query) ||
+          p.examName.toLowerCase().includes(query) ||
+          p.id.toLowerCase().includes(query)
+        );
+      }
+
+      // Exam filter
+      if (examFilter.value !== 'all') {
+        passages = passages.filter(p => p.examProfile === examFilter.value);
+      }
+
+      // Status filter
+      if (statusFilter.value !== 'all') {
+        passages = passages.filter(p => p.status === statusFilter.value);
+      }
+
+      // Format filter
+      if (formatFilter.value !== 'all') {
+        passages = passages.filter(p => p.format === formatFilter.value);
+      }
+
+      // Month filter
+      if (monthFilter.value !== 'all') {
+        passages = passages.filter(p => p.month === monthFilter.value);
+      }
+
+      filteredPassages = passages;
+      currentPage = 1;
+      selectedPassages.clear();
+      renderTable();
+    }
+
+    // Selection handling
+    function updateSelection() {
+      const checkboxes = tbody.querySelectorAll('.row-checkbox');
+      checkboxes.forEach(cb => {
+        const id = cb.value;
+        if (cb.checked) selectedPassages.add(id);
+        else selectedPassages.delete(id);
+        cb.closest('tr').classList.toggle('selected', cb.checked);
+      });
+
+      // Update select all
+      const allChecked = checkboxes.length > 0 && Array.from(checkboxes).every(cb => cb.checked);
+      const someChecked = Array.from(checkboxes).some(cb => cb.checked);
+      selectAll.checked = allChecked;
+      selectAll.indeterminate = someChecked && !allChecked;
+
+      updateBulkActionState();
+    }
+
+    function updateBulkActionState() {
+      const hasSelection = selectedPassages.size > 0;
+      bulkAction.disabled = !hasSelection;
+      applyBulk.disabled = !hasSelection;
+    }
+
+    function selectAllRows() {
+      const checkboxes = tbody.querySelectorAll('.row-checkbox');
+      checkboxes.forEach(cb => {
+        cb.checked = selectAll.checked;
+        const id = cb.value;
+        if (selectAll.checked) selectedPassages.add(id);
+        else selectedPassages.delete(id);
+        cb.closest('tr').classList.toggle('selected', selectAll.checked);
+      });
+      updateBulkActionState();
+    }
+
+    // Bulk actions
+    function applyBulkAction() {
+      const action = bulkAction.value;
+      if (!action || selectedPassages.size === 0) return;
+
+      const ids = Array.from(selectedPassages);
+      let count = 0;
+
+      switch (action) {
+        case 'publish':
+          ids.forEach(id => { const p = allPassages.find(x => x.id === id); if (p && p.status !== 'published') { p.status = 'published'; count++; } });
+          break;
+        case 'unpublish':
+          ids.forEach(id => { const p = allPassages.find(x => x.id === id); if (p && p.status === 'published') { p.status = 'draft'; count++; } });
+          break;
+        case 'archive':
+          ids.forEach(id => { const p = allPassages.find(x => x.id === id); if (p && p.status !== 'archived') { p.status = 'archived'; count++; } });
+          break;
+        case 'delete':
+          if (!confirm(`Delete ${ids.length} passage(s)? This cannot be undone.`)) return;
+          allPassages = allPassages.filter(p => !ids.includes(p.id));
+          count = ids.length;
+          break;
+      }
+
+      selectedPassages.clear();
+      bulkAction.value = '';
+      applyFilters();
+      showToast(`${count} passage(s) ${action}d successfully`);
+    }
+
+    // Modal
+    function openModal(mode, passageId = null) {
+      currentModalMode = mode;
+      currentEditId = passageId;
+      currentFormStep = 1;
+      resetForm();
+
+      if (mode === 'edit' && passageId) {
+        const passage = allPassages.find(p => p.id === passageId);
+        if (passage) {
+          modalTitle.textContent = 'Edit Passage';
+          populateForm(passage);
+        }
+      } else {
+        modalTitle.textContent = 'Add New Passage';
+        // Set default number
+        const profile = document.getElementById('passage-exam').value;
+        const month = document.getElementById('passage-month').value;
+        const maxNum = getMaxPassageNumber(profile, month);
+        document.getElementById('passage-number').value = maxNum + 1;
+      }
+
+      showStep(1);
+      modalOverlay.hidden = false;
+      modalOverlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      modalOverlay.hidden = true;
+      modalOverlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      resetForm();
+    }
+
+    function resetForm() {
+      form.reset();
+      currentFormStep = 1;
+      showStep(1);
+      extractedSection.style.display = 'none';
+      customFormatOptions.style.display = 'none';
+      previewContent.innerHTML = '';
+      formatOptions.forEach(opt => {
+        opt.classList.remove('selected');
+        opt.querySelector('input').checked = false;
+      });
+      document.getElementById('passage-year').value = '2025';
+      document.getElementById('passage-difficulty').value = 'medium';
+      document.getElementById('passage-duration').value = '10';
+    }
+
+    function populateForm(passage) {
+      document.getElementById('passage-id').value = passage.id;
+      document.getElementById('passage-title').value = passage.title;
+      document.getElementById('passage-exam').value = passage.examProfile;
+      document.getElementById('passage-language').value = passage.language;
+      document.getElementById('passage-month').value = passage.month;
+      document.getElementById('passage-number').value = passage.number;
+      document.getElementById('passage-year').value = passage.year;
+      document.getElementById('passage-difficulty').value = passage.difficulty;
+      document.getElementById('passage-duration').value = passage.duration;
+
+      // Select format
+      formatOptions.forEach(opt => {
+        if (opt.dataset.format === passage.format) {
+          opt.classList.add('selected');
+          opt.querySelector('input').checked = true;
+          if (passage.format === 'custom') customFormatOptions.style.display = 'block';
+        }
+      });
+    }
+
+    function showStep(step) {
+      currentFormStep = step;
+      steps.forEach(s => s.classList.toggle('active', parseInt(s.dataset.step) === step));
+      progressSteps.forEach((ps, i) => {
+        const s = i + 1;
+        ps.classList.toggle('active', s === step);
+        ps.classList.toggle('completed', s < step);
+        ps.querySelector('span').textContent = s <= step ? '✓' : s;
+      });
+    }
+
+    // Form step navigation
+    function setupFormSteps() {
+      stepNavButtons[1].next.addEventListener('click', () => {
+        if (validateStep(1)) showStep(2);
+      });
+      stepNavButtons[2].prev.addEventListener('click', () => showStep(1));
+      stepNavButtons[2].next.addEventListener('click', () => {
+        if (validateStep(2)) showStep(3);
+      });
+      stepNavButtons[3].prev.addEventListener('click', () => showStep(2));
+      stepNavButtons[3].next.addEventListener('click', () => {
+        if (validateStep(3)) {
+          renderPreview();
+          showStep(4);
+        }
+      });
+      stepNavButtons[4].prev.addEventListener('click', () => showStep(3));
+    }
+
+    function validateStep(step) {
+      const stepEl = document.querySelector(`.form-step[data-step="${step}"]`);
+      const inputs = stepEl.querySelectorAll('input[required], select[required], textarea[required]');
+      let valid = true;
+      inputs.forEach(input => {
+        if (!input.value.trim()) {
+          input.classList.add('form-input-error');
+          valid = false;
+        } else {
+          input.classList.remove('form-input-error');
+        }
+      });
+      return valid;
+    }
+
+    // File upload
+    function setupFileUpload() {
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(event => {
+        fileUploadArea.addEventListener(event, e => { e.preventDefault(); e.stopPropagation(); });
+      });
+
+      ['dragenter', 'dragover'].forEach(event => {
+        fileUploadArea.addEventListener(event, () => fileUploadArea.classList.add('drag-over'));
+      });
+
+      ['dragleave', 'drop'].forEach(event => {
+        fileUploadArea.addEventListener(event, () => fileUploadArea.classList.remove('drag-over'));
+      });
+
+      fileUploadArea.addEventListener('drop', e => {
+        const files = e.dataTransfer.files;
+        if (files.length) handleFile(files[0]);
+      });
+
+      browseBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', e => {
+        if (e.target.files.length) handleFile(e.target.files[0]);
+      });
+    }
+
+    function handleFile(file) {
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('File size exceeds 10MB limit');
+        return;
+      }
+
+      const validTypes = ['text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword', 'application/pdf', 'text/html'];
+      if (!validTypes.includes(file.type)) {
+        showToast('Invalid file type. Supported: .txt, .docx, .doc, .pdf, .html');
+        return;
+      }
+
+      // Simulate extraction
+      const reader = new FileReader();
+      reader.onload = e => {
+        let content = e.target.result;
+        if (file.type === 'application/pdf' || file.type.includes('word')) {
+          content = '[Extracted content from ' + file.name + ']\n\nThis is simulated extracted text. In production, use a proper document parser (mammoth for .docx, pdf-parse for PDF).\n\nThe Staff Selection Commission conducts the Combined Graduate Level Examination for recruitment to various Group B and Group C posts in Ministries, Departments and Organizations of the Government of India.\n\nCandidates must possess a Bachelor\'s degree from a recognized university. The examination consists of four tiers including Tier-I Computer Based Examination, Tier-II Computer Based Examination, Tier-III Descriptive Paper and Tier-IV Skill Test.';
+        }
+        extractedContent.value = content;
+        extractedSection.style.display = 'block';
+        stepNavButtons[2].next.disabled = false;
+      };
+      reader.readAsText(file);
+    }
+
+    // Format selection
+    function setupFormatSelection() {
+      formatOptions.forEach(opt => {
+        opt.addEventListener('click', () => {
+          formatOptions.forEach(o => o.classList.remove('selected'));
+          opt.classList.add('selected');
+          opt.querySelector('input').checked = true;
+
+          if (opt.dataset.format === 'custom') {
+            customFormatOptions.style.display = 'block';
+          } else {
+            customFormatOptions.style.display = 'none';
+          }
+        });
+      });
+    }
+
+    // Preview
+    function renderPreview() {
+      const format = document.querySelector('input[name="format"]:checked')?.value || 'continuous';
+      const content = extractedContent.value || 'Sample passage content for preview. This demonstrates how the passage will appear to students during the typing test.';
+      const title = document.getElementById('passage-title').value || 'Untitled Passage';
+      const font = previewFont.value;
+
+      previewTitle.textContent = title;
+      previewContent.style.fontFamily = font;
+
+      let html = '';
+      if (format === 'continuous') {
+        html = `<p class="preview-continuous">${escapeHtml(content)}</p>`;
+      } else if (format === 'paragraph') {
+        const paragraphs = content.split('\n\n').filter(p => p.trim());
+        html = paragraphs.map(p => `<p class="preview-paragraph">${escapeHtml(p)}</p>`).join('');
+      } else if (format === 'tab') {
+        const lines = content.split('\n');
+        html = lines.map(line => {
+          const parts = line.split('\t');
+          return `<div class="preview-tab-line">${parts.map(part => `<span class="tab-cell">${escapeHtml(part)}</span>`).join('')}</div>`;
+        }).join('');
+      } else if (format === 'line-break') {
+        const lines = content.split('\n').filter(l => l.trim());
+        html = lines.map(line => `<div class="preview-line">${escapeHtml(line)}</div>`).join('');
+      } else {
+        // Custom
+        const customStyles = getCustomStyles();
+        previewContent.style.cssText += customStyles;
+        const paragraphs = content.split('\n\n').filter(p => p.trim());
+        html = paragraphs.map(p => `<p class="preview-paragraph">${escapeHtml(p)}</p>`).join('');
+      }
+      previewContent.innerHTML = html;
+    }
+
+    function getCustomStyles() {
+      const spacing = document.getElementById('custom-paragraph-spacing')?.value || '1.5';
+      const lineHeight = document.getElementById('custom-line-spacing')?.value || '1.6';
+      const tabWidth = document.getElementById('custom-tab-width')?.value || '8';
+      const alignment = document.getElementById('custom-alignment')?.value || 'left';
+      const indent = document.getElementById('custom-indentation')?.value || '0';
+      const fontSize = document.getElementById('custom-font-size')?.value || '16';
+      const width = document.getElementById('custom-container-width')?.value || '800';
+
+      return `
+        font-size: ${fontSize}px;
+        line-height: ${lineHeight};
+        text-align: ${alignment};
+        max-width: ${width}px;
+        margin: 0 auto;
+        tab-size: ${tabWidth};
+      `;
+    }
+
+    // Form submit
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!validateStep(4)) return;
+      savePassage();
+    });
+
+    function savePassage() {
+      const formData = new FormData(form);
+      const data = Object.fromEntries(formData.entries());
+
+      // Get selected format
+      data.format = document.querySelector('input[name="format"]:checked')?.value || 'continuous';
+
+      // Custom format options
+      if (data.format === 'custom') {
+        data.customFormat = {
+          paragraphSpacing: parseFloat(document.getElementById('custom-paragraph-spacing').value),
+          lineSpacing: parseFloat(document.getElementById('custom-line-spacing').value),
+          tabWidth: parseInt(document.getElementById('custom-tab-width').value),
+          alignment: document.getElementById('custom-alignment').value,
+          indentation: parseFloat(document.getElementById('custom-indentation').value),
+          fontSize: parseInt(document.getElementById('custom-font-size').value),
+          containerWidth: parseInt(document.getElementById('custom-container-width').value)
+        };
+      }
+
+      if (currentModalMode === 'edit') {
+        const index = allPassages.findIndex(p => p.id === currentEditId);
+        if (index !== -1) {
+          allPassages[index] = { ...allPassages[index], ...data, updatedAt: new Date().toISOString() };
+          showToast('Passage updated successfully');
+        }
+      } else {
+        const newPassage = {
+          id: 'p' + Date.now(),
+          ...data,
+          number: String(data.number).padStart(2, '0'),
+          wordCount: data.extractedContent ? data.extractedContent.split(/\s+/).length : 0,
+          status: 'draft',
+          createdBy: 'Admin User',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        allPassages.unshift(newPassage);
+        showToast('Passage created successfully');
+      }
+
+      closeModal();
+      applyFilters();
+    }
+
+    // Row actions
+    function handleRowAction(e) {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (!id) return;
+
+      if (btn.classList.contains('view-btn')) {
+        viewPassage(id);
+      } else if (btn.classList.contains('edit-btn')) {
+        openModal('edit', id);
+      } else if (btn.classList.contains('duplicate-btn')) {
+        duplicatePassage(id);
+      } else if (btn.classList.contains('delete-btn')) {
+        deletePassage(id);
+      }
+    }
+
+    function viewPassage(id) {
+      const passage = allPassages.find(p => p.id === id);
+      if (!passage) return;
+      alert(`View Passage: ${passage.title}\n\nThis would open a detailed view modal in production.`);
+    }
+
+    function duplicatePassage(id) {
+      const passage = allPassages.find(p => p.id === id);
+      if (!passage) return;
+      const newPassage = {
+        ...passage,
+        id: 'p' + Date.now(),
+        title: passage.title + ' (Copy)',
+        number: String(parseInt(passage.number) + 1).padStart(2, '0'),
+        status: 'draft',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      allPassages.unshift(newPassage);
+      applyFilters();
+      showToast('Passage duplicated');
+    }
+
+    function deletePassage(id) {
+      if (!confirm('Delete this passage? This cannot be undone.')) return;
+      allPassages = allPassages.filter(p => p.id !== id);
+      applyFilters();
+      showToast('Passage deleted');
+    }
+
+    // Event listeners
+    function setupEventListeners() {
+      // Filters
+      searchInput.addEventListener('input', debounce(applyFilters, 300));
+      examFilter.addEventListener('change', applyFilters);
+      statusFilter.addEventListener('change', applyFilters);
+      formatFilter.addEventListener('change', applyFilters);
+      monthFilter.addEventListener('change', applyFilters);
+
+      // Selection
+      selectAll.addEventListener('change', selectAllRows);
+      tbody.addEventListener('change', e => {
+        if (e.target.classList.contains('row-checkbox')) updateSelection();
+      });
+      tbody.addEventListener('click', handleRowAction);
+
+      // Bulk actions
+      applyBulk.addEventListener('click', applyBulkAction);
+
+      // Buttons
+      document.getElementById('add-passage-btn').addEventListener('click', () => openModal('add'));
+      document.getElementById('bulk-upload-btn').addEventListener('click', () => {
+        alert('Bulk upload would open a multi-file upload interface with progress tracking.');
+      });
+
+      // Modal
+      closeModalBtn.addEventListener('click', closeModal);
+      modalOverlay.addEventListener('click', e => { if (e.target === modalOverlay) closeModal(); });
+
+      // Preview font change
+      previewFont.addEventListener('change', renderPreview);
+
+      // Keyboard
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeModal();
+      });
+    }
+
+    function setupModal() {
+      // Already set up in setupEventListeners
+    }
+
+    // Helpers
+    function getMaxPassageNumber(examProfile, month) {
+      const passages = allPassages.filter(p => p.examProfile === examProfile && p.month === month);
+      if (passages.length === 0) return 0;
+      return Math.max(...passages.map(p => parseInt(p.number)));
+    }
+
+    function debounce(fn, delay) {
+      let timeout;
+      return (...args) => {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => fn.apply(this, args), delay);
+      };
+    }
+
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      toast.style.cssText = `
+        position: fixed; bottom: 20px; right: 20px;
+        background: #172033; color: white; padding: 12px 24px; border-radius: 8px;
+        z-index: 1000; animation: slideIn 0.3s ease;
+      `;
+      document.body.appendChild(toast);
+      setTimeout(() => {
+        toast.style.animation = 'slideIn 0.3s ease reverse';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Initialize
+    init();
+  })();
+  </script>
+
+  <style>
+  /* ========================================
+     ADMIN PASSAGE MANAGEMENT STYLES
+     ======================================== */
+
+  .admin-layout { display: flex; min-height: 100vh; }
+
+  /* Admin Sidebar */
+  .admin-sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: var(--admin-sidebar-width);
+    background: #0A1F3D;
+    color: var(--color-text-inverse);
+    z-index: var(--z-fixed);
+    display: flex; flex-direction: column;
+    transition: width var(--transition-normal), transform var(--transition-normal);
+  }
+
+  .admin-sidebar.collapsed { width: 72px; }
+
+  .admin-sidebar-header {
+    display: flex; align-items: center; justify-content: space-between;
+    height: var(--header-height);
+    padding: 0 var(--space-4);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .admin-sidebar-logo {
+    display: flex; align-items: center; gap: var(--space-2);
+    color: var(--color-text-inverse);
+    font-family: var(--font-sans-condensed);
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-h3);
+    text-decoration: none;
+    white-space: nowrap; overflow: hidden;
+  }
+
+  .admin-badge {
+    font-size: var(--text-caption);
+    background: var(--color-accent);
+    color: var(--color-white);
+    padding: 2px 6px;
+    border-radius: var(--radius-full);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .admin-sidebar.collapsed .admin-sidebar-logo span { display: none; }
+
+  .admin-sidebar-toggle {
+    display: flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-inverse);
+    transition: background var(--transition-fast);
+  }
+  .admin-sidebar-toggle:hover { background: rgba(255,255,255,0.1); }
+  .admin-sidebar-toggle svg { width: 20px; height: 20px; transition: transform var(--transition-normal); }
+  .admin-sidebar.collapsed .admin-sidebar-toggle svg { transform: rotate(180deg); }
+
+  .admin-sidebar-nav { flex: 1; overflow-y: auto; padding: var(--space-4); }
+  .nav-section { margin-bottom: var(--space-6); }
+  .nav-section-title {
+    display: block; font-size: var(--text-caption);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase; letter-spacing: var(--tracking-wider);
+    color: rgba(255,255,255,0.4);
+    padding: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-2);
+  }
+  .admin-sidebar.collapsed .nav-section-title { display: none; }
+
+  .nav-sublist { list-style: none; }
+  .nav-link {
+    display: flex; align-items: center; gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    color: rgba(255,255,255,0.8);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    transition: all var(--transition-fast);
+    position: relative;
+  }
+  .nav-link:hover { background: rgba(255,255,255,0.1); color: var(--color-text-inverse); }
+  .nav-link.active { background: var(--color-accent); color: var(--color-white); }
+  .nav-link svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .nav-link span { white-space: nowrap; overflow: hidden; }
+  .admin-sidebar.collapsed .nav-link span { display: none; }
+  .admin-sidebar.collapsed .nav-link { justify-content: center; padding: var(--space-3); }
+
+  .admin-sidebar-footer {
+    padding: var(--space-4);
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .admin-user-info { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+  .admin-sidebar.collapsed .user-details { display: none; }
+  .admin-sidebar.collapsed .admin-user-info { justify-content: center; }
+  .user-role { font-size: var(--text-caption); color: var(--color-accent); margin: 0; }
+
+  .admin-sidebar-overlay {
+    position: fixed; inset: 0;
+    background: rgba(10, 31, 61, 0.5);
+    z-index: calc(var(--z-fixed) - 1);
+    opacity: 0; visibility: hidden;
+    transition: opacity var(--transition-normal), visibility var(--transition-normal);
+  }
+  .admin-sidebar-overlay.open { opacity: 1; visibility: visible; }
+
+  @media (max-width: 1024px) {
+    .admin-sidebar { transform: translateX(-100%); }
+    .admin-sidebar.open { transform: translateX(0); }
+    .admin-sidebar-overlay { display: block; }
+  }
+
+  /* Admin Main */
+  .admin-main {
+    flex: 1;
+    margin-left: var(--admin-sidebar-width);
+    min-height: 100vh;
+    background: var(--color-background);
+    transition: margin-left var(--transition-normal);
+  }
+  .admin-main.sidebar-collapsed { margin-left: 72px; }
+  @media (max-width: 1024px) { .admin-main { margin-left: 0; } .admin-main.sidebar-collapsed { margin-left: 0; } }
+
+  .admin-topbar {
+    position: sticky; top: 0; z-index: var(--z-sticky);
+    height: var(--topbar-height);
+    background: var(--color-white);
+    border-bottom: 1px solid var(--color-border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 var(--space-6);
+  }
+  .topbar-left { display: flex; align-items: center; gap: var(--space-4); }
+  .mobile-menu-btn { display: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-sm); color: var(--color-text-primary); }
+  .mobile-menu-btn:hover { background: var(--color-slate-100); }
+  @media (max-width: 1024px) { .mobile-menu-btn { display: flex; } }
+  .page-title { font-size: var(--text-h2); margin: 0; }
+  .topbar-right { display: flex; align-items: center; gap: var(--space-3); }
+
+  .admin-content { padding: var(--space-6) var(--space-6) var(--space-12); max-width: 1400px; margin: 0 auto; }
+
+  /* Filters */
+  .admin-filters-section { margin-bottom: var(--space-6); }
+  .filters-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+  .search-wrapper { position: relative; flex: 1; max-width: 400px; min-width: 200px; }
+  .search-icon { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--color-text-muted); }
+  .search-input { padding-left: 44px; }
+  .filters-group { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+  .filter-select { width: auto; min-width: 180px; }
+
+  /* Table Toolbar */
+  .admin-table-section { background: var(--color-white); border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; }
+  .table-toolbar { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-border); flex-wrap: wrap; gap: var(--space-3); }
+  .toolbar-left .results-count { font-size: var(--text-body-sm); color: var(--color-text-secondary); }
+  .toolbar-right { display: flex; align-items: center; gap: var(--space-2); }
+  .toolbar-right .form-select { width: auto; min-width: 180px; }
+
+  /* Table */
+  .table-wrapper { overflow-x: auto; }
+  .table th, .table td { padding: var(--space-3) var(--space-4); vertical-align: middle; }
+  .table thead th { position: sticky; top: 0; z-index: 1; }
+  .table tbody tr { transition: background var(--transition-fast); }
+  .table tbody tr:hover { background: var(--color-slate-50); }
+  .table tbody tr.selected { background: var(--color-blue-50); }
+  .row-checkbox { width: 16px; height: 16px; accent-color: var(--color-accent); cursor: pointer; }
+
+  .passage-title-cell { max-width: 300px; }
+  .passage-title-text { font-weight: var(--font-weight-medium); }
+  .format-badge { background: var(--color-blue-50); color: var(--color-accent); font-size: var(--text-caption); font-weight: var(--font-weight-medium); padding: 2px 8px; border-radius: var(--radius-full); }
+  .difficulty-badge { font-size: var(--text-caption); font-weight: var(--font-weight-medium); padding: 2px 8px; border-radius: var(--radius-full); }
+  .difficulty-easy { background: var(--color-success-bg); color: var(--color-success); }
+  .difficulty-medium { background: var(--color-warning-bg); color: var(--color-warning); }
+  .difficulty-hard { background: var(--color-danger-bg); color: var(--color-danger); }
+
+  .action-buttons { display: flex; gap: var(--space-1); justify-content: flex-end; }
+  .action-buttons .btn { padding: var(--space-1) var(--space-2); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+  .action-buttons .btn svg { width: 16px; height: 16px; }
+
+  /* Pagination */
+  .pagination { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--color-border); }
+  .pagination-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
+  .pagination-btn svg { width: 18px; height: 18px; }
+  .pagination-pages { display: flex; align-items: center; gap: var(--space-1); }
+  .pagination-page { min-width: 36px; height: 36px; padding: 0 var(--space-3); border: 1px solid var(--color-border); background: var(--color-white); color: var(--color-text-primary); font-size: var(--text-body-sm); font-weight: var(--font-weight-medium); border-radius: var(--radius-md); }
+  .pagination-page:hover:not(.active) { background: var(--color-slate-50); border-color: var(--color-border-strong); }
+  .pagination-page.active { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-white); }
+  .pagination-ellipsis { color: var(--color-text-muted); padding: 0 var(--space-2); }
+
+  /* Empty State */
+  .empty-state { padding: var(--space-12) var(--space-8); }
+
+  /* Modal */
+  .modal-xl { max-width: 900px; }
+  .admin-form { padding: var(--space-2) 0; }
+
+  /* Form Steps */
+  .form-progress { display: flex; gap: var(--space-2); margin-bottom: var(--space-6); padding: 0 var(--space-2); }
+  .progress-step { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); flex: 1; position: relative; color: var(--color-text-muted); font-size: var(--text-caption); }
+  .progress-step::before { content: ''; position: absolute; top: 12px; left: 50%; width: 100%; height: 2px; background: var(--color-border); z-index: -1; }
+  .progress-step:first-child::before { display: none; }
+  .progress-step span:first-child { width: 24px; height: 24px; border-radius: var(--radius-full); background: var(--color-slate-100); color: var(--color-text-muted); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-semibold); font-size: var(--text-body-sm); z-index: 1; transition: all var(--transition-normal); }
+  .progress-step.active span:first-child { background: var(--color-accent); color: var(--color-white); }
+  .progress-step.completed span:first-child { background: var(--color-success); color: var(--color-white); }
+  .step-label { display: none; }
+  @media (min-width: 768px) { .step-label { display: block; } }
+
+  .form-step { display: none; animation: fadeIn var(--transition-normal); }
+  .form-step.active { display: block; }
+  .step-title { font-size: var(--text-h3); margin-bottom: var(--space-5); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
+  .sub-title { font-size: var(--text-label); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); margin: var(--space-4) 0 var(--space-3); text-transform: uppercase; letter-spacing: var(--tracking-wide); }
+
+  .step-navigation { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+
+  /* Format Options */
+  .format-options { display: grid; grid-template-columns: 1fr; gap: var(--space-3); margin-bottom: var(--space-4); }
+  @media (min-width: 768px) { .format-options { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1200px) { .format-options { grid-template-columns: repeat(5, 1fr); } }
+
+  .format-option { cursor: pointer; }
+  .format-option input { position: absolute; opacity: 0; pointer-events: none; }
+  .format-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: var(--space-5); border: 2px solid var(--color-border); border-radius: var(--radius-lg); transition: all var(--transition-fast); }
+  .format-option:hover .format-card { border-color: var(--color-border-strong); }
+  .format-option.selected .format-card { border-color: var(--color-accent); background: var(--color-blue-50); }
+  .format-option input:checked + .format-card { border-color: var(--color-accent); background: var(--color-blue-50); }
+  .format-icon { width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; background: var(--color-slate-100); border-radius: var(--radius-md); margin-bottom: var(--space-3); color: var(--color-text-secondary); }
+  .format-option.selected .format-icon { background: var(--color-blue-50); color: var(--color-accent); }
+  .format-icon svg { width: 28px; height: 28px; }
+  .format-info h4 { font-size: var(--text-body); margin: 0 0 var(--space-1); }
+  .format-info p { font-size: var(--text-body-sm); color: var(--color-text-secondary); margin: 0; }
+
+  .custom-format-options { padding: var(--space-4); background: var(--color-slate-50); border-radius: var(--radius-md); border: 1px solid var(--color-border); margin-top: var(--space-4); }
+  .form-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
+  @media (min-width: 640px) { .form-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .form-grid { grid-template-columns: repeat(4, 1fr); } }
+
+  /* File Upload */
+  .file-upload-area { position: relative; border: 2px dashed var(--color-border); border-radius: var(--radius-lg); padding: var(--space-8); text-align: center; transition: all var(--transition-fast); cursor: pointer; }
+  .file-upload-area:hover, .file-upload-area.drag-over { border-color: var(--color-accent); background: var(--color-blue-50); }
+  .file-upload-area svg { width: 48px; height: 48px; color: var(--color-text-muted); margin-bottom: var(--space-3); }
+  .file-upload-area p { margin: var(--space-1) 0; color: var(--color-text-secondary); }
+  .file-types { font-size: var(--text-caption); color: var(--color-text-muted) !important; }
+  .file-upload-area input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .file-upload-area .btn { margin-top: var(--space-3); }
+
+  /* Preview */
+  .preview-container { border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; background: var(--color-white); }
+  .preview-header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-border); background: var(--color-slate-50); }
+  .preview-title { font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
+  .preview-controls { display: flex; gap: var(--space-2); }
+  .form-select-sm { min-width: 160px; font-size: var(--text-body-sm); padding: var(--space-1) var(--space-3); }
+  .preview-content { padding: var(--space-6); min-height: 300px; max-height: 500px; overflow-y: auto; font-family: var(--font-mono); font-size: var(--text-mono-body); line-height: var(--leading-loose); color: var(--color-slate-800); background: #FAFAFA; }
+  .preview-continuous { white-space: pre-wrap; }
+  .preview-paragraph { margin-bottom: var(--space-4); text-indent: 2em; }
+  .preview-tab-line { display: flex; gap: var(--space-4); font-family: var(--font-mono); }
+  .tab-cell { min-width: 120px; }
+  .preview-line { margin-bottom: var(--space-2); }
+
+  /* Toast */
+  @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .admin-content { padding: var(--space-4); }
+    .filters-bar { flex-direction: column; align-items: stretch; }
+    .search-wrapper { max-width: none; }
+    .filters-group { flex-direction: column; }
+    .filter-select { width: 100%; }
+    .table-toolbar { flex-direction: column; align-items: flex-start; }
+    .toolbar-right { width: 100%; justify-content: space-between; }
+    .toolbar-right .form-select { flex: 1; }
+    .action-buttons .btn span { display: none; }
+    .format-options { grid-template-columns: 1fr; }
+  }
+  </style>
+</body>
+</html>

@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Profile - Typing Skill Zone Dashboard">
+  <title>Profile - Typing Skill Zone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/global.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <aside class="dashboard-sidebar" id="sidebar" role="navigation" aria-label="Dashboard navigation">
+      <div class="sidebar-header">
+        <a href="/dashboard" class="sidebar-logo">
+          <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="currentColor"/>
+            <path d="M8 12h16M8 16h12M8 20h8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <span class="logo-text">Typing Skill Zone</span>
+        </a>
+        <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list" role="list">
+          <li class="nav-section">
+            <span class="nav-section-title">Main</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard" class="nav-link" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a></li>
+              <li><a href="/dashboard/practice" class="nav-link" data-page="practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>Practice</span></a></li>
+              <li><a href="/dashboard/mock-exams" class="nav-link" data-page="mock-exams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/></svg><span>Mock Exams</span></a></li>
+              <li><a href="/dashboard/passages" class="nav-link" data-page="passages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Passage Library</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Progress</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard/results" class="nav-link" data-page="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Results</span></a></li>
+              <li><a href="/dashboard/analytics" class="nav-link" data-page="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><span>Analytics</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Account</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard/profile" class="nav-link active" data-page="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profile</span></a></li>
+              <li><a href="/dashboard/subscription" class="nav-link" data-page="subscription"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Subscription</span></a></li>
+              <li><a href="/dashboard/notifications" class="nav-link" data-page="notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Notifications</span><span class="nav-badge">3</span></a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="avatar avatar-sm" id="sidebar-avatar">P</div>
+          <div class="user-details">
+            <p class="user-name" id="sidebar-name">Priya Sharma</p>
+            <p class="user-plan" id="sidebar-plan">Premium</p>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-block" id="sidebar-logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout</span></button>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+    <main class="dashboard-main" role="main">
+      <header class="dashboard-topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <h1 class="page-title" id="page-title">Profile</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="topbar-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="search" class="form-input" placeholder="Search..." aria-label="Search"></div>
+          <button class="btn btn-ghost topbar-btn" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="notification-badge">3</span></button>
+          <div class="dropdown user-dropdown-topbar"><button class="btn btn-ghost topbar-btn user-trigger" aria-expanded="false" aria-haspopup="true"><div class="avatar avatar-sm" id="topbar-avatar">P</div><span class="user-name-hidden" id="topbar-name">Priya Sharma</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div class="dropdown-menu" role="menu" style="display: none;"><a href="/dashboard/profile" class="dropdown-item" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile</a><a href="/dashboard/subscription" class="dropdown-item" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Subscription</a><a href="/dashboard/settings" class="dropdown-item" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</a><div class="dropdown-divider"></div><button class="dropdown-item btn-logout" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</button></div></div>
+        </div>
+      </header>
+
+      <div class="dashboard-content" id="dashboard-content">
+        <!-- Profile Completion Header -->
+        <section class="profile-header-section">
+          <div class="profile-header-card">
+            <div class="profile-avatar-section">
+              <div class="avatar avatar-xl" id="profile-avatar">P</div>
+              <button class="btn btn-ghost btn-sm avatar-edit-btn" id="avatar-edit-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+            </div>
+            <div class="profile-info-section">
+              <h2 class="profile-name" id="profile-name">Priya Sharma</h2>
+              <p class="profile-email" id="profile-email">priya.sharma@example.com</p>
+              <div class="profile-badges">
+                <span class="badge badge-primary" id="profile-plan">Premium</span>
+                <span class="badge badge-secondary" id="student-id">TSZ-2025-001234</span>
+              </div>
+            </div>
+            <div class="profile-completion-section">
+              <div class="completion-circle" style="--progress: 85%">
+                <svg viewBox="0 0 80 80">
+                  <circle class="completion-bg" cx="40" cy="40" r="36"/>
+                  <circle class="completion-fill" cx="40" cy="40" r="36" style="stroke-dashoffset: calc(226.2 * (1 - 85 / 100))"/>
+                </svg>
+                <span class="completion-text">85%</span>
+              </div>
+              <p class="completion-label">Profile Complete</p>
+              <button class="btn btn-primary btn-sm" id="complete-profile-btn">Complete Profile</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tabbed Profile Sections -->
+        <div class="profile-tabs" role="tablist" aria-label="Profile sections">
+          <button class="profile-tab-btn active" role="tab" aria-selected="true" data-tab="personal">Personal Info</button>
+          <button class="profile-tab-btn" role="tab" aria-selected="false" data-tab="exam">Exam Profiles</button>
+          <button class="profile-tab-btn" role="tab" aria-selected="false" data-tab="preferences">Typing Preferences</button>
+          <button class="profile-tab-btn" role="tab" aria-selected="false" data-tab="account">Account</button>
+          <button class="profile-tab-btn" role="tab" aria-selected="false" data-tab="security">Security</button>
+        </div>
+
+        <!-- Personal Info Tab -->
+        <div class="tab-panel active" id="tab-personal" role="tabpanel">
+          <form id="personal-form" class="profile-form" novalidate>
+            <div class="form-section">
+              <h3 class="section-title">Personal Information</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="fullName" class="form-label">Full Name <span class="required">*</span></label>
+                  <input type="text" id="fullName" name="fullName" class="form-input" value="Priya Sharma" required>
+                </div>
+                <div class="form-group">
+                  <label for="dob" class="form-label">Date of Birth</label>
+                  <input type="date" id="dob" name="dob" class="form-input" value="2000-05-15" max="2008-01-01">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="gender" class="form-label">Gender</label>
+                  <select id="gender" name="gender" class="form-select">
+                    <option value="">Select</option>
+                    <option value="female" selected>Female</option>
+                    <option value="male">Male</option>
+                    <option value="other">Other</option>
+                    <option value="prefer-not">Prefer not to say</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="mobile" class="form-label">Mobile Number <span class="required">*</span></label>
+                  <input type="tel" id="mobile" name="mobile" class="form-input" value="+91 98765 43210" required>
+                </div>
+                <div class="form-group">
+                  <label for="email" class="form-label">Email Address <span class="required">*</span></label>
+                  <input type="email" id="email" name="email" class="form-input" value="priya.sharma@example.com" required readonly>
+                  <p class="form-hint">Email cannot be changed here. Contact support for changes.</p>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="state" class="form-label">State</label>
+                  <select id="state" name="state" class="form-select">
+                    <option value="">Select State</option>
+                    <option value="delhi" selected>Delhi</option>
+                    <option value="maharashtra">Maharashtra</option>
+                    <option value="uttar-pradesh">Uttar Pradesh</option>
+                    <option value="bihar">Bihar</option>
+                    <option value="haryana">Haryana</option>
+                    <option value="punjab">Punjab</option>
+                    <option value="rajasthan">Rajasthan</option>
+                    <option value="madhya-pradesh">Madhya Pradesh</option>
+                    <option value="west-bengal">West Bengal</option>
+                    <option value="karnataka">Karnataka</option>
+                    <option value="tamil-nadu">Tamil Nadu</option>
+                    <option value="telangana">Telangana</option>
+                    <option value="andhra-pradesh">Andhra Pradesh</option>
+                    <option value="kerala">Kerala</option>
+                    <option value="gujarat">Gujarat</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="district" class="form-label">District</label>
+                  <input type="text" id="district" name="district" class="form-input" value="New Delhi" placeholder="Enter district">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="address" class="form-label">Address</label>
+                <textarea id="address" name="address" class="form-textarea" rows="3" placeholder="Your complete address">123 Typing Street, New Delhi - 110001</textarea>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save Personal Info</button>
+              <button type="button" class="btn btn-secondary" id="reset-personal">Reset</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Exam Profiles Tab -->
+        <div class="tab-panel" id="tab-exam" role="tabpanel">
+          <div class="section-header-row">
+            <h3 class="section-title">Examination Profiles</h3>
+            <button class="btn btn-primary btn-sm" id="add-exam-profile-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Add Profile</span></button>
+          </div>
+
+          <div class="exam-profiles-grid" id="exam-profiles-grid">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div class="empty-state" id="exam-profiles-empty" style="display: none;">
+            <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <h3 class="empty-state-title">No examination profiles yet</h3>
+            <p class="empty-state-description">Add an examination profile to start practicing for specific exams.</p>
+            <button class="btn btn-primary" id="add-first-profile-btn">Add Your First Profile</button>
+          </div>
+        </div>
+
+        <!-- Typing Preferences Tab -->
+        <div class="tab-panel" id="tab-preferences" role="tabpanel">
+          <form id="preferences-form" class="profile-form" novalidate>
+            <div class="form-section">
+              <h3 class="section-title">Typing Language & Keyboard</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="pref-language" class="form-label">Primary Typing Language</label>
+                  <select id="pref-language" name="language" class="form-select">
+                    <option value="English" selected>English</option>
+                    <option value="Hindi">Hindi</option>
+                    <option value="Marathi">Marathi</option>
+                    <option value="Bengali">Bengali</option>
+                    <option value="Odia">Odia</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="pref-keyboard" class="form-label">Keyboard Layout</label>
+                  <select id="pref-keyboard" name="keyboard" class="form-select">
+                    <option value="qwerty" selected>QWERTY (Standard)</option>
+                    <option value="inscript">Inscript (Hindi)</option>
+                    <option value="remington">Remington (Hindi)</option>
+                    <option value="phonetic">Phonetic (Hindi)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <h3 class="section-title">Passage Display Preferences</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="pref-format" class="form-label">Preferred Passage Format</label>
+                  <select id="pref-format" name="format" class="form-select">
+                    <option value="continuous">Continuous Passage</option>
+                    <option value="paragraph" selected>Paragraph Format</option>
+                    <option value="tab">Tab Format</option>
+                    <option value="line-break">Line Break Format</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="pref-font-size" class="form-label">Font Size</label>
+                  <select id="pref-font-size" name="fontSize" class="form-select">
+                    <option value="14">Small (14px)</option>
+                    <option value="16" selected>Medium (16px)</option>
+                    <option value="18">Large (18px)</option>
+                    <option value="20">Extra Large (20px)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="pref-line-spacing" class="form-label">Line Spacing</label>
+                  <select id="pref-line-spacing" name="lineSpacing" class="form-select">
+                    <option value="1.5">Compact (1.5)</option>
+                    <option value="1.6" selected>Normal (1.6)</option>
+                    <option value="1.8">Relaxed (1.8)</option>
+                    <option value="2.0">Double (2.0)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="pref-theme" class="form-label">Theme</label>
+                  <select id="pref-theme" name="theme" class="form-select">
+                    <option value="light" selected>Light</option>
+                    <option value="dark">Dark</option>
+                    <option value="system">System Default</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <h3 class="section-title">Practice Settings</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="pref-practice-duration" class="form-label">Default Practice Duration (minutes)</label>
+                  <input type="number" id="pref-practice-duration" name="practiceDuration" class="form-input" min="5" max="60" value="15">
+                </div>
+                <div class="form-group">
+                  <label for="pref-auto-save" class="form-label">Auto-save Progress</label>
+                  <select id="pref-auto-save" name="autoSave" class="form-select">
+                    <option value="30">Every 30 seconds</option>
+                    <option value="60" selected>Every minute</option>
+                    <option value="120">Every 2 minutes</option>
+                    <option value="0">Disabled</option>
+                  </select>
+                </div>
+              </div>
+              <div class="checkbox-group">
+                <label class="form-check"><input type="checkbox" name="showLiveStats" class="form-check-input" checked> Show live WPM/Accuracy during practice</label>
+                <label class="form-check"><input type="checkbox" name="highlightErrors" class="form-check-input" checked> Highlight errors in real-time</label>
+                <label class="form-check"><input type="checkbox" name="playKeySound" class="form-check-input"> Play key press sound</label>
+                <label class="form-check"><input type="checkbox" name="showProgressBar" class="form-check-input" checked> Show passage progress bar</label>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save Preferences</button>
+              <button type="button" class="btn btn-secondary" id="reset-preferences">Reset to Defaults</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Account Tab -->
+        <div class="tab-panel" id="tab-account" role="tabpanel">
+          <div class="form-section">
+            <h3 class="section-title">Account Information</h3>
+            <div class="account-info-grid">
+              <div class="account-info-item">
+                <label class="account-info-label">Student ID</label>
+                <span class="account-info-value font-mono" id="account-student-id">TSZ-2025-001234</span>
+              </div>
+              <div class="account-info-item">
+                <label class="account-info-label">Registration Date</label>
+                <span class="account-info-value" id="account-reg-date">January 15, 2025</span>
+              </div>
+              <div class="account-info-item">
+                <label class="account-info-label">Account Status</label>
+                <span class="account-info-value"><span class="badge badge-success">Active</span></span>
+              </div>
+              <div class="account-info-item">
+                <label class="account-info-label">Subscription</label>
+                <span class="account-info-value"><span class="badge badge-primary">Premium</span></span>
+              </div>
+              <div class="account-info-item">
+                <label class="account-info-label">Subscription Expires</label>
+                <span class="account-info-value" id="account-sub-expires">March 15, 2026</span>
+              </div>
+              <div class="account-info-item">
+                <label class="account-info-label">Assigned Institute</label>
+                <span class="account-info-value" id="account-institute">Not assigned</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">Linked Accounts</h3>
+            <div class="linked-accounts">
+              <div class="linked-account-item">
+                <div class="linked-account-icon google"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg></div>
+                <div class="linked-account-info">
+                  <span class="linked-account-provider">Google</span>
+                  <span class="linked-account-email">priya.sharma@gmail.com</span>
+                </div>
+                <button class="btn btn-ghost btn-sm">Unlink</button>
+              </div>
+              <button class="btn btn-outline" id="link-google-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg><span>Link Google Account</span></button>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">Danger Zone</h3>
+            <div class="danger-zone">
+              <div class="danger-item">
+                <div class="danger-info">
+                  <h4>Delete Account</h4>
+                  <p>Permanently delete your account and all data. This cannot be undone.</p>
+                </div>
+                <button class="btn btn-danger" id="delete-account-btn">Delete Account</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security Tab -->
+        <div class="tab-panel" id="tab-security" role="tabpanel">
+          <div class="form-section">
+            <h3 class="section-title">Change Password</h3>
+            <form id="password-form" class="profile-form" novalidate>
+              <div class="form-group">
+                <label for="currentPassword" class="form-label">Current Password <span class="required">*</span></label>
+                <div class="input-wrapper">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <input type="password" id="currentPassword" name="currentPassword" class="form-input" placeholder="Enter current password" required autocomplete="current-password">
+                  <button type="button" class="password-toggle" aria-label="Show password" data-target="currentPassword"><svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="newPassword" class="form-label">New Password <span class="required">*</span></label>
+                <div class="input-wrapper">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <input type="password" id="newPassword" name="newPassword" class="form-input" placeholder="Enter new password" required autocomplete="new-password">
+                  <button type="button" class="password-toggle" aria-label="Show password" data-target="newPassword"><svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
+                </div>
+                <div class="password-strength" aria-live="polite">
+                  <div class="strength-bar"><div class="strength-fill" id="pwd-strength-fill"></div></div>
+                  <span class="strength-text" id="pwd-strength-text">Password strength</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="confirmNewPassword" class="form-label">Confirm New Password <span class="required">*</span></label>
+                <div class="input-wrapper">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <input type="password" id="confirmNewPassword" name="confirmNewPassword" class="form-input" placeholder="Confirm new password" required autocomplete="new-password">
+                  <button type="button" class="password-toggle" aria-label="Show password" data-target="confirmNewPassword"><svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Update Password</button>
+            </form>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">Active Sessions</h3>
+            <div class="sessions-list" id="sessions-list">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">Two-Factor Authentication</h3>
+            <div class="tfa-status">
+              <div class="tfa-info">
+                <div class="tfa-icon disabled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+                <div>
+                  <h4>Two-Factor Authentication</h4>
+                  <p class="tfa-status-text">Disabled</p>
+                </div>
+              </div>
+              <button class="btn btn-primary" id="enable-tfa-btn">Enable 2FA</button>
+            </div>
+            <p class="form-hint">Add an extra layer of security to your account with authenticator app (Google Authenticator, Authy, etc.)</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add Exam Profile Modal -->
+  <div class="modal-overlay" id="exam-profile-modal-overlay" aria-hidden="true">
+    <div class="modal modal-lg" id="exam-profile-modal" role="dialog" aria-modal="true" aria-labelledby="exam-profile-modal-title">
+      <div class="modal-header">
+        <h2 id="exam-profile-modal-title">Add Examination Profile</h2>
+        <button class="modal-close" id="exam-profile-modal-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <form id="exam-profile-form" class="admin-form" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ep-exam" class="form-label">Examination <span class="required">*</span></label>
+              <select id="ep-exam" name="exam" class="form-select" required>
+                <option value="">Select Examination</option>
+                <option value="ssc-cgl">SSC CGL</option>
+                <option value="ssc-chsl">SSC CHSL</option>
+                <option value="delhi-police-hcm">Delhi Police HCM</option>
+                <option value="bsf-hcm">BSF HCM</option>
+                <option value="uppsc">UPPSC RO/ARO</option>
+                <option value="patna-hc">Patna High Court</option>
+                <option value="rrb-ntpc">RRB NTPC</option>
+                <option value="dsssb">DSSSB</option>
+                <option value="kvs">KVS</option>
+                <option value="aiims">AIIMS CRE</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ep-language" class="form-label">Language <span class="required">*</span></label>
+              <select id="ep-language" name="language" class="form-select" required>
+                <option value="">Select Language</option>
+                <option value="English">English</option>
+                <option value="Hindi">Hindi</option>
+                <option value="Marathi">Marathi</option>
+                <option value="Bengali">Bengali</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ep-keyboard" class="form-label">Keyboard Layout</label>
+              <select id="ep-keyboard" name="keyboard" class="form-select">
+                <option value="qwerty">QWERTY</option>
+                <option value="inscript">Inscript (Hindi)</option>
+                <option value="remington">Remington (Hindi)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ep-priority" class="form-label">Priority</label>
+              <select id="ep-priority" name="priority" class="form-select">
+                <option value="primary">Primary</option>
+                <option value="secondary">Secondary</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="ep-qualification" class="form-label">Educational Qualification</label>
+            <select id="ep-qualification" name="qualification" class="form-select">
+              <option value="">Select</option>
+              <option value="10th">10th Pass</option>
+              <option value="12th">12th Pass</option>
+              <option value="graduate">Graduate</option>
+              <option value="postgraduate">Post Graduate</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="ep-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Add Profile</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  <!-- Avatar Upload Modal -->
+  <div class="modal-overlay" id="avatar-modal-overlay" aria-hidden="true">
+    <div class="modal" id="avatar-modal" role="dialog" aria-modal="true" aria-labelledby="avatar-modal-title">
+      <div class="modal-header">
+        <h2 id="avatar-modal-title">Update Profile Photo</h2>
+        <button class="modal-close" id="avatar-modal-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="avatar-upload">
+          <div class="avatar-preview" id="avatar-preview">
+            <div class="avatar avatar-xl" id="avatar-preview-img">P</div>
+          </div>
+          <div class="avatar-upload-area" id="avatar-upload-area">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <p>Click to upload or drag & drop</p>
+            <p class="file-types">JPG, PNG up to 5MB</p>
+            <input type="file" id="avatar-file" accept="image/jpeg,image/png" hidden>
+          </div>
+          <div class="avatar-crop-controls" id="avatar-crop-controls" style="display: none;">
+            <button class="btn btn-secondary btn-sm" id="avatar-rotate">Rotate</button>
+            <button class="btn btn-secondary btn-sm" id="avatar-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="avatar-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="avatar-save" disabled>Save Photo</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  // ========================================
+  // STUDENT PROFILE PAGE JAVASCRIPT
+  // ========================================
+
+  (function() {
+    'use strict';
+
+    function checkAuth() {
+      const isAuth = localStorage.getItem('tsz_authenticated') === 'true';
+      if (!isAuth) {
+        window.location.href = '/login?redirect=/dashboard/profile';
+        return false;
+      }
+      return true;
+    }
+
+    // Sample data
+    const userProfile = {
+      name: 'Priya Sharma',
+      email: 'priya.sharma@example.com',
+      initial: 'P',
+      studentId: 'TSZ-2025-001234',
+      regDate: '2025-01-15',
+      plan: 'Premium',
+      subExpires: '2026-03-15',
+      institute: null,
+      completion: 85,
+      personal: {
+        dob: '2000-05-15',
+        gender: 'female',
+        mobile: '+91 98765 43210',
+        state: 'delhi',
+        district: 'New Delhi',
+        address: '123 Typing Street, New Delhi - 110001'
+      },
+      examProfiles: [
+        { id: 'ep1', exam: 'ssc-cgl', examName: 'SSC CGL', language: 'English', keyboard: 'qwerty', priority: 'primary', qualification: 'graduate', status: 'active', progress: 50 },
+        { id: 'ep2', exam: 'delhi-police-hcm', examName: 'Delhi Police HCM', language: 'English', keyboard: 'qwerty', priority: 'secondary', qualification: 'graduate', status: 'active', progress: 53 },
+        { id: 'ep3', exam: 'bsf-hcm', examName: 'BSF HCM', language: 'English', keyboard: 'qwerty', priority: 'secondary', qualification: 'graduate', status: 'active', progress: 30 },
+        { id: 'ep4', exam: 'uppsc', examName: 'UPPSC RO/ARO', language: 'Hindi', keyboard: 'inscript', priority: 'primary', qualification: 'graduate', status: 'active', progress: 28 }
+      ],
+      preferences: {
+        language: 'English',
+        keyboard: 'qwerty',
+        format: 'paragraph',
+        fontSize: '16',
+        lineSpacing: '1.6',
+        theme: 'light',
+        practiceDuration: 15,
+        autoSave: 60,
+        showLiveStats: true,
+        highlightErrors: true,
+        playKeySound: false,
+        showProgressBar: true
+      },
+      sessions: [
+        { id: 's1', device: 'Chrome on Windows', location: 'New Delhi, India', lastActive: '2025-03-15T10:30:00', current: true },
+        { id: 's2', device: 'Chrome on Android', location: 'New Delhi, India', lastActive: '2025-03-14T14:20:00', current: false },
+        { id: 's3', device: 'Firefox on Windows', location: 'New Delhi, India', lastActive: '2025-03-10T09:15:00', current: false }
+      ]
+    };
+
+    // DOM
+    const tabBtns = document.querySelectorAll('.profile-tab-btn');
+    const tabPanels = document.querySelectorAll('#dashboard-content .tab-panel');
+
+    // Init
+    function init() {
+      if (!checkAuth()) return;
+      setupTabs();
+      initUserData();
+      renderExamProfiles();
+      renderSessions();
+      setupForms();
+      setupModals();
+      setupPasswordStrength();
+      setupAvatarUpload();
+    }
+
+    function initUserData() {
+      const name = localStorage.getItem('tsz_user_name') || userProfile.name;
+      const initial = name.charAt(0).toUpperCase();
+      document.getElementById('profile-name').textContent = name;
+      document.getElementById('profile-email').textContent = userProfile.email;
+      document.getElementById('profile-plan').textContent = userProfile.plan;
+      document.getElementById('student-id').textContent = userProfile.studentId;
+      document.getElementById('profile-avatar').textContent = initial;
+      document.getElementById('sidebar-name').textContent = name;
+      document.getElementById('sidebar-plan').textContent = userProfile.plan;
+      document.getElementById('topbar-name').textContent = name;
+      document.querySelectorAll('#sidebar-avatar, #topbar-avatar, #avatar-preview-img').forEach(el => el.textContent = initial);
+      document.getElementById('account-student-id').textContent = userProfile.studentId;
+      document.getElementById('account-reg-date').textContent = formatDate(userProfile.regDate);
+      document.getElementById('account-sub-expires').textContent = formatDate(userProfile.subExpires);
+      document.getElementById('account-institute').textContent = userProfile.institute || 'Not assigned';
+
+      // Fill personal form
+      document.getElementById('fullName').value = userProfile.name;
+      document.getElementById('dob').value = userProfile.personal.dob;
+      document.getElementById('gender').value = userProfile.personal.gender;
+      document.getElementById('mobile').value = userProfile.personal.mobile;
+      document.getElementById('email').value = userProfile.email;
+      document.getElementById('state').value = userProfile.personal.state;
+      document.getElementById('district').value = userProfile.personal.district;
+      document.getElementById('address').value = userProfile.personal.address;
+
+      // Fill preferences
+      Object.entries(userProfile.preferences).forEach(([key, value]) => {
+        const input = document.getElementById('pref-' + key);
+        if (input) input.value = value;
+      });
+
+      // Update completion
+      updateCompletion(userProfile.completion);
+    }
+
+    function setupTabs() {
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          tabBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+          tabPanels.forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
+          document.getElementById('tab-' + tab).classList.add('active');
+        });
+      });
+    }
+
+    function renderExamProfiles() {
+      const grid = document.getElementById('exam-profiles-grid');
+      const emptyState = document.getElementById('exam-profiles-empty');
+
+      if (userProfile.examProfiles.length > 0) {
+        grid.innerHTML = userProfile.examProfiles.map(ep => `
+          <article class="card exam-profile-card" data-id="${ep.id}">
+            <div class="exam-profile-header">
+              <div class="exam-profile-info">
+                <h4 class="exam-profile-name">${ep.examName}</h4>
+                <div class="exam-profile-meta">
+                  <span class="badge badge-primary">${ep.language}</span>
+                  <span class="badge badge-secondary">${ep.keyboard.toUpperCase()}</span>
+                  <span class="badge ${ep.priority === 'primary' ? 'badge-success' : 'badge-warning'}">${ep.priority}</span>
+                </div>
+              </div>
+              <div class="exam-profile-status ${ep.status}">${ep.status}</div>
+            </div>
+            <div class="exam-profile-progress">
+              <div class="progress-info">
+                <span class="progress-label">Profile Progress</span>
+                <span class="progress-value">${ep.progress}%</span>
+              </div>
+              <div class="progress-bar-sm">
+                <div class="progress-fill-sm" style="width: ${ep.progress}%"></div>
+              </div>
+            </div>
+            <div class="exam-profile-details">
+              <div class="detail-item"><span class="detail-label">Qualification</span><span class="detail-value">${ep.qualification}</span></div>
+              <div class="detail-divider"></div>
+              <div class="detail-item"><span class="detail-label">Status</span><span class="detail-value"><span class="badge badge-success">${ep.status}</span></span></div>
+            </div>
+            <div class="exam-profile-actions">
+              <button class="btn btn-ghost btn-sm edit-profile-btn" data-id="${ep.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit</button>
+              <button class="btn btn-ghost btn-sm remove-profile-btn" data-id="${ep.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Remove</button>
+            </div>
+          </article>
+        `).join('');
+        grid.style.display = 'grid';
+        emptyState.style.display = 'none';
+
+        // Add handlers
+        grid.querySelectorAll('.edit-profile-btn').forEach(btn => btn.addEventListener('click', () => editExamProfile(btn.dataset.id)));
+        grid.querySelectorAll('.remove-profile-btn').forEach(btn => btn.addEventListener('click', () => removeExamProfile(btn.dataset.id)));
+      } else {
+        grid.style.display = 'none';
+        emptyState.style.display = 'flex';
+      }
+    }
+
+    function renderSessions() {
+      const container = document.getElementById('sessions-list');
+      container.innerHTML = userProfile.sessions.map(s => `
+        <div class="session-item ${s.current ? 'current' : ''}">
+          <div class="session-info">
+            <div class="session-device">${s.device}</div>
+            <div class="session-meta">${s.location} • Last active: ${formatDateTime(s.lastActive)}</div>
+          </div>
+          ${s.current ? '<span class="badge badge-success">Current</span>' : `
+            <div class="session-actions">
+              <button class="btn btn-ghost btn-sm revoke-session-btn" data-id="${s.id}">Revoke</button>
+            </div>
+          `}
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.revoke-session-btn').forEach(btn => {
+        btn.addEventListener('click', () => revokeSession(btn.dataset.id));
+      });
+    }
+
+    function setupForms() {
+      // Personal form
+      document.getElementById('personal-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        showToast('Personal information saved successfully');
+      });
+      document.getElementById('reset-personal')?.addEventListener('click', () => {
+        document.getElementById('personal-form').reset();
+        // Restore from userProfile
+        initUserData();
+      });
+
+      // Preferences form
+      document.getElementById('preferences-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        showToast('Preferences saved successfully');
+      });
+      document.getElementById('reset-preferences')?.addEventListener('click', () => {
+        document.getElementById('preferences-form').reset();
+      });
+
+      // Password form
+      document.getElementById('password-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const newPwd = document.getElementById('newPassword').value;
+        const confirmPwd = document.getElementById('confirmNewPassword').value;
+        if (newPwd !== confirmPwd) {
+          showToast('Passwords do not match');
+          return;
+        }
+        showToast('Password updated successfully');
+        document.getElementById('password-form').reset();
+        document.getElementById('pwd-strength-fill').style.width = '0%';
+        document.getElementById('pwd-strength-text').textContent = 'Password strength';
+      });
+    }
+
+    function setupModals() {
+      // Exam profile modal
+      const epOverlay = document.getElementById('exam-profile-modal-overlay');
+      const epModal = document.getElementById('exam-profile-modal');
+      document.getElementById('add-exam-profile-btn')?.addEventListener('click', () => openModal(epOverlay));
+      document.getElementById('add-first-profile-btn')?.addEventListener('click', () => openModal(epOverlay));
+      document.getElementById('exam-profile-modal-close')?.addEventListener('click', () => closeModal(epOverlay));
+      document.getElementById('ep-cancel')?.addEventListener('click', () => closeModal(epOverlay));
+      document.getElementById('exam-profile-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        addExamProfile();
+        closeModal(epOverlay);
+      });
+      epOverlay?.addEventListener('click', e => { if (e.target === epOverlay) closeModal(epOverlay); });
+
+      // Avatar modal
+      const avOverlay = document.getElementById('avatar-modal-overlay');
+      document.getElementById('avatar-edit-btn')?.addEventListener('click', () => openModal(avOverlay));
+      document.getElementById('avatar-modal-close')?.addEventListener('click', () => closeModal(avOverlay));
+      document.getElementById('avatar-cancel')?.addEventListener('click', () => closeModal(avOverlay));
+      avOverlay?.addEventListener('click', e => { if (e.target === avOverlay) closeModal(avOverlay); });
+
+      // General modal close on Escape
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.modal-overlay:not([hidden])').forEach(m => closeModal(m));
+        }
+      });
+    }
+
+    function openModal(overlay) {
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(overlay) {
+      overlay.hidden = true;
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    function addExamProfile() {
+      const form = document.getElementById('exam-profile-form');
+      const examId = document.getElementById('ep-exam').value;
+      const language = document.getElementById('ep-language').value;
+
+      if (!examId || !language) {
+        showToast('Please select examination and language');
+        return;
+      }
+
+      const examNames = {
+        'ssc-cgl': 'SSC CGL',
+        'ssc-chsl': 'SSC CHSL',
+        'delhi-police-hcm': 'Delhi Police HCM',
+        'bsf-hcm': 'BSF HCM',
+        'uppsc': 'UPPSC RO/ARO',
+        'patna-hc': 'Patna High Court',
+        'rrb-ntpc': 'RRB NTPC',
+        'dsssb': 'DSSSB',
+        'kvs': 'KVS',
+        'aiims': 'AIIMS CRE'
+      };
+
+      const newProfile = {
+        id: 'ep' + Date.now(),
+        exam: examId,
+        examName: examNames[examId],
+        language: language,
+        keyboard: document.getElementById('ep-keyboard').value,
+        priority: document.getElementById('ep-priority').value,
+        qualification: document.getElementById('ep-qualification').value,
+        status: 'active',
+        progress: 0
+      };
+
+      userProfile.examProfiles.push(newProfile);
+      renderExamProfiles();
+      form.reset();
+      showToast('Examination profile added successfully');
+    }
+
+    function editExamProfile(id) {
+      const profile = userProfile.examProfiles.find(p => p.id === id);
+      if (!profile) return;
+      // Could open modal with pre-filled data
+      showToast('Edit functionality would open a modal with current values');
+    }
+
+    function removeExamProfile(id) {
+      if (!confirm('Remove this examination profile?')) return;
+      userProfile.examProfiles = userProfile.examProfiles.filter(p => p.id !== id);
+      renderExamProfiles();
+      showToast('Examination profile removed');
+    }
+
+    function revokeSession(id) {
+      if (!confirm('Revoke this session?')) return;
+      userProfile.sessions = userProfile.sessions.filter(s => s.id !== id);
+      renderSessions();
+      showToast('Session revoked');
+    }
+
+    function updateCompletion(percentage) {
+      document.querySelectorAll('.completion-circle').forEach(circle => {
+        circle.style.setProperty('--progress', percentage + '%');
+        const offset = 226.2 * (1 - percentage / 100);
+        circle.querySelector('.completion-fill').style.strokeDashoffset = offset;
+        circle.querySelector('.completion-text').textContent = percentage + '%';
+      });
+    }
+
+    function setupPasswordStrength() {
+      const pwdInput = document.getElementById('newPassword');
+      const fill = document.getElementById('pwd-strength-fill');
+      const text = document.getElementById('pwd-strength-text');
+
+      pwdInput?.addEventListener('input', () => {
+        const pwd = pwdInput.value;
+        let score = 0;
+        if (pwd.length >= 8) score++;
+        if (pwd.length >= 12) score++;
+        if (/[A-Z]/.test(pwd)) score++;
+        if (/[a-z]/.test(pwd)) score++;
+        if (/[0-9]/.test(pwd)) score++;
+        if (/[^A-Za-z0-9]/.test(pwd)) score++;
+
+        const levels = [
+          { w: '0%', label: 'Password strength', cls: '' },
+          { w: '15%', label: 'Very weak', cls: 'strength-very-weak' },
+          { w: '30%', label: 'Weak', cls: 'strength-weak' },
+          { w: '50%', label: 'Fair', cls: 'strength-fair' },
+          { w: '70%', label: 'Good', cls: 'strength-good' },
+          { w: '100%', label: 'Strong', cls: 'strength-strong' }
+        ];
+
+        const level = levels[score] || levels[0];
+        fill.style.width = level.w;
+        fill.className = 'strength-fill ' + level.cls;
+        text.textContent = level.label;
+        text.className = 'strength-text ' + level.cls;
+      });
+    }
+
+    function setupAvatarUpload() {
+      const uploadArea = document.getElementById('avatar-upload-area');
+      const fileInput = document.getElementById('avatar-file');
+      const preview = document.getElementById('avatar-preview-img');
+      const cropControls = document.getElementById('avatar-crop-controls');
+      const saveBtn = document.getElementById('avatar-save');
+
+      uploadArea.addEventListener('click', () => fileInput.click());
+      uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('drag-over'); });
+      uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+      uploadArea.addEventListener('drop', e => {
+        e.preventDefault();
+        uploadArea.classList.remove('drag-over');
+        if (e.dataTransfer.files.length) handleAvatarFile(e.dataTransfer.files[0]);
+      });
+
+      fileInput.addEventListener('change', e => {
+        if (e.target.files.length) handleAvatarFile(e.target.files[0]);
+      });
+
+      function handleAvatarFile(file) {
+        if (!file.type.startsWith('image/')) {
+          showToast('Please select an image file');
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          showToast('File size exceeds 5MB limit');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = e => {
+          preview.style.backgroundImage = `url(${e.target.result})`;
+          preview.textContent = '';
+          cropControls.style.display = 'flex';
+          saveBtn.disabled = false;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      document.getElementById('avatar-save')?.addEventListener('click', () => {
+        showToast('Profile photo updated');
+        closeModal(document.getElementById('avatar-modal-overlay'));
+      });
+    }
+
+    // Shared sidebar/dropdown (reused)
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const userTrigger = document.querySelector('.user-trigger');
+    const userDropdown = document.querySelector('.user-dropdown-topbar .dropdown-menu');
+    const logoutBtns = document.querySelectorAll('.btn-logout, #sidebar-logout');
+
+    let dropdownOpen = false;
+    function toggleUserDropdown(e) { e.stopPropagation(); dropdownOpen = !dropdownOpen; userDropdown.style.display = dropdownOpen ? 'block' : 'none'; userTrigger.setAttribute('aria-expanded', dropdownOpen); }
+    function closeUserDropdown() { dropdownOpen = false; userDropdown.style.display = 'none'; userTrigger.setAttribute('aria-expanded', 'false'); }
+    function toggleSidebar() { sidebar.classList.toggle('collapsed'); sidebarToggle.setAttribute('aria-expanded', !sidebar.classList.contains('collapsed')); document.querySelector('.dashboard-main').classList.toggle('sidebar-collapsed'); }
+    function openMobileSidebar() { sidebar.classList.add('open'); sidebarOverlay.classList.add('open'); mobileMenuBtn.setAttribute('aria-expanded', 'true'); document.body.style.overflow = 'hidden'; }
+    function closeMobileSidebar() { sidebar.classList.remove('open'); sidebarOverlay.classList.remove('open'); mobileMenuBtn.setAttribute('aria-expanded', 'false'); document.body.style.overflow = ''; }
+
+    sidebarToggle?.addEventListener('click', toggleSidebar);
+    mobileMenuBtn?.addEventListener('click', openMobileSidebar);
+    sidebarOverlay?.addEventListener('click', closeMobileSidebar);
+    userTrigger?.addEventListener('click', toggleUserDropdown);
+    document.addEventListener('click', (e) => { if (dropdownOpen && !userTrigger.contains(e.target) && !userDropdown.contains(e.target)) closeUserDropdown(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeUserDropdown(); closeMobileSidebar(); } });
+
+    logoutBtns.forEach(btn => { btn.addEventListener('click', (e) => { e.preventDefault(); localStorage.removeItem('tsz_authenticated'); localStorage.removeItem('tsz_user_name'); localStorage.removeItem('tsz_user_email'); window.location.href = '/'; }); });
+
+    document.querySelectorAll('.nav-link').forEach(link => { link.addEventListener('click', (e) => { document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active')); link.classList.add('active'); document.getElementById('page-title').textContent = link.querySelector('span').textContent; closeMobileSidebar(); }); });
+
+    // Password toggles
+    document.querySelectorAll('.password-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.target;
+        const input = document.getElementById(targetId);
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        btn.querySelector('.icon-eye-open').style.display = isPassword ? 'none' : 'block';
+        btn.querySelector('.icon-eye-closed').style.display = isPassword ? 'block' : 'none';
+        btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+      });
+    });
+
+    // Helpers
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+    function formatDateTime(dateStr) {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      toast.style.cssText = `position: fixed; bottom: 20px; right: 20px; background: #172033; color: white; padding: 12px 24px; border-radius: 8px; z-index: 1000; animation: slideIn 0.3s ease;`;
+      document.body.appendChild(toast);
+      setTimeout(() => { toast.style.animation = 'slideIn 0.3s ease reverse'; setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    // Initialize
+    init();
+  })();
+  </script>
+
+  <style>
+  /* ========================================
+     STUDENT PROFILE PAGE STYLES
+     ======================================== */
+
+  /* Profile Header */
+  .profile-header-section { margin-bottom: var(--space-8); }
+  .profile-header-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    flex-wrap: wrap;
+  }
+  .profile-avatar-section { position: relative; flex-shrink: 0; }
+  .avatar-xl { width: 100px; height: 100px; font-size: var(--text-display-xl); }
+  .avatar-edit-btn {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+    color: var(--color-white);
+    box-shadow: var(--shadow-md);
+  }
+  .avatar-edit-btn:hover { filter: brightness(0.9); }
+  .avatar-edit-btn svg { width: 18px; height: 18px; }
+
+  .profile-info-section { flex: 1; min-width: 200px; }
+  .profile-name { font-size: var(--text-display-md); margin: 0 0 var(--space-1); }
+  .profile-email { color: var(--color-text-secondary); margin: 0 0 var(--space-3); }
+  .profile-badges { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+  .profile-completion-section { text-align: center; }
+  .completion-circle {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    margin: 0 auto var(--space-3);
+  }
+  .completion-circle svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .completion-bg { fill: none; stroke: var(--color-border); stroke-width: 8; }
+  .completion-fill {
+    fill: none; stroke: var(--color-accent); stroke-width: 8;
+    stroke-linecap: round; stroke-dasharray: 226.2;
+    transition: stroke-dashoffset var(--transition-slow);
+  }
+  .completion-text {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-family: var(--font-mono); font-size: var(--text-h2); font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+  }
+  .completion-label { font-size: var(--text-body-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-3); }
+
+  /* Profile Tabs */
+  .profile-tabs {
+    display: flex;
+    gap: var(--space-1);
+    background: var(--color-white);
+    padding: var(--space-2);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    margin-bottom: var(--space-6);
+    flex-wrap: wrap;
+  }
+  .profile-tab-btn {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-secondary);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    white-space: nowrap;
+  }
+  .profile-tab-btn:hover { color: var(--color-text-primary); background: var(--color-slate-100); }
+  .profile-tab-btn.active { color: var(--color-white); background: var(--color-accent); }
+
+  .tab-panel { display: none; animation: fadeIn var(--transition-normal); }
+  .tab-panel.active { display: block; }
+
+  /* Profile Form */
+  .profile-form { background: var(--color-white); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-6); }
+  .form-section { margin-bottom: var(--space-6); }
+  .form-section:last-of-type { margin-bottom: 0; }
+
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+    margin-top: var(--space-4);
+  }
+
+  /* Exam Profiles */
+  .exam-profiles-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  @media (min-width: 768px) { .exam-profiles-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .exam-profiles-grid { grid-template-columns: repeat(3, 1fr); } }
+
+  .exam-profile-card { border-top: 3px solid var(--color-accent); }
+  .exam-profile-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: var(--space-4) var(--space-5);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .exam-profile-name { font-size: var(--text-h3); margin: 0 0 var(--space-2); }
+  .exam-profile-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .exam-profile-status {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-full);
+    font-size: var(--text-caption);
+    font-weight: var(--font-weight-semibold);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+  }
+  .exam-profile-progress { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-border); }
+  .progress-info { display: flex; justify-content: space-between; margin-bottom: var(--space-2); }
+  .progress-label { font-size: var(--text-body-sm); color: var(--color-text-secondary); }
+  .progress-value { font-family: var(--font-mono); font-weight: var(--font-weight-semibold); }
+  .progress-bar-sm { height: 6px; background: var(--color-slate-100); border-radius: var(--radius-full); overflow: hidden; }
+  .progress-fill-sm { height: 100%; background: var(--color-accent); border-radius: var(--radius-full); transition: width var(--transition-slow); }
+
+  .exam-profile-details { display: flex; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-border); }
+  .detail-item { flex: 1; }
+  .detail-label { display: block; font-size: var(--text-caption); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: var(--tracking-wide); margin-bottom: var(--space-1); }
+  .detail-value { font-weight: var(--font-weight-medium); }
+  .detail-divider { width: 1px; background: var(--color-border); margin: 0 var(--space-4); }
+
+  .exam-profile-actions { display: flex; gap: var(--space-2); padding: var(--space-4) var(--space-5); }
+
+  /* Account Info Grid */
+  .account-info-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  @media (min-width: 640px) { .account-info-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .account-info-grid { grid-template-columns: repeat(3, 1fr); } }
+
+  .account-info-item {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+  }
+  .account-info-label { display: block; font-size: var(--text-caption); color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: var(--tracking-wide); margin-bottom: var(--space-2); }
+  .account-info-value { font-size: var(--text-body); font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
+  .font-mono { font-family: var(--font-mono); }
+
+  /* Linked Accounts */
+  .linked-accounts { display: flex; flex-direction: column; gap: var(--space-3); }
+  .linked-account-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-4);
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+  .linked-account-icon {
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-md);
+    background: var(--color-slate-100);
+    color: var(--color-text-secondary);
+  }
+  .linked-account-icon.google { background: var(--color-white); }
+  .linked-account-icon svg { width: 24px; height: 24px; }
+  .linked-account-info { flex: 1; margin-left: var(--space-3); }
+  .linked-account-provider { display: block; font-weight: var(--font-weight-medium); }
+  .linked-account-email { display: block; font-size: var(--text-body-sm); color: var(--color-text-secondary); }
+
+  /* Danger Zone */
+  .danger-zone { border: 1px solid var(--color-danger); border-radius: var(--radius-lg); overflow: hidden; }
+  .danger-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-5);
+    background: var(--color-danger-bg);
+    border-bottom: 1px solid var(--color-danger);
+  }
+  .danger-item:last-child { border-bottom: none; }
+  .danger-info h4 { margin: 0 0 var(--space-1); color: var(--color-danger); }
+  .danger-info p { margin: 0; font-size: var(--text-body-sm); color: var(--color-text-secondary); }
+
+  /* Sessions */
+  .sessions-list { display: flex; flex-direction: column; gap: var(--space-3); }
+  .session-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-4);
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    gap: var(--space-4);
+  }
+  .session-item.current { border-color: var(--color-accent); background: var(--color-blue-50); }
+  .session-device { font-weight: var(--font-weight-medium); }
+  .session-meta { font-size: var(--text-body-sm); color: var(--color-text-secondary); }
+  .session-actions { display: flex; gap: var(--space-2); }
+
+  /* 2FA */
+  .tfa-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-5);
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    gap: var(--space-4);
+  }
+  .tfa-icon {
+    width: 56px; height: 56px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-md);
+    background: var(--color-slate-100);
+    color: var(--color-text-muted);
+  }
+  .tfa-icon.disabled { opacity: 0.5; }
+  .tfa-icon svg { width: 28px; height: 28px; }
+  .tfa-info h4 { margin: 0 0 var(--space-1); }
+  .tfa-status-text { margin: 0; color: var(--color-text-secondary); font-size: var(--text-body-sm); }
+
+  /* Modal */
+  .avatar-preview { text-align: center; margin-bottom: var(--space-4); }
+  .avatar-upload-area {
+    border: 2px dashed var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-8);
+    text-align: center;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+  .avatar-upload-area:hover, .avatar-upload-area.drag-over {
+    border-color: var(--color-accent);
+    background: var(--color-blue-50);
+  }
+  .avatar-upload-area svg { width: 48px; height: 48px; color: var(--color-text-muted); margin-bottom: var(--space-3); }
+  .avatar-crop-controls { display: flex; gap: var(--space-2); justify-content: center; margin-top: var(--space-4); }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .dashboard-content { padding: var(--space-4); }
+    .profile-header-card { flex-direction: column; text-align: center; }
+    .profile-tabs { flex-direction: column; }
+    .profile-tab-btn { text-align: center; }
+    .account-info-grid { grid-template-columns: 1fr; }
+    .session-item { flex-direction: column; align-items: flex-start; }
+    .session-actions { width: 100%; justify-content: flex-end; }
+    .tfa-status { flex-direction: column; text-align: center; }
+    .exam-profile-header { flex-direction: column; gap: var(--space-3); }
+    .exam-profile-actions { flex-direction: column; }
+    .exam-profile-actions .btn { width: 100%; }
+  }
+  </style>
+</body>
+</html>
