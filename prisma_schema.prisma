@@ -1,0 +1,382 @@
+// Prisma Schema for Typing Skill Zone
+// Auto-generated: 2026-12-04
+
+generator client {
+  provider = "postgresql"
+  // binaryTargets = ["native", "libsql"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+// === Authentication ===
+model Account {
+  id          String    @id @default(uuid())
+  provider    String    // e.g., "google", "email"
+  providerAccountId String
+  type        String
+  providerUserId String
+  expiresAt   DateTime?
+  token       String?
+  refreshToken String?
+  accessToken  String?
+  scope       String?
+  idToken      String?
+  sessionState String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User @relation(fields: [userId], references: [id])
+  userId      String
+}
+
+model Session {
+  id           String    @id @default(uuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User @relation(fields: [userId], references: [id])
+}
+
+model VerificationToken {
+  identifier String
+  token        String   @unique
+  expires      DateTime
+  createdAt    DateTime  @default(now())
+}
+
+// === Users ===
+model User {
+  id                   String    @id @default(uuid())
+  name                 String?
+  email                String?   @unique
+  emailVerified        DateTime?
+  image                String?
+  emailVerificationToken String?
+  password             String?
+  role                 Role     @default(USER)
+  status               String    @default("active")
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  lastLoginAt          DateTime?
+  accounts             Account[]
+  sessions             Session[]
+}
+
+// === Student Profiles ===
+model StudentProfile {
+  id                String    @id @default(uuid())
+  user              User      @relation(fields: [userId], references: [id])
+  userId            String
+  name                String?
+  dob                 DateTime?
+  gender              String?
+  mobile              String?
+  state               String?
+  district            String?
+  address             String?
+  plan                String    @default("free")
+  status              String    @default("active")
+  profileCompletion   Int       @default(0)
+  registeredAt        DateTime  @default(now())
+  lastActiveAt        DateTime?
+  examProfiles        ExamProfile[]
+  practiceSessions   PracticeSession[]
+  results             Result[]
+}
+
+// === Exam Profiles ===
+model ExamProfile {
+  id                String    @id @default(uuid())
+  student           StudentProfile @relation(fields: [studentId], references: [id])
+  studentId         String
+  examId            String
+  examName          String
+  language          String
+  keyboard          String
+  priority          String    @default("primary")
+  qualification     String
+  progress            Int       @default(0)
+  status              String    @default("active")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  passageProgress     Json      @default([])
+}
+
+// === Examinations ===
+model Examination {
+  id                String    @id @default(uuid())
+  code              String    @unique
+  name              String
+  authority         String
+  category          String
+  description       String?
+  logo              String?
+  displayOrder        Int       @default(0)
+  status              String    @default("active")
+  currentVersion      String    @default("1.0")
+  languages         Json      @default(["English", "Hindi"])
+  duration            Int
+  requiredGrossWPM    Int
+  requiredNetWPM      Int
+  minAccuracy         Int
+  maxErrors           Int
+  evalMode          String    @default("character")
+  errorPenalty        Int       @default(1)
+  keyboardBehaviour   Json      @default({
+    "backspaceAllowed": true,
+    "deleteAllowed": false,
+    "arrowKeysAllowed": false,
+    "pasteDisabled": true,
+    "cutCopyDisabled": true,
+    "tabKeyAllowed": false,
+    "enterKeyAllowed": true
+  })
+  passageConfiguration  Json      @default({
+    "defaultFormat": "continuous",
+    "allowedFormats": ["continuous", "paragraph", "tab", "line-break"]
+  })
+  evaluationConfiguration Json      @default({
+    "grossWPMFormula": "totalEligibleChars / 5 / elapsedMinutes",
+    "netWPMFormula": "grossWPM - (errorCount * errorPenalty / elapsedMinutes)",
+    "accuracyFormula": "correctUnits / totalUnits * 100",
+    "errorPenaltyType": "oneWordPerError",
+    "wholeWordEvaluation": true,
+    "detectOmissions": true,
+    "detectInsertions": true,
+    "detectSubstitutions": true,
+    "detectTranspositions": true,
+    "detectSpacingErrors": true,
+    "detectPunctuationErrors": false,
+    "detectCapitalizationErrors": false
+  })
+  accessConfiguration Json      @default({
+    "free": {
+      "passageVisibility": ["first3PerExam"],
+      "practiceLimits": null,
+      "mockExamAccess": 1
+    },
+    "premium": {
+      "passageVisibility": "all",
+      "practiceLimits": null,
+      "mockExamAccess": -1
+    },
+    "institute": {
+      "passageVisibility": "instituteOnly",
+      "practiceLimits": 50,
+      "mockExamAccess": -1
+    }
+  })
+  examProfiles       ExamProfile[]
+  configurations      Configuration[]
+  results             Result[]
+}
+
+// === Configuration Versions ===
+model Configuration {
+  id                String    @id @default(uuid())
+  examination       Examination @relation(fields: [examinationId], references: [id])
+  examinationId       String
+  name              String
+  language          String
+  duration            Int
+  grossWPM          Int
+  netWPM            Int
+  minAccuracy         Int
+  maxErrors           Int
+  evalMode          String
+  errorPenalty        Int
+  status              String    @default("active")
+  isActive            Boolean   @default(true)
+  effectiveDate       DateTime  @default(now())
+  expiredDate        DateTime?
+  changedBy         String?
+  changesSummary      String?
+  previousConfiguration Configuration?
+  rollbackOptions    Json
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+// === Practice Sessions ===
+model PracticeSession {
+  id               String    @id @default(uuid())
+  student           StudentProfile @relation(fields: [studentId], references: [id])
+  studentId          String
+  examinationProfile ExamProfile @relation(fields: [examProfileId], references: [id])
+  examProfileId      String
+  passageId          String
+  passageNumber      Int
+  startedAt          DateTime  @default(now())
+  lastActivityAt     DateTime?
+  endedAt            DateTime?
+  duration           Int       @default(0)
+  grossWPM           Int       @default(0)
+  netWPM             Int       @default(0)
+  accuracy            Decimal   @default(0)
+  totalErrors        Int       @default(0)
+  errorBreakdown     Json      @default({
+    "substitutions": 0,
+    "omissions": 0,
+    "insertions": 0,
+    "transpositions": 0,
+    "spacing": 0,
+    "punctuation": 0,
+    "capitalization": 0
+  })
+  passageContent      String?
+  typedText          String
+  status             String    @default("active")
+  timeSpent          Int       @default(0)
+}
+
+// === Results ===
+model Result {
+  id                String    @id @default(uuid())
+  student           StudentProfile @relation(fields: [studentId], references: [id])
+  studentId          String
+  examinationProfile ExamProfile @relation(fields: [examProfileId], references: [id])
+  examProfileId      String
+  examinationId      Examination @relation(fields: [examinationId], references: [examinationId])
+  examinationCode    String
+  passageId          String
+  passageNumber      Int
+  date               DateTime  @default(now())
+  grossWPM           Int
+  netWPM             Int
+  accuracy            Decimal
+  totalErrors        Int
+  errorBreakdown     Json
+  qualification      String
+  timeTaken          Int
+  source             String    @default("mock") // "mock" | "real-exam"
+  notes              String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+// === Institute ===
+model Institute {
+  id                String    @id @default(uuid())
+  name              String
+  code              String    @unique
+  adminUser         User      @relation(fields: [adminUserId], references: [id])
+  adminUserId        String
+  adminName         String
+  adminEmail        String
+  adminPhone        String
+  email             String?
+  phone             String?
+  address             String?
+  city              String?
+  state             String?
+  pincode           String?
+  plan              String    @default("trial")
+  status              String    @default("pending")
+  maxStudents        Int       @default(50)
+  maxInstructors     Int       @default(5)
+  currentStudents    Int       @default(0)
+  currentInstructors Int       @default(0)
+  totalRevenue       Int       @default(0)
+  billingCycle       String    @default("monthly")
+  nextBilling        DateTime?
+  registeredAt       DateTime  @default(now())
+  settings           Json      @default({
+    "allowStudentSignup": false,
+    "requireApproval": true,
+    "customPassages": false,
+    "whiteLabel": false
+  })
+  instructors         Instructor[]
+  students           StudentProfile[]
+  batches            Batch[]
+  createdAt          DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+// === Instructors ===
+model Instructor {
+  id                String    @id @default(uuid())
+  institute         Institute @relation(fields: [instituteId], references: [instituteId])
+  instituteId        String
+  name              String
+  email             String?
+  phone             String?
+  specialization     String
+  bio               String?
+  status             String    @default("active")
+  hiredAt            DateTime  @default(now())
+  batches            Batch[]
+}
+
+// === Batches ===
+model Batch {
+  id                String    @id @default(uuid())
+  institute         Institute @relation(fields: [instituteId], references: [instituteId])
+  instituteId        String
+  name              String
+  code              String
+  instructor         Instructor @relation(fields: [instructorId], references: [instructorId])
+  instructorId       String
+  examProfiles       Json      @default([])
+  students           StudentProfile[]
+  startDate          DateTime
+  endDate            DateTime?
+  schedule           String    @default("weekly")
+  startTime          String    @default("09:00")
+  duration           Int       @default(60)
+  status             String    @default("active")
+  currentStudents    Int       @default(0)
+  totalRevenue       Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+// === Notifications ===
+model Notification {
+  id                String    @id @default(uuid())
+  user              User      @relation(fields: [userId], references: [id])
+  userId            String
+  type              String    // "exam_reminder", "result_ready", "subscription_renewal", etc.
+  title             String
+  message           String
+  data              Json?     // Additional data (examId, resultId, etc.)
+  read               Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+}
+
+// === Payments ===
+model Payment {
+  id                String    @id @default(uuid())
+  user              User      @relation(fields: [userId], references: [id])
+  userId            String
+  institute         Institute? @relation(fields: [instituteId], references: [instituteId])
+  instituteId        String?
+  amount             Decimal
+  currency          String    @default("INR")
+  status              String    @default("pending") // "pending", "succeeded", "failed", "refunded"
+  paymentMethod      String    // "card", "upi", "netbanking", "wallet"
+  transactionId      String?
+  stripePaymentIntentId String?
+  receiptUrl         String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+// === Audit Logs ===
+model AuditLog {
+  id                String    @id @default(uuid())
+  user              User?     @relation(fields: [userId], references: [id])
+  userId            String?
+  action            String
+  entity            String    // "user", "exam", "passage", "config", "institute"
+  entityId          String
+  ipAddress         String
+  userAgent         String
+  details           Json
+  success           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+}

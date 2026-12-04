@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Exam Configuration Management - Typing Skill Zone Admin">
+  <title>Exam Configuration - Typing Skill Zone Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/global.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="admin-sidebar" id="admin-sidebar" role="navigation" aria-label="Admin navigation">
+      <div class="admin-sidebar-header">
+        <a href="/admin" class="admin-sidebar-logo">
+          <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="currentColor"/>
+            <path d="M8 12h16M8 16h12M8 20h8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <span>Typing Skill Zone <span class="admin-badge">Admin</span></span>
+        </a>
+        <button class="admin-sidebar-toggle" id="admin-sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <nav class="admin-sidebar-nav">
+        <ul class="nav-list" role="list">
+          <li class="nav-section">
+            <span class="nav-section-title">Overview</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin" class="nav-link" data-page="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Management</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/students" class="nav-link" data-page="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Students</span></a></li>
+              <li><a href="/admin/institutes" class="nav-link" data-page="institutes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16"/><path d="M22 21H2"/><path d="M6 17H4"/><path d="M10 21H8"/><path d="M14 17h2"/><path d="M18 21h2"/></svg><span>Institutes</span></a></li>
+              <li><a href="/admin/exams" class="nav-link active" data-page="exams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Exam Management</span></a></li>
+              <li><a href="/admin/exam-profiles" class="nav-link" data-page="exam-profiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Exam Profiles</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Passages</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/passages" class="nav-link" data-page="passages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Passage Management</span></a></li>
+              <li><a href="/admin/passage-formatter" class="nav-link" data-page="passage-formatter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12"/><path d="M18 15h-12"/><path d="M6 21h12"/><path d="M18 3h-12"/><path d="M6 9h12"/></svg><span>Passage Formatter</span></a></li>
+              <li><a href="/admin/passage-distribution" class="nav-link" data-page="passage-distribution"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Passage Distribution</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Testing</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/typing-tests" class="nav-link" data-page="typing-tests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>Typing Test Management</span></a></li>
+              <li><a href="/admin/results" class="nav-link" data-page="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Results</span></a></li>
+              <li><a href="/admin/analytics" class="nav-link" data-page="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><span>Analytics</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">System</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/subscriptions" class="nav-link" data-page="subscriptions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Subscriptions</span></a></li>
+              <li><a href="/admin/payments" class="nav-link" data-page="payments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Payments</span></a></li>
+              <li><a href="/admin/notifications" class="nav-link" data-page="notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Notifications</span></a></li>
+              <li><a href="/admin/roles" class="nav-link" data-page="roles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Roles & Permissions</span></a></li>
+              <li><a href="/admin/content" class="nav-link" data-page="content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span>Website Content</span></a></li>
+              <li><a href="/admin/settings" class="nav-link" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>System Settings</span></a></li>
+              <li><a href="/admin/audit-logs" class="nav-link" data-page="audit-logs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Audit Logs</span></a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="admin-sidebar-footer">
+        <div class="admin-user-info">
+          <div class="avatar avatar-sm" id="admin-avatar">A</div>
+          <div class="user-details">
+            <p class="user-name" id="admin-name">Admin User</p>
+            <p class="user-role">Super Admin</p>
+          </div>
+        </div>
+        <a href="/" class="btn btn-ghost btn-sm btn-block" target="_blank">View Site</a>
+        <button class="btn btn-ghost btn-sm btn-block" id="admin-logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout</span></button>
+      </div>
+    </aside>
+
+    <div class="admin-sidebar-overlay" id="admin-sidebar-overlay" aria-hidden="true"></div>
+
+    <main class="admin-main" role="main">
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="admin-mobile-menu-btn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <h1 class="page-title" id="admin-page-title">Exam Configuration</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary" id="add-exam-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Add Examination</span></button>
+        </div>
+      </header>
+
+      <div class="admin-content">
+        <!-- Tabs for different views -->
+        <div class="admin-tabs" role="tablist" aria-label="Exam management tabs">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="exams">Examinations</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="configurations">Configurations</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="versions">Version History</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="rules">Rules Engine</button>
+        </div>
+
+        <!-- Examinations Tab -->
+        <div class="tab-panel active" id="tab-exams" role="tabpanel">
+          <section class="admin-filters-section">
+            <div class="filters-bar">
+              <div class="search-wrapper">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="exam-search" class="form-input search-input" placeholder="Search examinations..." aria-label="Search examinations">
+              </div>
+              <div class="filters-group">
+                <select class="form-select filter-select" id="exam-category-filter" aria-label="Filter by category">
+                  <option value="all">All Categories</option>
+                  <option value="central-govt">Central Government</option>
+                  <option value="state-govt">State Government</option>
+                  <option value="judiciary">Judiciary</option>
+                  <option value="police">Police</option>
+                  <option value="paramilitary">Paramilitary</option>
+                  <option value="railways">Railways</option>
+                  <option value="defense">Defense</option>
+                  <option value="medical">Medical</option>
+                  <option value="education">Education</option>
+                </select>
+                <select class="form-select filter-select" id="exam-status-filter" aria-label="Filter by status">
+                  <option value="all">All Status</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="draft">Draft</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="admin-table-section">
+            <div class="table-toolbar">
+              <div class="toolbar-left">
+                <span class="results-count" id="exam-count">Showing <strong>0</strong> of <strong>0</strong> examinations</span>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="table" id="exams-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Code</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Authority</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Languages</th>
+                    <th scope="col">Speed (WPM)</th>
+                    <th scope="col">Duration</th>
+                    <th scope="col">Current Version</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="exams-tbody">
+                  <!-- Rows rendered by JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="empty-state" id="exams-empty" style="display: none;">
+              <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <h3 class="empty-state-title">No examinations found</h3>
+              <p class="empty-state-description">Add a new examination to get started.</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Configurations Tab -->
+        <div class="tab-panel" id="tab-configurations" role="tabpanel">
+          <section class="admin-filters-section">
+            <div class="filters-bar">
+              <div class="search-wrapper">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="config-search" class="form-input search-input" placeholder="Search configurations..." aria-label="Search configurations">
+              </div>
+              <div class="filters-group">
+                <select class="form-select filter-select" id="config-exam-filter" aria-label="Filter by exam">
+                  <option value="all">All Exams</option>
+                </select>
+                <select class="form-select filter-select" id="config-status-filter" aria-label="Filter by status">
+                  <option value="all">All Status</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="admin-table-section">
+            <div class="table-toolbar">
+              <div class="toolbar-left">
+                <span class="results-count" id="config-count">Showing <strong>0</strong> of <strong>0</strong> configurations</span>
+              </div>
+              <div class="toolbar-right">
+                <button class="btn btn-primary" id="add-config-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Add Configuration</span></button>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="table" id="configs-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Exam</th>
+                    <th scope="col">Config Name</th>
+                    <th scope="col">Language</th>
+                    <th scope="col">Duration</th>
+                    <th scope="col">Gross WPM Req</th>
+                    <th scope="col">Net WPM Req</th>
+                    <th scope="col">Min Accuracy</th>
+                    <th scope="col">Max Errors</th>
+                    <th scope="col">Evaluation Mode</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="configs-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Version History Tab -->
+        <div class="tab-panel" id="tab-versions" role="tabpanel">
+          <section class="admin-table-section">
+            <div class="table-toolbar">
+              <div class="toolbar-left">
+                <span class="results-count" id="version-count">Showing <strong>0</strong> versions</span>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="table" id="versions-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Exam</th>
+                    <th scope="col">Version</th>
+                    <th scope="col">Effective Date</th>
+                    <th scope="col">Changed By</th>
+                    <th scope="col">Changes Summary</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="versions-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Rules Engine Tab -->
+        <div class="tab-panel" id="tab-rules" role="tabpanel">
+          <div class="rules-grid">
+            <section class="rule-category">
+              <h3 class="rule-category-title">Keyboard Behaviour Rules</h3>
+              <div class="rule-toggles" id="keyboard-rules">
+                <!-- Rendered by JS -->
+              </div>
+            </section>
+
+            <section class="rule-category">
+              <h3 class="rule-category-title">Evaluation Rules</h3>
+              <div class="rule-toggles" id="evaluation-rules"></div>
+            </section>
+
+            <section class="rule-category">
+              <h3 class="rule-category-title">Test Behaviour Rules</h3>
+              <div class="rule-toggles" id="test-rules"></div>
+            </section>
+
+            <section class="rule-category">
+              <h3 class="rule-category-title">Marks & Scoring Rules</h3>
+              <div class="rule-toggles" id="scoring-rules"></div>
+            </section>
+
+            <section class="rule-category">
+              <h3 class="rule-category-title">Passage Format Rules</h3>
+              <div class="rule-toggles" id="passage-rules"></div>
+            </section>
+
+            <section class="rule-category">
+              <h3 class="rule-category-title">Access Control Rules</h3>
+              <div class="rule-toggles" id="access-rules"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add/Edit Exam Modal -->
+  <div class="modal-overlay" id="exam-modal-overlay" aria-hidden="true">
+    <div class="modal modal-lg" id="exam-modal" role="dialog" aria-modal="true" aria-labelledby="exam-modal-title">
+      <div class="modal-header">
+        <h2 id="exam-modal-title">Add Examination</h2>
+        <button class="modal-close" id="exam-modal-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <form id="exam-form" class="admin-form" novalidate>
+          <input type="hidden" name="id" id="exam-id">
+
+          <div class="form-section">
+            <h3 class="section-title">Basic Information</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="exam-code" class="form-label">Exam Code <span class="required">*</span></label>
+                <input type="text" id="exam-code" name="code" class="form-input" placeholder="e.g., ssc-cgl" required pattern="[a-z0-9-]+">
+              </div>
+              <div class="form-group">
+                <label for="exam-name" class="form-label">Exam Name <span class="required">*</span></label>
+                <input type="text" id="exam-name" name="name" class="form-input" placeholder="e.g., SSC CGL" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="exam-authority" class="form-label">Authority <span class="required">*</span></label>
+                <input type="text" id="exam-authority" name="authority" class="form-input" placeholder="e.g., Staff Selection Commission" required>
+              </div>
+              <div class="form-group">
+                <label for="exam-category" class="form-label">Category <span class="required">*</span></label>
+                <select id="exam-category" name="category" class="form-select" required>
+                  <option value="">Select Category</option>
+                  <option value="central-govt">Central Government</option>
+                  <option value="state-govt">State Government</option>
+                  <option value="judiciary">Judiciary</option>
+                  <option value="police">Police</option>
+                  <option value="paramilitary">Paramilitary</option>
+                  <option value="railways">Railways</option>
+                  <option value="defense">Defense</option>
+                  <option value="medical">Medical</option>
+                  <option value="education">Education</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="exam-description" class="form-label">Description</label>
+              <textarea id="exam-description" name="description" class="form-textarea" rows="3" placeholder="Brief description of the examination"></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="exam-logo" class="form-label">Logo URL</label>
+                <input type="url" id="exam-logo" name="logo" class="form-input" placeholder="https://example.com/logo.png">
+              </div>
+              <div class="form-group">
+                <label for="exam-display-order" class="form-label">Display Order</label>
+                <input type="number" id="exam-display-order" name="displayOrder" class="form-input" min="0" value="0">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">Language Configuration</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Supported Languages</label>
+                <div class="checkbox-group">
+                  <label class="form-check"><input type="checkbox" name="languages" value="English" class="form-check-input"> English</label>
+                  <label class="form-check"><input type="checkbox" name="languages" value="Hindi" class="form-check-input"> Hindi</label>
+                  <label class="form-check"><input type="checkbox" name="languages" value="Marathi" class="form-check-input"> Marathi</label>
+                  <label class="form-check"><input type="checkbox" name="languages" value="Bengali" class="form-check-input"> Bengali</label>
+                  <label class="form-check"><input type="checkbox" name="languages" value="Odia" class="form-check-input"> Odia</label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Keyboard Layouts</label>
+                <div class="checkbox-group">
+                  <label class="form-check"><input type="checkbox" name="layouts" value="qwerty" class="form-check-input"> QWERTY (English)</label>
+                  <label class="form-check"><input type="checkbox" name="layouts" value="inscript" class="form-check-input"> Inscript (Hindi)</label>
+                  <label class="form-check"><input type="checkbox" name="layouts" value="remington" class="form-check-input"> Remington (Hindi)</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">Typing Requirements</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="exam-duration" class="form-label">Duration (minutes) <span class="required">*</span></label>
+                <input type="number" id="exam-duration" name="duration" class="form-input" min="1" max="60" value="10" required>
+              </div>
+              <div class="form-group">
+                <label for="exam-extra-time" class="form-label">Extra Time (minutes)</label>
+                <input type="number" id="exam-extra-time" name="extraTime" class="form-input" min="0" max="30" value="0">
+              </div>
+              <div class="form-group">
+                <label for="exam-reading-time" class="form-label">Reading Time (minutes)</label>
+                <input type="number" id="exam-reading-time" name="readingTime" class="form-input" min="0" max="10" value="0">
+              </div>
+              <div class="form-group">
+                <label for="exam-prep-time" class="form-label">Preparation Time (seconds)</label>
+                <input type="number" id="exam-prep-time" name="prepTime" class="form-input" min="0" max="60" value="0">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="exam-gross-wpm" class="form-label">Required Gross WPM</label>
+                <input type="number" id="exam-gross-wpm" name="grossWPM" class="form-input" min="0" max="100" value="35">
+              </div>
+              <div class="form-group">
+                <label for="exam-net-wpm" class="form-label">Required Net WPM <span class="required">*</span></label>
+                <input type="number" id="exam-net-wpm" name="netWPM" class="form-input" min="0" max="100" value="30" required>
+              </div>
+              <div class="form-group">
+                <label for="exam-min-accuracy" class="form-label">Minimum Accuracy (%) <span class="required">*</span></label>
+                <input type="number" id="exam-min-accuracy" name="minAccuracy" class="form-input" min="0" max="100" step="0.1" value="90" required>
+              </div>
+              <div class="form-group">
+                <label for="exam-max-errors" class="form-label">Maximum Errors Allowed</label>
+                <input type="number" id="exam-max-errors" name="maxErrors" class="form-input" min="0" max="100" value="5">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">Evaluation Settings</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="exam-eval-mode" class="form-label">Evaluation Mode <span class="required">*</span></label>
+                <select id="exam-eval-mode" name="evalMode" class="form-select" required>
+                  <option value="character">Character-level</option>
+                  <option value="word">Whole-word</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="exam-error-penalty" class="form-label">Error Penalty (words per error)</label>
+                <input type="number" id="exam-error-penalty" name="errorPenalty" class="form-input" min="0" max="5" step="0.5" value="1">
+              </div>
+              <div class="form-group">
+                <label for="exam-scoring-formula" class="form-label">Scoring Formula</label>
+                <select id="exam-scoring-formula" name="scoringFormula" class="form-select">
+                  <option value="standard">Standard (Net = Gross - Errors/Time)</option>
+                  <option value="percentage">Percentage-based</option>
+                  <option value="custom">Custom Formula</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="exam-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Examination</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  <!-- Add/Edit Configuration Modal -->
+  <div class="modal-overlay" id="config-modal-overlay" aria-hidden="true">
+    <div class="modal modal-xl" id="config-modal" role="dialog" aria-modal="true" aria-labelledby="config-modal-title">
+      <div class="modal-header">
+        <h2 id="config-modal-title">Add Configuration</h2>
+        <button class="modal-close" id="config-modal-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <form id="config-form" class="admin-form" novalidate>
+          <input type="hidden" name="id" id="config-id">
+          <input type="hidden" name="examId" id="config-exam-id">
+
+          <div class="config-tabs" role="tablist">
+            <button class="config-tab-btn active" role="tab" data-tab="general">General</button>
+            <button class="config-tab-btn" role="tab" data-tab="keyboard">Keyboard</button>
+            <button class="config-tab-btn" role="tab" data-tab="evaluation">Evaluation</button>
+            <button class="config-tab-btn" role="tab" data-tab="test">Test Behaviour</button>
+            <button class="config-tab-btn" role="tab" data-tab="passage">Passage</button>
+            <button class="config-tab-btn" role="tab" data-tab="marks">Marks</button>
+            <button class="config-tab-btn" role="tab" data-tab="access">Access</button>
+          </div>
+
+          <div class="config-tab-panel active" id="panel-general" role="tabpanel">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="config-name" class="form-label">Configuration Name <span class="required">*</span></label>
+                <input type="text" id="config-name" name="name" class="form-input" placeholder="e.g., Standard English Typing" required>
+              </div>
+              <div class="form-group">
+                <label for="config-language" class="form-label">Language <span class="required">*</span></label>
+                <select id="config-language" name="language" class="form-select" required>
+                  <option value="">Select Language</option>
+                  <option value="English">English</option>
+                  <option value="Hindi">Hindi</option>
+                  <option value="Marathi">Marathi</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="config-duration" class="form-label">Duration (minutes)</label>
+                <input type="number" id="config-duration" name="duration" class="form-input" min="1" max="60" value="10">
+              </div>
+              <div class="form-group">
+                <label for="config-gross-wpm" class="form-label">Required Gross WPM</label>
+                <input type="number" id="config-gross-wpm" name="grossWPM" class="form-input" min="0" max="100" value="35">
+              </div>
+              <div class="form-group">
+                <label for="config-net-wpm" class="form-label">Required Net WPM</label>
+                <input type="number" id="config-net-wpm" name="netWPM" class="form-input" min="0" max="100" value="30">
+              </div>
+              <div class="form-group">
+                <label for="config-min-accuracy" class="form-label">Minimum Accuracy (%)</label>
+                <input type="number" id="config-min-accuracy" name="minAccuracy" class="form-input" min="0" max="100" step="0.1" value="90">
+              </div>
+              <div class="form-group">
+                <label for="config-max-errors" class="form-label">Maximum Errors</label>
+                <input type="number" id="config-max-errors" name="maxErrors" class="form-input" min="0" max="100" value="5">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="config-description" class="form-label">Description</label>
+              <textarea id="config-description" name="description" class="form-textarea" rows="3"></textarea>
+            </div>
+          </div>
+
+          <div class="config-tab-panel" id="panel-keyboard" role="tabpanel">
+            <div class="rule-group">
+              <h4>Keyboard Behaviour</h4>
+              <div class="checkbox-grid">
+                <label class="form-check"><input type="checkbox" name="keyboard.backspace" class="form-check-input" checked> Backspace Allowed</label>
+                <label class="form-check"><input type="checkbox" name="keyboard.delete" class="form-check-input"> Delete Allowed</label>
+                <label class="form-check"><input type="checkbox" name="keyboard.arrowKeys" class="form-check-input"> Arrow Keys Allowed</label>
+                <label class="form-check"><input type="checkbox" name="keyboard.pasteDisabled" class="form-check-input" checked> Paste Disabled</label>
+                <label class="form-check"><input type="checkbox" name="keyboard.copyDisabled" class="form-check-input" checked> Copy Disabled</label>
+                <label class="form-check"><input type="checkbox" name="keyboard.cutDisabled" class="form-check-input" checked> Cut Disabled</label>
+                <label class="form-check"><input type="checkbox" name="keyboard.tabKey" class="form-check-input"> Tab Key Allowed</label>
+                <label class="form-check"><input type="checkbox" name="keyboard.enterKey" class="form-check-input"> Enter Key Allowed</label>
+                <label class="form-check"><input type="checkbox" name="keyboard.autoCorrect" class="form-check-input"> Auto-correction Disabled</label>
+                <label class="form-check"><input type="checkbox" name="keyboard.spellCheck" class="form-check-input"> Spell Check Disabled</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="config-tab-panel" id="panel-evaluation" role="tabpanel">
+            <div class="rule-group">
+              <h4>Evaluation Settings</h4>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="config-eval-mode" class="form-label">Evaluation Mode</label>
+                  <select id="config-eval-mode" name="evalMode" class="form-select">
+                    <option value="character">Character-level</option>
+                    <option value="word">Whole-word</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="config-error-penalty" class="form-label">Error Penalty (words per error)</label>
+                  <input type="number" id="config-error-penalty" name="errorPenalty" class="form-input" min="0" max="5" step="0.5" value="1">
+                </div>
+              </div>
+              <div class="checkbox-grid">
+                <label class="form-check"><input type="checkbox" name="eval.omission" class="form-check-input" checked> Detect Omissions</label>
+                <label class="form-check"><input type="checkbox" name="eval.insertion" class="form-check-input" checked> Detect Insertions</label>
+                <label class="form-check"><input type="checkbox" name="eval.substitution" class="form-check-input" checked> Detect Substitutions</label>
+                <label class="form-check"><input type="checkbox" name="eval.transposition" class="form-check-input" checked> Detect Transpositions</label>
+                <label class="form-check"><input type="checkbox" name="eval.repeatedWords" class="form-check-input"> Detect Repeated Words</label>
+                <label class="form-check"><input type="checkbox" name="eval.spacing" class="form-check-input" checked> Detect Spacing Errors</label>
+                <label class="form-check"><input type="checkbox" name="eval.punctuation" class="form-check-input"> Detect Punctuation Errors</label>
+                <label class="form-check"><input type="checkbox" name="eval.capitalization" class="form-check-input"> Detect Capitalization Errors</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="config-tab-panel" id="panel-test" role="tabpanel">
+            <div class="rule-group">
+              <h4>Test Behaviour</h4>
+              <div class="checkbox-grid">
+                <label class="form-check"><input type="checkbox" name="test.fullscreen" class="form-check-input" checked> Full-screen Mode</label>
+                <label class="form-check"><input type="checkbox" name="test.countdown" class="form-check-input" checked> Countdown Timer</label>
+                <label class="form-check"><input type="checkbox" name="test.autoStart" class="form-check-input" checked> Auto-start on First Keystroke</label>
+                <label class="form-check"><input type="checkbox" name="test.autoSubmit" class="form-check-input" checked> Auto-submit on Time Expiry</label>
+                <label class="form-check"><input type="checkbox" name="test.pauseResume" class="form-check-input"> Allow Pause/Resume</label>
+                <label class="form-check"><input type="checkbox" name="test.restartAllowed" class="form-check-input"> Allow Restart</label>
+                <label class="form-check"><input type="checkbox" name="test.multipleAttempts" class="form-check-input" checked> Multiple Attempts Allowed</label>
+                <label class="form-check"><input type="checkbox" name="test.showLiveStats" class="form-check-input" checked> Show Live Statistics</label>
+                <label class="form-check"><input type="checkbox" name="test.showResult" class="form-check-input" checked> Show Result Immediately</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="config-tab-panel" id="panel-passage" role="tabpanel">
+            <div class="rule-group">
+              <h4>Passage Configuration</h4>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="config-default-format" class="form-label">Default Passage Format</label>
+                  <select id="config-default-format" name="defaultFormat" class="form-select">
+                    <option value="continuous">Continuous</option>
+                    <option value="paragraph">Paragraph</option>
+                    <option value="tab">Tab Format</option>
+                    <option value="line-break">Line Break</option>
+                    <option value="custom">Custom</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="config-allowed-formats" class="form-label">Allowed Formats</label>
+                  <select id="config-allowed-formats" name="allowedFormats" class="form-select" multiple>
+                    <option value="continuous" selected>Continuous</option>
+                    <option value="paragraph" selected>Paragraph</option>
+                    <option value="tab" selected>Tab Format</option>
+                    <option value="line-break" selected>Line Break</option>
+                    <option value="custom">Custom</option>
+                  </select>
+                </div>
+              </div>
+              <div class="checkbox-grid">
+                <label class="form-check"><input type="checkbox" name="passage.paragraphSupport" class="form-check-input" checked> Paragraph Support</label>
+                <label class="form-check"><input type="checkbox" name="passage.tabSupport" class="form-check-input" checked> Tab Support</label>
+                <label class="form-check"><input type="checkbox" name="passage.lineBreakSupport" class="form-check-input" checked> Line Break Support</label>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="config-font-family" class="form-label">Font Family</label>
+                  <select id="config-font-family" name="fontFamily" class="form-select">
+                    <option value="IBM Plex Mono">IBM Plex Mono</option>
+                    <option value="IBM Plex Sans">IBM Plex Sans</option>
+                    <option value="Noto Sans Devanagari">Noto Sans Devanagari</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="config-font-size" class="form-label">Font Size (px)</label>
+                  <input type="number" id="config-font-size" name="fontSize" class="form-input" min="12" max="24" value="16">
+                </div>
+                <div class="form-group">
+                  <label for="config-passage-width" class="form-label">Container Width (px)</label>
+                  <input type="number" id="config-passage-width" name="passageWidth" class="form-input" min="600" max="1200" value="800">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="config-tab-panel" id="panel-marks" role="tabpanel">
+            <div class="rule-group">
+              <h4>Marks Configuration</h4>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="config-total-marks" class="form-label">Total Marks</label>
+                  <input type="number" id="config-total-marks" name="totalMarks" class="form-input" min="0" max="1000" value="100">
+                </div>
+                <div class="form-group">
+                  <label for="config-qualifying-marks" class="form-label">Qualifying Marks</label>
+                  <input type="number" id="config-qualifying-marks" name="qualifyingMarks" class="form-input" min="0" max="1000" value="40">
+                </div>
+                <div class="form-group">
+                  <label for="config-error-deduction" class="form-label">Error Deduction (marks per error)</label>
+                  <input type="number" id="config-error-deduction" name="errorDeduction" class="form-input" min="0" max="10" step="0.5" value="1">
+                </div>
+                <div class="form-group">
+                  <label for="config-min-speed" class="form-label">Minimum Speed (WPM)</label>
+                  <input type="number" id="config-min-speed" name="minSpeed" class="form-input" min="0" max="100" value="30">
+                </div>
+                <div class="form-group">
+                  <label for="config-max-errors-marks" class="form-label">Max Permitted Errors</label>
+                  <input type="number" id="config-max-errors-marks" name="maxPermittedErrors" class="form-input" min="0" max="100" value="5">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="config-pass-fail" class="form-label">Pass/Fail Criteria</label>
+                <select id="config-pass-fail" name="passFailCriteria" class="form-select">
+                  <option value="both">Must meet both speed and accuracy</option>
+                  <option value="speed">Based on speed only</option>
+                  <option value="accuracy">Based on accuracy only</option>
+                  <option value="marks">Based on total marks</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="config-tab-panel" id="panel-access" role="tabpanel">
+            <div class="rule-group">
+              <h4>Access Control</h4>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="config-access-type" class="form-label">Access Type</label>
+                  <select id="config-access-type" name="accessType" class="form-select">
+                    <option value="free">Free</option>
+                    <option value="premium">Premium</option>
+                    <option value="institute">Institute Only</option>
+                    <option value="subscription">Subscription Required</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="config-profile-assignment" class="form-label">Profile Assignment</label>
+                  <select id="config-profile-assignment" name="profileAssignment" class="form-select">
+                    <option value="manual">Manual Assignment</option>
+                    <option value="auto">Auto-assign on Profile Creation</option>
+                  </select>
+                </div>
+              </div>
+              <div class="checkbox-grid">
+                <label class="form-check"><input type="checkbox" name="access.instituteAccess" class="form-check-input"> Institute Access</label>
+                <label class="form-check"><input type="checkbox" name="access.subscriptionAccess" class="form-check-input"> Subscription Access</label>
+                <label class="form-check"><input type="checkbox" name="access.passageVisibility" class="form-check-input" checked> Passage Visibility Control</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="config-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Configuration</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  <script>
+  // ========================================
+  // ADMIN EXAM CONFIGURATION JAVASCRIPT
+  // ========================================
+
+  (function() {
+    'use strict';
+
+    function checkAuth() {
+      const isAuth = localStorage.getItem('tsz_authenticated') === 'true';
+      if (!isAuth) {
+        window.location.href = '/login?redirect=/admin/exams';
+        return false;
+      }
+      return true;
+    }
+
+    // Sample exam data
+    let allExams = [
+      { id: 'ssc-cgl', code: 'ssc-cgl', name: 'SSC CGL', authority: 'Staff Selection Commission', category: 'central-govt', languages: ['English', 'Hindi'], grossWPM: 35, netWPM: 30, minAccuracy: 90, maxErrors: 5, duration: 10, currentVersion: '2.1', status: 'active', displayOrder: 1, description: 'Combined Graduate Level Examination for Group B and C posts' },
+      { id: 'ssc-chsl', code: 'ssc-chsl', name: 'SSC CHSL', authority: 'Staff Selection Commission', category: 'central-govt', languages: ['English', 'Hindi'], grossWPM: 35, netWPM: 30, minAccuracy: 90, maxErrors: 5, duration: 10, currentVersion: '1.3', status: 'active', displayOrder: 2, description: 'Combined Higher Secondary Level Examination' },
+      { id: 'delhi-police-hcm', code: 'delhi-police-hcm', name: 'Delhi Police HCM', authority: 'Delhi Police', category: 'police', languages: ['English', 'Hindi'], grossWPM: 35, netWPM: 30, minAccuracy: 90, maxErrors: 5, duration: 10, currentVersion: '2.0', status: 'active', displayOrder: 3, description: 'Head Constable Ministerial typing test' },
+      { id: 'bsf-hcm', code: 'bsf-hcm', name: 'BSF HCM', authority: 'Border Security Force', category: 'paramilitary', languages: ['English', 'Hindi'], grossWPM: 30, netWPM: 25, minAccuracy: 85, maxErrors: 8, duration: 10, currentVersion: '1.1', status: 'active', displayOrder: 4, description: 'Border Security Force Head Constable Ministerial' },
+      { id: 'uppsc', code: 'uppsc', name: 'UPPSC RO/ARO', authority: 'Uttar Pradesh PSC', category: 'state-govt', languages: ['English', 'Hindi'], grossWPM: 35, netWPM: 30, minAccuracy: 85, maxErrors: 5, duration: 15, currentVersion: '1.0', status: 'active', displayOrder: 5, description: 'Review Officer / Assistant Review Officer' },
+      { id: 'patna-hc', code: 'patna-hc', name: 'Patna High Court', authority: 'Patna High Court', category: 'judiciary', languages: ['English', 'Hindi'], grossWPM: 40, netWPM: 35, minAccuracy: 95, maxErrors: 3, duration: 10, currentVersion: '1.2', status: 'active', displayOrder: 6, description: 'High Court typing test for clerical posts' },
+      { id: 'rrb-ntpc', code: 'rrb-ntpc', name: 'RRB NTPC', authority: 'Railway Recruitment Board', category: 'railways', languages: ['English', 'Hindi'], grossWPM: 30, netWPM: 25, minAccuracy: 85, maxErrors: 8, duration: 10, currentVersion: '1.0', status: 'draft', displayOrder: 7, description: 'Non-Technical Popular Categories' },
+      { id: 'aiims', code: 'aiims', name: 'AIIMS CRE', authority: 'AIIMS', category: 'medical', languages: ['English', 'Hindi'], grossWPM: 35, netWPM: 30, minAccuracy: 90, maxErrors: 5, duration: 10, currentVersion: '1.0', status: 'inactive', displayOrder: 8, description: 'Central Recruitment Examination' }
+    ];
+
+    // Sample configurations
+    let allConfigs = [
+      { id: 'c1', examId: 'ssc-cgl', examName: 'SSC CGL', name: 'Standard English Typing', language: 'English', duration: 10, grossWPM: 35, netWPM: 30, minAccuracy: 90, maxErrors: 5, evalMode: 'character', errorPenalty: 1, status: 'active' },
+      { id: 'c2', examId: 'ssc-cgl', examName: 'SSC CGL', name: 'Hindi Typing (Inscript)', language: 'Hindi', duration: 10, grossWPM: 35, netWPM: 30, minAccuracy: 90, maxErrors: 5, evalMode: 'character', errorPenalty: 1, status: 'active' },
+      { id: 'c3', examId: 'delhi-police-hcm', examName: 'Delhi Police HCM', name: 'English Typing Standard', language: 'English', duration: 10, grossWPM: 35, netWPM: 30, minAccuracy: 90, maxErrors: 5, evalMode: 'character', errorPenalty: 1, status: 'active' },
+      { id: 'c4', examId: 'delhi-police-hcm', examName: 'Delhi Police HCM', name: 'Hindi Typing Standard', language: 'Hindi', duration: 10, grossWPM: 35, netWPM: 30, minAccuracy: 90, maxErrors: 5, evalMode: 'character', errorPenalty: 1, status: 'active' },
+      { id: 'c5', examId: 'bsf-hcm', examName: 'BSF HCM', name: 'English Typing', language: 'English', duration: 10, grossWPM: 30, netWPM: 25, minAccuracy: 85, maxErrors: 8, evalMode: 'word', errorPenalty: 1, status: 'active' },
+      { id: 'c6', examId: 'uppsc', examName: 'UPPSC RO/ARO', name: 'English Standard', language: 'English', duration: 15, grossWPM: 35, netWPM: 30, minAccuracy: 85, maxErrors: 5, evalMode: 'character', errorPenalty: 1, status: 'active' },
+      { id: 'c7', examId: 'uppsc', examName: 'UPPSC RO/ARO', name: 'Hindi Standard', language: 'Hindi', duration: 15, grossWPM: 35, netWPM: 30, minAccuracy: 85, maxErrors: 5, evalMode: 'character', errorPenalty: 1, status: 'active' },
+      { id: 'c8', examId: 'patna-hc', examName: 'Patna High Court', name: 'English High Accuracy', language: 'English', duration: 10, grossWPM: 40, netWPM: 35, minAccuracy: 95, maxErrors: 3, evalMode: 'character', errorPenalty: 1, status: 'active' }
+    ];
+
+    // Sample version history
+    let allVersions = [
+      { id: 'v1', examId: 'ssc-cgl', examName: 'SSC CGL', version: '2.1', effectiveDate: '2025-01-15', changedBy: 'Admin User', changes: 'Updated net WPM requirement from 25 to 30; added Hindi language support; changed evaluation to character-level', status: 'active' },
+      { id: 'v2', examId: 'ssc-cgl', examName: 'SSC CGL', version: '2.0', effectiveDate: '2024-07-01', changedBy: 'Admin User', changes: 'Major revision: added extra time for PwD candidates; updated passage format options', status: 'archived' },
+      { id: 'v3', examId: 'ssc-cgl', examName: 'SSC CGL', version: '1.5', effectiveDate: '2023-01-01', changedBy: 'Previous Admin', changes: 'Initial production release', status: 'archived' },
+      { id: 'v4', examId: 'delhi-police-hcm', examName: 'Delhi Police HCM', version: '2.0', effectiveDate: '2025-01-01', changedBy: 'Admin User', changes: 'Updated to match 2024 notification; added Hindi support', status: 'active' },
+      { id: 'v5', examId: 'delhi-police-hcm', examName: 'Delhi Police HCM', version: '1.0', effectiveDate: '2023-06-01', changedBy: 'Previous Admin', changes: 'Initial version', status: 'archived' },
+      { id: 'v6', examId: 'bsf-hcm', examName: 'BSF HCM', version: '1.1', effectiveDate: '2024-10-01', changedBy: 'Admin User', changes: 'Minor correction to max errors', status: 'active' },
+      { id: 'v7', examId: 'uppsc', examName: 'UPPSC RO/ARO', version: '1.0', effectiveDate: '2024-08-15', changedBy: 'Admin User', changes: 'New exam configuration for 2024 cycle', status: 'active' }
+    ];
+
+    // Rules data
+    const ruleCategories = {
+      keyboard: [
+        { key: 'backspace', label: 'Backspace Allowed', default: true },
+        { key: 'delete', label: 'Delete Allowed', default: false },
+        { key: 'arrowKeys', label: 'Arrow Keys Allowed', default: false },
+        { key: 'pasteDisabled', label: 'Paste Disabled', default: true },
+        { key: 'copyDisabled', label: 'Copy Disabled', default: true },
+        { key: 'cutDisabled', label: 'Cut Disabled', default: true },
+        { key: 'tabKey', label: 'Tab Key Allowed', default: false },
+        { key: 'enterKey', label: 'Enter Key Allowed', default: false },
+        { key: 'autoCorrect', label: 'Auto-correction Disabled', default: true },
+        { key: 'spellCheck', label: 'Spell Check Disabled', default: true }
+      ],
+      evaluation: [
+        { key: 'omission', label: 'Detect Omissions', default: true },
+        { key: 'insertion', label: 'Detect Insertions', default: true },
+        { key: 'substitution', label: 'Detect Substitutions', default: true },
+        { key: 'transposition', label: 'Detect Transpositions', default: true },
+        { key: 'repeatedWords', label: 'Detect Repeated Words', default: false },
+        { key: 'spacing', label: 'Detect Spacing Errors', default: true },
+        { key: 'punctuation', label: 'Detect Punctuation Errors', default: false },
+        { key: 'capitalization', label: 'Detect Capitalization Errors', default: false }
+      ],
+      test: [
+        { key: 'fullscreen', label: 'Full-screen Mode', default: true },
+        { key: 'countdown', label: 'Countdown Timer', default: true },
+        { key: 'autoStart', label: 'Auto-start on First Keystroke', default: true },
+        { key: 'autoSubmit', label: 'Auto-submit on Time Expiry', default: true },
+        { key: 'pauseResume', label: 'Allow Pause/Resume', default: false },
+        { key: 'restartAllowed', label: 'Allow Restart', default: false },
+        { key: 'multipleAttempts', label: 'Multiple Attempts Allowed', default: true },
+        { key: 'showLiveStats', label: 'Show Live Statistics', default: true },
+        { key: 'showResult', label: 'Show Result Immediately', default: true }
+      ],
+      scoring: [
+        { key: 'totalMarks', label: 'Total Marks', type: 'number', default: 100 },
+        { key: 'qualifyingMarks', label: 'Qualifying Marks', type: 'number', default: 40 },
+        { key: 'errorDeduction', label: 'Error Deduction (per error)', type: 'number', default: 1 },
+        { key: 'minSpeed', label: 'Minimum Speed (WPM)', type: 'number', default: 30 },
+        { key: 'maxPermittedErrors', label: 'Max Permitted Errors', type: 'number', default: 5 }
+      ],
+      passage: [
+        { key: 'paragraphSupport', label: 'Paragraph Support', default: true },
+        { key: 'tabSupport', label: 'Tab Support', default: true },
+        { key: 'lineBreakSupport', label: 'Line Break Support', default: true },
+        { key: 'defaultFormat', label: 'Default Format', type: 'select', options: ['continuous', 'paragraph', 'tab', 'line-break', 'custom'], default: 'continuous' }
+      ],
+      access: [
+        { key: 'instituteAccess', label: 'Institute Access', default: false },
+        { key: 'subscriptionAccess', label: 'Subscription Access', default: false },
+        { key: 'passageVisibility', label: 'Passage Visibility Control', default: true }
+      ]
+    };
+
+    // State
+    let currentTab = 'exams';
+    let filteredExams = [...allExams];
+    let filteredConfigs = [...allConfigs];
+    let filteredVersions = [...allVersions];
+    let currentPage = 1;
+    const itemsPerPage = 10;
+    let selectedExams = new Set();
+    let selectedConfigs = new Set();
+
+    // DOM
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    // Init
+    function init() {
+      if (!checkAuth()) return;
+      setupTabs();
+      setupEventListeners();
+      renderExamsTable();
+      renderConfigsTable();
+      renderVersionsTable();
+      renderRules();
+      initUserData();
+    }
+
+    function initUserData() {
+      const name = localStorage.getItem('tsz_user_name') || 'Admin User';
+      const initial = name.charAt(0).toUpperCase();
+      document.getElementById('admin-name').textContent = name;
+      document.getElementById('admin-avatar').textContent = initial;
+    }
+
+    function setupTabs() {
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          tabBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+          tabPanels.forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
+          document.getElementById('tab-' + tab).classList.add('active');
+          currentTab = tab;
+        });
+      });
+    }
+
+    function setupEventListeners() {
+      // Exam search/filter
+      document.getElementById('exam-search')?.addEventListener('input', debounce(filterExams, 300));
+      document.getElementById('exam-category-filter')?.addEventListener('change', filterExams);
+      document.getElementById('exam-status-filter')?.addEventListener('change', filterExams);
+
+      // Config search/filter
+      document.getElementById('config-search')?.addEventListener('input', debounce(filterConfigs, 300));
+      document.getElementById('config-exam-filter')?.addEventListener('change', filterConfigs);
+      document.getElementById('config-status-filter')?.addEventListener('change', filterConfigs);
+
+      // Modals
+      document.getElementById('add-exam-btn')?.addEventListener('click', () => openExamModal('add'));
+      document.getElementById('add-config-btn')?.addEventListener('click', () => openConfigModal('add'));
+      document.getElementById('exam-modal-close')?.addEventListener('click', closeExamModal);
+      document.getElementById('exam-cancel')?.addEventListener('click', closeExamModal);
+      document.getElementById('exam-form')?.addEventListener('submit', saveExam);
+      document.getElementById('config-modal-close')?.addEventListener('click', closeConfigModal);
+      document.getElementById('config-cancel')?.addEventListener('click', closeConfigModal);
+      document.getElementById('config-form')?.addEventListener('submit', saveConfig);
+
+      // Config tabs
+      document.querySelectorAll('.config-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.config-tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.config-tab-panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      // Close modals on overlay click
+      document.getElementById('exam-modal-overlay')?.addEventListener('click', e => { if (e.target.id === 'exam-modal-overlay') closeExamModal(); });
+      document.getElementById('config-modal-overlay')?.addEventListener('click', e => { if (e.target.id === 'config-modal-overlay') closeConfigModal(); });
+
+      // Keyboard
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeExamModal(); closeConfigModal(); } });
+    }
+
+    // Exam table
+    function filterExams() {
+      let exams = [...allExams];
+      const query = document.getElementById('exam-search')?.value.toLowerCase().trim() || '';
+      const category = document.getElementById('exam-category-filter')?.value || 'all';
+      const status = document.getElementById('exam-status-filter')?.value || 'all';
+
+      if (query) {
+        exams = exams.filter(e => e.name.toLowerCase().includes(query) || e.code.toLowerCase().includes(query) || e.authority.toLowerCase().includes(query));
+      }
+      if (category !== 'all') exams = exams.filter(e => e.category === category);
+      if (status !== 'all') exams = exams.filter(e => e.status === status);
+
+      filteredExams = exams;
+      renderExamsTable();
+    }
+
+    function renderExamsTable() {
+      const tbody = document.getElementById('exams-tbody');
+      const countEl = document.getElementById('exam-count');
+      const emptyState = document.getElementById('exams-empty');
+      const tableWrapper = document.querySelector('#tab-exams .table-wrapper');
+
+      countEl.innerHTML = `Showing <strong>${filteredExams.length}</strong> of <strong>${allExams.length}</strong> examinations`;
+
+      if (filteredExams.length > 0) {
+        tbody.innerHTML = filteredExams.map(exam => `
+          <tr>
+            <td><code>${escapeHtml(exam.code)}</code></td>
+            <td><strong>${escapeHtml(exam.name)}</strong></td>
+            <td>${escapeHtml(exam.authority)}</td>
+            <td><span class="badge badge-primary">${formatCategory(exam.category)}</span></td>
+            <td>${exam.languages.map(l => `<span class="badge badge-primary">${l}</span>`).join(' ')}</td>
+            <td><span class="metric-value">${exam.grossWPM}/${exam.netWPM}</span></td>
+            <td>${exam.duration} min</td>
+            <td><span class="badge badge-secondary">v${exam.currentVersion}</span></td>
+            <td><span class="badge ${getStatusBadge(exam.status)}">${exam.status}</span></td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn btn-ghost btn-sm edit-exam-btn" data-id="${exam.id}" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button class="btn btn-ghost btn-sm config-exam-btn" data-id="${exam.id}" aria-label="Configurations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+                <button class="btn btn-ghost btn-sm version-exam-btn" data-id="${exam.id}" aria-label="Versions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></button>
+                <button class="btn btn-ghost btn-sm delete-exam-btn" data-id="${exam.id}" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+        tableWrapper.style.display = 'block';
+        emptyState.style.display = 'none';
+      } else {
+        tbody.innerHTML = '';
+        tableWrapper.style.display = 'none';
+        emptyState.style.display = 'flex';
+      }
+
+      // Add button handlers
+      tbody.querySelectorAll('.edit-exam-btn').forEach(btn => btn.addEventListener('click', () => openExamModal('edit', btn.dataset.id)));
+      tbody.querySelectorAll('.config-exam-btn').forEach(btn => btn.addEventListener('click', () => { switchTab('configurations'); filterConfigsByExam(btn.dataset.id); }));
+      tbody.querySelectorAll('.version-exam-btn').forEach(btn => btn.addEventListener('click', () => { switchTab('versions'); filterVersionsByExam(btn.dataset.id); }));
+      tbody.querySelectorAll('.delete-exam-btn').forEach(btn => btn.addEventListener('click', () => deleteExam(btn.dataset.id)));
+    }
+
+    // Config table
+    function filterConfigs() {
+      let configs = [...allConfigs];
+      const query = document.getElementById('config-search')?.value.toLowerCase().trim() || '';
+      const examId = document.getElementById('config-exam-filter')?.value || 'all';
+      const status = document.getElementById('config-status-filter')?.value || 'all';
+
+      if (query) {
+        configs = configs.filter(c => c.name.toLowerCase().includes(query) || c.examName.toLowerCase().includes(query));
+      }
+      if (examId !== 'all') configs = configs.filter(c => c.examId === examId);
+      if (status !== 'all') configs = configs.filter(c => c.status === status);
+
+      filteredConfigs = configs;
+      renderConfigsTable();
+    }
+
+    function filterConfigsByExam(examId) {
+      document.getElementById('config-exam-filter').value = examId;
+      filterConfigs();
+    }
+
+    function renderConfigsTable() {
+      const tbody = document.getElementById('configs-tbody');
+      const countEl = document.getElementById('config-count');
+
+      // Update exam filter options
+      const examFilter = document.getElementById('config-exam-filter');
+      const currentValue = examFilter.value;
+      examFilter.innerHTML = '<option value="all">All Exams</option>' + allExams.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+      examFilter.value = currentValue;
+
+      countEl.innerHTML = `Showing <strong>${filteredConfigs.length}</strong> of <strong>${allConfigs.length}</strong> configurations`;
+
+      if (filteredConfigs.length > 0) {
+        tbody.innerHTML = filteredConfigs.map(config => `
+          <tr>
+            <td>${escapeHtml(config.examName)}</td>
+            <td><strong>${escapeHtml(config.name)}</strong></td>
+            <td><span class="badge badge-primary">${config.language}</span></td>
+            <td>${config.duration} min</td>
+            <td><span class="metric-value">${config.grossWPM}</span></td>
+            <td><span class="metric-value highlighted">${config.netWPM}</span></td>
+            <td>${config.minAccuracy}%</td>
+            <td>${config.maxErrors}</td>
+            <td><span class="badge ${config.evalMode === 'word' ? 'badge-warning' : 'badge-primary'}">${config.evalMode}</span></td>
+            <td><span class="badge ${getStatusBadge(config.status)}">${config.status}</span></td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn btn-ghost btn-sm edit-config-btn" data-id="${config.id}" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button class="btn btn-ghost btn-sm duplicate-config-btn" data-id="${config.id}" aria-label="Duplicate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                <button class="btn btn-ghost btn-sm delete-config-btn" data-id="${config.id}" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+
+        // Add handlers
+        tbody.querySelectorAll('.edit-config-btn').forEach(btn => btn.addEventListener('click', () => openConfigModal('edit', btn.dataset.id)));
+        tbody.querySelectorAll('.duplicate-config-btn').forEach(btn => btn.addEventListener('click', () => duplicateConfig(btn.dataset.id)));
+        tbody.querySelectorAll('.delete-config-btn').forEach(btn => btn.addEventListener('click', () => deleteConfig(btn.dataset.id)));
+      } else {
+        tbody.innerHTML = '';
+      }
+    }
+
+    // Version table
+    function filterVersionsByExam(examId) {
+      // Could add a filter dropdown here
+      filteredVersions = allVersions.filter(v => v.examId === examId);
+      renderVersionsTable();
+    }
+
+    function renderVersionsTable() {
+      const tbody = document.getElementById('versions-tbody');
+      const countEl = document.getElementById('version-count');
+
+      countEl.innerHTML = `Showing <strong>${filteredVersions.length}</strong> versions`;
+
+      if (filteredVersions.length > 0) {
+        tbody.innerHTML = filteredVersions.map(v => `
+          <tr>
+            <td>${escapeHtml(v.examName)}</td>
+            <td><strong>v${v.version}</strong></td>
+            <td>${formatDate(v.effectiveDate)}</td>
+            <td>${escapeHtml(v.changedBy)}</td>
+            <td class="changes-cell">${escapeHtml(v.changes)}</td>
+            <td><span class="badge ${getStatusBadge(v.status)}">${v.status}</span></td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn btn-ghost btn-sm view-version-btn" data-id="${v.id}" aria-label="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                <button class="btn btn-ghost btn-sm rollback-version-btn" data-id="${v.id}" aria-label="Rollback" ${v.status === 'active' ? 'disabled' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('.view-version-btn').forEach(btn => btn.addEventListener('click', () => viewVersion(btn.dataset.id)));
+        tbody.querySelectorAll('.rollback-version-btn').forEach(btn => btn.addEventListener('click', () => rollbackVersion(btn.dataset.id)));
+      } else {
+        tbody.innerHTML = '';
+      }
+    }
+
+    // Rules rendering
+    function renderRules() {
+      Object.entries(ruleCategories).forEach(([category, rules]) => {
+        const container = document.getElementById(category + '-rules');
+        if (!container) return;
+
+        container.innerHTML = rules.map(rule => {
+          if (rule.type === 'select') {
+            return `
+              <div class="rule-item">
+                <label class="form-label" style="margin-bottom: var(--space-1);">${rule.label}</label>
+                <select class="form-select" style="max-width: 300px;" data-rule="${category}.${rule.key}">
+                  ${rule.options.map(opt => `<option value="${opt}" ${opt === rule.default ? 'selected' : ''}>${opt}</option>`).join('')}
+                </select>
+              </div>
+            `;
+          } else if (rule.type === 'number') {
+            return `
+              <div class="rule-item">
+                <label class="form-label" style="margin-bottom: var(--space-1);">${rule.label}</label>
+                <input type="number" class="form-input" style="max-width: 150px;" value="${rule.default}" data-rule="${category}.${rule.key}">
+              </div>
+            `;
+          } else {
+            return `
+              <label class="form-check">
+                <input type="checkbox" class="form-check-input" ${rule.default ? 'checked' : ''} data-rule="${category}.${rule.key}">
+                <span class="form-check-label">${rule.label}</span>
+              </label>
+            `;
+          }
+        }).join('');
+      });
+    }
+
+    // Modals
+    function openExamModal(mode, examId = null) {
+      const modal = document.getElementById('exam-modal');
+      const overlay = document.getElementById('exam-modal-overlay');
+      const title = document.getElementById('exam-modal-title');
+      const form = document.getElementById('exam-form');
+
+      form.reset();
+      document.getElementById('exam-id').value = '';
+
+      if (mode === 'edit' && examId) {
+        const exam = allExams.find(e => e.id === examId);
+        if (exam) {
+          title.textContent = 'Edit Examination';
+          document.getElementById('exam-id').value = exam.id;
+          document.getElementById('exam-code').value = exam.code;
+          document.getElementById('exam-name').value = exam.name;
+          document.getElementById('exam-authority').value = exam.authority;
+          document.getElementById('exam-category').value = exam.category;
+          document.getElementById('exam-description').value = exam.description || '';
+          document.getElementById('exam-logo').value = exam.logo || '';
+          document.getElementById('exam-display-order').value = exam.displayOrder;
+          document.getElementById('exam-duration').value = exam.duration;
+          document.getElementById('exam-extra-time').value = exam.extraTime || 0;
+          document.getElementById('exam-reading-time').value = exam.readingTime || 0;
+          document.getElementById('exam-prep-time').value = exam.prepTime || 0;
+          document.getElementById('exam-gross-wpm').value = exam.grossWPM;
+          document.getElementById('exam-net-wpm').value = exam.netWPM;
+          document.getElementById('exam-min-accuracy').value = exam.minAccuracy;
+          document.getElementById('exam-max-errors').value = exam.maxErrors;
+          document.getElementById('exam-eval-mode').value = exam.evalMode || 'character';
+          document.getElementById('exam-error-penalty').value = exam.errorPenalty || 1;
+          document.getElementById('exam-scoring-formula').value = exam.scoringFormula || 'standard';
+          // Languages
+          exam.languages.forEach(lang => {
+            const cb = form.querySelector(`input[name="languages"][value="${lang}"]`);
+            if (cb) cb.checked = true;
+          });
+        }
+      } else {
+        title.textContent = 'Add Examination';
+      }
+
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeExamModal() {
+      document.getElementById('exam-modal-overlay').hidden = true;
+      document.getElementById('exam-modal-overlay').setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    function saveExam(e) {
+      e.preventDefault();
+      const form = e.target;
+      const formData = new FormData(form);
+      const data = Object.fromEntries(formData.entries());
+
+      // Handle checkboxes
+      data.languages = Array.from(form.querySelectorAll('input[name="languages"]:checked')).map(cb => cb.value);
+      data.layouts = Array.from(form.querySelectorAll('input[name="layouts"]:checked')).map(cb => cb.value);
+
+      if (data.id) {
+        // Edit
+        const index = allExams.findIndex(ex => ex.id === data.id);
+        if (index !== -1) {
+          allExams[index] = { ...allExams[index], ...data };
+          showToast('Examination updated successfully');
+        }
+      } else {
+        // Add
+        data.id = data.code;
+        data.currentVersion = '1.0';
+        data.status = 'draft';
+        allExams.unshift(data);
+        showToast('Examination created successfully');
+      }
+
+      closeExamModal();
+      filterExams();
+    }
+
+    function deleteExam(id) {
+      if (!confirm('Delete this examination? This will also delete all configurations and versions.')) return;
+      allExams = allExams.filter(e => e.id !== id);
+      allConfigs = allConfigs.filter(c => c.examId !== id);
+      allVersions = allVersions.filter(v => v.examId !== id);
+      filterExams();
+      filterConfigs();
+      filteredVersions = allVersions;
+      renderVersionsTable();
+      showToast('Examination deleted');
+    }
+
+    function openConfigModal(mode, configId = null) {
+      const modal = document.getElementById('config-modal');
+      const overlay = document.getElementById('config-modal-overlay');
+      const title = document.getElementById('config-modal-title');
+      const form = document.getElementById('config-form');
+
+      form.reset();
+      document.getElementById('config-id').value = '';
+      document.getElementById('config-exam-id').value = '';
+
+      if (mode === 'edit' && configId) {
+        const config = allConfigs.find(c => c.id === configId);
+        if (config) {
+          title.textContent = 'Edit Configuration';
+          document.getElementById('config-id').value = config.id;
+          document.getElementById('config-exam-id').value = config.examId;
+          document.getElementById('config-name').value = config.name;
+          document.getElementById('config-language').value = config.language;
+          document.getElementById('config-duration').value = config.duration;
+          document.getElementById('config-gross-wpm').value = config.grossWPM;
+          document.getElementById('config-net-wpm').value = config.netWPM;
+          document.getElementById('config-min-accuracy').value = config.minAccuracy;
+          document.getElementById('config-max-errors').value = config.maxErrors;
+          document.getElementById('config-eval-mode').value = config.evalMode;
+          document.getElementById('config-error-penalty').value = config.errorPenalty;
+          document.getElementById('config-description').value = config.description || '';
+        }
+      } else {
+        title.textContent = 'Add Configuration';
+      }
+
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeConfigModal() {
+      document.getElementById('config-modal-overlay').hidden = true;
+      document.getElementById('config-modal-overlay').setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    function saveConfig(e) {
+      e.preventDefault();
+      const form = e.target;
+      const formData = new FormData(form);
+      const data = Object.fromEntries(formData.entries());
+
+      // Collect checkbox data from all tabs
+      data.keyboard = {};
+      data.eval = {};
+      data.test = {};
+      data.passage = {};
+      data.marks = {};
+      data.access = {};
+
+      form.querySelectorAll('input[data-rule]').forEach(input => {
+        const rule = input.dataset.rule;
+        const [category, key] = rule.split('.');
+        if (input.type === 'checkbox') {
+          data[category][key] = input.checked;
+        } else if (input.type === 'number') {
+          data[category][key] = parseFloat(input.value) || 0;
+        } else {
+          data[category][key] = input.value;
+        }
+      });
+
+      if (data.id) {
+        const index = allConfigs.findIndex(c => c.id === data.id);
+        if (index !== -1) {
+          allConfigs[index] = { ...allConfigs[index], ...data };
+          showToast('Configuration updated successfully');
+        }
+      } else {
+        data.id = 'c' + Date.now();
+        data.examName = allExams.find(e => e.id === data.examId)?.name || 'Unknown';
+        data.status = 'active';
+        allConfigs.unshift(data);
+        showToast('Configuration created successfully');
+      }
+
+      closeConfigModal();
+      filterConfigs();
+    }
+
+    function duplicateConfig(id) {
+      const config = allConfigs.find(c => c.id === id);
+      if (!config) return;
+      const newConfig = { ...config, id: 'c' + Date.now(), name: config.name + ' (Copy)', status: 'draft' };
+      allConfigs.unshift(newConfig);
+      filterConfigs();
+      showToast('Configuration duplicated');
+    }
+
+    function deleteConfig(id) {
+      if (!confirm('Delete this configuration?')) return;
+      allConfigs = allConfigs.filter(c => c.id !== id);
+      filterConfigs();
+      showToast('Configuration deleted');
+    }
+
+    function viewVersion(id) {
+      const version = allVersions.find(v => v.id === id);
+      if (!version) return;
+      alert(`Version: v${version.version}\nExam: ${version.examName}\nEffective: ${formatDate(version.effectiveDate)}\nChanged by: ${version.changedBy}\n\nChanges:\n${version.changes}`);
+    }
+
+    function rollbackVersion(id) {
+      const version = allVersions.find(v => v.id === id);
+      if (!version) return;
+      if (!confirm(`Rollback to version ${version.version}? This will create a new version with the rolled-back settings.`)) return;
+
+      // Create new version based on rolled-back version
+      const newVersion = {
+        id: 'v' + Date.now(),
+        examId: version.examId,
+        examName: version.examName,
+        version: (parseFloat(getLatestVersion(version.examId)) + 0.1).toFixed(1),
+        effectiveDate: new Date().toISOString().split('T')[0],
+        changedBy: 'Admin User',
+        changes: `Rolled back to version ${version.version}`,
+        status: 'active'
+      };
+      allVersions.unshift(newVersion);
+      // Deactivate previous active version
+      allVersions.forEach(v => { if (v.examId === version.examId && v.status === 'active') v.status = 'archived'; });
+      newVersion.status = 'active';
+
+      filteredVersions = allVersions.filter(v => v.examId === version.examId);
+      renderVersionsTable();
+      showToast('Version rolled back successfully');
+    }
+
+    function getLatestVersion(examId) {
+      const versions = allVersions.filter(v => v.examId === examId);
+      if (versions.length === 0) return '1.0';
+      return Math.max(...versions.map(v => parseFloat(v.version))).toFixed(1);
+    }
+
+    // Switch tab helper
+    function switchTab(tabId) {
+      const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+      if (btn) btn.click();
+    }
+
+    // Helpers
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatCategory(cat) {
+      const cats = {
+        'central-govt': 'Central Govt',
+        'state-govt': 'State Govt',
+        'judiciary': 'Judiciary',
+        'police': 'Police',
+        'paramilitary': 'Paramilitary',
+        'railways': 'Railways',
+        'defense': 'Defense',
+        'medical': 'Medical',
+        'education': 'Education'
+      };
+      return cats[cat] || cat;
+    }
+
+    function getStatusBadge(status) {
+      const badges = { active: 'badge-success', inactive: 'badge-neutral', draft: 'badge-warning', archived: 'badge-neutral' };
+      return badges[status] || 'badge-neutral';
+    }
+
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function debounce(fn, delay) {
+      let timeout;
+      return (...args) => { clearTimeout(timeout); timeout = setTimeout(() => fn.apply(this, args), delay); };
+    }
+
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      toast.style.cssText = `position: fixed; bottom: 20px; right: 20px; background: #172033; color: white; padding: 12px 24px; border-radius: 8px; z-index: 1000; animation: slideIn 0.3s ease;`;
+      document.body.appendChild(toast);
+      setTimeout(() => { toast.style.animation = 'slideIn 0.3s ease reverse'; setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    // Initialize
+    init();
+  })();
+  </script>
+
+  <style>
+  /* ========================================
+     ADMIN EXAM CONFIGURATION STYLES
+     ======================================== */
+
+  /* Tabs */
+  .admin-tabs {
+    display: flex;
+    gap: var(--space-1);
+    background: var(--color-white);
+    padding: var(--space-2);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    margin-bottom: var(--space-6);
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-secondary);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+  .tab-btn:hover { color: var(--color-text-primary); background: var(--color-slate-100); }
+  .tab-btn.active { color: var(--color-white); background: var(--color-accent); }
+
+  .tab-panel { display: none; animation: fadeIn var(--transition-normal); }
+  .tab-panel.active { display: block; }
+
+  /* Config Modal Tabs */
+  .config-tabs {
+    display: flex;
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    flex-wrap: wrap;
+  }
+  .config-tab-btn {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-secondary);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+  .config-tab-btn:hover { color: var(--color-text-primary); background: var(--color-slate-100); }
+  .config-tab-btn.active { color: var(--color-accent); background: var(--color-blue-50); }
+
+  .config-tab-panel { display: none; }
+  .config-tab-panel.active { display: block; animation: fadeIn var(--transition-fast); }
+
+  /* Form Sections */
+  .form-section { margin-bottom: var(--space-6); }
+  .section-title {
+    font-size: var(--text-label);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+    margin-top: var(--space-4);
+  }
+
+  .checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .checkbox-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  @media (min-width: 640px) { .checkbox-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .checkbox-grid { grid-template-columns: repeat(3, 1fr); } }
+
+  .rule-group { margin-bottom: var(--space-4); }
+  .rule-group h4 { font-size: var(--text-body-sm); font-weight: var(--font-weight-semibold); margin-bottom: var(--space-3); color: var(--color-text-primary); }
+  .rule-item { margin-bottom: var(--space-3); }
+
+  /* Table enhancements */
+  .changes-cell { max-width: 300px; }
+  .changes-cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .badge-secondary { background: var(--color-slate-100); color: var(--color-slate-600); }
+
+  .metric-value.highlighted { color: var(--color-accent); font-weight: var(--font-weight-semibold); }
+
+  /* Select multiple */
+  select[multiple] { min-height: 100px; }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .admin-tabs { flex-direction: column; }
+    .tab-btn { text-align: center; }
+    .config-tabs { flex-direction: column; }
+    .form-section { margin-bottom: var(--space-4); }
+    .action-buttons .btn span { display: none; }
+    .action-buttons .btn { width: 32px; height: 32px; padding: 0; }
+  }
+  </style>
+</body>
+</html>

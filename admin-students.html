@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Student Management - Typing Skill Zone Admin">
+  <title>Student Management - Typing Skill Zone Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/global.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="admin-sidebar" id="admin-sidebar" role="navigation" aria-label="Admin navigation">
+      <div class="admin-sidebar-header">
+        <a href="/admin" class="admin-sidebar-logo">
+          <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="currentColor"/>
+            <path d="M8 12h16M8 16h12M8 20h8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <span>Typing Skill Zone <span class="admin-badge">Admin</span></span>
+        </a>
+        <button class="admin-sidebar-toggle" id="admin-sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <nav class="admin-sidebar-nav">
+        <ul class="nav-list" role="list">
+          <li class="nav-section">
+            <span class="nav-section-title">Overview</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin" class="nav-link" data-page="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Management</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/students" class="nav-link active" data-page="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Students</span></a></li>
+              <li><a href="/admin/institutes" class="nav-link" data-page="institutes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16"/><path d="M22 21H2"/><path d="M6 17H4"/><path d="M10 21H8"/><path d="M14 17h2"/><path d="M18 21h2"/></svg><span>Institutes</span></a></li>
+              <li><a href="/admin/exams" class="nav-link" data-page="exams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Exam Management</span></a></li>
+              <li><a href="/admin/exam-profiles" class="nav-link" data-page="exam-profiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Exam Profiles</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Passages</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/passages" class="nav-link" data-page="passages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Passage Management</span></a></li>
+              <li><a href="/admin/passage-formatter" class="nav-link" data-page="passage-formatter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12"/><path d="M18 15h-12"/><path d="M6 21h12"/><path d="M18 3h-12"/><path d="M6 9h12"/></svg><span>Passage Formatter</span></a></li>
+              <li><a href="/admin/passage-distribution" class="nav-link" data-page="passage-distribution"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Passage Distribution</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Testing</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/typing-tests" class="nav-link" data-page="typing-tests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>Typing Test Management</span></a></li>
+              <li><a href="/admin/results" class="nav-link" data-page="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Results</span></a></li>
+              <li><a href="/admin/analytics" class="nav-link" data-page="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><span>Analytics</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">System</span>
+            <ul class="nav-sublist">
+              <li><a href="/admin/subscriptions" class="nav-link" data-page="subscriptions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Subscriptions</span></a></li>
+              <li><a href="/admin/payments" class="nav-link" data-page="payments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Payments</span></a></li>
+              <li><a href="/admin/notifications" class="nav-link" data-page="notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Notifications</span></a></li>
+              <li><a href="/admin/roles" class="nav-link" data-page="roles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Roles & Permissions</span></a></li>
+              <li><a href="/admin/content" class="nav-link" data-page="content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span>Website Content</span></a></li>
+              <li><a href="/admin/settings" class="nav-link" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2-2v.09a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>System Settings</span></a></li>
+              <li><a href="/admin/audit-logs" class="nav-link" data-page="audit-logs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Audit Logs</span></a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="admin-sidebar-footer">
+        <div class="admin-user-info">
+          <div class="avatar avatar-sm" id="admin-avatar">A</div>
+          <div class="user-details">
+            <p class="user-name" id="admin-name">Admin User</p>
+            <p class="user-role">Super Admin</p>
+          </div>
+        </div>
+        <a href="/" class="btn btn-ghost btn-sm btn-block" target="_blank">View Site</a>
+        <button class="btn btn-ghost btn-sm btn-block" id="admin-logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout</span></button>
+      </div>
+    </aside>
+
+    <div class="admin-sidebar-overlay" id="admin-sidebar-overlay" aria-hidden="true"></div>
+
+    <main class="admin-main" role="main">
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="admin-mobile-menu-btn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <h1 class="page-title" id="admin-page-title">Student Management</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary" id="add-student-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Add Student</span></button>
+          <button class="btn btn-secondary" id="export-students-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Export</span></button>
+        </div>
+      </header>
+
+      <div class="admin-content">
+        <!-- Filters Bar -->
+        <section class="admin-filters-section">
+          <div class="filters-bar">
+            <div class="search-wrapper">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="student-search" class="form-input search-input" placeholder="Search students by name, email, phone..." aria-label="Search students">
+            </div>
+
+            <div class="filters-group">
+              <select class="form-select filter-select" id="status-filter" aria-label="Filter by status">
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="pending">Pending Verification</option>
+                <option value="suspended">Suspended</option>
+              </select>
+              <select class="form-select filter-select" id="plan-filter" aria-label="Filter by plan">
+                <option value="all">All Plans</option>
+                <option value="free">Free</option>
+                <option value="premium">Premium</option>
+                <option value="institute">Institute</option>
+              </select>
+              <select class="form-select filter-select" id="exam-filter" aria-label="Filter by exam profile">
+                <option value="all">All Exams</option>
+                <option value="ssc-cgl">SSC CGL</option>
+                <option value="delhi-police">Delhi Police HCM</option>
+                <option value="bsf-hcm">BSF HCM</option>
+                <option value="uppsc">UPPSC RO/ARO</option>
+                <option value="rrb-ntpc">RRB NTPC</option>
+                <option value="other">Other</option>
+              </select>
+              <select class="form-select filter-select" id="institute-filter" aria-label="Filter by institute">
+                <option value="all">All Institutes</option>
+                <option value="none">No Institute</option>
+                <option value="typing-pro">Typing Pro Academy</option>
+                <option value="speed-master">Speed Master Institute</option>
+                <option value="keyboard-king">Keyboard King</option>
+              </select>
+              <select class="form-select filter-select" id="registration-filter" aria-label="Filter by registration date">
+                <option value="all">All Time</option>
+                <option value="today">Today</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+                <option value="quarter">Last 3 Months</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bulk Actions Bar (shown when selections exist) -->
+        <div class="bulk-actions-bar" id="bulk-actions-bar" style="display: none;">
+          <span class="bulk-count" id="bulk-count">0 selected</span>
+          <div class="bulk-actions">
+            <select class="form-select" id="bulk-action" aria-label="Bulk action">
+              <option value="">Bulk Actions</option>
+              <option value="activate">Activate</option>
+              <option value="suspend">Suspend</option>
+              <option value="assign-exam">Assign Exam Profile</option>
+              <option value="remove-exam">Remove Exam Profile</option>
+              <option value="assign-institute">Assign Institute</option>
+              <option value="change-plan">Change Plan</option>
+              <option value="send-notification">Send Notification</option>
+              <option value="export">Export Selected</option>
+              <option value="delete">Delete</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="apply-bulk">Apply</button>
+            <button class="btn btn-ghost btn-sm" id="clear-selection">Clear Selection</button>
+          </div>
+        </div>
+
+        <!-- Students Table -->
+        <section class="admin-table-section">
+          <div class="table-toolbar">
+            <div class="toolbar-left">
+              <span class="results-count" id="student-count">Showing <strong>0</strong> of <strong>0</strong> students</span>
+            </div>
+            <div class="toolbar-right">
+              <select class="form-select" id="page-size" aria-label="Rows per page">
+                <option value="10">10 per page</option>
+                <option value="25" selected>25 per page</option>
+                <option value="50">50 per page</option>
+                <option value="100">100 per page</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="table" id="students-table">
+              <thead>
+                <tr>
+                  <th scope="col" style="width: 40px;"><input type="checkbox" id="select-all" aria-label="Select all"></th>
+                  <th scope="col">Student</th>
+                  <th scope="col">Contact</th>
+                  <th scope="col">Exam Profiles</th>
+                  <th scope="col">Institute</th>
+                  <th scope="col">Plan</th>
+                  <th scope="col">Tests</th>
+                  <th scope="col">Avg Speed</th>
+                  <th scope="col">Avg Accuracy</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Registered</th>
+                  <th scope="col">Last Active</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="students-tbody">
+                <!-- Rows rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="empty-state" id="students-empty" style="display: none;">
+            <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <h3 class="empty-state-title">No students found</h3>
+            <p class="empty-state-description">Try adjusting your filters or add a new student.</p>
+          </div>
+
+          <nav class="pagination" id="students-pagination" aria-label="Student pagination" style="display: none;">
+            <button type="button" class="btn btn-secondary btn-sm pagination-btn" id="students-prev" aria-label="Previous page" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+            <div class="pagination-pages" id="students-pages"></div>
+            <button type="button" class="btn btn-secondary btn-sm pagination-btn" id="students-next" aria-label="Next page" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+          </nav>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- View Student Modal -->
+  <div class="modal-overlay" id="view-student-modal-overlay" aria-hidden="true">
+    <div class="modal modal-xl" id="view-student-modal" role="dialog" aria-modal="true" aria-labelledby="view-student-modal-title">
+      <div class="modal-header">
+        <h2 id="view-student-modal-title">Student Details</h2>
+        <button class="modal-close" id="view-student-modal-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body" id="view-student-modal-body">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="view-student-close">Close</button>
+        <button type="button" class="btn btn-primary" id="view-student-edit">Edit Student</button>
+      </div>
+    </div>
+
+  <!-- Edit Student Modal -->
+  <div class="modal-overlay" id="edit-student-modal-overlay" aria-hidden="true">
+    <div class="modal modal-xl" id="edit-student-modal" role="dialog" aria-modal="true" aria-labelledby="edit-student-modal-title">
+      <div class="modal-header">
+        <h2 id="edit-student-modal-title">Edit Student</h2>
+        <button class="modal-close" id="edit-student-modal-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <form id="edit-student-form" class="admin-form" novalidate>
+          <input type="hidden" name="id" id="edit-student-id">
+
+          <div class="form-section">
+            <h3 class="section-title">Personal Information</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="edit-fullName" class="form-label">Full Name <span class="required">*</span></label>
+                <input type="text" id="edit-fullName" name="fullName" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label for="edit-email" class="form-label">Email <span class="required">*</span></label>
+                <input type="email" id="edit-email" name="email" class="form-input" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="edit-phone" class="form-label">Phone <span class="required">*</span></label>
+                <input type="tel" id="edit-phone" name="phone" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label for="edit-dob" class="form-label">Date of Birth</label>
+                <input type="date" id="edit-dob" name="dob" class="form-input" max="">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="edit-gender" class="form-label">Gender</label>
+                <select id="edit-gender" name="gender" class="form-select">
+                  <option value="">Select</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other</option>
+                  <option value="prefer-not">Prefer not to say</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="edit-state" class="form-label">State</label>
+                <select id="edit-state" name="state" class="form-select">
+                  <option value="">Select State</option>
+                  <option value="delhi">Delhi</option>
+                  <option value="maharashtra">Maharashtra</option>
+                  <option value="uttar-pradesh">Uttar Pradesh</option>
+                  <option value="bihar">Bihar</option>
+                  <option value="haryana">Haryana</option>
+                  <option value="punjab">Punjab</option>
+                  <option value="rajasthan">Rajasthan</option>
+                  <option value="madhya-pradesh">Madhya Pradesh</option>
+                  <option value="west-bengal">West Bengal</option>
+                  <option value="karnataka">Karnataka</option>
+                  <option value="tamil-nadu">Tamil Nadu</option>
+                  <option value="telangana">Telangana</option>
+                  <option value="andhra-pradesh">Andhra Pradesh</option>
+                  <option value="kerala">Kerala</option>
+                  <option value="gujarat">Gujarat</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="edit-district" class="form-label">District</label>
+              <input type="text" id="edit-district" name="district" class="form-input" placeholder="Enter district">
+            </div>
+            <div class="form-group">
+              <label for="edit-address" class="form-label">Address</label>
+              <textarea id="edit-address" name="address" class="form-textarea" rows="3" placeholder="Complete address"></textarea>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">Account Settings</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="edit-plan" class="form-label">Subscription Plan</label>
+                <select id="edit-plan" name="plan" class="form-select">
+                  <option value="free">Free</option>
+                  <option value="premium">Premium</option>
+                  <option value="institute">Institute</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="edit-status" class="form-label">Account Status</label>
+                <select id="edit-status" name="status" class="form-select">
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="pending">Pending Verification</option>
+                  <option value="suspended">Suspended</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="edit-institute" class="form-label">Assigned Institute</label>
+                <select id="edit-institute" name="institute" class="form-select">
+                  <option value="">No Institute</option>
+                  <option value="typing-pro">Typing Pro Academy</option>
+                  <option value="speed-master">Speed Master Institute</option>
+                  <option value="keyboard-king">Keyboard King</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">Exam Profiles</h3>
+            <div class="exam-profiles-list" id="edit-exam-profiles-list">
+              <!-- Rendered by JS -->
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="add-exam-profile-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Add Exam Profile</span></button>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="edit-student-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="edit-student-close">Cancel</button>
+        <button type="button" class="btn btn-primary" id="edit-student-save">Save Changes</button>
+      </div>
+    </div>
+
+  <!-- Add Exam Profile to Student Modal -->
+  <div class="modal-overlay" id="add-exam-profile-modal-overlay" aria-hidden="true">
+    <div class="modal" id="add-exam-profile-modal" role="dialog" aria-modal="true" aria-labelledby="add-exam-profile-modal-title">
+      <div class="modal-header">
+        <h2 id="add-exam-profile-modal-title">Add Exam Profile</h2>
+        <button class="modal-close" id="add-exam-profile-modal-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <form id="add-exam-profile-form" class="admin-form" novalidate>
+          <input type="hidden" name="studentId" id="ep-student-id">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ep-exam" class="form-label">Examination <span class="required">*</span></label>
+              <select id="ep-exam" name="exam" class="form-select" required>
+                <option value="">Select Examination</option>
+                <option value="ssc-cgl">SSC CGL</option>
+                <option value="ssc-chsl">SSC CHSL</option>
+                <option value="delhi-police-hcm">Delhi Police HCM</option>
+                <option value="bsf-hcm">BSF HCM</option>
+                <option value="uppsc">UPPSC RO/ARO</option>
+                <option value="patna-hc">Patna High Court</option>
+                <option value="rrb-ntpc">RRB NTPC</option>
+                <option value="dsssb">DSSSB</option>
+                <option value="kvs">KVS</option>
+                <option value="aiims">AIIMS CRE</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ep-language" class="form-label">Language <span class="required">*</span></label>
+              <select id="ep-language" name="language" class="form-select" required>
+                <option value="">Select Language</option>
+                <option value="English">English</option>
+                <option value="Hindi">Hindi</option>
+                <option value="Marathi">Marathi</option>
+                <option value="Bengali">Bengali</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ep-keyboard" class="form-label">Keyboard Layout</label>
+              <select id="ep-keyboard" name="keyboard" class="form-select">
+                <option value="qwerty">QWERTY</option>
+                <option value="inscript">Inscript (Hindi)</option>
+                <option value="remington">Remington (Hindi)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ep-priority" class="form-label">Priority</label>
+              <select id="ep-priority" name="priority" class="form-select">
+                <option value="primary">Primary</option>
+                <option value="secondary">Secondary</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="ep-qualification" class="form-label">Educational Qualification</label>
+            <select id="ep-qualification" name="qualification" class="form-select">
+              <option value="">Select</option>
+              <option value="10th">10th Pass</option>
+              <option value="12th">12th Pass</option>
+              <option value="graduate">Graduate</option>
+              <option value="postgraduate">Post Graduate</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="ep-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary">Add Profile</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  <!-- Bulk Action Modal -->
+  <div class="modal-overlay" id="bulk-action-modal-overlay" aria-hidden="true">
+    <div class="modal" id="bulk-action-modal" role="dialog" aria-modal="true" aria-labelledby="bulk-action-modal-title">
+      <div class="modal-header">
+        <h2 id="bulk-action-modal-title">Bulk Action</h2>
+        <button class="modal-close" id="bulk-action-modal-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body" id="bulk-action-modal-body">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="bulk-action-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="bulk-action-confirm">Apply</button>
+      </div>
+    </div>
+
+  <script>
+  // ========================================
+  // ADMIN STUDENTS MANAGEMENT JAVASCRIPT
+  // ========================================
+
+  (function() {
+    'use strict';
+
+    function checkAuth() {
+      const isAuth = localStorage.getItem('tsz_authenticated') === 'true';
+      if (!isAuth) {
+        window.location.href = '/login?redirect=/admin/students';
+        return false;
+      }
+      return true;
+    }
+
+    // Generate sample student data
+    function generateStudents(count = 150) {
+      const firstNames = ['Priya', 'Rahul', 'Sneha', 'Arjun', 'Kavya', 'Vikram', 'Anjali', 'Rohit', 'Pooja', 'Manish', 'Neha', 'Amit', 'Deepika', 'Sanjay', 'Ritu', 'Karan', 'Shreya', 'Abhishek', 'Meera', 'Gaurav'];
+      const lastNames = ['Sharma', 'Patel', 'Singh', 'Kumar', 'Gupta', 'Reddy', 'Verma', 'Joshi', 'Mehta', 'Shah', 'Agarwal', 'Chopra', 'Bansal', 'Mittal', 'Goel', 'Arora', 'Malhotra', 'Khanna', 'Kapoor', 'Saxena'];
+      const states = ['Delhi', 'Maharashtra', 'Uttar Pradesh', 'Bihar', 'Haryana', 'Punjab', 'Rajasthan', 'Madhya Pradesh', 'West Bengal', 'Karnataka'];
+      const exams = ['ssc-cgl', 'ssc-chsl', 'delhi-police-hcm', 'bsf-hcm', 'uppsc', 'rrb-ntpc', 'dsssb', 'kvs', 'aiims', 'patna-hc'];
+      const plans = ['free', 'premium', 'premium', 'premium', 'free', 'institute'];
+      const statuses = ['active', 'active', 'active', 'active', 'pending', 'suspended'];
+      const institutes = ['', '', '', 'typing-pro', 'speed-master', 'keyboard-king'];
+
+      const students = [];
+      for (let i = 0; i < count; i++) {
+        const fn = firstNames[Math.floor(Math.random() * firstNames.length)];
+        const ln = lastNames[Math.floor(Math.random() * lastNames.length)];
+        const name = `${fn} ${ln}`;
+        const email = `${fn.toLowerCase()}.${ln.toLowerCase()}${i}@example.com`;
+        const phone = `+91 ${Math.floor(Math.random() * 90000 + 10000)} ${Math.floor(Math.random() * 90000 + 10000)}`;
+        const studentExams = [];
+        const numExams = Math.floor(Math.random() * 3) + 1;
+        const shuffledExams = [...exams].sort(() => 0.5 - Math.random());
+        for (let j = 0; j < numExams; j++) {
+          const exam = shuffledExams[j];
+          const lang = Math.random() > 0.3 ? 'English' : 'Hindi';
+          studentExams.push({
+            exam: exam,
+            language: lang,
+            keyboard: lang === 'Hindi' ? 'inscript' : 'qwerty',
+            priority: j === 0 ? 'primary' : 'secondary',
+            progress: Math.floor(Math.random() * 100),
+            status: 'active'
+          });
+        }
+
+        const regDate = new Date(Date.now() - Math.floor(Math.random() * 365 * 24 * 60 * 60 * 1000));
+        const lastActive = new Date(Date.now() - Math.floor(Math.random() * 30 * 24 * 60 * 60 * 1000));
+
+        students.push({
+          id: 'stu-' + String(i + 1).padStart(5, '0'),
+          name,
+          email,
+          phone,
+          dob: new Date(1990 + Math.floor(Math.random() * 20), Math.floor(Math.random() * 12), Math.floor(Math.random() * 28) + 1).toISOString().split('T')[0],
+          gender: Math.random() > 0.5 ? 'female' : 'male',
+          state: states[Math.floor(Math.random() * states.length)],
+          district: 'District ' + (Math.floor(Math.random() * 50) + 1),
+          address: `${Math.floor(Math.random() * 999) + 1} Main Street, City`,
+          plan: plans[Math.floor(Math.random() * plans.length)],
+          status: statuses[Math.floor(Math.random() * statuses.length)],
+          institute: institutes[Math.floor(Math.random() * institutes.length)],
+          examProfiles: studentExams,
+          totalTests: Math.floor(Math.random() * 200),
+          avgSpeed: Math.floor(Math.random() * 30) + 25,
+          avgAccuracy: (Math.random() * 15 + 80).toFixed(1),
+          registeredAt: regDate.toISOString(),
+          lastActive: lastActive.toISOString()
+        });
+      }
+      return students;
+    }
+
+    // Sample data
+    let allStudents = generateStudents(200);
+    let filteredStudents = [...allStudents];
+    let currentPage = 1;
+    let pageSize = 25;
+    let selectedStudents = new Set();
+    let sortColumn = 'registeredAt';
+    let sortDirection = 'desc';
+
+    // DOM Elements
+    const tbody = document.getElementById('students-tbody');
+    const emptyState = document.getElementById('students-empty');
+    const tableWrapper = document.querySelector('.table-wrapper');
+    const pagination = document.getElementById('students-pagination');
+    const paginationPages = document.getElementById('students-pages');
+    const prevBtn = document.getElementById('students-prev');
+    const nextBtn = document.getElementById('students-next');
+    const countEl = document.getElementById('student-count');
+    const selectAll = document.getElementById('select-all');
+    const bulkAction = document.getElementById('bulk-action');
+    const applyBulk = document.getElementById('apply-bulk');
+    const clearSelectionBtn = document.getElementById('clear-selection');
+    const bulkActionsBar = document.getElementById('bulk-actions-bar');
+    const bulkCountEl = document.getElementById('bulk-count');
+    const pageSizeSelect = document.getElementById('page-size');
+
+    // Filters
+    const searchInput = document.getElementById('student-search');
+    const statusFilter = document.getElementById('status-filter');
+    const planFilter = document.getElementById('plan-filter');
+    const examFilter = document.getElementById('exam-filter');
+    const instituteFilter = document.getElementById('institute-filter');
+    const registrationFilter = document.getElementById('registration-filter');
+
+    // Modals
+    const viewModalOverlay = document.getElementById('view-student-modal-overlay');
+    const viewModalBody = document.getElementById('view-student-modal-body');
+    const editModalOverlay = document.getElementById('edit-student-modal-overlay');
+    const editForm = document.getElementById('edit-student-form');
+    const addExamProfileModalOverlay = document.getElementById('add-exam-profile-modal-overlay');
+    const addExamProfileForm = document.getElementById('add-exam-profile-form');
+    const bulkActionModalOverlay = document.getElementById('bulk-action-modal-overlay');
+    const bulkActionModalBody = document.getElementById('bulk-action-modal-body');
+    const bulkActionConfirm = document.getElementById('bulk-action-confirm');
+
+    // Init
+    function init() {
+      if (!checkAuth()) return;
+      initUserData();
+      setupEventListeners();
+      applyFilters();
+      renderTable();
+    }
+
+    function initUserData() {
+      const name = localStorage.getItem('tsz_user_name') || 'Admin User';
+      const initial = name.charAt(0).toUpperCase();
+      document.getElementById('admin-name').textContent = name;
+      document.getElementById('topbar-name').textContent = name;
+      document.querySelectorAll('#admin-avatar, #topbar-avatar').forEach(el => el.textContent = initial);
+    }
+
+    function setupEventListeners() {
+      // Search & filters
+      searchInput.addEventListener('input', debounce(applyFilters, 300));
+      [statusFilter, planFilter, examFilter, instituteFilter, registrationFilter].forEach(el => {
+        el.addEventListener('change', applyFilters);
+      });
+      pageSizeSelect.addEventListener('change', () => {
+        pageSize = parseInt(pageSizeSelect.value);
+        currentPage = 1;
+        renderTable();
+      });
+
+      // Table selection
+      selectAll.addEventListener('change', toggleSelectAll);
+      tbody.addEventListener('change', e => {
+        if (e.target.classList.contains('row-checkbox')) {
+          const id = e.target.value;
+          if (e.target.checked) selectedStudents.add(id);
+          else selectedStudents.delete(id);
+          e.target.closest('tr').classList.toggle('selected', e.target.checked);
+          updateBulkActionsBar();
+        }
+      });
+
+      // Row actions
+      tbody.addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        if (btn.classList.contains('view-btn')) viewStudent(id);
+        else if (btn.classList.contains('edit-btn')) openEditModal(id);
+        else if (btn.classList.contains('suspend-btn')) suspendStudent(id);
+        else if (btn.classList.contains('activate-btn')) activateStudent(id);
+        else if (btn.classList.contains('delete-btn')) deleteStudent(id);
+      });
+
+      // Bulk actions
+      applyBulk.addEventListener('click', openBulkActionModal);
+      clearSelectionBtn.addEventListener('click', clearSelection);
+
+      // Modals
+      document.getElementById('view-student-modal-close')?.addEventListener('click', () => closeModal(viewModalOverlay));
+      document.getElementById('view-student-close')?.addEventListener('click', () => closeModal(viewModalOverlay));
+      document.getElementById('view-student-edit')?.addEventListener('click', () => {
+        const id = document.getElementById('view-student-modal-body').dataset.studentId;
+        closeModal(viewModalOverlay);
+        openEditModal(id);
+      });
+      viewModalOverlay?.addEventListener('click', e => { if (e.target === viewModalOverlay) closeModal(viewModalOverlay); });
+
+      document.getElementById('edit-student-modal-close')?.addEventListener('click', () => closeModal(editModalOverlay));
+      document.getElementById('edit-student-cancel')?.addEventListener('click', () => closeModal(editModalOverlay));
+      document.getElementById('edit-student-close')?.addEventListener('click', () => closeModal(editModalOverlay));
+      editForm?.addEventListener('submit', saveStudent);
+      editModalOverlay?.addEventListener('click', e => { if (e.target === editModalOverlay) closeModal(editModalOverlay); });
+
+      document.getElementById('add-exam-profile-btn')?.addEventListener('click', () => openAddExamProfileModal());
+      document.getElementById('add-exam-profile-modal-close')?.addEventListener('click', () => closeModal(addExamProfileModalOverlay));
+      document.getElementById('ep-cancel')?.addEventListener('click', () => closeModal(addExamProfileModalOverlay));
+      addExamProfileForm?.addEventListener('submit', addExamProfileToStudent);
+      addExamProfileModalOverlay?.addEventListener('click', e => { if (e.target === addExamProfileModalOverlay) closeModal(addExamProfileModalOverlay); });
+
+      document.getElementById('bulk-action-modal-close')?.addEventListener('click', () => closeModal(bulkActionModalOverlay));
+      document.getElementById('bulk-action-cancel')?.addEventListener('click', () => closeModal(bulkActionModalOverlay));
+      document.getElementById('bulk-action-confirm')?.addEventListener('click', executeBulkAction);
+      bulkActionModalOverlay?.addEventListener('click', e => { if (e.target === bulkActionModalOverlay) closeModal(bulkActionModalOverlay); });
+
+      // Buttons
+      document.getElementById('add-student-btn')?.addEventListener('click', () => openEditModal(null));
+      document.getElementById('export-students-btn')?.addEventListener('click', exportStudents);
+
+      // Pagination
+      prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
+      nextBtn.addEventListener('click', () => { const totalPages = Math.ceil(filteredStudents.length / pageSize); if (currentPage < totalPages) { currentPage++; renderTable(); } });
+
+      // Sorting
+      document.querySelectorAll('#students-table th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => handleSort(th.dataset.sort));
+      });
+
+      // Keyboard
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          closeModal(viewModalOverlay);
+          closeModal(editModalOverlay);
+          closeModal(addExamProfileModalOverlay);
+          closeModal(bulkActionModalOverlay);
+        }
+      });
+    }
+
+    function applyFilters() {
+      let students = [...allStudents];
+      const query = searchInput.value.toLowerCase().trim();
+
+      if (query) {
+        students = students.filter(s =>
+          s.name.toLowerCase().includes(query) ||
+          s.email.toLowerCase().includes(query) ||
+          s.phone.includes(query) ||
+          s.id.toLowerCase().includes(query)
+        );
+      }
+
+      if (statusFilter.value !== 'all') {
+        students = students.filter(s => s.status === statusFilter.value);
+      }
+      if (planFilter.value !== 'all') {
+        students = students.filter(s => s.plan === planFilter.value);
+      }
+      if (examFilter.value !== 'all') {
+        students = students.filter(s => s.examProfiles.some(ep => ep.exam === examFilter.value));
+      }
+      if (instituteFilter.value !== 'all') {
+        if (instituteFilter.value === 'none') {
+          students = students.filter(s => !s.institute);
+        } else {
+          students = students.filter(s => s.institute === instituteFilter.value);
+        }
+      }
+      if (registrationFilter.value !== 'all') {
+        const now = new Date();
+        let cutoff;
+        switch (registrationFilter.value) {
+          case 'today': cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate()); break;
+          case 'week': cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000); break;
+          case 'month': cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); break;
+          case 'quarter': cutoff = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000); break;
+        }
+        if (cutoff) {
+          students = students.filter(s => new Date(s.registeredAt) >= cutoff);
+        }
+      }
+
+      // Sort
+      students.sort((a, b) => {
+        let aVal = a[sortColumn];
+        let bVal = b[sortColumn];
+        if (sortColumn === 'registeredAt' || sortColumn === 'lastActive') {
+          aVal = new Date(aVal).getTime();
+          bVal = new Date(bVal).getTime();
+        }
+        if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
+        if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+        return 0;
+      });
+
+      filteredStudents = students;
+      currentPage = 1;
+      selectedStudents.clear();
+      renderTable();
+    }
+
+    function renderTable() {
+      const total = filteredStudents.length;
+      const start = (currentPage - 1) * pageSize;
+      const end = Math.min(start + pageSize, total);
+      const pageStudents = filteredStudents.slice(start, end);
+
+      countEl.innerHTML = `Showing <strong>${total > 0 ? start + 1 : 0}</strong> to <strong>${end}</strong> of <strong>${total}</strong> students`;
+
+      if (pageStudents.length > 0) {
+        tbody.innerHTML = pageStudents.map((student, index) => renderStudentRow(student, start + index)).join('');
+        tableWrapper.style.display = 'block';
+        emptyState.style.display = 'none';
+      } else {
+        tbody.innerHTML = '';
+        tableWrapper.style.display = 'none';
+        emptyState.style.display = 'flex';
+      }
+
+      // Pagination
+      const totalPages = Math.ceil(total / pageSize);
+      if (totalPages > 1) {
+        pagination.style.display = 'flex';
+        renderPagination(totalPages);
+      } else {
+        pagination.style.display = 'none';
+      }
+
+      // Update select all
+      selectAll.checked = false;
+      selectAll.indeterminate = false;
+      updateBulkActionsBar();
+
+      // Add row handlers
+      tbody.querySelectorAll('.row-checkbox').forEach(cb => {
+        cb.checked = selectedStudents.has(cb.value);
+        cb.closest('tr').classList.toggle('selected', selectedStudents.has(cb.value));
+      });
+    }
+
+    function renderStudentRow(student, index) {
+      const statusConfig = {
+        active: { label: 'Active', class: 'badge-success' },
+        inactive: { label: 'Inactive', class: 'badge-neutral' },
+        pending: { label: 'Pending', class: 'badge-warning' },
+        suspended: { label: 'Suspended', class: 'badge-danger' }
+      };
+      const config = statusConfig[student.status] || statusConfig.active;
+      const examBadges = student.examProfiles.map(ep =>
+        `<span class="badge badge-primary">${ep.exam.replace('-', ' ').toUpperCase()} (${ep.language})</span>`
+      ).join(' ');
+      const isSelected = selectedStudents.has(student.id);
+      const planBadges = { free: 'badge-secondary', premium: 'badge-primary', institute: 'badge-warning' };
+
+      return `
+        <tr data-student-id="${student.id}" ${isSelected ? 'class="selected"' : ''}>
+          <td><input type="checkbox" class="row-checkbox" value="${student.id}" ${isSelected ? 'checked' : ''} aria-label="Select ${student.name}"></td>
+          <td>
+            <div class="student-cell">
+              <div class="student-avatar">${student.name.charAt(0)}</div>
+              <div class="student-info">
+                <strong>${escapeHtml(student.name)}</strong>
+                <span class="student-id">${student.id}</span>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="contact-info">
+              <span>${escapeHtml(student.email)}</span>
+              <span>${student.phone}</span>
+            </div>
+          </td>
+          <td class="exam-profiles-cell">${examBadges || '<span class="text-muted">None</span>'}</td>
+          <td>${student.institute ? `<span class="badge badge-secondary">${student.institute.replace('-', ' ')}</span>` : '<span class="text-muted">—</span>'}</td>
+          <td><span class="badge ${planBadges[student.plan] || 'badge-neutral'}">${student.plan}</span></td>
+          <td><span class="metric-value">${student.totalTests}</span></td>
+          <td><span class="metric-value">${student.avgSpeed} WPM</span></td>
+          <td><span class="metric-value ${student.avgAccuracy >= 95 ? 'success' : student.avgAccuracy >= 90 ? 'warning' : 'danger'}">${student.avgAccuracy}%</span></td>
+          <td><span class="badge ${config.class}">${config.label}</span></td>
+          <td>${formatDate(student.registeredAt)}</td>
+          <td>${student.lastActive ? formatDate(student.lastActive) : '<span class="text-muted">Never</span>'}</td>
+          <td>
+            <div class="action-buttons">
+              <button class="btn btn-ghost btn-sm view-btn" data-id="${student.id}" aria-label="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <button class="btn btn-ghost btn-sm edit-btn" data-id="${student.id}" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+              ${student.status === 'active' ? `<button class="btn btn-ghost btn-sm suspend-btn" data-id="${student.id}" aria-label="Suspend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></button>` : ''}
+              ${student.status === 'suspended' ? `<button class="btn btn-ghost btn-sm activate-btn" data-id="${student.id}" aria-label="Activate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></button>` : ''}
+              <button class="btn btn-ghost btn-sm delete-btn" data-id="${student.id}" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function formatDateTime(dateStr) {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    // Pagination
+    function renderPagination(totalPages) {
+      let html = '';
+      const maxVisible = 5;
+      let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+      let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+
+      if (endPage - startPage + 1 < maxVisible) {
+        startPage = Math.max(1, endPage - maxVisible + 1);
+      }
+
+      prevBtn.disabled = currentPage === 1;
+
+      if (startPage > 1) {
+        html += `<button type="button" class="pagination-page" data-page="1">1</button>`;
+        if (startPage > 2) html += `<span class="pagination-ellipsis">…</span>`;
+      }
+
+      for (let i = startPage; i <= endPage; i++) {
+        html += `<button type="button" class="pagination-page ${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+      }
+
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) html += `<span class="pagination-ellipsis">…</span>`;
+        html += `<button type="button" class="pagination-page" data-page="${totalPages}">${totalPages}</button>`;
+      }
+
+      paginationPages.innerHTML = html;
+      nextBtn.disabled = currentPage === totalPages;
+
+      paginationPages.querySelectorAll('.pagination-page').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentPage = parseInt(btn.dataset.page, 10);
+          renderTable();
+        });
+      });
+    }
+
+    // Selection
+    function toggleSelectAll() {
+      const checkboxes = tbody.querySelectorAll('.row-checkbox');
+      checkboxes.forEach(cb => {
+        cb.checked = selectAll.checked;
+        const id = cb.value;
+        if (selectAll.checked) selectedStudents.add(id);
+        else selectedStudents.delete(id);
+        cb.closest('tr').classList.toggle('selected', selectAll.checked);
+      });
+      updateBulkActionsBar();
+    }
+
+    function updateBulkActionsBar() {
+      const count = selectedStudents.size;
+      if (count > 0) {
+        bulkActionsBar.style.display = 'flex';
+        bulkCountEl.textContent = `${count} student${count !== 1 ? 's' : ''} selected`;
+      } else {
+        bulkActionsBar.style.display = 'none';
+      }
+    }
+
+    function clearSelection() {
+      selectedStudents.clear();
+      selectAll.checked = false;
+      selectAll.indeterminate = false;
+      tbody.querySelectorAll('.row-checkbox').forEach(cb => {
+        cb.checked = false;
+        cb.closest('tr').classList.remove('selected');
+      });
+      updateBulkActionsBar();
+    }
+
+    // View Student
+    function viewStudent(id) {
+      const student = allStudents.find(s => s.id === id);
+      if (!student) return;
+
+      viewModalBody.dataset.studentId = id;
+      viewModalBody.innerHTML = renderStudentDetail(student);
+      openModal(viewModalOverlay);
+    }
+
+    function renderStudentDetail(student) {
+      const statusConfig = { active: 'badge-success', inactive: 'badge-neutral', pending: 'badge-warning', suspended: 'badge-danger' };
+      const planBadges = { free: 'badge-secondary', premium: 'badge-primary', institute: 'badge-warning' };
+
+      return `
+        <div class="detail-grid">
+          <div class="detail-header">
+            <div class="detail-avatar">${student.name.charAt(0)}</div>
+            <div>
+              <h3>${escapeHtml(student.name)}</h3>
+              <span class="badge ${statusConfig[student.status]}">${student.status}</span>
+              <span class="badge ${planBadges[student.plan]}">${student.plan}</span>
+            </div>
+          </div>
+          <div class="detail-section">
+            <h4>Contact</h4>
+            <dl class="detail-dl">
+              <div><dt>Email</dt><dd>${student.email}</dd></div>
+              <div><dt>Phone</dt><dd>${student.phone}</dd></div>
+              <div><dt>Date of Birth</dt><dd>${student.dob ? formatDate(student.dob) : '—'}</dd></div>
+              <div><dt>Gender</dt><dd>${student.gender || '—'}</dd></div>
+            </dl>
+          </div>
+          <div class="detail-section">
+            <h4>Address</h4>
+            <dl class="detail-dl">
+              <div><dt>State</dt><dd>${student.state || '—'}</dd></div>
+              <div><dt>District</dt><dd>${student.district || '—'}</dd></div>
+              <div><dt>Address</dt><dd>${student.address || '—'}</dd></div>
+            </dl>
+          </div>
+          <div class="detail-section">
+            <h4>Account</h4>
+            <dl class="detail-dl">
+              <div><dt>Student ID</dt><dd>${student.id}</dd></div>
+              <div><dt>Institute</dt><dd>${student.institute || 'Not assigned'}</dd></div>
+              <div><dt>Registered</dt><dd>${formatDateTime(student.registeredAt)}</dd></div>
+              <div><dt>Last Active</dt><dd>${student.lastActive ? formatDateTime(student.lastActive) : 'Never'}</dd></div>
+            </dl>
+          </div>
+          <div class="detail-section">
+            <h4>Exam Profiles (${student.examProfiles.length})</h4>
+            <div class="exam-profiles-detail">
+              ${student.examProfiles.map(ep => `
+                <div class="exam-profile-detail-item">
+                  <span class="exam-profile-name">${ep.exam.replace('-', ' ').toUpperCase()} (${ep.language})</span>
+                  <span class="badge badge-secondary">${ep.priority}</span>
+                  <span class="exam-profile-progress">Progress: ${ep.progress}%</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="detail-section">
+            <h4>Performance</h4>
+            <dl class="detail-dl">
+              <div><dt>Total Tests</dt><dd>${student.totalTests}</dd></div>
+              <div><dt>Average Speed</dt><dd>${student.avgSpeed} WPM</dd></div>
+              <div><dt>Average Accuracy</dt><dd>${student.avgAccuracy}%</dd></div>
+            </dl>
+          </div>
+        </div>
+      `;
+    }
+
+    // Edit Student
+    function openEditModal(id) {
+      const student = id ? allStudents.find(s => s.id === id) : null;
+      const isNew = !student;
+
+      editForm.reset();
+      document.getElementById('edit-student-id').value = student?.id || '';
+
+      if (student) {
+        document.getElementById('edit-fullName').value = student.name;
+        document.getElementById('edit-email').value = student.email;
+        document.getElementById('edit-phone').value = student.phone;
+        document.getElementById('edit-dob').value = student.dob;
+        document.getElementById('edit-gender').value = student.gender || '';
+        document.getElementById('edit-state').value = student.state || '';
+        document.getElementById('edit-district').value = student.district || '';
+        document.getElementById('edit-address').value = student.address || '';
+        document.getElementById('edit-plan').value = student.plan;
+        document.getElementById('edit-status').value = student.status;
+        document.getElementById('edit-institute').value = student.institute || '';
+      } else {
+        document.getElementById('edit-dob').max = new Date().toISOString().split('T')[0];
+        document.getElementById('edit-status').value = 'pending';
+        document.getElementById('edit-plan').value = 'free';
+      }
+
+      renderEditExamProfiles(student?.examProfiles || []);
+      openModal(editModalOverlay);
+    }
+
+    function renderEditExamProfiles(profiles) {
+      const container = document.getElementById('edit-exam-profiles-list');
+      if (profiles.length === 0) {
+        container.innerHTML = '<p class="text-muted">No exam profiles assigned</p>';
+        return;
+      }
+      container.innerHTML = profiles.map((ep, index) => `
+        <div class="exam-profile-edit-item" data-index="${index}">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Exam</label>
+              <input type="text" class="form-input" value="${ep.exam.replace('-', ' ').toUpperCase()}" disabled>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Language</label>
+              <input type="text" class="form-input" value="${ep.language}" disabled>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Keyboard</label>
+              <input type="text" class="form-input" value="${ep.keyboard}" disabled>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Priority</label>
+              <input type="text" class="form-input" value="${ep.priority}" disabled>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Progress</label>
+              <input type="number" class="form-input" min="0" max="100" value="${ep.progress}" name="examProfiles[${index}].progress">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select class="form-select" name="examProfiles[${index}].status">
+                <option value="active" ${ep.status === 'active' ? 'selected' : ''}>Active</option>
+                <option value="inactive" ${ep.status === 'inactive' ? 'selected' : ''}>Inactive</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm remove-ep-btn" data-index="${index}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Remove</button>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.remove-ep-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.index);
+          removeExamProfileFromEdit(idx);
+        });
+      });
+    }
+
+    function removeExamProfileFromEdit(index) {
+      // Re-render with updated list
+      const formData = new FormData(editForm);
+      const profiles = [];
+      for (const [key, value] of formData.entries()) {
+        if (key.startsWith('examProfiles[')) {
+          // Parse and rebuild
+        }
+      }
+      // Simplified: just show toast
+      showToast('Remove functionality would update the form');
+    }
+
+    function saveStudent(e) {
+      e.preventDefault();
+      const formData = new FormData(editForm);
+      const data = Object.fromEntries(formData.entries());
+
+      if (data.id) {
+        // Update existing
+        const index = allStudents.findIndex(s => s.id === data.id);
+        if (index !== -1) {
+          allStudents[index] = { ...allStudents[index], ...data };
+          showToast('Student updated successfully');
+        }
+      } else {
+        // Create new
+        const newStudent = {
+          id: 'stu-' + Date.now(),
+          ...data,
+          examProfiles: [],
+          totalTests: 0,
+          avgSpeed: 0,
+          avgAccuracy: '0',
+          registeredAt: new Date().toISOString(),
+          lastActive: null
+        };
+        allStudents.unshift(newStudent);
+        showToast('Student created successfully');
+      }
+
+      closeModal(editModalOverlay);
+      applyFilters();
+    }
+
+    // Add Exam Profile to Student
+    let currentEditStudentId = null;
+
+    function openAddExamProfileModal() {
+      const studentId = document.getElementById('edit-student-id').value || document.getElementById('view-student-modal-body').dataset.studentId;
+      if (!studentId) {
+        showToast('Please save the student first');
+        return;
+      }
+      currentEditStudentId = studentId;
+      document.getElementById('ep-student-id').value = studentId;
+      addExamProfileForm.reset();
+      openModal(addExamProfileModalOverlay);
+    }
+
+    function addExamProfileToStudent(e) {
+      e.preventDefault();
+      const formData = new FormData(addExamProfileForm);
+      const studentId = formData.get('studentId');
+      const student = allStudents.find(s => s.id === studentId);
+      if (!student) return;
+
+      const newProfile = {
+        exam: formData.get('exam'),
+        language: formData.get('language'),
+        keyboard: formData.get('keyboard'),
+        priority: formData.get('priority'),
+        qualification: formData.get('qualification'),
+        status: 'active',
+        progress: 0
+      };
+
+      student.examProfiles.push(newProfile);
+      closeModal(addExamProfileModalOverlay);
+      if (document.getElementById('edit-student-id').value === studentId) {
+        renderEditExamProfiles(student.examProfiles);
+      }
+      if (document.getElementById('view-student-modal-body').dataset.studentId === studentId) {
+        viewStudent(studentId);
+      }
+      showToast('Exam profile added');
+    }
+
+    // Bulk Actions
+    function openBulkActionModal() {
+      if (selectedStudents.size === 0) return;
+      const action = bulkAction.value;
+      if (!action) {
+        showToast('Select an action');
+        return;
+      }
+
+      bulkActionModalBody.innerHTML = renderBulkActionForm(action, selectedStudents.size);
+      openModal(bulkActionModalOverlay);
+    }
+
+    function renderBulkActionForm(action, count) {
+      const actionLabels = {
+        activate: 'Activate Students',
+        suspend: 'Suspend Students',
+        'assign-exam': 'Assign Exam Profile',
+        'remove-exam': 'Remove Exam Profile',
+        'assign-institute': 'Assign Institute',
+        'change-plan': 'Change Plan',
+        'send-notification': 'Send Notification',
+        export: 'Export Students',
+        delete: 'Delete Students'
+      };
+
+      let formHtml = `
+        <p>You are about to <strong>${actionLabels[action].toLowerCase()}</strong> for <strong>${count}</strong> selected student(s).</p>
+      `;
+
+      if (action === 'assign-exam') {
+        formHtml += `
+          <div class="form-group">
+            <label class="form-label">Exam</label>
+            <select class="form-select" name="exam" required>
+              <option value="">Select Exam</option>
+              <option value="ssc-cgl">SSC CGL</option>
+              <option value="delhi-police-hcm">Delhi Police HCM</option>
+              <option value="bsf-hcm">BSF HCM</option>
+              <option value="uppsc">UPPSC RO/ARO</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Language</label>
+            <select class="form-select" name="language" required>
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Priority</label>
+            <select class="form-select" name="priority">
+              <option value="primary">Primary</option>
+              <option value="secondary">Secondary</option>
+            </select>
+          </div>
+        `;
+      } else if (action === 'remove-exam') {
+        formHtml += `
+          <div class="form-group">
+            <label class="form-label">Exam to Remove</label>
+            <select class="form-select" name="exam" required>
+              <option value="">Select Exam</option>
+              <option value="ssc-cgl">SSC CGL</option>
+              <option value="delhi-police-hcm">Delhi Police HCM</option>
+              <option value="bsf-hcm">BSF HCM</option>
+              <option value="uppsc">UPPSC RO/ARO</option>
+            </select>
+          </div>
+        `;
+      } else if (action === 'assign-institute') {
+        formHtml += `
+          <div class="form-group">
+            <label class="form-label">Institute</label>
+            <select class="form-select" name="institute" required>
+              <option value="typing-pro">Typing Pro Academy</option>
+              <option value="speed-master">Speed Master Institute</option>
+              <option value="keyboard-king">Keyboard King</option>
+            </select>
+          </div>
+        `;
+      } else if (action === 'change-plan') {
+        formHtml += `
+          <div class="form-group">
+            <label class="form-label">New Plan</label>
+            <select class="form-select" name="plan" required>
+              <option value="free">Free</option>
+              <option value="premium">Premium</option>
+              <option value="institute">Institute</option>
+            </select>
+          </div>
+        `;
+      } else if (action === 'send-notification') {
+        formHtml += `
+          <div class="form-group">
+            <label class="form-label">Subject</label>
+            <input type="text" class="form-input" name="subject" placeholder="Notification subject" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Message</label>
+            <textarea class="form-textarea" name="message" rows="4" required></textarea>
+          </div>
+        `;
+      }
+
+      return formHtml;
+    }
+
+    function executeBulkAction() {
+      const action = bulkAction.value;
+      const ids = Array.from(selectedStudents);
+
+      let count = 0;
+      ids.forEach(id => {
+        const student = allStudents.find(s => s.id === id);
+        if (!student) return;
+
+        switch (action) {
+          case 'activate':
+            student.status = 'active';
+            count++;
+            break;
+          case 'suspend':
+            student.status = 'suspended';
+            count++;
+            break;
+          case 'assign-exam':
+            const exam = document.querySelector('select[name="exam"]').value;
+            const language = document.querySelector('select[name="language"]').value;
+            const priority = document.querySelector('select[name="priority"]').value;
+            if (exam && language) {
+              student.examProfiles.push({ exam, language, keyboard: language === 'Hindi' ? 'inscript' : 'qwerty', priority, status: 'active', progress: 0 });
+              count++;
+            }
+            break;
+          case 'remove-exam':
+            const removeExam = document.querySelector('select[name="exam"]').value;
+            if (removeExam) {
+              student.examProfiles = student.examProfiles.filter(ep => ep.exam !== removeExam);
+              count++;
+            }
+            break;
+          case 'assign-institute':
+            const institute = document.querySelector('select[name="institute"]').value;
+            if (institute) {
+              student.institute = institute;
+              count++;
+            }
+            break;
+          case 'change-plan':
+            const plan = document.querySelector('select[name="plan"]').value;
+            if (plan) {
+              student.plan = plan;
+              count++;
+            }
+            break;
+          case 'send-notification':
+            // Would send notification
+            count++;
+            break;
+          case 'delete':
+            allStudents = allStudents.filter(s => s.id !== id);
+            count++;
+            break;
+        }
+      });
+
+      selectedStudents.clear();
+      bulkAction.value = '';
+      closeModal(bulkActionModalOverlay);
+      applyFilters();
+      showToast(`${count} student(s) updated`);
+    }
+
+    // Export
+    function exportStudents() {
+      const data = filteredStudents.map(s => ({
+        ID: s.id,
+        Name: s.name,
+        Email: s.email,
+        Phone: s.phone,
+        Plan: s.plan,
+        Status: s.status,
+        Institute: s.institute || '',
+        ExamProfiles: s.examProfiles.map(ep => `${ep.exam} (${ep.language})`).join('; '),
+        TotalTests: s.totalTests,
+        AvgSpeed: s.avgSpeed,
+        AvgAccuracy: s.avgAccuracy,
+        Registered: s.registeredAt,
+        LastActive: s.lastActive || ''
+      }));
+
+      const csv = [Object.keys(data[0]).join(','), ...data.map(row => Object.values(row).map(v => `"${v}"`).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `students-${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Export downloaded');
+    }
+
+    // Sorting
+    function handleSort(column) {
+      if (sortColumn === column) {
+        sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortColumn = column;
+        sortDirection = 'asc';
+      }
+      // Update header icons
+      document.querySelectorAll('#students-table th[data-sort]').forEach(th => {
+        th.classList.remove('sort-asc', 'sort-desc');
+        if (th.dataset.sort === sortColumn) {
+          th.classList.add(sortDirection === 'asc' ? 'sort-asc' : 'sort-desc');
+        }
+      });
+      applyFilters();
+    }
+
+    // Modals
+    function openModal(overlay) {
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(overlay) {
+      overlay.hidden = true;
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    function suspendStudent(id) {
+      if (!confirm('Suspend this student?')) return;
+      const student = allStudents.find(s => s.id === id);
+      if (student) {
+        student.status = 'suspended';
+        applyFilters();
+        showToast('Student suspended');
+      }
+    }
+
+    function activateStudent(id) {
+      const student = allStudents.find(s => s.id === id);
+      if (student) {
+        student.status = 'active';
+        applyFilters();
+        showToast('Student activated');
+      }
+    }
+
+    function deleteStudent(id) {
+      if (!confirm('Delete this student permanently?')) return;
+      allStudents = allStudents.filter(s => s.id !== id);
+      applyFilters();
+      showToast('Student deleted');
+    }
+
+    // Shared sidebar/dropdown
+    const sidebar = document.getElementById('admin-sidebar');
+    const sidebarToggle = document.getElementById('admin-sidebar-toggle');
+    const sidebarOverlay = document.getElementById('admin-sidebar-overlay');
+    const mobileMenuBtn = document.getElementById('admin-mobile-menu-btn');
+    const userTrigger = document.querySelector('.admin-user-trigger');
+    const userDropdown = document.querySelector('.admin-dropdown .dropdown-menu');
+    const logoutBtns = document.querySelectorAll('.btn-logout, #admin-logout');
+
+    let dropdownOpen = false;
+    function toggleUserDropdown(e) { e.stopPropagation(); dropdownOpen = !dropdownOpen; userDropdown.style.display = dropdownOpen ? 'block' : 'none'; userTrigger.setAttribute('aria-expanded', dropdownOpen); }
+    function closeUserDropdown() { dropdownOpen = false; userDropdown.style.display = 'none'; userTrigger.setAttribute('aria-expanded', 'false'); }
+    function toggleSidebar() { sidebar.classList.toggle('collapsed'); sidebarToggle.setAttribute('aria-expanded', !sidebar.classList.contains('collapsed')); document.querySelector('.admin-main').classList.toggle('sidebar-collapsed'); }
+    function openMobileSidebar() { sidebar.classList.add('open'); sidebarOverlay.classList.add('open'); mobileMenuBtn.setAttribute('aria-expanded', 'true'); document.body.style.overflow = 'hidden'; }
+    function closeMobileSidebar() { sidebar.classList.remove('open'); sidebarOverlay.classList.remove('open'); mobileMenuBtn.setAttribute('aria-expanded', 'false'); document.body.style.overflow = ''; }
+
+    sidebarToggle?.addEventListener('click', toggleSidebar);
+    mobileMenuBtn?.addEventListener('click', openMobileSidebar);
+    sidebarOverlay?.addEventListener('click', closeMobileSidebar);
+    userTrigger?.addEventListener('click', toggleUserDropdown);
+    document.addEventListener('click', (e) => { if (dropdownOpen && !userTrigger.contains(e.target) && !userDropdown.contains(e.target)) closeUserDropdown(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeUserDropdown(); closeMobileSidebar(); closeModal(viewModalOverlay); closeModal(editModalOverlay); closeModal(addExamProfileModalOverlay); closeModal(bulkActionModalOverlay); } });
+
+    logoutBtns.forEach(btn => { btn.addEventListener('click', (e) => { e.preventDefault(); localStorage.removeItem('tsz_authenticated'); localStorage.removeItem('tsz_user_name'); localStorage.removeItem('tsz_user_email'); window.location.href = '/'; }); });
+
+    document.querySelectorAll('.nav-link').forEach(link => { link.addEventListener('click', (e) => { document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active')); link.classList.add('active'); document.getElementById('admin-page-title').textContent = link.querySelector('span').textContent; closeMobileSidebar(); }); });
+
+    function debounce(fn, delay) {
+      let timeout;
+      return (...args) => { clearTimeout(timeout); timeout = setTimeout(() => fn.apply(this, args), delay); };
+    }
+
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      toast.style.cssText = `position: fixed; bottom: 20px; right: 20px; background: #172033; color: white; padding: 12px 24px; border-radius: 8px; z-index: 1000; animation: slideIn 0.3s ease;`;
+      document.body.appendChild(toast);
+      setTimeout(() => { toast.style.animation = 'slideIn 0.3s ease reverse'; setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    // Initialize
+    init();
+  })();
+  </script>
+
+  <style>
+  /* ========================================
+     ADMIN STUDENTS STYLES
+     ======================================== */
+
+  /* Bulk Actions Bar */
+  .bulk-actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-5);
+    background: var(--color-blue-50);
+    border: 1px solid var(--color-blue-50);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-4);
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .bulk-count { font-weight: var(--font-weight-medium); color: var(--color-accent); }
+  .bulk-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+  .bulk-actions .form-select { width: auto; min-width: 200px; }
+
+  /* Student Cell */
+  .student-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .student-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-full);
+    background: var(--color-blue-50);
+    color: var(--color-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-body-sm);
+  }
+  .student-info { display: flex; flex-direction: column; }
+  .student-id { font-size: var(--text-caption); color: var(--color-text-muted); font-family: var(--font-mono); }
+
+  .contact-info { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-body-sm); }
+  .contact-info span:first-child { color: var(--color-text-primary); }
+  .contact-info span:last-child { color: var(--color-text-secondary); }
+
+  .exam-profiles-cell { max-width: 300px; }
+  .exam-profiles-cell .badge { font-size: var(--text-caption); padding: 2px 6px; }
+
+  /* Detail Modal */
+  .detail-grid { display: flex; flex-direction: column; gap: var(--space-6); }
+  .detail-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .detail-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-full);
+    background: var(--color-blue-50);
+    color: var(--color-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-h2);
+  }
+  .detail-header h3 { margin: 0 0 var(--space-2); }
+  .detail-header .badge { margin-right: var(--space-2); }
+
+  .detail-section h4 { font-size: var(--text-label); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--color-text-secondary); margin-bottom: var(--space-3); }
+  .detail-dl { display: grid; grid-template-columns: 1fr; gap: var(--space-3); }
+  @media (min-width: 640px) { .detail-dl { grid-template-columns: repeat(2, 1fr); } }
+  .detail-dl dt { font-size: var(--text-caption); color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: var(--tracking-wide); }
+  .detail-dl dd { font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
+
+  .exam-profiles-detail { display: flex; flex-direction: column; gap: var(--space-2); }
+  .exam-profile-detail-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3);
+    background: var(--color-slate-50);
+    border-radius: var(--radius-md);
+  }
+  .exam-profile-name { font-weight: var(--font-weight-medium); }
+  .exam-profile-progress { font-size: var(--text-body-sm); color: var(--color-text-secondary); }
+
+  /* Edit Exam Profiles */
+  .exam-profile-edit-item {
+    background: var(--color-slate-50);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+    margin-bottom: var(--space-3);
+  }
+  .remove-ep-btn { margin-top: var(--space-3); }
+
+  /* Bulk Action Modal */
+  .bulk-action-form { display: flex; flex-direction: column; gap: var(--space-4); }
+
+  /* Sortable Headers */
+  .table th[data-sort] {
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+  }
+  .table th[data-sort]::after {
+    content: '';
+    position: absolute;
+    right: var(--space-3);
+    top: 50%;
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 5px solid var(--color-text-muted);
+    transform: translateY(-50%);
+    opacity: 0.3;
+  }
+  .table th[data-sort].sort-asc::after {
+    border-bottom: none;
+    border-top: 5px solid var(--color-accent);
+    opacity: 1;
+  }
+  .table th[data-sort].sort-desc::after {
+    border-top: none;
+    border-bottom: 5px solid var(--color-accent);
+    opacity: 1;
+  }
+  .table th[data-sort]:hover::after { opacity: 0.6; }
+
+  /* Pagination */
+  .pagination { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--color-border); }
+  .pagination-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
+  .pagination-btn svg { width: 18px; height: 18px; }
+  .pagination-pages { display: flex; align-items: center; gap: var(--space-1); }
+  .pagination-page { min-width: 36px; height: 36px; padding: 0 var(--space-3); border: 1px solid var(--color-border); background: var(--color-white); color: var(--color-text-primary); font-size: var(--text-body-sm); font-weight: var(--font-weight-medium); border-radius: var(--radius-md); }
+  .pagination-page:hover:not(.active) { background: var(--color-slate-50); border-color: var(--color-border-strong); }
+  .pagination-page.active { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-white); }
+  .pagination-ellipsis { color: var(--color-text-muted); padding: 0 var(--space-2); }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .admin-content { padding: var(--space-4); }
+    .filters-bar { flex-direction: column; align-items: stretch; }
+    .search-wrapper { max-width: none; }
+    .filters-group { flex-direction: column; }
+    .filter-select { width: 100%; }
+    .table-toolbar { flex-direction: column; align-items: flex-start; }
+    .toolbar-right { width: 100%; }
+    .student-cell { flex-direction: column; align-items: flex-start; }
+    .action-buttons { flex-direction: column; gap: var(--space-1); }
+    .bulk-actions-bar { flex-direction: column; align-items: flex-start; }
+    .bulk-actions { width: 100%; justify-content: space-between; }
+    .detail-header { flex-direction: column; text-align: center; }
+  }
+  </style>
+</body>
+</html>

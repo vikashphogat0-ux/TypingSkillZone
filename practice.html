@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Practice - Typing Skill Zone Dashboard">
+  <title>Practice - Typing Skill Zone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/global.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <aside class="dashboard-sidebar" id="sidebar" role="navigation" aria-label="Dashboard navigation">
+      <div class="sidebar-header">
+        <a href="/dashboard" class="sidebar-logo">
+          <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="currentColor"/>
+            <path d="M8 12h16M8 16h12M8 20h8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <span class="logo-text">Typing Skill Zone</span>
+        </a>
+        <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list" role="list">
+          <li class="nav-section">
+            <span class="nav-section-title">Main</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard" class="nav-link" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a></li>
+              <li><a href="/dashboard/practice" class="nav-link active" data-page="practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>Practice</span></a></li>
+              <li><a href="/dashboard/mock-exams" class="nav-link" data-page="mock-exams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/></svg><span>Mock Exams</span></a></li>
+              <li><a href="/dashboard/passages" class="nav-link" data-page="passages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Passage Library</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Progress</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard/results" class="nav-link" data-page="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><span>Results</span></a></li>
+              <li><a href="/dashboard/analytics" class="nav-link" data-page="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><span>Analytics</span></a></li>
+            </ul>
+          </li>
+          <li class="nav-section">
+            <span class="nav-section-title">Account</span>
+            <ul class="nav-sublist">
+              <li><a href="/dashboard/profile" class="nav-link" data-page="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profile</span></a></li>
+              <li><a href="/dashboard/subscription" class="nav-link" data-page="subscription"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Subscription</span></a></li>
+              <li><a href="/dashboard/notifications" class="nav-link" data-page="notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Notifications</span><span class="nav-badge">3</span></a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="avatar avatar-sm" id="sidebar-avatar">P</div>
+          <div class="user-details">
+            <p class="user-name" id="sidebar-name">Priya Sharma</p>
+            <p class="user-plan" id="sidebar-plan">Premium</p>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-block" id="sidebar-logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Logout</span></button>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+    <main class="dashboard-main" role="main">
+      <header class="dashboard-topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <h1 class="page-title" id="page-title">Practice</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="topbar-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="search" class="form-input" placeholder="Search passages..." aria-label="Search"></div>
+          <button class="btn btn-ghost topbar-btn" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="notification-badge">3</span></button>
+          <div class="dropdown user-dropdown-topbar"><button class="btn btn-ghost topbar-btn user-trigger" aria-expanded="false" aria-haspopup="true"><div class="avatar avatar-sm" id="topbar-avatar">P</div><span class="user-name-hidden" id="topbar-name">Priya Sharma</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div class="dropdown-menu" role="menu" style="display: none;"><a href="/dashboard/profile" class="dropdown-item" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile</a><a href="/dashboard/subscription" class="dropdown-item" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Subscription</a><a href="/dashboard/settings" class="dropdown-item" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</a><div class="dropdown-divider"></div><button class="dropdown-item btn-logout" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</button></div></div>
+        </div>
+      </header>
+
+      <div class="dashboard-content" id="dashboard-content">
+        <!-- Quick Start Section -->
+        <section class="quick-start-section">
+          <h2 class="section-title">Quick Practice</h2>
+          <p class="section-description">Jump straight into practice with your active profiles</p>
+          <div class="quick-start-grid" id="quick-start-grid">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- Practice Modes -->
+        <section class="practice-modes-section">
+          <h2 class="section-title">Practice Modes</h2>
+          <p class="section-description">Choose how you want to practice</p>
+          <div class="modes-grid">
+            <article class="mode-card">
+              <div class="mode-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              </div>
+              <h3 class="mode-title">Timed Practice</h3>
+              <p class="mode-desc">Practice with a countdown timer. Simulates exam conditions with configurable duration.</p>
+              <ul class="mode-features">
+                <li>Customizable duration (5-60 min)</li>
+                <li>Live WPM & accuracy tracking</li>
+                <li>Auto-submit on timeout</li>
+              </ul>
+              <a href="/dashboard/passages" class="btn btn-primary btn-block">Start Timed Practice</a>
+            </article>
+
+            <article class="mode-card">
+              <div class="mode-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/></svg>
+              </div>
+              <h3 class="mode-title">Free Practice</h3>
+              <p class="mode-desc">No timer, no pressure. Practice at your own pace with instant feedback.</p>
+              <ul class="mode-features">
+                <li>No time limit</li>
+                <li>Pause & resume anytime</li>
+                <li>Detailed error analysis</li>
+              </ul>
+              <a href="/dashboard/passages?mode=free" class="btn btn-outline btn-block">Start Free Practice</a>
+            </article>
+
+            <article class="mode-card">
+              <div class="mode-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <h3 class="mode-title">Error Drills</h3>
+              <p class="mode-desc">Focus on your weak areas. Auto-generated drills based on your error patterns.</p>
+              <ul class="mode-features">
+                <li>Targeted by error type</li>
+                <li>Adaptive difficulty</li>
+                <li>Progress tracking</li>
+              </ul>
+              <button class="btn btn-secondary btn-block" disabled>Coming Soon</button>
+            </article>
+
+            <article class="mode-card">
+              <div class="mode-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              </div>
+              <h3 class="mode-title">Speed Builder</h3>
+              <p class="mode-desc">Progressive exercises to increase your typing speed systematically.</p>
+              <ul class="mode-features">
+                <li>Graduated difficulty</li>
+                <li>Speed targets per level</li>
+                <li>Unlock new passages</li>
+              </ul>
+              <button class="btn btn-secondary btn-block" disabled>Coming Soon</button>
+            </article>
+          </div>
+        </section>
+
+        <!-- Recommended Passages -->
+        <section class="recommended-section">
+          <div class="section-header-row">
+            <h2 class="section-title">Recommended for You</h2>
+            <a href="/dashboard/passages" class="btn btn-ghost btn-sm">View All</a>
+          </div>
+          <div class="recommended-grid" id="recommended-grid">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- Practice Stats -->
+        <section class="practice-stats-section">
+          <h2 class="section-title">This Week's Practice</h2>
+          <div class="stats-grid" id="weekly-stats-grid">
+            <!-- Rendered by JS -->
+          </div>
+          <div class="weekly-chart-card">
+            <h3 class="chart-title">Daily Practice Time</h3>
+            <div class="chart-container" id="weekly-practice-chart"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+  // ========================================
+  // PRACTICE PAGE JAVASCRIPT
+  // ========================================
+
+  (function() {
+    'use strict';
+
+    function checkAuth() {
+      const isAuth = localStorage.getItem('tsz_authenticated') === 'true';
+      if (!isAuth) {
+        window.location.href = '/login?redirect=/dashboard/practice';
+        return false;
+      }
+      return true;
+    }
+
+    // Sample data
+    const userProfiles = [
+      { id: 'ssc-cgl-eng', examName: 'SSC CGL', language: 'English', examCode: 'ssc-cgl', totalPassages: 24, completedPassages: 12, progress: 50, color: '#2563EB', nextPassage: 'Passage 13' },
+      { id: 'delhi-police-eng', examName: 'Delhi Police HCM', language: 'English', examCode: 'delhi-police-hcm', totalPassages: 15, completedPassages: 8, progress: 53, color: '#DC2626', nextPassage: 'Passage 9' },
+      { id: 'bsf-hcm-eng', examName: 'BSF HCM', language: 'English', examCode: 'bsf-hcm', totalPassages: 10, completedPassages: 3, progress: 30, color: '#F59E0B', nextPassage: 'Passage 4' },
+      { id: 'uppsc-hin', examName: 'UPPSC RO/ARO', language: 'Hindi', examCode: 'uppsc', totalPassages: 18, completedPassages: 5, progress: 28, color: '#16A34A', nextPassage: 'Passage 6' }
+    ];
+
+    const recommendedPassages = [
+      { id: 'rp1', examId: 'ssc-cgl-eng', examName: 'SSC CGL', language: 'English', title: 'E-Governance Framework', number: '05', wordCount: 505, format: 'Continuous', difficulty: 'Medium', duration: 10, status: 'available', reason: 'Next in sequence' },
+      { id: 'rp2', examId: 'delhi-police-eng', examName: 'Delhi Police HCM', language: 'English', title: 'Traffic Rules & Regulations', number: '04', wordCount: 485, format: 'Line Break', difficulty: 'Easy', duration: 10, status: 'available', reason: 'Low accuracy area' },
+      { id: 'rp3', examId: 'bsf-hcm-eng', examName: 'BSF HCM', language: 'English', title: 'Surveillance Techniques', number: '02', wordCount: 485, format: 'Paragraph', difficulty: 'Medium', duration: 10, status: 'available', reason: 'Improve speed' },
+      { id: 'rp4', examId: 'uppsc-hin', examName: 'UPPSC RO/ARO', language: 'Hindi', title: 'अर्थव्यवस्था की मूल अवधारणाएं', number: '04', wordCount: 490, format: 'Tab', difficulty: 'Hard', duration: 15, status: 'available', reason: 'Weak area' },
+      { id: 'rp5', examId: 'ssc-cgl-eng', examName: 'SSC CGL', language: 'English', title: 'Citizen Charter Implementation', number: '06', wordCount: 489, format: 'Paragraph', difficulty: 'Hard', duration: 10, status: 'available', reason: 'Challenge yourself' }
+    ];
+
+    const weeklyStats = {
+      testsCompleted: 5,
+      totalMinutes: 95,
+      avgSpeed: 42,
+      avgAccuracy: 94.2,
+      dailyData: [
+        { day: 'Mon', minutes: 20, tests: 1 },
+        { day: 'Tue', minutes: 0, tests: 0 },
+        { day: 'Wed', minutes: 25, tests: 1 },
+        { day: 'Thu', minutes: 30, tests: 1 },
+        { day: 'Fri', minutes: 20, tests: 1 },
+        { day: 'Sat', minutes: 0, tests: 0 },
+        { day: 'Sun', minutes: 0, tests: 0 }
+      ]
+    };
+
+    // DOM
+    const quickStartGrid = document.getElementById('quick-start-grid');
+    const recommendedGrid = document.getElementById('recommended-grid');
+    const weeklyStatsGrid = document.getElementById('weekly-stats-grid');
+
+    // Init
+    function init() {
+      if (!checkAuth()) return;
+      initUserData();
+      renderQuickStart();
+      renderRecommended();
+      renderWeeklyStats();
+      renderWeeklyChart();
+    }
+
+    function initUserData() {
+      const name = localStorage.getItem('tsz_user_name') || 'Priya Sharma';
+      const initial = name.charAt(0).toUpperCase();
+      document.getElementById('sidebar-name').textContent = name;
+      document.getElementById('topbar-name').textContent = name;
+      document.querySelectorAll('#sidebar-avatar, #topbar-avatar').forEach(el => el.textContent = initial);
+    }
+
+    function renderQuickStart() {
+      quickStartGrid.innerHTML = userProfiles.map(profile => `
+        <article class="card quick-start-card" style="--profile-color: ${profile.color}">
+          <div class="quick-start-header">
+            <div class="quick-start-info">
+              <h3 class="quick-start-exam">${profile.examName}</h3>
+              <span class="quick-start-language">${profile.language}</span>
+            </div>
+            <div class="quick-start-progress" style="--progress: ${profile.progress}%">
+              <svg viewBox="0 0 50 50" class="progress-svg-small">
+                <circle class="progress-bg" cx="25" cy="25" r="20"/>
+                <circle class="progress-fill" cx="25" cy="25" r="20" style="stroke: var(--profile-color)"/>
+              </svg>
+              <span class="progress-text-small">${profile.progress}%</span>
+            </div>
+          </div>
+          <div class="quick-start-meta">
+            <div class="meta-item-small">
+              <span class="meta-value-small">${profile.completedPassages}/${profile.totalPassages}</span>
+              <span class="meta-label-small">Completed</span>
+            </div>
+            <div class="meta-divider-small"></div>
+            <div class="meta-item-small">
+              <span class="meta-value-small">${profile.nextPassage}</span>
+              <span class="meta-label-small">Next Up</span>
+            </div>
+          </div>
+          <div class="quick-start-actions">
+            <a href="/test/${profile.id}/next?mode=practice" class="btn btn-primary btn-sm" style="--btn-color: ${profile.color}">Continue Practice</a>
+            <a href="/dashboard/passages?profile=${profile.id}" class="btn btn-outline btn-sm">View All Passages</a>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderRecommended() {
+      recommendedGrid.innerHTML = recommendedPassages.map(passage => `
+        <article class="card recommended-card">
+          <div class="recommended-badge">${passage.reason}</div>
+          <div class="card-body">
+            <div class="recommended-header">
+              <h3 class="recommended-title">${passage.title}</h3>
+              <span class="badge badge-primary">${passage.language}</span>
+            </div>
+            <p class="recommended-exam">${passage.examName}</p>
+            <dl class="recommended-meta">
+              <div><dt>#${passage.number}</dt><dd>${passage.wordCount} words</dd></div>
+              <div><dt>${passage.format}</dt><dd>${passage.difficulty}</dd></div>
+              <div><dt>Duration</dt><dd>${passage.duration} min</dd></div>
+            </dl>
+          </div>
+          <div class="card-footer">
+            <a href="/test/${passage.examId}/${passage.id}?mode=practice" class="btn btn-primary btn-sm">Start Practice</a>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderWeeklyStats() {
+      weeklyStatsGrid.innerHTML = [
+        { label: 'Tests Completed', value: weeklyStats.testsCompleted, icon: 'clipboard', color: '#2563EB', trend: '+2 vs last week' },
+        { label: 'Total Minutes', value: weeklyStats.totalMinutes + ' min', icon: 'clock', color: '#16A34A', trend: '+15 min' },
+        { label: 'Avg Speed', value: weeklyStats.avgSpeed + ' WPM', icon: 'speed', color: '#F59E0B', trend: '+3 WPM' },
+        { label: 'Avg Accuracy', value: weeklyStats.avgAccuracy + '%', icon: 'target', color: '#8B5CF6', trend: '+1.2%' }
+      ].map(stat => `
+        <div class="stat-card">
+          <div class="stat-icon" style="background: ${stat.color}20; color: ${stat.color}">${getStatIcon(stat.icon)}</div>
+          <div class="stat-info">
+            <div class="stat-value">${stat.value}</div>
+            <div class="stat-label">${stat.label}</div>
+            <div class="stat-trend positive">${stat.trend}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function getStatIcon(type) {
+      const icons = {
+        clipboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>',
+        clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+        speed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
+        target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>'
+      };
+      return icons[type];
+    }
+
+    function renderWeeklyChart() {
+      const canvas = document.getElementById('weekly-practice-chart');
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width = canvas.offsetWidth;
+      const height = canvas.height = 200;
+      const padding = { top: 20, right: 10, bottom: 40, left: 40 };
+      const chartWidth = width - padding.left - padding.right;
+      const chartHeight = height - padding.top - padding.bottom;
+
+      const data = weeklyStats.dailyData;
+      const maxVal = Math.max(...data.map(d => d.minutes)) * 1.2 || 1;
+      const barWidth = chartWidth / data.length * 0.6;
+      const gap = chartWidth / data.length * 0.4;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Grid
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padding.top + (chartHeight / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(width - padding.right, y);
+        ctx.stroke();
+      }
+
+      // Y labels
+      ctx.fillStyle = '#64748B';
+      ctx.font = '10px "IBM Plex Sans"';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 4; i++) {
+        const val = Math.round(maxVal * (1 - i / 4));
+        const y = padding.top + (chartHeight / 4) * i;
+        ctx.fillText(val + 'm', padding.left - 8, y);
+      }
+
+      // Bars
+      data.forEach((item, i) => {
+        const x = padding.left + (chartWidth / data.length) * i + gap / 2;
+        const barHeight = (item.minutes / maxVal) * chartHeight;
+        const y = height - padding.bottom - barHeight;
+
+        ctx.fillStyle = item.tests > 0 ? '#2563EB' : '#E2E8F0';
+        ctx.beginPath();
+        ctx.roundRect(x, y, barWidth, barHeight, 4);
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = '#64748B';
+        ctx.font = '11px "IBM Plex Sans"';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(item.day, x + barWidth / 2, height - padding.bottom + 8);
+
+        // Value on bar
+        if (item.minutes > 0) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 10px "IBM Plex Sans"';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(item.minutes + 'm', x + barWidth / 2, y - 4);
+        }
+      });
+    }
+
+    // Shared sidebar/dropdown
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const userTrigger = document.querySelector('.user-trigger');
+    const userDropdown = document.querySelector('.user-dropdown-topbar .dropdown-menu');
+    const logoutBtns = document.querySelectorAll('.btn-logout, #sidebar-logout');
+
+    let dropdownOpen = false;
+    function toggleUserDropdown(e) { e.stopPropagation(); dropdownOpen = !dropdownOpen; userDropdown.style.display = dropdownOpen ? 'block' : 'none'; userTrigger.setAttribute('aria-expanded', dropdownOpen); }
+    function closeUserDropdown() { dropdownOpen = false; userDropdown.style.display = 'none'; userTrigger.setAttribute('aria-expanded', 'false'); }
+    function toggleSidebar() { sidebar.classList.toggle('collapsed'); sidebarToggle.setAttribute('aria-expanded', !sidebar.classList.contains('collapsed')); document.querySelector('.dashboard-main').classList.toggle('sidebar-collapsed'); }
+    function openMobileSidebar() { sidebar.classList.add('open'); sidebarOverlay.classList.add('open'); mobileMenuBtn.setAttribute('aria-expanded', 'true'); document.body.style.overflow = 'hidden'; }
+    function closeMobileSidebar() { sidebar.classList.remove('open'); sidebarOverlay.classList.remove('open'); mobileMenuBtn.setAttribute('aria-expanded', 'false'); document.body.style.overflow = ''; }
+
+    sidebarToggle?.addEventListener('click', toggleSidebar);
+    mobileMenuBtn?.addEventListener('click', openMobileSidebar);
+    sidebarOverlay?.addEventListener('click', closeMobileSidebar);
+    userTrigger?.addEventListener('click', toggleUserDropdown);
+    document.addEventListener('click', (e) => { if (dropdownOpen && !userTrigger.contains(e.target) && !userDropdown.contains(e.target)) closeUserDropdown(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeUserDropdown(); closeMobileSidebar(); } });
+
+    logoutBtns.forEach(btn => { btn.addEventListener('click', (e) => { e.preventDefault(); localStorage.removeItem('tsz_authenticated'); localStorage.removeItem('tsz_user_name'); localStorage.removeItem('tsz_user_email'); window.location.href = '/'; }); });
+
+    document.querySelectorAll('.nav-link').forEach(link => { link.addEventListener('click', (e) => { document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active')); link.classList.add('active'); document.getElementById('page-title').textContent = link.querySelector('span').textContent; closeMobileSidebar(); }); });
+
+    // Handle resize
+    let resizeTimeout;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(renderWeeklyChart, 100);
+    });
+
+    // Initialize
+    init();
+  })();
+  </script>
+
+  <style>
+  /* ========================================
+     PRACTICE PAGE STYLES
+     ======================================== */
+
+  /* Quick Start */
+  .quick-start-section { margin-bottom: var(--space-8); }
+  .quick-start-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  @media (min-width: 640px) { .quick-start-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .quick-start-grid { grid-template-columns: repeat(4, 1fr); } }
+
+  .quick-start-card {
+    border-top: 3px solid var(--profile-color);
+    transition: box-shadow var(--transition-normal);
+  }
+  .quick-start-card:hover { box-shadow: var(--shadow-md); }
+
+  .quick-start-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: var(--space-5);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .quick-start-exam { font-size: var(--text-h3); margin: 0; }
+  .quick-start-language { display: block; font-size: var(--text-body-sm); color: var(--color-text-secondary); margin-top: var(--space-1); }
+
+  .quick-start-progress { position: relative; width: 50px; height: 50px; flex-shrink: 0; }
+  .progress-svg-small { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .progress-svg-small .progress-bg { fill: none; stroke: var(--color-border); stroke-width: 4; }
+  .progress-svg-small .progress-fill {
+    fill: none; stroke: var(--profile-color); stroke-width: 4; stroke-linecap: round;
+    stroke-dasharray: 125.66; stroke-dashoffset: calc(125.66 * (1 - var(--progress) / 100));
+    transition: stroke-dashoffset var(--transition-slow);
+  }
+  .progress-text-small { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: var(--font-mono); font-size: var(--text-body-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+
+  .quick-start-meta { display: flex; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-border); }
+  .meta-item-small { flex: 1; text-align: center; }
+  .meta-value-small { display: block; font-family: var(--font-mono); font-size: var(--text-h3); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+  .meta-label-small { font-size: var(--text-caption); color: var(--color-text-muted); }
+  .meta-divider-small { width: 1px; background: var(--color-border); margin: var(--space-2); }
+
+  .quick-start-actions { display: flex; gap: var(--space-2); padding: var(--space-4) var(--space-5); flex-wrap: wrap; }
+
+  /* Practice Modes */
+  .practice-modes-section { margin-bottom: var(--space-12); }
+  .modes-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  @media (min-width: 768px) { .modes-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .modes-grid { grid-template-columns: repeat(4, 1fr); } }
+
+  .mode-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .mode-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px; height: 56px;
+    border-radius: var(--radius-md);
+    background: var(--color-blue-50);
+    color: var(--color-accent);
+    margin-bottom: var(--space-4);
+  }
+  .mode-icon svg { width: 28px; height: 28px; }
+  .mode-title { font-size: var(--text-h3); margin-bottom: var(--space-2); }
+  .mode-desc { font-size: var(--text-body-sm); color: var(--color-text-secondary); margin-bottom: var(--space-4); line-height: var(--leading-relaxed); }
+  .mode-features { list-style: none; margin-bottom: var(--space-4); flex: 1; }
+  .mode-features li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
+    font-size: var(--text-body-sm);
+    color: var(--color-text-secondary);
+  }
+  .mode-features li::before { content: '✓'; color: var(--color-success); font-weight: bold; }
+
+  /* Recommended Passages */
+  .recommended-section { margin-bottom: var(--space-8); }
+  .recommended-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  @media (min-width: 768px) { .recommended-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .recommended-grid { grid-template-columns: repeat(3, 1fr); } }
+
+  .recommended-card { position: relative; }
+  .recommended-badge {
+    position: absolute;
+    top: -10px;
+    right: var(--space-4);
+    background: var(--color-warning);
+    color: var(--color-white);
+    font-size: var(--text-caption);
+    font-weight: var(--font-weight-semibold);
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    white-space: nowrap;
+    z-index: 1;
+  }
+  .recommended-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+  .recommended-title { font-size: var(--text-h3); margin: 0; }
+  .recommended-exam { font-size: var(--text-body-sm); color: var(--color-text-secondary); margin: 0 0 var(--space-3); }
+  .recommended-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
+  .recommended-meta dt { font-size: var(--text-caption); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: var(--tracking-wide); margin-bottom: var(--space-1); }
+  .recommended-meta dd { font-size: var(--text-body-sm); font-weight: var(--font-weight-medium); font-family: var(--font-mono); color: var(--color-text-primary); }
+
+  /* Practice Stats */
+  .practice-stats-section { margin-bottom: var(--space-8); }
+  .weekly-chart-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+    margin-top: var(--space-6);
+  }
+  .chart-title { font-size: var(--text-h3); margin-bottom: var(--space-4); }
+  .chart-container { width: 100%; height: 200px; position: relative; }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .dashboard-content { padding: var(--space-4); }
+    .quick-start-actions { flex-direction: column; }
+    .quick-start-actions .btn { width: 100%; }
+    .mode-features { font-size: var(--text-caption); }
+    .recommended-meta { grid-template-columns: 1fr; }
+  }
+  </style>
+</body>
+</html>

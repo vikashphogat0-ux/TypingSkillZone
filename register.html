@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Create your Typing Skill Zone account to start practicing for government typing exams">
+  <title>Register - Typing Skill Zone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/styles/global.css">
+</head>
+<body>
+  <div id="header-container"></div>
+
+  <main class="auth-page">
+    <div class="container">
+      <div class="auth-card">
+        <!-- Logo -->
+        <div class="auth-header">
+          <a href="/" class="auth-logo">
+            <svg class="logo-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <rect width="32" height="32" rx="6" fill="currentColor"/>
+              <path d="M8 12h16M8 16h12M8 20h8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <span>Typing Skill Zone</span>
+          </a>
+          <h1 class="auth-title">Create your account</h1>
+          <p class="auth-subtitle">Join 50,000+ students preparing for government typing exams</p>
+        </div>
+
+        <!-- Progress Steps -->
+        <div class="auth-steps" role="list" aria-label="Registration steps">
+          <div class="auth-step active" role="listitem" data-step="1">
+            <span class="step-circle">1</span>
+            <span class="step-label">Details</span>
+          </div>
+          <div class="auth-step" role="listitem" data-step="2">
+            <span class="step-circle">2</span>
+            <span class="step-label">Verify</span>
+          </div>
+          <div class="auth-step" role="listitem" data-step="3">
+            <span class="step-circle">3</span>
+            <span class="step-label">Profile</span>
+          </div>
+        </div>
+
+        <!-- Step 1: Registration Form -->
+        <form id="register-form" class="auth-form" novalidate>
+          <input type="hidden" name="step" value="1">
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="fullName" class="form-label">Full Name <span class="required" aria-hidden="true">*</span></label>
+              <input type="text" id="fullName" name="fullName" class="form-input" placeholder="Enter your full name" autocomplete="name" required aria-required="true">
+              <div class="form-error" id="fullName-error" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="email" class="form-label">Email Address <span class="required" aria-hidden="true">*</span></label>
+              <div class="input-wrapper">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <input type="email" id="email" name="email" class="form-input" placeholder="you@example.com" autocomplete="email" required aria-required="true">
+              </div>
+              <div class="form-error" id="email-error" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mobile" class="form-label">Mobile Number <span class="required" aria-hidden="true">*</span></label>
+              <div class="input-wrapper">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <input type="tel" id="mobile" name="mobile" class="form-input" placeholder="+91 98765 43210" autocomplete="tel" required aria-required="true">
+              </div>
+              <div class="form-error" id="mobile-error" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="password" class="form-label">Password <span class="required" aria-hidden="true">*</span></label>
+              <div class="input-wrapper">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input type="password" id="password" name="password" class="form-input" placeholder="Create a strong password" autocomplete="new-password" required aria-required="true">
+                <button type="button" class="password-toggle" aria-label="Show password" data-target="password">
+                  <svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg class="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+              </div>
+              <div class="password-strength" aria-live="polite">
+                <div class="strength-bar">
+                  <div class="strength-fill" id="strength-fill"></div>
+                </div>
+                <span class="strength-text" id="strength-text">Password strength</span>
+              </div>
+              <div class="form-error" id="password-error" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="confirmPassword" class="form-label">Confirm Password <span class="required" aria-hidden="true">*</span></label>
+              <div class="input-wrapper">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input type="password" id="confirmPassword" name="confirmPassword" class="form-input" placeholder="Confirm your password" autocomplete="new-password" required aria-required="true">
+                <button type="button" class="password-toggle" aria-label="Show password" data-target="confirmPassword">
+                  <svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg class="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+              </div>
+              <div class="form-error" id="confirmPassword-error" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="referralCode" class="form-label">Referral Code (Optional)</label>
+              <div class="input-wrapper">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <input type="text" id="referralCode" name="referralCode" class="form-input" placeholder="Enter referral code if any" autocomplete="off">
+              </div>
+              <p class="form-hint">Have a referral code? Enter it here for bonus practice time.</p>
+            </div>
+          </div>
+
+          <!-- Terms and Conditions -->
+          <div class="form-group form-check-group">
+            <div class="form-check">
+              <input type="checkbox" id="terms" name="terms" class="form-check-input" required aria-required="true">
+              <label for="terms" class="form-check-label">
+                I agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>
+              </label>
+            </div>
+            <div class="form-error" id="terms-error" aria-live="polite"></div>
+          </div>
+
+          <div class="form-group form-check-group">
+            <div class="form-check">
+              <input type="checkbox" id="marketing" name="marketing" class="form-check-input">
+              <label for="marketing" class="form-check-label">
+                Keep me updated with exam notifications, tips, and platform updates
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="register-submit">
+            Create Account
+          </button>
+        </form>
+
+        <!-- Step 2: Email Verification (hidden initially) -->
+        <div id="verify-step" class="auth-step-content" style="display: none;">
+          <div class="verification-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          </div>
+          <h2 class="auth-title">Verify your email</h2>
+          <p class="auth-subtitle">We've sent a 6-digit code to <strong id="verify-email"></strong></p>
+
+          <form id="verify-form" class="auth-form" novalidate>
+            <input type="hidden" name="step" value="2">
+
+            <div class="otp-inputs" role="group" aria-label="Enter 6-digit verification code">
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-input" aria-label="Digit 1" autocomplete="one-time-code">
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-input" aria-label="Digit 2" autocomplete="one-time-code">
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-input" aria-label="Digit 3" autocomplete="one-time-code">
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-input" aria-label="Digit 4" autocomplete="one-time-code">
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-input" aria-label="Digit 5" autocomplete="one-time-code">
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-input" aria-label="Digit 6" autocomplete="one-time-code">
+            </div>
+            <div class="form-error" id="otp-error" aria-live="polite"></div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="verify-submit">Verify &amp; Continue</button>
+          </form>
+
+          <div class="verify-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="resend-code">Resend code</button>
+            <span class="resend-timer" id="resend-timer" style="display: none;">Resend in <span id="timer-count">60</span>s</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="change-email">Change email</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Profile Setup (hidden initially) -->
+        <div id="profile-step" class="auth-step-content" style="display: none;">
+          <div class="verification-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <h2 class="auth-title">Complete your profile</h2>
+          <p class="auth-subtitle">Help us personalize your experience</p>
+
+          <form id="profile-form" class="auth-form" novalidate>
+            <input type="hidden" name="step" value="3">
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="dob" class="form-label">Date of Birth</label>
+                <input type="date" id="dob" name="dob" class="form-input" max="">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="gender" class="form-label">Gender</label>
+                <select id="gender" name="gender" class="form-select">
+                  <option value="">Select</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other</option>
+                  <option value="prefer-not">Prefer not to say</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="state" class="form-label">State</label>
+                <select id="state" name="state" class="form-select">
+                  <option value="">Select State</option>
+                  <option value="delhi">Delhi</option>
+                  <option value="maharashtra">Maharashtra</option>
+                  <option value="uttar-pradesh">Uttar Pradesh</option>
+                  <option value="bihar">Bihar</option>
+                  <option value="haryana">Haryana</option>
+                  <option value="punjab">Punjab</option>
+                  <option value="rajasthan">Rajasthan</option>
+                  <option value="madhya-pradesh">Madhya Pradesh</option>
+                  <option value="west-bengal">West Bengal</option>
+                  <option value="karnataka">Karnataka</option>
+                  <option value="tamil-nadu">Tamil Nadu</option>
+                  <option value="telangana">Telangana</option>
+                  <option value="andhra-pradesh">Andhra Pradesh</option>
+                  <option value="kerala">Kerala</option>
+                  <option value="gujarat">Gujarat</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="district" class="form-label">District</label>
+                <input type="text" id="district" name="district" class="form-input" placeholder="Enter district">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="address" class="form-label">Address</label>
+                <textarea id="address" name="address" class="form-textarea" placeholder="Your complete address" rows="3"></textarea>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg">Complete Registration</button>
+            <button type="button" class="btn btn-outline btn-block btn-sm" id="skip-profile">Skip for now</button>
+          </form>
+        </div>
+
+        <!-- Success State (hidden initially) -->
+        <div id="success-step" class="auth-step-content" style="display: none; text-align: center;">
+          <div class="success-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <h2 class="auth-title">Welcome to Typing Skill Zone!</h2>
+          <p class="auth-subtitle">Your account has been created successfully.</p>
+          <div class="success-actions">
+            <a href="/dashboard" class="btn btn-primary btn-lg">Go to Dashboard</a>
+            <a href="/exams" class="btn btn-outline btn-lg">Explore Exams</a>
+          </div>
+        </div>
+
+        <!-- Login Link -->
+        <p class="auth-footer">
+          Already have an account? <a href="/login">Login</a>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer minimal" role="contentinfo">
+    <div class="container">
+      <p class="copyright">© 2025 Typing Skill Zone. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="src/components/Header.html"></script>
+  <script>
+  // ========================================
+  // REGISTRATION PAGE JAVASCRIPT
+  // ========================================
+
+  (function() {
+    'use strict';
+
+    // Form elements
+    const registerForm = document.getElementById('register-form');
+    const verifyForm = document.getElementById('verify-form');
+    const profileForm = document.getElementById('profile-form');
+    const steps = {
+      1: document.getElementById('register-form'),
+      2: document.getElementById('verify-step'),
+      3: document.getElementById('profile-step'),
+      4: document.getElementById('success-step')
+    };
+    const stepIndicators = document.querySelectorAll('.auth-step');
+
+    // Password strength
+    const passwordInput = document.getElementById('password');
+    const strengthFill = document.getElementById('strength-fill');
+    const strengthText = document.getElementById('strength-text');
+
+    // OTP inputs
+    const otpInputs = document.querySelectorAll('.otp-input');
+
+    // Timer
+    let resendTimer = null;
+    let timerSeconds = 60;
+
+    // Validation rules
+    const validators = {
+      fullName: (value) => {
+        if (!value.trim()) return 'Full name is required';
+        if (value.trim().length < 2) return 'Name must be at least 2 characters';
+        if (!/^[a-zA-Z\s\-\.]+$/.test(value.trim())) return 'Name contains invalid characters';
+        return null;
+      },
+      email: (value) => {
+        if (!value.trim()) return 'Email is required';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Enter a valid email address';
+        return null;
+      },
+      mobile: (value) => {
+        if (!value.trim()) return 'Mobile number is required';
+        const cleaned = value.replace(/\D/g, '');
+        if (cleaned.length < 10) return 'Enter a valid 10-digit mobile number';
+        if (cleaned.length > 13) return 'Invalid mobile number';
+        return null;
+      },
+      password: (value) => {
+        if (!value) return 'Password is required';
+        if (value.length < 8) return 'Password must be at least 8 characters';
+        if (!/[A-Z]/.test(value)) return 'Password must contain at least one uppercase letter';
+        if (!/[a-z]/.test(value)) return 'Password must contain at least one lowercase letter';
+        if (!/[0-9]/.test(value)) return 'Password must contain at least one number';
+        if (!/[^A-Za-z0-9]/.test(value)) return 'Password must contain at least one special character';
+        return null;
+      },
+      confirmPassword: (value, formData) => {
+        if (!value) return 'Please confirm your password';
+        if (value !== formData.get('password')) return 'Passwords do not match';
+        return null;
+      },
+      terms: (value) => {
+        if (!value) return 'You must accept the Terms of Service and Privacy Policy';
+        return null;
+      }
+    };
+
+    // Password strength calculation
+    function calculateStrength(password) {
+      let score = 0;
+      const checks = [
+        password.length >= 8,
+        password.length >= 12,
+        /[A-Z]/.test(password),
+        /[a-z]/.test(password),
+        /[0-9]/.test(password),
+        /[^A-Za-z0-9]/.test(password),
+        /(.)\1{2,}/.test(password) === false // No repeated chars
+      ];
+      score = checks.filter(Boolean).length;
+
+      const levels = [
+        { label: 'Very weak', class: 'strength-very-weak', width: '15%' },
+        { label: 'Weak', class: 'strength-weak', width: '30%' },
+        { label: 'Fair', class: 'strength-fair', width: '50%' },
+        { label: 'Good', class: 'strength-good', width: '70%' },
+        { label: 'Strong', class: 'strength-strong', width: '100%' }
+      ];
+
+      const level = levels[Math.min(score - 1, 4)] || levels[0];
+      return { score, ...level };
+    }
+
+    // Update password strength UI
+    function updatePasswordStrength(password) {
+      if (!password) {
+        strengthFill.style.width = '0%';
+        strengthFill.className = 'strength-fill';
+        strengthText.textContent = 'Password strength';
+        strengthText.className = 'strength-text';
+        return;
+      }
+
+      const strength = calculateStrength(password);
+      strengthFill.style.width = strength.width;
+      strengthFill.className = 'strength-fill ' + strength.class;
+      strengthText.textContent = strength.label;
+      strengthText.className = 'strength-text ' + strength.class;
+    }
+
+    // Show error
+    function showError(fieldName, message) {
+      const errorEl = document.getElementById(fieldName + '-error');
+      const inputEl = document.getElementById(fieldName);
+      if (errorEl) {
+        errorEl.textContent = message;
+        errorEl.style.display = 'block';
+      }
+      if (inputEl) {
+        inputEl.classList.add('form-input-error');
+        inputEl.setAttribute('aria-invalid', 'true');
+      }
+    }
+
+    // Clear error
+    function clearError(fieldName) {
+      const errorEl = document.getElementById(fieldName + '-error');
+      const inputEl = document.getElementById(fieldName);
+      if (errorEl) {
+        errorEl.textContent = '';
+        errorEl.style.display = 'none';
+      }
+      if (inputEl) {
+        inputEl.classList.remove('form-input-error');
+        inputEl.removeAttribute('aria-invalid');
+      }
+    }
+
+    // Clear all errors
+    function clearAllErrors(form) {
+      form.querySelectorAll('.form-error').forEach(el => {
+        el.textContent = '';
+        el.style.display = 'none';
+      });
+      form.querySelectorAll('.form-input-error').forEach(el => {
+        el.classList.remove('form-input-error');
+        el.removeAttribute('aria-invalid');
+      });
+    }
+
+    // Validate single field
+    function validateField(name, value, formData) {
+      const validator = validators[name];
+      if (validator) {
+        const error = validator(value, formData);
+        if (error) {
+          showError(name, error);
+          return false;
+        } else {
+          clearError(name);
+          return true;
+        }
+      }
+      return true;
+    }
+
+    // Validate entire form
+    function validateForm(form) {
+      const formData = new FormData(form);
+      let isValid = true;
+
+      for (const [name, value] of formData.entries()) {
+        if (!validateField(name, value, formData)) {
+          isValid = false;
+        }
+      }
+
+      // Check checkboxes separately
+      form.querySelectorAll('input[type="checkbox"][required]').forEach(checkbox => {
+        if (!checkbox.checked) {
+          showError(checkbox.name, 'This field is required');
+          isValid = false;
+        }
+      });
+
+      return isValid;
+    }
+
+    // Switch step
+    function showStep(stepNumber) {
+      Object.values(steps).forEach((el, i) => {
+        if (i + 1 === stepNumber) {
+          el.style.display = 'block';
+          el.setAttribute('aria-hidden', 'false');
+        } else {
+          el.style.display = 'none';
+          el.setAttribute('aria-hidden', 'true');
+        }
+      });
+
+      stepIndicators.forEach((indicator, i) => {
+        const step = i + 1;
+        indicator.classList.toggle('active', step === stepNumber);
+        indicator.classList.toggle('completed', step < stepNumber);
+        indicator.querySelector('.step-circle').textContent = step <= stepNumber ? '✓' : step;
+      });
+
+      // Focus first input
+      const activeStep = steps[stepNumber];
+      if (activeStep) {
+        const firstInput = activeStep.querySelector('input, select, textarea');
+        if (firstInput) firstInput.focus();
+      }
+    }
+
+    // Format mobile number
+    function formatMobile(input) {
+      let value = input.value.replace(/\D/g, '');
+      if (value.startsWith('91') && value.length > 2) {
+        value = '+' + value;
+      } else if (value.length > 0 && !value.startsWith('+')) {
+        value = '+91 ' + value;
+      }
+      if (value.length > 3) {
+        value = value.slice(0, 3) + ' ' + value.slice(3);
+      }
+      if (value.length > 9) {
+        value = value.slice(0, 9) + ' ' + value.slice(9);
+      }
+      input.value = value;
+    }
+
+    // OTP input handling
+    function setupOTPInputs() {
+      otpInputs.forEach((input, index) => {
+        input.addEventListener('input', (e) => {
+          const value = e.target.value.replace(/\D/g, '');
+          e.target.value = value;
+
+          if (value && index < otpInputs.length - 1) {
+            otpInputs[index + 1].focus();
+          }
+
+          // Check if all filled
+          const allFilled = Array.from(otpInputs).every(inp => inp.value);
+          document.getElementById('verify-submit').disabled = !allFilled;
+        });
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !e.target.value && index > 0) {
+            otpInputs[index - 1].focus();
+          }
+          if (e.key === 'ArrowLeft' && index > 0) {
+            otpInputs[index - 1].focus();
+          }
+          if (e.key === 'ArrowRight' && index < otpInputs.length - 1) {
+            otpInputs[index + 1].focus();
+          }
+        });
+
+        // Paste handling
+        input.addEventListener('paste', (e) => {
+          e.preventDefault();
+          const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+          pasted.split('').forEach((char, i) => {
+            if (otpInputs[i]) otpInputs[i].value = char;
+          });
+          const lastFilled = pasted.length - 1;
+          if (lastFilled >= 0 && lastFilled < otpInputs.length) {
+            otpInputs[Math.min(lastFilled, otpInputs.length - 1)].focus();
+          }
+          document.getElementById('verify-submit').disabled = pasted.length < 6;
+        });
+      });
+    }
+
+    // Start resend timer
+    function startResendTimer() {
+      timerSeconds = 60;
+      document.getElementById('resend-code').style.display = 'none';
+      document.getElementById('resend-timer').style.display = 'inline-flex';
+      document.getElementById('timer-count').textContent = timerSeconds;
+
+      resendTimer = setInterval(() => {
+        timerSeconds--;
+        document.getElementById('timer-count').textContent = timerSeconds;
+        if (timerSeconds <= 0) {
+          clearInterval(resendTimer);
+          document.getElementById('resend-code').style.display = 'inline-flex';
+          document.getElementById('resend-timer').style.display = 'none';
+        }
+      }, 1000);
+    }
+
+    // Simulate API call
+    function simulateAPI(endpoint, data) {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          console.log('API call:', endpoint, data);
+          resolve({ success: true, message: 'Success' });
+        }, 800);
+      });
+    }
+
+    // Register form submit
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAllErrors(registerForm);
+
+      if (!validateForm(registerForm)) return;
+
+      const submitBtn = document.getElementById('register-submit');
+      submitBtn.classList.add('btn-loading');
+      submitBtn.disabled = true;
+
+      const formData = new FormData(registerForm);
+      const data = Object.fromEntries(formData.entries());
+
+      try {
+        await simulateAPI('/api/auth/register', data);
+        // Simulate sending verification email
+        document.getElementById('verify-email').textContent = data.email;
+        showStep(2);
+        startResendTimer();
+      } catch (error) {
+        showError('email', 'Registration failed. Please try again.');
+      } finally {
+        submitBtn.classList.remove('btn-loading');
+        submitBtn.disabled = false;
+      }
+    });
+
+    // Verify form submit
+    verifyForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError('otp');
+
+      const otp = Array.from(otpInputs).map(inp => inp.value).join('');
+      if (otp.length !== 6) {
+        showError('otp', 'Please enter the complete 6-digit code');
+        return;
+      }
+
+      const submitBtn = document.getElementById('verify-submit');
+      submitBtn.classList.add('btn-loading');
+      submitBtn.disabled = true;
+
+      try {
+        await simulateAPI('/api/auth/verify-email', { otp });
+        clearInterval(resendTimer);
+        showStep(3);
+        // Set max date for DOB
+        document.getElementById('dob').max = new Date().toISOString().split('T')[0];
+      } catch (error) {
+        showError('otp', 'Invalid code. Please try again.');
+        otpInputs.forEach(inp => inp.value = '');
+        otpInputs[0].focus();
+      } finally {
+        submitBtn.classList.remove('btn-loading');
+        submitBtn.disabled = false;
+      }
+    });
+
+    // Resend code
+    document.getElementById('resend-code').addEventListener('click', async () => {
+      const btn = document.getElementById('resend-code');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
+      try {
+        await simulateAPI('/api/auth/resend-verification', {});
+        startResendTimer();
+      } catch (error) {
+        // Handle error
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Resend code';
+      }
+    });
+
+    // Change email
+    document.getElementById('change-email').addEventListener('click', () => {
+      showStep(1);
+    });
+
+    // Profile form submit
+    profileForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAllErrors(profileForm);
+
+      const submitBtn = profileForm.querySelector('button[type="submit"]');
+      submitBtn.classList.add('btn-loading');
+      submitBtn.disabled = true;
+
+      const formData = new FormData(profileForm);
+      const data = Object.fromEntries(formData.entries());
+
+      try {
+        await simulateAPI('/api/user/profile', data);
+        showStep(4);
+      } catch (error) {
+        // Handle error
+      } finally {
+        submitBtn.classList.remove('btn-loading');
+        submitBtn.disabled = false;
+      }
+    });
+
+    // Skip profile
+    document.getElementById('skip-profile').addEventListener('click', () => {
+      showStep(4);
+    });
+
+    // Password toggles
+    document.querySelectorAll('.password-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.target;
+        const input = document.getElementById(targetId);
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        btn.querySelector('.icon-eye-open').style.display = isPassword ? 'none' : 'block';
+        btn.querySelector('.icon-eye-closed').style.display = isPassword ? 'block' : 'none';
+        btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+      });
+    });
+
+    // Real-time validation
+    registerForm.querySelectorAll('input, select').forEach(input => {
+      input.addEventListener('blur', () => {
+        const formData = new FormData(registerForm);
+        validateField(input.name, input.value, formData);
+      });
+
+      input.addEventListener('input', () => {
+        if (input.classList.contains('form-input-error')) {
+          const formData = new FormData(registerForm);
+          validateField(input.name, input.value, formData);
+        }
+      });
+    });
+
+    // Password strength
+    passwordInput.addEventListener('input', (e) => {
+      updatePasswordStrength(e.target.value);
+    });
+
+    // Mobile formatting
+    document.getElementById('mobile').addEventListener('input', (e) => {
+      formatMobile(e.target);
+    });
+
+    // OTP setup
+    setupOTPInputs();
+
+    // Initialize
+    document.getElementById('verify-submit').disabled = true;
+
+    // Check for redirect from login
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('registered') === 'true') {
+      showStep(4);
+    }
+  })();
+  </script>
+
+  <style>
+  /* ========================================
+     AUTH PAGES STYLES
+     ======================================== */
+
+  .auth-page {
+    min-height: 100vh;
+    padding: calc(var(--header-height) + var(--space-8)) var(--space-4) var(--space-12);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 480px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    padding: var(--space-8);
+  }
+
+  .auth-header {
+    text-align: center;
+    margin-bottom: var(--space-6);
+  }
+
+  .auth-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-primary);
+    font-family: var(--font-sans-condensed);
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-h2);
+    text-decoration: none;
+    margin-bottom: var(--space-4);
+  }
+
+  .auth-logo .logo-icon { color: var(--color-accent); }
+
+  .auth-title {
+    font-size: var(--text-display-md);
+    margin-bottom: var(--space-1);
+  }
+
+  .auth-subtitle {
+    font-size: var(--text-body);
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  /* Auth Steps */
+  .auth-steps {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-4);
+    margin-bottom: var(--space-8);
+    position: relative;
+  }
+
+  .auth-steps::before {
+    content: '';
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 80px);
+    max-width: 200px;
+    height: 2px;
+    background: var(--color-border);
+    z-index: 0;
+  }
+
+  .auth-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    position: relative;
+    z-index: 1;
+  }
+
+  .step-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-semibold);
+    background: var(--color-slate-100);
+    color: var(--color-text-muted);
+    border: 2px solid var(--color-border);
+    transition: all var(--transition-normal);
+  }
+
+  .auth-step.active .step-circle {
+    background: var(--color-accent);
+    color: var(--color-white);
+    border-color: var(--color-accent);
+  }
+
+  .auth-step.completed .step-circle {
+    background: var(--color-success);
+    color: var(--color-white);
+    border-color: var(--color-success);
+  }
+
+  .step-label {
+    font-size: var(--text-caption);
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .auth-step.active .step-label {
+    color: var(--color-accent);
+  }
+
+  .auth-step.completed .step-label {
+    color: var(--color-success);
+  }
+
+  /* Form */
+  .auth-form {
+    margin-bottom: var(--space-6);
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 480px) {
+    .form-row {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .required { color: var(--color-danger); }
+
+  /* Password Strength */
+  .password-strength {
+    margin-top: var(--space-2);
+  }
+
+  .strength-bar {
+    height: 4px;
+    background: var(--color-slate-100);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+  }
+
+  .strength-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: var(--radius-full);
+    transition: width var(--transition-normal), background var(--transition-normal);
+  }
+
+  .strength-fill.strength-very-weak { background: var(--color-danger); }
+  .strength-fill.strength-weak { background: var(--color-danger); }
+  .strength-fill.strength-fair { background: var(--color-warning); }
+  .strength-fill.strength-good { background: #84CC16; }
+  .strength-fill.strength-strong { background: var(--color-success); }
+
+  .strength-text {
+    display: block;
+    font-size: var(--text-caption);
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+  }
+
+  .strength-text.strength-very-weak,
+  .strength-text.strength-weak { color: var(--color-danger); }
+  .strength-text.strength-fair { color: var(--color-warning); }
+  .strength-text.strength-good { color: #84CC16; }
+  .strength-text.strength-strong { color: var(--color-success); }
+
+  /* Password Toggle */
+  .input-wrapper {
+    position: relative;
+  }
+
+  .input-wrapper .form-input {
+    padding-right: 48px;
+  }
+
+  .password-toggle {
+    position: absolute;
+    right: var(--space-2);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-muted);
+    border-radius: var(--radius-sm);
+    transition: color var(--transition-fast);
+  }
+
+  .password-toggle:hover {
+    color: var(--color-text-primary);
+  }
+
+  .password-toggle svg { width: 20px; height: 20px; }
+
+  /* OTP Inputs */
+  .otp-inputs {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: center;
+    margin-bottom: var(--space-4);
+  }
+
+  .otp-input {
+    width: 48px;
+    height: 56px;
+    text-align: center;
+    font-size: var(--text-h2);
+    font-family: var(--font-mono);
+    font-weight: var(--font-weight-semibold);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .otp-input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-focus);
+  }
+
+  .otp-input:disabled {
+    background: var(--color-slate-100);
+  }
+
+  /* Verification Icon */
+  .verification-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-full);
+    background: var(--color-blue-50);
+    color: var(--color-accent);
+    margin-bottom: var(--space-6);
+  }
+
+  .verification-icon svg { width: 40px; height: 40px; }
+
+  .success-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-full);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+    margin-bottom: var(--space-6);
+  }
+
+  .success-icon svg { width: 40px; height: 40px; }
+
+  /* Verify Actions */
+  .verify-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+    flex-wrap: wrap;
+  }
+
+  .resend-timer {
+    font-size: var(--text-body-sm);
+    color: var(--color-text-secondary);
+  }
+
+  /* Auth Footer */
+  .auth-footer {
+    text-align: center;
+    font-size: var(--text-body-sm);
+    color: var(--color-text-secondary);
+    margin: 0;
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .auth-footer a {
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* Success Actions */
+  .success-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-8);
+  }
+
+  @media (min-width: 480px) {
+    .success-actions {
+      flex-direction: row;
+      justify-content: center;
+    }
+  }
+
+  /* Minimal Footer */
+  .site-footer.minimal {
+    padding: var(--space-6) 0;
+    background: transparent;
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Auth Step Content */
+  .auth-step-content {
+    animation: fadeIn var(--transition-normal);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Form Check Group */
+  .form-check-group .form-check {
+    margin-bottom: var(--space-1);
+  }
+
+  .form-check-group .form-check-label {
+    font-size: var(--text-body-sm);
+    line-height: var(--leading-relaxed);
+  }
+
+  .form-check-group .form-check-label a {
+    text-decoration: underline;
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .auth-card { padding: var(--space-6); }
+    .auth-title { font-size: 1.5rem; }
+    .otp-input { width: 40px; height: 48px; font-size: var(--text-h3); }
+    .step-circle { width: 28px; height: 28px; font-size: var(--text-caption); }
+    .auth-steps::before { display: none; }
+  }
+  </style>
+</body>
+</html>

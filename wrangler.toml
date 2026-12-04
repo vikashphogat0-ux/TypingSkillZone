@@ -1,0 +1,32 @@
+# Wrangler Cloudflare Configuration
+# Auto-generated: 2026-12-04
+
+name = "typing-skill-zone"
+main = "server.js"
+compatibility_flags = ["nodejs"]
+
+[d1_databases]
+# D1 SQLite database name
+db = "typing-skill-db"
+
+# Neon PostgreSQL connection
+# This will be set via environment variables in the dashboard
+
+# Vite build configuration
+[vite]
+# Vite options
+
+# API routes configuration
+[[redirects]]
+from = "/*"
+to = "/.netlify/functions/index"
+status = 200
+
+[[headers]]
+for = "/*"
+values = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "X-XSS-Protection": "1; mode=block",
+  "Referrer-Policy": "strict-origin-when-cross-origin"
+}
