@@ -185,20 +185,17 @@
       return isValid;
     }
 
-    // Simulate API call
-    function simulateAPI(endpoint, data) {
-      return new Promise((resolve, reject) => {
-        setTimeout(() => {
-          // Simulate some validation
-          if (data.email === 'demo@test.com' && data.password === 'password123') {
-            resolve({ success: true, user: { name: 'Demo User', email: data.email } });
-          } else if (endpoint === '/api/auth/login') {
-            reject(new Error('Invalid email or password'));
-          } else {
-            resolve({ success: true });
-          }
-        }, 800);
+    async function apiRequest(endpoint, data) {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
       });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error || result.message || 'Request failed. Please try again.');
+      }
+      return result;
     }
 
     // Handle login
@@ -215,10 +212,13 @@
       const data = Object.fromEntries(formData.entries());
 
       try {
-        const result = await simulateAPI('/api/auth/login', data);
+        const result = await apiRequest('/api/auth/login', {
+          email: data.email,
+          password: data.password
+        });
 
-        // Store auth state
         localStorage.setItem('tsz_authenticated', 'true');
+        localStorage.setItem('tsz_auth_token', result.token);
         localStorage.setItem('tsz_user_name', result.user.name);
         localStorage.setItem('tsz_user_email', result.user.email);
 

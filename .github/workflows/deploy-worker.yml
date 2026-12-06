@@ -1,0 +1,62 @@
+name: Deploy Typing Skill Zone Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type deploy to deploy the Worker to Cloudflare production
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ inputs.confirm == 'deploy' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify Cloudflare deployment credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -e
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN repository secret"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID repository secret"; exit 1; }
+      - name: Verify existing Worker secrets without reading their values
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -e
+          npx wrangler secret list --name typing-skill-zone-v2 --format json > worker-secrets.json
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const entries = JSON.parse(fs.readFileSync("worker-secrets.json", "utf8"));
+            const present = new Set(entries.map((entry) => entry.name));
+            const required = ["JWT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"];
+            const missing = required.filter((name) => !present.has(name));
+            if (missing.length) {
+              console.error("Missing Cloudflare Worker secrets: " + missing.join(", "));
+              console.error("Add them in Workers & Pages > typing-skill-zone-v2 > Settings > Variables and Secrets.");
+              process.exit(1);
+            }
+            console.log("All required Worker secret names are present. Values were not read.");
+          '
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
