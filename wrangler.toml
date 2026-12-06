@@ -1,4 +1,4 @@
-name = "typing-skill-zone"
+name = "typing-skill-zone-v2"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
