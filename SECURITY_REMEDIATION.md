@@ -21,6 +21,8 @@ The Wrangler service name is set to `typing-skill-zone-v2`, matching the previou
 
 The Cloudflare GitHub integration is not required for the deployment workflow in this branch. A gated GitHub Actions workflow is provided at `.github/workflows/deploy-worker.yml`; it runs only when manually dispatched with the confirmation input set to `deploy`.
 
+The repository still receives failed Cloudflare Builds checks from two legacy project connections named `typingskillzone` and `typing-skill-zone`. These are not the configured `typing-skill-zone-v2` deployment target. Disconnect those two stale repository build connections in Cloudflare under each legacy Worker project's **Settings → Builds**, but only after confirming neither is the active production service. Keep the intended `typing-skill-zone-v2` service as the deployment target. The GitHub Actions deployment path does not depend on those legacy connections.
+
 ## Required Cloudflare and GitHub configuration
 
 Add only these two GitHub Actions repository secrets under **Settings → Secrets and variables → Actions**:
