@@ -313,6 +313,7 @@
     // Timer
     let resendTimer = null;
     let timerSeconds = 60;
+    let pendingEmail = '';
 
     // Validation rules
     const validators = {
@@ -581,14 +582,18 @@
       }, 1000);
     }
 
-    // Simulate API call
-    function simulateAPI(endpoint, data) {
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          console.log('API call:', endpoint, data);
-          resolve({ success: true, message: 'Success' });
-        }, 800);
+    // Send requests to the Cloudflare Worker API.
+    async function apiRequest(endpoint, data) {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
       });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error || result.message || 'Request failed. Please try again.');
+      }
+      return result;
     }
 
     // Register form submit
@@ -606,13 +611,17 @@
       const data = Object.fromEntries(formData.entries());
 
       try {
-        await simulateAPI('/api/auth/register', data);
-        // Simulate sending verification email
-        document.getElementById('verify-email').textContent = data.email;
+        await apiRequest('/api/auth/register', {
+          name: data.fullName,
+          email: data.email,
+          password: data.password
+        });
+        pendingEmail = data.email.trim().toLowerCase();
+        document.getElementById('verify-email').textContent = pendingEmail;
         showStep(2);
         startResendTimer();
       } catch (error) {
-        showError('email', 'Registration failed. Please try again.');
+        showError('email', error.message || 'Registration failed. Please try again.');
       } finally {
         submitBtn.classList.remove('btn-loading');
         submitBtn.disabled = false;
@@ -635,10 +644,16 @@
       submitBtn.disabled = true;
 
       try {
-        await simulateAPI('/api/auth/verify-email', { otp });
+        const result = await apiRequest('/api/auth/verify-email', {
+          email: pendingEmail,
+          code: otp
+        });
         clearInterval(resendTimer);
+        localStorage.setItem('tsz_authenticated', 'true');
+        localStorage.setItem('tsz_auth_token', result.token);
+        localStorage.setItem('tsz_user_name', result.user.name);
+        localStorage.setItem('tsz_user_email', result.user.email);
         showStep(3);
-        // Set max date for DOB
         document.getElementById('dob').max = new Date().toISOString().split('T')[0];
       } catch (error) {
         showError('otp', 'Invalid code. Please try again.');
@@ -657,7 +672,7 @@
       btn.textContent = 'Sending...';
 
       try {
-        await simulateAPI('/api/auth/resend-verification', {});
+        await apiRequest('/api/auth/resend-verification', { email: pendingEmail });
         startResendTimer();
       } catch (error) {
         // Handle error
@@ -685,10 +700,7 @@
       const data = Object.fromEntries(formData.entries());
 
       try {
-        await simulateAPI('/api/user/profile', data);
-        showStep(4);
-      } catch (error) {
-        // Handle error
+        alert('Your email is verified. These optional profile fields are not stored by the current account API yet. Select “Skip for now” to continue.');
       } finally {
         submitBtn.classList.remove('btn-loading');
         submitBtn.disabled = false;
