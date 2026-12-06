@@ -5,8 +5,8 @@ compatibility_flags = ["nodejs_compat"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "typing-skill-db"
-database_id = "fc088e8f-69a8-4765-b1f7-29c2547b6a0d"
+database_name = "typing-skill-zone-current"
+database_id = "383836ec-a1b2-4bcf-8041-685ef2a7595e"
 
 # Serve the existing multi-page frontend from the repository root.
 # .assetsignore excludes Worker source, configuration and secrets.
