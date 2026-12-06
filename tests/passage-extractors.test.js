@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { File } from 'node:buffer';
-import { extractPassageFile } from '../src/components/passage-parser/passage-extractors.js';
+import { extractPassageFile, composePassageBlocks, splitPassageBlocks } from '../src/components/passage-parser/passage-extractors.js';
 
 test('TXT extraction preserves literal tabs and line breaks in the source snapshot', async () => {
   const source = 'First line\twith a real tab.\nSecond line remains on its own line.\n\nThird paragraph.';
@@ -60,7 +60,12 @@ test('DOCX extraction retains document paragraph boundaries', async () => {
   const result = await extractPassageFile(docx);
   assert.equal(result.sourceFormat, 'docx');
   assert.ok(result.sourceContent.includes('\n\n'));
-  assert.equal(result.sourceContent.split(/\n\s*\n/u).filter(Boolean).length, 3);
+  assert.ok(result.sourceContent.includes('First paragraph has enough text'));
+  assert.ok(result.sourceContent.includes('Second paragraph also remains'));
+  assert.ok(result.structuredBlocks.length >= 3);
+  assert.ok(result.structuredBlocks.some(block => block.type === 'heading' && /Passage source/i.test(block.text)));
+  assert.ok(result.structuredBlocks.some(block => block.type === 'paragraph' && /First paragraph has enough text/i.test(block.text)));
+  assert.ok(result.structuredBlocks.some(block => block.type === 'paragraph' && /Second paragraph also remains/i.test(block.text)));
 });
 
 test('legacy binary DOC extraction reads a genuine OLE Word document', async () => {
@@ -93,4 +98,75 @@ test('files larger than the per-file limit are rejected before extraction', asyn
 test('extracted text exceeding the passage limit is rejected before import', async () => {
   const file = new File(['A'.repeat(250001)], 'oversized.txt', { type: 'text/plain' });
   await assert.rejects(() => extractPassageFile(file), /250,000 characters/);
+});
+
+
+test('Markdown headings are identified as blocks and remain part of the passage body', async () => {
+  const source = '# Importance of Education\n\nEducation builds knowledge and improves decision-making for people in every community.';
+  const file = new File([source], 'education.md', { type: 'text/markdown' });
+  const result = await extractPassageFile(file);
+  assert.equal(result.structuredBlocks[0].type, 'heading');
+  assert.match(composePassageBlocks(result.structuredBlocks), /^Importance of Education/);
+  assert.match(result.sourceContent, /# Importance of Education/);
+});
+
+test('explicit passage markers split a combined source into separate candidates without discarding headings', () => {
+  const blocks = [
+    { id: 'B1', type: 'passage-marker', text: 'PASSAGE 1', includeInPassage: false },
+    { id: 'B2', type: 'heading', text: 'Importance of Education', includeInPassage: true },
+    { id: 'B3', type: 'paragraph', text: 'Education helps people acquire knowledge and useful skills.', includeInPassage: true },
+    { id: 'B4', type: 'passage-marker', text: 'PASSAGE 2', includeInPassage: false },
+    { id: 'B5', type: 'heading', text: 'Modern Technology', includeInPassage: true },
+    { id: 'B6', type: 'paragraph', text: 'Technology changes how people communicate and work.', includeInPassage: true }
+  ];
+  const candidates = splitPassageBlocks(blocks);
+  assert.equal(candidates.length, 2);
+  assert.match(composePassageBlocks(candidates[0].blocks), /Importance of Education/);
+  assert.doesNotMatch(composePassageBlocks(candidates[0].blocks), /PASSAGE 1/);
+  assert.match(composePassageBlocks(candidates[1].blocks), /Modern Technology/);
+  assert.doesNotMatch(composePassageBlocks(candidates[1].blocks), /PASSAGE 2/);
+});
+
+test('repeated document headers and footers can be retained in source but excluded from typing text', () => {
+  const blocks = [
+    { id: 'B1', type: 'header', text: 'Typing Skill Zone', includeInPassage: false },
+    { id: 'B2', type: 'heading', text: 'The Value of Time', includeInPassage: true },
+    { id: 'B3', type: 'paragraph', text: 'Time is valuable and should be used carefully.', includeInPassage: true },
+    { id: 'B4', type: 'footer', text: 'Page 1 of 1', includeInPassage: false }
+  ];
+  assert.match(composePassageBlocks(blocks, { includeExcluded: true }), /Typing Skill Zone/);
+  assert.match(composePassageBlocks(blocks, { includeExcluded: true }), /Page 1 of 1/);
+  assert.doesNotMatch(composePassageBlocks(blocks), /Page 1 of 1/);
+  assert.match(composePassageBlocks(blocks), /The Value of Time/);
+});
+
+
+test('explicit passage markers on separate lines split a plain-text file without blank-line separators', async () => {
+  const source = [
+    'PASSAGE 1',
+    'Importance of Education',
+    'Education improves knowledge and supports better decisions in society.',
+    'PASSAGE 2',
+    'Modern Technology',
+    'Technology affects communication, learning and the modern workplace.'
+  ].join('\n');
+  const file = new File([source], 'two-passages.txt', { type: 'text/plain' });
+  const result = await extractPassageFile(file);
+  const candidates = splitPassageBlocks(result.structuredBlocks);
+  assert.equal(candidates.length, 2);
+  assert.match(composePassageBlocks(candidates[0].blocks), /Importance of Education/);
+  assert.match(composePassageBlocks(candidates[1].blocks), /Modern Technology/);
+});
+
+test('descriptive passage markers are retained as passage headings after segmentation', () => {
+  const blocks = [
+    { id: 'B1', type: 'heading', text: 'PASSAGE 1: Education and Society', includeInPassage: true },
+    { id: 'B2', type: 'paragraph', text: 'Education helps citizens develop knowledge and useful skills.', includeInPassage: true },
+    { id: 'B3', type: 'heading', text: 'PASSAGE 2: Technology', includeInPassage: true },
+    { id: 'B4', type: 'paragraph', text: 'Technology changes how people communicate and work.', includeInPassage: true }
+  ];
+  const candidates = splitPassageBlocks(blocks);
+  assert.equal(candidates.length, 2);
+  assert.match(composePassageBlocks(candidates[0].blocks), /PASSAGE 1: Education and Society/);
+  assert.match(composePassageBlocks(candidates[1].blocks), /PASSAGE 2: Technology/);
 });

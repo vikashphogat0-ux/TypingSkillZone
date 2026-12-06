@@ -10,7 +10,9 @@
     "postinstall": "node scripts/patch-word-extractor-browser.mjs",
     "build:passage-parser": "node scripts/build-passage-parser.mjs",
     "db:local": "wrangler d1 execute typing-skill-zone-current --local --file=./schema.sql",
-    "db:migrate:local": "wrangler d1 execute typing-skill-zone-current --local --file=./migrations/0002_passage_management.sql"
+    "db:migrate:local": "wrangler d1 execute typing-skill-zone-current --local --file=./migrations/0002_passage_management.sql",
+    "pretest": "npm run build:passage-parser",
+    "predeploy": "npm run build:passage-parser"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",

@@ -244,3 +244,21 @@ body:not(.home-page) .passage-studio {
 .group-list-row>span,.existing-assignment-row>span { min-width:0; color:#50647e; font-size:10px; overflow-wrap:anywhere; line-height:1.5; }
 .assignment-existing-list { max-height:180px; overflow:auto; padding:10px; border:1px solid #e8edf4; border-radius:10px; color:#71839a; font-size:10px; }
 .queue-file-status--warning { color:#9b671d; }
+
+
+/* Structured passage extraction review */
+.title-mode-toggle { display:flex; align-items:center; gap:8px; margin:2px 0 8px; color:#526782; font-size:12px; font-weight:600; }
+.title-mode-toggle input { width:16px; height:16px; accent-color:#245da7; }
+.field-hint { display:block; margin-top:6px; color:#718198; font-size:11px; line-height:1.5; }
+.structured-review-panel { margin:0 0 18px; padding:18px; }
+.structured-block-list { display:grid; gap:7px; max-height:420px; overflow:auto; }
+.structured-block-row { display:grid; grid-template-columns:minmax(150px,.32fr) minmax(0,1fr) auto; align-items:start; gap:12px; padding:10px 12px; border:1px solid #e4eaf2; border-radius:10px; background:#fbfcfe; }
+.structured-block-control { display:flex; align-items:center; gap:8px; min-width:0; color:#344a66; font-size:11px; font-weight:700; text-transform:capitalize; }
+.structured-block-control input { flex:0 0 15px; width:15px; height:15px; margin:0; accent-color:#245da7; }
+.structured-block-type { overflow-wrap:anywhere; }
+.structured-block-text { min-width:0; color:#223a59; font-size:12px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
+.structured-block-confidence { color:#8190a4; font-size:10px; white-space:nowrap; }
+@media(max-width:760px) {
+ .structured-block-row { grid-template-columns:1fr; gap:6px; }
+ .structured-block-confidence { white-space:normal; }
+}

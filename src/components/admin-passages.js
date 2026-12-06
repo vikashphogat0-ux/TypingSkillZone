@@ -5,7 +5,7 @@ const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{retur
 const months=['','January','February','March','April','May','June','July','August','September','October','November','December'];
 const names={continuous:'Continuous',paragraph:'Paragraph',tabbed:'Tab format',linebreak:'Enter / line break',custom:'Custom'};
 const defaults={paragraphSpacing:16,lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180};
-let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null;
+let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1;
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
 const textSource=()=>$('#passage-source-content').value||'';
@@ -26,11 +26,79 @@ const ext=n=>String(n||'').split('.').pop().toLowerCase();
 const fileHash=async file=>{const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');};
 const bytes=n=>n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
 
-function detect(text){
- const raw=String(text||'').replace(/^\uFEFF/,'');
- const lines=raw.replace(/\r\n?/g,'\n').split('\n');
- const paragraphs=raw.replace(/\r\n?/g,'\n').split(/\n\s*\n/u).filter(x=>x.trim());
- return {title:lines.find(x=>x.trim())?.trim().slice(0,180)||'',lines:lines.length,paragraphs:paragraphs.length,tabs:(raw.match(/\t/g)||[]).length,format:(raw.match(/\t/g)||[]).length?'tabbed':paragraphs.length>1?'paragraph':lines.length>1?'linebreak':'continuous'};
+function detectFormat(text){
+ const raw=String(text||'').replace(/\r\n?/g,'\n');
+ const paragraphs=raw.split(/\n\s*\n/u).filter(x=>x.trim());
+ return {lines:raw.split('\n').length,paragraphs:paragraphs.length,tabs:(raw.match(/\t/g)||[]).length,format:(raw.match(/\t/g)||[]).length?'tabbed':paragraphs.length>1?'paragraph':raw.includes('\n')?'linebreak':'continuous'};
+}
+function nextPassageNumber(){
+ if(Number.isSafeInteger(nextNumberHint)&&nextNumberHint>0)return nextNumberHint;
+ const examId=Number($('#passage-exam').value||0);
+ const existing=passages.filter(p=>Number(p.exam_id)===examId).map(p=>Number(p.passage_number)||0);
+ return Math.max(0,...existing)+1;
+}
+async function refreshNextNumber(){
+ const exam=currentExam();
+ if(!exam){nextNumberHint=1;return;}
+ try{
+  const data=await api('/api/admin/passages/next-number?examId='+encodeURIComponent(exam.id));
+  nextNumberHint=Number(data.nextNumber)||1;
+ }catch(error){
+  const existing=passages.filter(p=>Number(p.exam_id)===Number(exam.id)).map(p=>Number(p.passage_number)||0);
+  nextNumberHint=Math.max(0,...existing)+1;
+  refreshTitle();
+  msg('Next passage number preview is based on the currently loaded library. Saving still uses the database sequence.','warning');
+  return false;
+ }
+ refreshTitle();
+ return true;
+}
+function previewPassageNumber(index=activeIndex){
+ const first=Number($('#passage-number').value)||nextPassageNumber();
+ const preceding=index<0?0:queue.slice(0,index).filter(item=>!item.error).length;
+ return first+preceding;
+}
+function generatedPassageTitle(number){
+ const exam=currentExam();
+ return String(exam?.name||'Examination').trim()+' - Passage '+String(number).padStart(2,'0');
+}
+function refreshTitle(){
+ const automatic=$('#passage-title-auto').checked;
+ $('#passage-title').readOnly=automatic;
+ if(automatic){
+  $('#passage-title').value=generatedPassageTitle(previewPassageNumber());
+  if(currentItem()){currentItem().titleMode='auto';currentItem().title=$('#passage-title').value;}
+ }else if(currentItem()){
+  currentItem().titleMode='manual';currentItem().title=$('#passage-title').value.trim();
+ }
+ renderPreview();validate();
+}
+function renderStructuredReview(item){
+ const panel=$('#structured-review-panel'),list=$('#structured-block-list');
+ list.replaceChildren();
+ const blocks=Array.isArray(item?.structuredBlocks)?item.structuredBlocks:[];
+ panel.hidden=!blocks.length;
+ if(!blocks.length)return;
+ const included=blocks.filter(block=>block.includeInPassage!==false).length;
+ $('#structured-block-summary').textContent=blocks.length+' blocks detected · '+included+' included in typing text';
+ blocks.forEach((block,index)=>{
+  const row=document.createElement('div');row.className='structured-block-row';
+  const control=document.createElement('label');control.className='structured-block-control';
+  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=block.includeInPassage!==false;
+  checkbox.setAttribute('aria-label','Include '+block.type+' block '+(index+1)+' in passage');
+  checkbox.addEventListener('change',()=>{
+   block.includeInPassage=checkbox.checked;
+   const next=parser?.composePassageBlocks?parser.composePassageBlocks(blocks):blocks.filter(x=>x.includeInPassage!==false).map(x=>x.text).join('\n\n');
+   item.examContent=applyFormatToText(next,item.format||format());
+   if(currentItem()===item){$('#passage-content').value=item.examContent;renderMetrics();renderPreview();}
+   renderStructuredReview(item);
+  });
+  const type=document.createElement('span');type.className='structured-block-type';type.textContent=String(block.type||'paragraph').replace(/-/g,' ');
+  const body=document.createElement('span');body.className='structured-block-text';body.textContent=block.text;
+  const confidence=document.createElement('small');confidence.className='structured-block-confidence';
+  confidence.textContent=(block.page?'Page '+block.page+' · ':'')+Math.round(Number(block.confidence||0.8)*100)+'% confidence';
+  control.append(checkbox,type);row.append(control,body,confidence);list.append(row);
+ });
 }
 function config(){
  return {
@@ -139,7 +207,8 @@ function updateQueue(){
   const icon=document.createElement('span');icon.className='queue-file-icon';icon.textContent=ext(f.filename).slice(0,4).toUpperCase();
   const main=document.createElement('div');main.className='queue-file-main';
   const name=document.createElement('strong');name.textContent=f.filename;
-  const info=document.createElement('small');info.textContent=f.error||f.serverError||metrics(f.sourceContent).words+' words · '+f.status;
+  const info=document.createElement('small');
+  info.textContent=f.error||f.serverError||[(f.segmentLabel||''),metrics(f.sourceContent).words+' words',f.structuredBlocks?.length?f.structuredBlocks.length+' blocks':'',f.status].filter(Boolean).join(' · ');
   main.append(name,info);
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
   const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>selectQueue(i));
@@ -156,26 +225,46 @@ async function queueFiles(fileList){
   if(file.size>8*1024*1024){queue.push({filename:file.name,size:file.size,error:'Exceeds the 8 MB limit',sourceContent:'',status:'Rejected'});continue;}
   busy('Extracting '+file.name);msg('Extracting '+file.name+' locally in the browser…');
   try{
-   const parsed=await extract.extractPassageFile(file);const detected=detect(parsed.sourceContent);
-   const item={filename:file.name,size:file.size,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:parsed.sourceContent,title:detected.title||parsed.suggestedTitle,format:detected.format,config:config(),examContent:applyFormatToText(parsed.sourceContent,detected.format),difficulty:'standard',sha256:await fileHash(file),status:'Extracted · review required'};
-   queue.push(item);if(activeIndex<0)selectQueue(queue.length-1);
+   const parsed=await extract.extractPassageFile(file);
+   const detected=detectFormat(parsed.sourceContent);
+   const structuredBlocks=parsed.structuredBlocks||[];
+   const segments=extract.splitPassageBlocks?extract.splitPassageBlocks(structuredBlocks):[{label:'',blocks:structuredBlocks}];
+   if(queue.length+segments.length>10)throw new Error('This document contains '+segments.length+' passage candidates. Import a maximum of 10 candidates per batch.');
+   const digest=await fileHash(file);
+   for(let segmentIndex=0;segmentIndex<segments.length;segmentIndex+=1){
+    const segment=segments[segmentIndex],blocks=segment.blocks||structuredBlocks;
+    const composedSource=segments.length===1&&!segment.label
+      ? parsed.sourceContent
+      : (extract.composePassageBlocks?extract.composePassageBlocks(blocks,{includeExcluded:true}):blocks.map(block=>block.text).join('\n\n'));
+    const composedBody=extract.composePassageBlocks
+      ? extract.composePassageBlocks(blocks)
+      : blocks.filter(block=>block.includeInPassage!==false).map(block=>block.text).join('\n\n');
+    const itemText=composedBody.trim()||composedSource;
+    if(itemText.trim().length<40)throw new Error('A detected candidate contains less than 40 characters of passage text. Review the document structure.');
+    const item={filename:file.name,size:file.size,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:'auto',title:'',segmentLabel:segments.length>1?(segment.label||'Passage '+(segmentIndex+1)):'',format:detected.format,config:config(),examContent:applyFormatToText(itemText,detected.format),difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
+    queue.push(item);
+    if(activeIndex<0)selectQueue(queue.length-1);
+   }
   }catch(error){queue.push({filename:file.name,size:file.size,error:error.message,sourceContent:'',status:'Extraction failed'});}
  }
- busy('Ready to review');updateQueue();msg('Extraction finished. Review each source and examination text before saving.','success');
+ busy('Ready to review');updateQueue();
+ const candidates=queue.filter(item=>!item.error).length;
+ msg('Extraction finished: '+candidates+' candidate passage(s) detected. Headings are retained. Verify each block before saving.','success');
 }
 function selectQueue(index){
  syncCurrent();
  const item=queue[index];if(!item||item.error)return;
  activeIndex=index;editing=null;sourceApproved=false;$('#passage-exam').disabled=false;
  $('#passage-source-content').value=item.sourceContent;$('#passage-content').value=item.examContent;
- $('#passage-title').value=item.title;$('#source-edit-approval').hidden=true;$('#source-change-reason').value='';
+ $('#passage-title-auto').checked=item.titleMode!=='manual';$('#passage-title').value=item.titleMode==='manual'?item.title:generatedPassageTitle(previewPassageNumber(index));$('#passage-title').readOnly=$('#passage-title-auto').checked;
+ $('#source-edit-approval').hidden=true;$('#source-change-reason').value='';
  $('#passage-language').value=currentExam()?.language||'';
- $('#passage-number').value='';$('#passage-duration').value='';
- radio(item.format);setConfig(item.config||defaults);updateSourceLock();setSourceMeta(item);renderMetrics();renderPreview();updateQueue();setStep(1);
+ $('#passage-duration').value='';
+ radio(item.format);setConfig(item.config||defaults);updateSourceLock();setSourceMeta(item);renderStructuredReview(item);renderMetrics();renderPreview();updateQueue();setStep(1);
 }
 function syncCurrent(){
  if(!currentItem())return;
- Object.assign(currentItem(),{sourceContent:textSource(),examContent:examText(),title:$('#passage-title').value.trim(),format:format(),config:config(),difficulty:$('#passage-difficulty').value});
+ Object.assign(currentItem(),{sourceContent:textSource(),examContent:examText(),title:$('#passage-title').value.trim(),titleMode:$('#passage-title-auto').checked?'auto':'manual',format:format(),config:config(),difficulty:$('#passage-difficulty').value});
 }
 function clearEditor(clearMetadata=true){
  activeIndex=-1;editing=null;sourceApproved=false;$('#passage-source-content').value='';$('#passage-content').value='';
@@ -183,13 +272,14 @@ function clearEditor(clearMetadata=true){
  $('#source-edit-approval').hidden=true;$('#source-change-reason').value='';$('#source-edit-toggle').disabled=false;
  $('#source-edit-toggle').textContent='Request source edit';$('#source-lock-state').textContent='Read-only';
  $('#source-lock-state').className='state-chip state-chip--locked';
- $('#passage-title').value='';$('#passage-number').value='';$('#passage-duration').value='';$('#passage-schedule-at').value='';
+ $('#passage-title-auto').checked=true;$('#passage-title').value='';$('#passage-title').readOnly=true;$('#passage-number').value='';$('#passage-duration').value='';$('#passage-schedule-at').value='';
+ $('#structured-review-panel').hidden=true;$('#structured-block-list').replaceChildren();
  $('#passage-difficulty').value='standard';radio('continuous');setConfig(defaults);
  if(clearMetadata){$('#passage-month').value='';$('#passage-year').value='';}
  renderMetrics();renderPreview();
 }
 function newPassage(){
- queue=[];selected.clear();$('#passage-exam').disabled=false;clearEditor();
+ queue=[];selected.clear();$('#passage-exam').disabled=false;clearEditor();refreshTitle();
  updateQueue();busy('New workspace');msg('New passage workspace ready. Use the protected Original Source panel for manual entry.');setStep(1);
 }
 function sourceToggle(){
@@ -219,7 +309,8 @@ function metaPayload(){
   estimatedDurationSeconds:$('#passage-duration').value?Number($('#passage-duration').value):undefined};
 }
 function itemPayload(item){
- return {title:item.title||$('#passage-title').value.trim(),originalContent:item.sourceContent,
+ const titleMode=item.titleMode==='manual'?'manual':'auto';
+ return {title:titleMode==='manual'?(item.title||$('#passage-title').value.trim()):undefined,titleMode,originalContent:item.sourceContent,
   content:item.examContent||applyFormatToText(item.sourceContent,item.format||format()),
   sourceFilename:item.filename||'manual-entry.txt',sourceMimeType:item.mimeType||'text/plain',
   sourceSha256:item.sha256||undefined,sourceFormat:item.sourceFormat||'manual',
@@ -243,8 +334,8 @@ async function savePassages(action='draft'){
   }
   await api('/api/admin/passages/'+editing.id,{method:'PATCH',body:JSON.stringify(payload)});saved=[{id:editing.id}];
  }else{
-  const candidates=queue.length?queue:[{filename:'manual-entry.txt',mimeType:'text/plain',sourceFormat:'manual',sourceContent:textSource(),examContent:examText(),title:$('#passage-title').value.trim(),format:format(),config:config(),difficulty:$('#passage-difficulty').value}];
-  const invalid=candidates.filter(item=>item.error||!item.sourceContent?.trim()||item.sourceContent.trim().length<40||!(item.title||$('#passage-title').value.trim()));
+  const candidates=queue.length?queue:[{filename:'manual-entry.txt',mimeType:'text/plain',sourceFormat:'manual',sourceContent:textSource(),examContent:examText(),title:$('#passage-title').value.trim(),titleMode:$('#passage-title-auto').checked?'auto':'manual',format:format(),config:config(),difficulty:$('#passage-difficulty').value}];
+  const invalid=candidates.filter(item=>item.error||!item.sourceContent?.trim()||item.sourceContent.trim().length<40||(item.titleMode==='manual'&&!(item.title||$('#passage-title').value.trim())));
   if(invalid.length){msg('Resolve invalid or empty files in the import queue. Each passage needs at least 40 source characters and a title.','error');return;}
   const result=await api('/api/admin/passages/import',{method:'POST',body:JSON.stringify({...meta,files:candidates.map(itemPayload)})});
   saved=result.passages||[];
@@ -275,7 +366,7 @@ async function savePassages(action='draft'){
  busy(action==='publish'?'Published':action==='schedule'?'Scheduled':importRejected.length?'Review rejected files':'Saved as draft');
  const summary=saved.length+' passage(s) '+(action==='publish'?'saved and published':action==='schedule'?'scheduled':'saved as draft')+'.'+(importRejected.length?' '+importRejected.length+' file(s) remain in the queue: '+importRejected.map(x=>x.filename+': '+x.error).join(' | '):'');
  msg(summary,importRejected.length?'warning':'success');
- await loadLibrary();setStep(importRejected.length?3:4);
+ await loadLibrary();try{await refreshNextNumber();}catch(error){msg('Passages saved, but the next-number preview could not refresh: '+error.message,'warning');}setStep(importRejected.length?3:4);
 }
 function statusPill(status){const x=document.createElement('span');x.className='studio-status studio-status--'+status;x.textContent=status;return x;}
 async function loadExams(){
@@ -284,6 +375,7 @@ async function loadExams(){
  main.replaceChildren(new Option('Select examination',''));filter.replaceChildren(new Option('All examinations','0'));
  exams.forEach(e=>{main.add(new Option(e.name+' · '+e.code,e.id));filter.add(new Option(e.name+' · '+e.code,e.id));});
  if(exams.length)main.value=String(exams[0].id);$('#passage-language').value=currentExam()?.language||'';
+ await refreshNextNumber();
 }
 async function loadLibrary(){
  $('#passage-refresh').disabled=true;
@@ -334,6 +426,7 @@ async function deletePassage(p){
 function edit(p){
  queue=[];activeIndex=-1;editing=p;sourceApproved=false;$('#passage-exam').disabled=true;
  $('#passage-exam').value=String(p.exam_id);$('#passage-language').value=p.language;
+ $('#passage-title-auto').checked=false;$('#passage-title').readOnly=false;$('#structured-review-panel').hidden=true;$('#structured-block-list').replaceChildren();
  $('#passage-title').value=p.title;$('#passage-number').value=p.passage_number;
  $('#passage-month').value=p.month||'';$('#passage-year').value=p.year||'';
  $('#passage-difficulty').value=p.difficulty||'standard';$('#passage-duration').value=p.estimated_duration_seconds||'';
@@ -456,8 +549,10 @@ function bind(){
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));
  $('#studio-open-upload').addEventListener('click',()=>input.click());
  $('#studio-new').addEventListener('click',()=>{queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
- $('#passage-exam').addEventListener('change',()=>{$('#passage-language').value=currentExam()?.language||'';renderPreview();validate();});
- $('#passage-title').addEventListener('input',()=>{if(currentItem())currentItem().title=$('#passage-title').value;renderPreview();validate();});
+ $('#passage-exam').addEventListener('change',async()=>{$('#passage-language').value=currentExam()?.language||'';$('#passage-number').value='';try{await refreshNextNumber();}catch(error){refreshTitle();msg('Could not refresh the next passage number: '+error.message,'warning');}});
+ $('#passage-title-auto').addEventListener('change',refreshTitle);
+ $('#passage-number').addEventListener('input',()=>{if($('#passage-title-auto').checked)refreshTitle();});
+ $('#passage-title').addEventListener('input',()=>{if(currentItem()){currentItem().title=$('#passage-title').value;currentItem().titleMode=$('#passage-title-auto').checked?'auto':'manual';}renderPreview();validate();});
  $('#passage-source-content').addEventListener('input',()=>{renderMetrics();renderPreview();});
  $('#passage-content').addEventListener('input',()=>{renderMetrics();renderPreview();});
  document.querySelectorAll('input[name="passage-format"]').forEach(x=>x.addEventListener('change',()=>{const formatter=$('#formatter-apply');formatter.textContent='Apply '+(names[format()]||'Custom')+' format';renderPreview();validate();setStep(2);}));
