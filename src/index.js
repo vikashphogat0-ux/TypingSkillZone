@@ -48,6 +48,11 @@ const resendSchema = z.object({
   email: z.string().trim().email().transform((value) => value.toLowerCase())
 }).strict();
 
+const verifyEmailSchema = z.object({
+  email: z.string().trim().email().transform((value) => value.toLowerCase()),
+  code: z.string().regex(/^\\d{6}$/)
+}).strict();
+
 const profileUpdateSchema = z.object({
   name: z.string().trim().min(2).max(100)
 }).strict();
@@ -110,18 +115,40 @@ const instituteSchema = z.object({
   }).strict().optional()
 }).strict();
 
-function randomToken() {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+function randomVerificationCode() {
+  const value = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+  return String(value).padStart(6, '0');
 }
 
-async function sendVerificationEmail(env, email, name, token) {
-  if (!env.RESEND_API_KEY || !env.EMAIL_FROM || !env.FRONTEND_URL) {
+async function hashVerificationCode(code, secret) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const digest = new Uint8Array(await crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode('typing-skill-zone:email-verification:' + code)
+  ));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function constantTimeHexEqual(left, right) {
+  if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+async function sendVerificationEmail(env, email, name, code) {
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
     throw new Error('Email verification is not configured.');
   }
-
-  const verificationUrl = new URL('/api/auth/verify-email', env.FRONTEND_URL);
-  verificationUrl.searchParams.set('token', token);
 
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -132,9 +159,9 @@ async function sendVerificationEmail(env, email, name, token) {
     body: JSON.stringify({
       from: env.EMAIL_FROM,
       to: [email],
-      subject: 'Verify your Typing Skill Zone account',
-      text: 'Hello ' + name + ',\n\nVerify your email using this link (valid for 24 hours):\n' +
-        verificationUrl.toString() + '\n\nIf you did not create this account, ignore this email.'
+      subject: 'Your Typing Skill Zone verification code',
+      text: 'Hello ' + name + ',\n\nYour 6-digit Typing Skill Zone verification code is: ' + code +
+        '\n\nThis code expires in 24 hours and can be used only once. If you did not create this account, ignore this email.'
     })
   });
 
@@ -175,8 +202,8 @@ app.post('/api/auth/register', zValidator('json', registerSchema), async (c) => 
   const db = c.get('db');
   const { name, email, password } = c.req.valid('json');
 
-  if (!c.env.RESEND_API_KEY || !c.env.EMAIL_FROM || !c.env.FRONTEND_URL) {
-    return c.json({ error: 'Email verification is not configured. Registration is temporarily unavailable.' }, 503);
+  if (!c.env.RESEND_API_KEY || !c.env.EMAIL_FROM || !c.env.JWT_SECRET || c.env.JWT_SECRET.length < 32) {
+    return c.json({ error: 'Email verification or authentication is not configured. Registration is temporarily unavailable.' }, 503);
   }
 
   const existing = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
@@ -197,22 +224,26 @@ app.post('/api/auth/register', zValidator('json', registerSchema), async (c) => 
   ));
   const saltHex = Array.from(salt, (byte) => byte.toString(16).padStart(2, '0')).join('');
   const hashHex = Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  const token = randomToken();
+  const code = randomVerificationCode();
+  const tokenRecord = JSON.stringify({
+    hash: await hashVerificationCode(code, c.env.JWT_SECRET),
+    attempts: 0
+  });
 
   const insert = await db.prepare(
     "INSERT INTO users (name, email, password, email_verification_token, role, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'USER', 'pending', datetime('now'), datetime('now'))"
-  ).bind(name, email, saltHex + ':' + hashHex, token).run();
+  ).bind(name, email, saltHex + ':' + hashHex, tokenRecord).run();
 
   const userId = insert.meta?.last_row_id;
   if (!userId) return c.json({ error: 'Unable to create account.' }, 500);
 
   try {
-    await sendVerificationEmail(c.env, email, name, token);
+    await sendVerificationEmail(c.env, email, name, code);
   } catch {
     return c.json({
       success: true,
       verificationRequired: true,
-      message: 'Account created, but the verification email could not be sent. Use resend verification after email service configuration.'
+      message: 'Account created, but the verification email could not be sent. Use resend verification after the 60-second cooldown.'
     }, 201);
   }
 
@@ -227,7 +258,7 @@ app.post('/api/auth/resend-verification', zValidator('json', resendSchema), asyn
   const db = c.get('db');
   const { email } = c.req.valid('json');
 
-  if (!c.env.RESEND_API_KEY || !c.env.EMAIL_FROM || !c.env.FRONTEND_URL) {
+  if (!c.env.RESEND_API_KEY || !c.env.EMAIL_FROM || !c.env.JWT_SECRET || c.env.JWT_SECRET.length < 32) {
     return c.json({ error: 'Email verification is not configured.' }, 503);
   }
 
@@ -240,13 +271,21 @@ app.post('/api/auth/resend-verification', zValidator('json', resendSchema), asyn
     return c.json({ success: true, message: 'If the account needs verification, an email will be sent.' });
   }
 
-  const token = randomToken();
-  await db.prepare(
-    "UPDATE users SET email_verification_token = ?, updated_at = datetime('now') WHERE id = ? AND status = 'pending'"
-  ).bind(token, user.id).run();
+  const code = randomVerificationCode();
+  const tokenRecord = JSON.stringify({
+    hash: await hashVerificationCode(code, c.env.JWT_SECRET),
+    attempts: 0
+  });
+  const updated = await db.prepare(
+    "UPDATE users SET email_verification_token = ?, updated_at = datetime('now') WHERE id = ? AND status = 'pending' AND updated_at <= datetime('now', '-60 seconds')"
+  ).bind(tokenRecord, user.id).run();
+
+  if (updated.meta?.changes !== 1) {
+    return c.json({ success: true, message: 'If the account needs verification, an email will be sent.' });
+  }
 
   try {
-    await sendVerificationEmail(c.env, email, user.name, token);
+    await sendVerificationEmail(c.env, email, user.name, code);
   } catch {
     return c.json({ error: 'Unable to send verification email. Try again later.' }, 502);
   }
@@ -254,28 +293,59 @@ app.post('/api/auth/resend-verification', zValidator('json', resendSchema), asyn
   return c.json({ success: true, message: 'If the account needs verification, an email will be sent.' });
 });
 
-app.get('/api/auth/verify-email', async (c) => {
+app.post('/api/auth/verify-email', zValidator('json', verifyEmailSchema), async (c) => {
   const db = c.get('db');
-  const token = c.req.query('token') || '';
-  if (!/^[a-f0-9]{64}$/i.test(token)) {
-    return c.json({ error: 'Verification link is invalid or expired.' }, 400);
+  const { email, code } = c.req.valid('json');
+
+  if (!c.env.JWT_SECRET || c.env.JWT_SECRET.length < 32) {
+    return c.json({ error: 'Authentication service is not configured.' }, 503);
   }
 
   const user = await db.prepare(
-    "SELECT id FROM users WHERE email_verification_token = ? AND status = 'pending' AND updated_at >= datetime('now', '-24 hours')"
-  ).bind(token).first();
+    "SELECT id, name, email, role, email_verification_token FROM users WHERE email = ? AND status = 'pending' AND updated_at >= datetime('now', '-24 hours')"
+  ).bind(email).first();
 
-  if (!user) return c.json({ error: 'Verification link is invalid or expired.' }, 400);
-
-  const updated = await db.prepare(
-    "UPDATE users SET status = 'active', email_verification_token = NULL, updated_at = datetime('now') WHERE id = ? AND email_verification_token = ? AND status = 'pending'"
-  ).bind(user.id, token).run();
-
-  if (updated.meta?.changes !== 1) {
-    return c.json({ error: 'Verification link is invalid or expired.' }, 400);
+  if (!user || !user.email_verification_token) {
+    return c.json({ error: 'Verification code is invalid or expired.' }, 400);
   }
 
-  return c.json({ success: true, message: 'Email verified. You can now log in.' });
+  let record;
+  try {
+    record = JSON.parse(user.email_verification_token);
+  } catch {
+    return c.json({ error: 'Verification code is invalid or expired.' }, 400);
+  }
+  if (!record || typeof record.hash !== 'string' || !Number.isInteger(record.attempts)) {
+    return c.json({ error: 'Verification code is invalid or expired.' }, 400);
+  }
+
+  const suppliedHash = await hashVerificationCode(code, c.env.JWT_SECRET);
+  if (!constantTimeHexEqual(record.hash, suppliedHash)) {
+    const attempts = record.attempts + 1;
+    const nextToken = attempts >= 5 ? null : JSON.stringify({ hash: record.hash, attempts });
+    await db.prepare(
+      "UPDATE users SET email_verification_token = ? WHERE id = ? AND email_verification_token = ? AND status = 'pending' AND updated_at >= datetime('now', '-24 hours')"
+    ).bind(nextToken, user.id, user.email_verification_token).run();
+    return c.json({
+      error: attempts >= 5 ? 'Too many incorrect verification attempts. Request a new code after the resend cooldown.' : 'Verification code is invalid or expired.',
+      attemptsRemaining: Math.max(0, 5 - attempts)
+    }, attempts >= 5 ? 429 : 400);
+  }
+
+  const updated = await db.prepare(
+    "UPDATE users SET status = 'active', email_verification_token = NULL, updated_at = datetime('now') WHERE id = ? AND email = ? AND email_verification_token = ? AND status = 'pending' AND updated_at >= datetime('now', '-24 hours')"
+  ).bind(user.id, email, user.email_verification_token).run();
+
+  if (updated.meta?.changes !== 1) {
+    return c.json({ error: 'Verification code is invalid or expired.' }, 400);
+  }
+
+  const token = await signJWT({ userId: user.id }, c.env.JWT_SECRET);
+  return c.json({
+    success: true,
+    user: { id: user.id, name: user.name, email: user.email, role: user.role, status: 'active' },
+    token
+  });
 });
 
 app.post('/api/auth/login', zValidator('json', loginSchema), async (c) => {
