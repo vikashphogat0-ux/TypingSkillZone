@@ -15,23 +15,45 @@
 - Existing root-level HTML pages and `src/styles` are served as static assets; `.assetsignore` excludes Worker source and configuration.
 - Registration and login pages now call the Worker authentication API instead of simulated responses.
 
-## Required Worker secrets and variables
+## Cloudflare Worker target
 
-Set these as encrypted Worker secrets / variables before enabling registration:
+The Wrangler service name is set to `typing-skill-zone-v2`, matching the previously deployed Worker service name recorded for this project. Cloudflare Workers Builds requires the Wrangler `name` to exactly match the existing Worker name in the Cloudflare account. The existing D1 binding ID is retained; no D1 data or schema was changed.
 
-- `JWT_SECRET`: random secret with at least 32 characters.
-- `RESEND_API_KEY`: Resend API key.
-- `EMAIL_FROM`: sender address verified in Resend.
-- `FRONTEND_URL`: allowed frontend origin; configured in `wrangler.toml`.
+The Cloudflare GitHub integration is not required for the deployment workflow in this branch. A gated GitHub Actions workflow is provided at `.github/workflows/deploy-worker.yml`; it runs only when manually dispatched with the confirmation input set to `deploy`.
+
+## Required GitHub Actions secrets
+
+Before using the manual deployment workflow, add these repository secrets under **Settings → Secrets and variables → Actions**:
+
+- `CLOUDFLARE_API_TOKEN`: account-scoped token with permission to edit/deploy Workers.
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID that owns the Worker and D1 database.
+- `JWT_SECRET`: a stable random secret of at least 32 characters. Keep it stable across deployments so existing sessions are not invalidated.
+- `RESEND_API_KEY`: Resend API key for the account that will send verification messages.
+- `EMAIL_FROM`: sender address/domain verified in Resend.
+
+The deployment workflow checks that all five secrets exist and that `JWT_SECRET` is long enough before it deploys. It uploads `JWT_SECRET`, `RESEND_API_KEY`, and `EMAIL_FROM` to the Worker as encrypted Worker secrets. `FRONTEND_URL` remains a non-secret Wrangler variable set to `https://typingskillzone.in`.
+
+The connected GitHub repository integration cannot read or create Cloudflare or GitHub secret values through this code workflow. Secret values are deliberately not committed to the repository.
+
+## Reproducible dependency installation
+
+The security workflow now generates `package-lock.json` from the declared dependencies on branch pushes, commits it back to this branch, and uses `npm ci` for the verification run. Pull-request verification uses the checked-in lockfile when it is present.
 
 ## Database safety
 
-This branch does not add, drop, rename, or alter any D1 columns or tables. Verification state uses the existing `email_verification_token` and `updated_at` columns. `schema.sql` is for a new local database only. Do not execute it against production as a routine deployment action. Existing production D1 data is not touched by these source changes.
+This branch does not add, drop, rename, or alter any D1 columns or tables. Verification state uses the existing `email_verification_token` and `updated_at` columns. `schema.sql` is for a new local database only. Do not execute it against production as a routine deploy step. Existing production D1 data is not touched by these source changes.
 
 ## Known frontend limitation
 
 The current D1 schema has no fields for date of birth, gender, district, or street address. The registration UI therefore does not claim to save those optional profile fields; users can skip that step and complete supported profile data later.
 
-## Validation still required
+## Deployment sequence
 
-The branch includes Node test coverage for JWT expiry/signature, pending-account access, practice-session ownership, and result-profile ownership. GitHub Actions is configured to run `npm install`, `npm test`, `npm audit`, and `npx wrangler deploy --dry-run`. Do not deploy until those checks pass and the Worker secrets are configured.
+1. Merge the reviewed PR after CI passes.
+2. Configure the five GitHub Actions secrets listed above.
+3. Open Actions → Deploy Typing Skill Zone Worker → Run workflow.
+4. Enter `deploy` as the confirmation value.
+5. Verify the Worker health endpoint and registration/OTP flow.
+6. Do not run `schema.sql` against production or apply an unreviewed D1 migration.
+
+No Worker deployment, production secret change, or production D1 operation was performed by this remediation.
