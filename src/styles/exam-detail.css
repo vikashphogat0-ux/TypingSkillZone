@@ -1,0 +1,170 @@
+/* Premium examination landing page */
+.exam-detail-page { min-height:100vh; background:#F5F7FB; color:#172033; }
+.exam-detail-page [hidden] { display:none !important; }
+.exam-detail-skip {
+  position:absolute; z-index:1000; top:12px; left:14px; transform:translateY(-160%);
+  padding:10px 14px; border-radius:9px; background:#102B4E; color:#fff;
+}
+.exam-detail-skip:focus { transform:translateY(0); }
+.exam-detail-shell { width:min(1240px,calc(100% - 48px)); margin:0 auto; }
+.exam-detail-breadcrumb {
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px;
+  padding:24px 0 17px; color:#91A0B5; font-size:12px;
+}
+.exam-detail-breadcrumb a { color:#5E718A; font-weight:600; }
+.exam-detail-breadcrumb span:last-child { overflow:hidden; max-width:50vw; color:#8997AA; text-overflow:ellipsis; white-space:nowrap; }
+.exam-detail-loading {
+  display:grid; justify-items:center; gap:10px; min-height:360px; align-content:center;
+  border:1px solid #E1E8F2; border-radius:18px; background:#fff; color:#102B4E;
+}
+.exam-detail-loading p { margin:0; color:#75849A; font-size:13px; }
+.exam-detail-spinner { width:30px; height:30px; border:3px solid #DCE7F8; border-top-color:#2563EB; border-radius:50%; animation:exam-spin .8s linear infinite; }
+@keyframes exam-spin { to { transform:rotate(360deg); } }
+.exam-detail-error {
+  display:grid; justify-items:start; gap:12px; max-width:720px; margin:35px auto 70px;
+  padding:34px; border:1px solid #E1E8F2; border-radius:20px; background:#fff; box-shadow:0 16px 42px rgba(16,43,78,.06);
+}
+.exam-detail-error h1 { margin:0; color:#102B4E; font-size:34px; }
+.exam-detail-error p { margin:0; color:#64748B; line-height:1.7; }
+.exam-detail-error-mark { display:grid; width:42px; height:42px; place-items:center; border-radius:13px; background:#FFF4E5; color:#B7791F; font-weight:800; }
+.exam-detail-hero {
+  position:relative; isolation:isolate; overflow:hidden; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr);
+  align-items:center; gap:clamp(28px,4vw,56px); padding:clamp(30px,5vw,58px);
+  border:1px solid #DDE7F6; border-radius:23px;
+  background:radial-gradient(ellipse at 94% 0%,rgba(77,137,255,.2),transparent 34%),linear-gradient(128deg,#F8FAFF 0%,#EEF4FF 100%);
+  box-shadow:0 16px 45px rgba(16,43,78,.065);
+}
+.exam-detail-hero::after {
+  position:absolute; z-index:-1; right:-120px; bottom:-240px; width:420px; height:420px;
+  border:1px solid rgba(37,99,235,.09); border-radius:50%; box-shadow:0 0 0 52px rgba(37,99,235,.025),0 0 0 104px rgba(37,99,235,.018); content:"";
+}
+.exam-detail-hero-copy { min-width:0; }
+.exam-detail-eyebrow {
+  display:inline-flex; align-items:center; gap:8px; color:#2563EB;
+  font-size:10px; font-weight:800; letter-spacing:1.25px; text-transform:uppercase;
+}
+.exam-detail-eyebrow-dot { width:7px; height:7px; border-radius:50%; background:#2F73F6; box-shadow:0 0 0 4px rgba(47,115,246,.12); }
+.exam-detail-hero h1 { margin:17px 0 7px; color:#102B4E; font-size:clamp(38px,5vw,60px); line-height:1.02; letter-spacing:-1.5px; }
+.exam-detail-code { color:#71829A; font:600 12px "IBM Plex Mono",monospace; letter-spacing:.04em; }
+.exam-detail-description { max-width:730px; margin:19px 0 0; color:#5F718A; font-size:15px; line-height:1.85; }
+.exam-detail-tags { display:flex; flex-wrap:wrap; gap:8px; margin-top:19px; }
+.exam-detail-tag {
+  display:inline-flex; align-items:center; padding:6px 10px; border:1px solid #D8E5FA;
+  border-radius:999px; background:rgba(255,255,255,.77); color:#355A91; font-size:11px; font-weight:700;
+}
+.exam-detail-actions { display:flex; align-items:center; flex-wrap:wrap; gap:11px; margin-top:25px; }
+.exam-detail-button {
+  display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:47px;
+  padding:0 20px; border:1px solid transparent; border-radius:11px; font-size:13px; font-weight:700; text-decoration:none;
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease;
+}
+.exam-detail-button:hover { transform:translateY(-1px); text-decoration:none; }
+.exam-detail-button--primary { color:#fff; background:linear-gradient(135deg,#347BFA,#1D4ED8); box-shadow:0 8px 18px rgba(37,99,235,.19); }
+.exam-detail-button--primary:hover { color:#fff; background:linear-gradient(135deg,#2563EB,#1E40AF); box-shadow:0 11px 23px rgba(37,99,235,.23); }
+.exam-detail-button--secondary { border-color:#C9D6E8; background:#fff; color:#29496F; }
+.exam-detail-button--secondary:hover { border-color:#9CB7E5; background:#F9FBFF; color:#1D4ED8; }
+.exam-detail-button--light { border-color:rgba(255,255,255,.28); color:#102B4E; background:#fff; box-shadow:0 7px 16px rgba(0,0,0,.08); }
+.exam-detail-hero-panel {
+  padding:21px; border:1px solid rgba(255,255,255,.78); border-radius:17px;
+  background:rgba(255,255,255,.88); box-shadow:0 15px 36px rgba(21,53,97,.1); backdrop-filter:blur(12px);
+}
+.exam-detail-panel-head { display:flex; align-items:center; gap:12px; padding-bottom:17px; border-bottom:1px solid #EDF1F6; }
+.exam-detail-panel-icon {
+  display:grid; width:43px; height:43px; flex:0 0 43px; place-items:center; border-radius:12px;
+  background:#EDF4FF; color:#2563EB;
+}
+.exam-detail-panel-icon svg { width:24px; height:24px; }
+.exam-detail-panel-head strong,.exam-detail-panel-head small { display:block; }
+.exam-detail-panel-head strong { color:#183B63; font-size:13px; }
+.exam-detail-panel-head small { margin-top:3px; color:#8492A6; font-size:10px; }
+.exam-detail-hero-metric { display:grid; gap:5px; padding:17px 0; }
+.exam-detail-hero-metric span { color:#75859C; font-size:11px; font-weight:600; }
+.exam-detail-hero-metric strong { color:#102B4E; font:600 28px "IBM Plex Mono",monospace; }
+.exam-detail-hero-divider { height:1px; background:#EDF1F6; }
+.exam-detail-config-note { margin:0; padding:11px 12px; border-radius:9px; background:#F4F7FC; color:#697B94; font-size:10px; line-height:1.65; }
+.exam-detail-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; margin-top:19px; }
+.exam-detail-metric-card {
+  display:grid; align-content:start; gap:8px; min-width:0; padding:19px; border:1px solid #E1E8F2;
+  border-radius:15px; background:#fff; box-shadow:0 2px 9px rgba(16,43,78,.025);
+}
+.exam-detail-metric-icon { display:grid; width:35px; height:35px; place-items:center; border-radius:10px; font-size:16px; font-weight:800; }
+.exam-detail-metric-icon--blue { background:#EEF4FF; color:#2563EB; }
+.exam-detail-metric-icon--violet { background:#F2F0FF; color:#6655C5; }
+.exam-detail-metric-icon--green { background:#ECF8F1; color:#16845B; }
+.exam-detail-metric-icon--amber { background:#FFF6E8; color:#B7791F; }
+.exam-detail-metric-label { color:#75849A; font-size:10px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+.exam-detail-metric-card strong { color:#102B4E; font:600 23px "IBM Plex Mono",monospace; overflow-wrap:anywhere; }
+.exam-detail-metric-card small { color:#97A3B3; font-size:10px; }
+.exam-detail-section { padding:68px 0 0; }
+.exam-detail-section-heading { display:flex; align-items:end; justify-content:space-between; gap:25px; margin-bottom:24px; }
+.exam-detail-section-heading h2 { margin:8px 0 0; color:#102B4E; font-size:clamp(28px,3vw,36px); line-height:1.1; }
+.exam-detail-section-heading > p { max-width:430px; margin:0; color:#718198; font-size:12px; line-height:1.75; }
+.exam-detail-info-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.exam-detail-info-card {
+  display:grid; grid-template-columns:45px minmax(0,1fr); column-gap:14px; row-gap:12px;
+  padding:21px; border:1px solid #E1E8F2; border-radius:16px; background:#fff;
+  box-shadow:0 2px 9px rgba(16,43,78,.025);
+}
+.exam-detail-card-icon { display:grid; width:43px; height:43px; place-items:center; border-radius:12px; background:#EDF4FF; color:#245CB8; font-size:13px; font-weight:800; }
+.exam-detail-info-card h3 { margin:2px 0 5px; color:#183B63; font-size:18px; }
+.exam-detail-info-card > div:nth-child(2) p { margin:0; color:#7A899E; font-size:11px; line-height:1.65; }
+.exam-detail-info-card dl { grid-column:1/-1; display:grid; gap:0; margin:0; }
+.exam-detail-info-row { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:10px 0; border-top:1px solid #EEF1F6; }
+.exam-detail-info-row dt { color:#75849A; font-size:11px; }
+.exam-detail-info-row dd { margin:0; color:#304967; font-size:11px; font-weight:700; text-align:right; overflow-wrap:anywhere; }
+.exam-detail-optional { padding-top:44px; }
+.exam-detail-optional-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; }
+.exam-detail-optional-item { padding:17px; border:1px solid #E1E8F2; border-radius:13px; background:#fff; }
+.exam-detail-optional-item span { display:block; margin-bottom:6px; color:#8290A4; font-size:10px; font-weight:800; text-transform:uppercase; }
+.exam-detail-optional-item strong { color:#29496F; font-size:13px; line-height:1.5; }
+.exam-detail-notice {
+  display:flex; align-items:flex-start; gap:13px; margin:38px 0;
+  padding:18px 20px; border:1px solid #DCE6F5; border-radius:14px; background:#F8FAFE;
+}
+.exam-detail-notice-icon { display:grid; width:27px; height:27px; flex:0 0 27px; place-items:center; border-radius:50%; background:#E8F0FC; color:#3267B7; font-weight:800; }
+.exam-detail-notice strong { color:#29496F; font-size:12px; }
+.exam-detail-notice p { margin:5px 0 0; color:#6F8098; font-size:11px; line-height:1.8; }
+.exam-detail-next {
+  display:flex; align-items:center; justify-content:space-between; gap:25px; margin:45px 0 60px; padding:30px clamp(22px,4vw,38px);
+  border:1px solid rgba(255,255,255,.12); border-radius:19px;
+  background:radial-gradient(circle at 90% 0%,rgba(109,164,255,.23),transparent 30%),linear-gradient(120deg,#102B4E,#173E70);
+  box-shadow:0 18px 42px rgba(16,43,78,.14);
+}
+.exam-detail-next h2 { margin:8px 0; color:#fff; font-size:clamp(24px,3vw,32px); }
+.exam-detail-next p { max-width:690px; margin:0; color:rgba(255,255,255,.72); font-size:12px; line-height:1.75; }
+.exam-detail-next .exam-detail-eyebrow { color:#A9C8FF; }
+.exam-detail-footer { border-top:1px solid #E1E8F2; background:#fff; }
+.exam-detail-footer .exam-detail-shell { display:flex; align-items:center; gap:18px; min-height:76px; color:#8794A7; font-size:11px; }
+.exam-detail-footer-brand { color:#102B4E; font:700 20px "IBM Plex Sans Condensed",sans-serif; text-decoration:none; }
+.exam-detail-footer-brand span { color:#2563EB; }
+.exam-detail-footer .exam-detail-shell > div { display:flex; gap:19px; margin-left:auto; }
+.exam-detail-footer a:not(.exam-detail-footer-brand) { color:#63758D; }
+@media(max-width:900px) {
+  .exam-detail-hero { grid-template-columns:1fr; }
+  .exam-detail-hero-panel { max-width:none; }
+  .exam-detail-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:620px) {
+  .exam-detail-shell { width:min(100% - 32px,1240px); }
+  .exam-detail-breadcrumb { padding-top:17px; }
+  .exam-detail-hero { gap:24px; padding:24px 19px; border-radius:18px; }
+  .exam-detail-hero h1 { font-size:38px; }
+  .exam-detail-description { font-size:13px; }
+  .exam-detail-actions { align-items:stretch; flex-direction:column; }
+  .exam-detail-actions .exam-detail-button { width:100%; }
+  .exam-detail-metrics { gap:10px; }
+  .exam-detail-metric-card { padding:14px; }
+  .exam-detail-metric-card strong { font-size:19px; }
+  .exam-detail-section { padding-top:48px; }
+  .exam-detail-section-heading { align-items:flex-start; flex-direction:column; gap:10px; }
+  .exam-detail-info-grid { grid-template-columns:1fr; }
+  .exam-detail-optional-grid { grid-template-columns:1fr; }
+  .exam-detail-next { align-items:flex-start; flex-direction:column; margin:32px 0 42px; padding:24px 20px; }
+  .exam-detail-next .exam-detail-button { width:100%; }
+  .exam-detail-footer .exam-detail-shell { align-items:flex-start; flex-direction:column; padding-block:19px; gap:9px; }
+  .exam-detail-footer .exam-detail-shell > div { margin-left:0; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .exam-detail-button { transition:none; }
+  .exam-detail-spinner { animation-duration:1.5s; }
+}
