@@ -134,3 +134,34 @@ test('repeated document headers and footers can be retained in source but exclud
   assert.doesNotMatch(composePassageBlocks(blocks), /Page 1 of 1/);
   assert.match(composePassageBlocks(blocks), /The Value of Time/);
 });
+
+
+test('explicit passage markers on separate lines split a plain-text file without blank-line separators', async () => {
+  const source = [
+    'PASSAGE 1',
+    'Importance of Education',
+    'Education improves knowledge and supports better decisions in society.',
+    'PASSAGE 2',
+    'Modern Technology',
+    'Technology affects communication, learning and the modern workplace.'
+  ].join('\n');
+  const file = new File([source], 'two-passages.txt', { type: 'text/plain' });
+  const result = await extractPassageFile(file);
+  const candidates = splitPassageBlocks(result.structuredBlocks);
+  assert.equal(candidates.length, 2);
+  assert.match(composePassageBlocks(candidates[0].blocks), /Importance of Education/);
+  assert.match(composePassageBlocks(candidates[1].blocks), /Modern Technology/);
+});
+
+test('descriptive passage markers are retained as passage headings after segmentation', () => {
+  const blocks = [
+    { id: 'B1', type: 'heading', text: 'PASSAGE 1: Education and Society', includeInPassage: true },
+    { id: 'B2', type: 'paragraph', text: 'Education helps citizens develop knowledge and useful skills.', includeInPassage: true },
+    { id: 'B3', type: 'heading', text: 'PASSAGE 2: Technology', includeInPassage: true },
+    { id: 'B4', type: 'paragraph', text: 'Technology changes how people communicate and work.', includeInPassage: true }
+  ];
+  const candidates = splitPassageBlocks(blocks);
+  assert.equal(candidates.length, 2);
+  assert.match(composePassageBlocks(candidates[0].blocks), /PASSAGE 1: Education and Society/);
+  assert.match(composePassageBlocks(candidates[1].blocks), /PASSAGE 2: Technology/);
+});
