@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { File } from 'node:buffer';
-import { extractPassageFile } from '../src/components/passage-parser/passage-extractors.js';
+import { extractPassageFile, composePassageBlocks, splitPassageBlocks } from '../src/components/passage-parser/passage-extractors.js';
 
 test('TXT extraction preserves literal tabs and line breaks in the source snapshot', async () => {
   const source = 'First line\twith a real tab.\nSecond line remains on its own line.\n\nThird paragraph.';
@@ -93,4 +93,44 @@ test('files larger than the per-file limit are rejected before extraction', asyn
 test('extracted text exceeding the passage limit is rejected before import', async () => {
   const file = new File(['A'.repeat(250001)], 'oversized.txt', { type: 'text/plain' });
   await assert.rejects(() => extractPassageFile(file), /250,000 characters/);
+});
+
+
+test('Markdown headings are identified as blocks and remain part of the passage body', async () => {
+  const source = '# Importance of Education\n\nEducation builds knowledge and improves decision-making for people in every community.';
+  const file = new File([source], 'education.md', { type: 'text/markdown' });
+  const result = await extractPassageFile(file);
+  assert.equal(result.structuredBlocks[0].type, 'heading');
+  assert.match(composePassageBlocks(result.structuredBlocks), /^Importance of Education/);
+  assert.match(result.sourceContent, /# Importance of Education/);
+});
+
+test('explicit passage markers split a combined source into separate candidates without discarding headings', () => {
+  const blocks = [
+    { id: 'B1', type: 'passage-marker', text: 'PASSAGE 1', includeInPassage: false },
+    { id: 'B2', type: 'heading', text: 'Importance of Education', includeInPassage: true },
+    { id: 'B3', type: 'paragraph', text: 'Education helps people acquire knowledge and useful skills.', includeInPassage: true },
+    { id: 'B4', type: 'passage-marker', text: 'PASSAGE 2', includeInPassage: false },
+    { id: 'B5', type: 'heading', text: 'Modern Technology', includeInPassage: true },
+    { id: 'B6', type: 'paragraph', text: 'Technology changes how people communicate and work.', includeInPassage: true }
+  ];
+  const candidates = splitPassageBlocks(blocks);
+  assert.equal(candidates.length, 2);
+  assert.match(composePassageBlocks(candidates[0].blocks), /Importance of Education/);
+  assert.doesNotMatch(composePassageBlocks(candidates[0].blocks), /PASSAGE 1/);
+  assert.match(composePassageBlocks(candidates[1].blocks), /Modern Technology/);
+  assert.doesNotMatch(composePassageBlocks(candidates[1].blocks), /PASSAGE 2/);
+});
+
+test('repeated document headers and footers can be retained in source but excluded from typing text', () => {
+  const blocks = [
+    { id: 'B1', type: 'header', text: 'Typing Skill Zone', includeInPassage: false },
+    { id: 'B2', type: 'heading', text: 'The Value of Time', includeInPassage: true },
+    { id: 'B3', type: 'paragraph', text: 'Time is valuable and should be used carefully.', includeInPassage: true },
+    { id: 'B4', type: 'footer', text: 'Page 1 of 1', includeInPassage: false }
+  ];
+  assert.match(composePassageBlocks(blocks, { includeExcluded: true }), /Typing Skill Zone/);
+  assert.match(composePassageBlocks(blocks, { includeExcluded: true }), /Page 1 of 1/);
+  assert.doesNotMatch(composePassageBlocks(blocks), /Page 1 of 1/);
+  assert.match(composePassageBlocks(blocks), /The Value of Time/);
 });
