@@ -1197,7 +1197,7 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
   let nextNumber = data.passageNumber || (Number(highest?.last_number || 0) + 1);
   const created = [];
   const rejected = [];
-  for (const file of data.files) {
+  for (const [fileIndex, file] of data.files.entries()) {
     try {
       // A caller-provided starting number is a preference, not permission to
       // overwrite an existing passage. Skip occupied numbers deterministically.
@@ -1230,10 +1230,10 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
       created.push(passage);
       nextNumber += 1;
     } catch (error) {
-      rejected.push({ filename: file.sourceFilename, error: String(error.message || 'Import failed') });
+      rejected.push({ index: fileIndex, filename: file.sourceFilename, error: String(error.message || 'Import failed') });
     }
   }
-  return c.json({ success: rejected.length === 0, imported: created.length, rejected, passages: created }, created.length ? 201 : 400);
+  return c.json({ success: rejected.length === 0, imported: created.length, rejected, passages: created }, rejected.length ? 207 : 201);
 });
 
 app.post('/api/admin/passages/bulk-status', authMiddleware, adminMiddleware, zValidator('json', passageBulkStatusSchema), async (c) => {

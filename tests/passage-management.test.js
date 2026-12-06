@@ -49,6 +49,9 @@ function passageDb(options = {}) {
           return null;
         },
         async run() {
+          if (sql.includes('INSERT INTO passages') && (options.failPassageNumbers || []).includes(this.values[1])) {
+            throw new Error('Simulated passage insert failure');
+          }
           if (sql.includes('INSERT INTO institute_memberships')) state.inserts.push({ sql, values: this.values });
           if (sql.includes('INSERT INTO passages') || sql.includes('INSERT INTO practice_sessions') ||
               sql.includes('passage_source_versions')) state.inserts.push({ sql, values: this.values });
@@ -355,4 +358,28 @@ test('institute membership uses a targetless conflict handler for nullable batch
   assert.ok(upsert);
   assert.match(upsert.sql, /ON CONFLICT DO UPDATE/);
   assert.equal(upsert.values[2], null);
+});
+
+test('partial multi-file import reports file indexes even when source filenames repeat', async () => {
+  const db = passageDb({ failPassageNumbers: [2] });
+  const content = 'This passage includes enough text to satisfy the validation length requirement.';
+  const response = await request('/api/admin/passages/import', {
+    method: 'POST',
+    body: JSON.stringify({
+      examId: 2,
+      language: 'English',
+      passageNumber: 1,
+      files: [
+        { title: 'First source', originalContent: content, content, sourceFilename: 'same.txt', sourceFormat: 'txt' },
+        { title: 'Second source', originalContent: content, content, sourceFilename: 'same.txt', sourceFormat: 'txt' }
+      ]
+    })
+  }, db);
+  assert.equal(response.status, 207);
+  const payload = await response.json();
+  assert.equal(payload.imported, 1);
+  assert.equal(payload.passages.length, 1);
+  assert.equal(payload.rejected.length, 1);
+  assert.equal(payload.rejected[0].index, 1);
+  assert.equal(payload.rejected[0].filename, 'same.txt');
 });

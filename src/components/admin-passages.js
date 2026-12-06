@@ -158,7 +158,7 @@ async function queueFiles(fileList){
   try{
    const parsed=await extract.extractPassageFile(file);const detected=detect(parsed.sourceContent);
    const item={filename:file.name,size:file.size,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:parsed.sourceContent,title:detected.title||parsed.suggestedTitle,format:detected.format,config:config(),examContent:applyFormatToText(parsed.sourceContent,detected.format),difficulty:'standard',sha256:await fileHash(file),status:'Extracted · review required'};
-   queue.push(item);if(activeIndex<0)selectQueue(0);
+   queue.push(item);if(activeIndex<0)selectQueue(queue.length-1);
   }catch(error){queue.push({filename:file.name,size:file.size,error:error.message,sourceContent:'',status:'Extraction failed'});}
  }
  busy('Ready to review');updateQueue();msg('Extraction finished. Review each source and examination text before saving.','success');
@@ -249,15 +249,19 @@ async function savePassages(action='draft'){
   const result=await api('/api/admin/passages/import',{method:'POST',body:JSON.stringify({...meta,files:candidates.map(itemPayload)})});
   saved=result.passages||[];
   importRejected=result.rejected||[];
-  if(importRejected.length){
-   const rejectedByName=new Map(importRejected.map(item=>[item.filename,item.error]));
-   queue=candidates.filter(item=>rejectedByName.has(item.filename)).map(item=>{
-    item.serverError=rejectedByName.get(item.filename);
-    item.status='Needs review';
-    return item;
-   });
-   activeIndex=queue.length?0:-1;
-   if(activeIndex>=0)selectQueue(activeIndex);
+  const failedIndexes=new Set(importRejected.map(item=>Number(item.index)));
+  queue=candidates.filter((item,index)=>failedIndexes.has(index)).map((item,index)=>{
+   const failure=importRejected.find(entry=>Number(entry.index)===candidates.indexOf(item));
+   item.serverError=failure?.error||'Import failed; review this file and retry.';
+   item.status='Needs review';
+   return item;
+  });
+  activeIndex=-1;
+  if(queue.length){
+   const firstValid=queue.findIndex(item=>!item.error);
+   if(firstValid>=0)selectQueue(firstValid);
+  }else{
+   editing=null;sourceApproved=false;$('#passage-exam').disabled=false;clearEditor(false);
   }
  }
  if(action==='publish'){for(const p of saved)await api('/api/admin/passages/'+p.id+'/publish',{method:'POST'});}
