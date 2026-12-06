@@ -186,9 +186,41 @@ export function composePassageBlocks(blocks, options = {}) {
 
 export function splitPassageBlocks(blocks) {
   const source = Array.isArray(blocks) ? blocks : [];
-  const marked = source.map((block, index) => ({ block, index }))
+  const expanded = [];
+  for (const block of source) {
+    const lines = String(block?.text || '').split(/\r?\n/u);
+    if (!lines.some(line => isPassageMarker(line))) {
+      expanded.push(block);
+      continue;
+    }
+    let ordinaryLines = [];
+    let part = 0;
+    const flush = () => {
+      const text = ordinaryLines.join('\n').trim();
+      if (text) expanded.push({ ...block, id: String(block.id || 'B') + '-part-' + (++part), text });
+      ordinaryLines = [];
+    };
+    for (const line of lines) {
+      if (isPassageMarker(line)) {
+        flush();
+        const info = passageMarkerInfo(line);
+        expanded.push({
+          ...block,
+          id: String(block.id || 'B') + '-marker-' + (++part),
+          type: 'passage-marker',
+          text: line.trim(),
+          includeInPassage: Boolean(info.title)
+        });
+      } else {
+        ordinaryLines.push(line);
+      }
+    }
+    flush();
+  }
+  const marked = expanded.map((block, index) => ({ block, index }))
     .filter(item => isPassageMarker(item.block?.text));
-  if (!marked.length) return [{ label: '', blocks: source }];
+  if (!marked.length) return [{ label: '', blocks: expanded }];
+  const source = expanded;
 
   const segments = [];
   const prefix = source.slice(0, marked[0].index);
