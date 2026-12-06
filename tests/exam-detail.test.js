@@ -48,3 +48,23 @@ test('detail component JavaScript parses as an ES module', async () => {
   const result = spawnSync(process.execPath, ['--check', filePath], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr || result.stdout || 'JavaScript syntax check failed.');
 });
+
+
+test('shared header covers the public route set and every supported admin role', async () => {
+  const header = await readProjectFile('src/components/header.js');
+  for (const route of ['/exams', '/practice', '/passages', '/pricing', '/about', '/contact']) {
+    assert.ok(header.includes('href="' + route + '"'), 'missing shared navigation link: ' + route);
+  }
+  for (const role of ['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER']) {
+    assert.ok(header.includes("'" + role + "'"), 'missing admin navigation role: ' + role);
+  }
+});
+
+test('homepage communicates the seven-step preparation journey without sample dashboard metrics', async () => {
+  const home = await readProjectFile('index.html');
+  const stepCount = (home.match(/class="home-step"/g) || []).length;
+  assert.equal(stepCount, 7);
+  assert.match(home, /Master Government Typing Exams/);
+  const dashboard = await readProjectFile('dashboard.html');
+  assert.doesNotMatch(dashboard, /Priya Sharma|id="completion-percentage">85%/);
+});
