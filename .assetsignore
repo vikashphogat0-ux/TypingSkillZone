@@ -19,3 +19,6 @@ backups/
 migrations/
 .db-url.tmp
 neon/
+.gitignore
+.assetsignore
+.github/
