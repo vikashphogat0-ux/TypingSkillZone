@@ -259,7 +259,7 @@ function selectQueue(index){
  $('#passage-title-auto').checked=item.titleMode!=='manual';$('#passage-title').value=item.titleMode==='manual'?item.title:generatedPassageTitle(previewPassageNumber(index));$('#passage-title').readOnly=$('#passage-title-auto').checked;
  $('#source-edit-approval').hidden=true;$('#source-change-reason').value='';
  $('#passage-language').value=currentExam()?.language||'';
- $('#passage-number').value='';$('#passage-duration').value='';
+ $('#passage-duration').value='';
  radio(item.format);setConfig(item.config||defaults);updateSourceLock();setSourceMeta(item);renderStructuredReview(item);renderMetrics();renderPreview();updateQueue();setStep(1);
 }
 function syncCurrent(){
@@ -549,7 +549,7 @@ function bind(){
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));
  $('#studio-open-upload').addEventListener('click',()=>input.click());
  $('#studio-new').addEventListener('click',()=>{queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
- $('#passage-exam').addEventListener('change',async()=>{$('#passage-language').value=currentExam()?.language||'';try{await refreshNextNumber();}catch(error){refreshTitle();msg('Could not refresh the next passage number: '+error.message,'warning');}});
+ $('#passage-exam').addEventListener('change',async()=>{$('#passage-language').value=currentExam()?.language||'';$('#passage-number').value='';try{await refreshNextNumber();}catch(error){refreshTitle();msg('Could not refresh the next passage number: '+error.message,'warning');}});
  $('#passage-title-auto').addEventListener('change',refreshTitle);
  $('#passage-number').addEventListener('input',()=>{if($('#passage-title-auto').checked)refreshTitle();});
  $('#passage-title').addEventListener('input',()=>{if(currentItem()){currentItem().title=$('#passage-title').value;currentItem().titleMode=$('#passage-title-auto').checked?'auto':'manual';}renderPreview();validate();});
