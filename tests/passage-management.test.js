@@ -25,6 +25,7 @@ function passageDb(options = {}) {
           if (sql.includes('FROM user_sessions WHERE token_id = ?')) return { id: 99 };
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) return state.user;
           if (sql.includes('SELECT id, language, name, code FROM examinations') || sql.includes('SELECT id, language FROM examinations') || sql.includes('SELECT id, language, keyboard FROM examinations')) return options.exam ?? { id: 2, language: 'English', keyboard: 'QWERTY', name: 'Delhi Police HCM', code: 'DP_HCM' };
+          if (sql.includes('SELECT id FROM examinations WHERE id = ?')) return { id: this.values[0] };
           if (sql.includes('SELECT id FROM institutes WHERE id = ?')) return { id: this.values[0] };
           if (sql.includes('SELECT MAX(passage_number) AS last_number')) return options.lastNumber ?? { last_number: 0 };
           if (sql.includes('SELECT id FROM passages WHERE exam_id = ? AND passage_number = ? LIMIT 1')) {
@@ -433,4 +434,21 @@ test('passage import retries a unique-number collision that occurs during the in
   const insert = db.state.inserts.find(entry => entry.sql.includes('INSERT INTO passages'));
   assert.equal(insert.values[1], 2);
   assert.equal(insert.values[2], 'SSC CGL - Passage 02');
+});
+
+
+test('admin next-number lookup starts a new examination profile at one', async () => {
+  const db = passageDb({ lastNumber: { last_number: null } });
+  const response = await request('/api/admin/passages/next-number?examId=2', { method: 'GET' }, db);
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.nextNumber, 1);
+});
+
+test('admin next-number lookup advances from the maximum saved passage number', async () => {
+  const db = passageDb({ lastNumber: { last_number: 8 } });
+  const response = await request('/api/admin/passages/next-number?examId=2', { method: 'GET' }, db);
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.nextNumber, 9);
 });
