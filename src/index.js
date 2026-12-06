@@ -323,6 +323,22 @@ const instituteMembersSchema = z.object({
   batchName: z.string().trim().min(1).max(120).optional()
 }).strict();
 
+
+const passageBulkAssignmentSchema = z.object({
+  passageIds: z.array(z.number().int().positive()).min(1).max(100),
+  targets: passageAssignmentSchema.shape.targets,
+  startsAt: z.string().datetime({ offset: true }).optional(),
+  endsAt: z.string().datetime({ offset: true }).optional()
+}).strict().refine(
+  (data) => !data.startsAt || !data.endsAt || Date.parse(data.endsAt) > Date.parse(data.startsAt),
+  { message: 'Assignment end time must be later than its start time.' }
+);
+
+const passageDeleteSchema = z.object({
+  confirm: z.literal(true),
+  reason: z.string().trim().max(300).optional()
+}).strict();
+
 function timestampAfterSeconds(seconds) {
   return new Date(Date.now() + seconds * 1000).toISOString().slice(0, 19).replace('T', ' ');
 }
@@ -1086,23 +1102,340 @@ app.get('/api/admin/dashboard', authMiddleware, adminMiddleware, async (c) => {
   return c.json({ success: true, counts: counts || {}, roles: roles.results || [], activity: activity.results || [], recentResults: recentResults.results || [] });
 });
 
+async function resolvePassageAssignmentTarget(db, target) {
+  const id = String(target.id);
+  if (target.type === 'student') {
+    return Boolean(await db.prepare('SELECT id FROM users WHERE id = ?').bind(Number(id)).first());
+  }
+  if (target.type === 'profile') {
+    return Boolean(await db.prepare('SELECT id FROM student_profiles WHERE id = ?').bind(Number(id)).first());
+  }
+  if (target.type === 'exam') {
+    return Boolean(await db.prepare('SELECT id FROM examinations WHERE id = ?').bind(Number(id)).first());
+  }
+  if (target.type === 'institute') {
+    return Boolean(await db.prepare('SELECT id FROM institutes WHERE id = ?').bind(Number(id)).first());
+  }
+  if (target.type === 'group') {
+    return Boolean(await db.prepare("SELECT id FROM student_groups WHERE id = ? AND status = 'active'").bind(Number(id)).first());
+  }
+  if (target.type === 'batch') {
+    const separator = id.indexOf(':');
+    if (separator < 1) return false;
+    const instituteId = Number(id.slice(0, separator));
+    const batchName = id.slice(separator + 1);
+    if (!Number.isSafeInteger(instituteId) || !batchName) return false;
+    return Boolean(await db.prepare("SELECT id FROM institute_memberships WHERE institute_id = ? AND batch_name = ? AND status = 'active' LIMIT 1").bind(instituteId, batchName).first());
+  }
+  return target.type === 'plan' && ['free','basic','standard','pro','premium','institute'].includes(id.toLowerCase());
+}
+
+function dateForSql(value) {
+  return value ? new Date(value).toISOString().slice(0, 19).replace('T', ' ') : null;
+}
+
+async function assignPassageTargets(db, passageId, targets, actorId, startsAt, endsAt) {
+  let inserted = 0;
+  const invalid = [];
+  for (const target of targets) {
+    if (!(await resolvePassageAssignmentTarget(db, target))) {
+      invalid.push(target.type + ':' + target.id);
+      continue;
+    }
+    await db.prepare(
+      "INSERT INTO passage_assignments (passage_id, target_type, target_id, starts_at, ends_at, status, created_by, created_at, updated_at) " +
+      "VALUES (?, ?, ?, ?, ?, 'active', ?, datetime('now'), datetime('now')) " +
+      "ON CONFLICT(passage_id, target_type, target_id) DO UPDATE SET starts_at = excluded.starts_at, ends_at = excluded.ends_at, status = 'active', updated_at = datetime('now')"
+    ).bind(passageId, target.type, String(target.id), dateForSql(startsAt), dateForSql(endsAt), actorId).run();
+    inserted += 1;
+  }
+  return { inserted, invalid };
+}
+
 app.get('/api/admin/passages', authMiddleware, adminMiddleware, async (c) => {
   const rawLimit = Number(c.req.query('limit') || 250);
   const limit = Number.isSafeInteger(rawLimit) ? Math.min(Math.max(rawLimit, 1), 500) : 250;
-  const passages = await c.get('db').prepare('SELECT p.*, e.code AS exam_code, e.name AS exam_name FROM passages p JOIN examinations e ON e.id = p.exam_id ORDER BY e.display_order, p.display_order, p.passage_number LIMIT ?').bind(limit).all();
-  return c.json({ success: true, passages: passages.results || [] });
+  const query = String(c.req.query('q') || '').trim().slice(0, 100);
+  const status = String(c.req.query('status') || 'all');
+  const examId = Number(c.req.query('examId') || 0);
+  const month = Number(c.req.query('month') || 0);
+  const year = Number(c.req.query('year') || 0);
+  const rows = await c.get('db').prepare(
+    "SELECT p.*, e.code AS exam_code, e.name AS exam_name FROM passages p JOIN examinations e ON e.id = p.exam_id " +
+    "WHERE (? = 'all' OR p.status = ?) AND (? = 0 OR p.exam_id = ?) AND (? = 0 OR p.month = ?) AND (? = 0 OR p.year = ?) " +
+    "AND (? = '' OR lower(p.title) LIKE lower(?) OR lower(e.name) LIKE lower(?) OR CAST(p.passage_number AS TEXT) LIKE ?) " +
+    "ORDER BY e.display_order, p.year DESC, p.month DESC, p.display_order, p.passage_number LIMIT ?"
+  ).bind(status, status, examId, examId, month, month, year, year, query, '%' + query + '%', '%' + query + '%', '%' + query + '%', limit).all();
+  return c.json({ success: true, passages: rows.results || [] });
+});
+
+app.get('/api/admin/passages/:passageId/versions', authMiddleware, adminMiddleware, async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
+  const rows = await c.get('db').prepare(
+    'SELECT id, passage_id, version_number, source_filename, source_mime_type, source_sha256, change_reason, created_by, created_at, length(source_content) AS character_count FROM passage_source_versions WHERE passage_id = ? ORDER BY version_number DESC'
+  ).bind(passageId).all();
+  return c.json({ success: true, versions: rows.results || [] });
+});
+
+app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidator('json', passageImportSchema), async (c) => {
+  const db = c.get('db');
+  const data = c.req.valid('json');
+  const exam = await db.prepare('SELECT id, language, passing_wpm FROM examinations WHERE id = ?').bind(data.examId).first();
+  if (!exam) return c.json({ error: 'Examination not found.' }, 404);
+  if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
+  const highest = await db.prepare('SELECT MAX(passage_number) AS last_number FROM passages WHERE exam_id = ?').bind(data.examId).first();
+  let nextNumber = Number(highest?.last_number || 0) + 1;
+  const created = [];
+  const rejected = [];
+  for (const file of data.files) {
+    try {
+      const passage = await insertPassage(db, {
+        examId: data.examId,
+        passageNumber: nextNumber,
+        title: file.title,
+        content: file.content,
+        originalContent: file.originalContent,
+        sourceFilename: file.sourceFilename,
+        sourceMimeType: file.sourceMimeType,
+        sourceSha256: file.sourceSha256,
+        sourceFormat: file.sourceFormat,
+        language: data.language,
+        month: data.month,
+        year: data.year,
+        format: file.format || data.format,
+        formatterConfig: file.formatterConfig || data.formatterConfig,
+        difficulty: file.difficulty || data.difficulty,
+        status: 'draft',
+        displayOrder: nextNumber
+      }, c.get('user').userId, exam, nextNumber);
+      created.push(passage);
+      nextNumber += 1;
+    } catch (error) {
+      rejected.push({ filename: file.sourceFilename, error: String(error.message || 'Import failed') });
+    }
+  }
+  return c.json({ success: rejected.length === 0, imported: created.length, rejected, passages: created }, created.length ? 201 : 400);
+});
+
+app.post('/api/admin/passages/bulk-status', authMiddleware, adminMiddleware, zValidator('json', passageBulkStatusSchema), async (c) => {
+  const db = c.get('db');
+  const { passageIds, status } = c.req.valid('json');
+  const placeholders = passageIds.map(() => '?').join(',');
+  const publishedAt = status === 'published' ? ", published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL" : ", scheduled_at = NULL";
+  const result = await db.prepare(
+    "UPDATE passages SET status = ?, updated_at = datetime('now')" + publishedAt + " WHERE id IN (" + placeholders + ")"
+  ).bind(status, ...passageIds).run();
+  return c.json({ success: true, updated: result.meta?.changes || 0 });
+});
+
+app.post('/api/admin/passages/bulk-assign', authMiddleware, adminMiddleware, zValidator('json', passageBulkAssignmentSchema), async (c) => {
+  const db = c.get('db');
+  const data = c.req.valid('json');
+  let total = 0;
+  const invalid = [];
+  for (const passageId of data.passageIds) {
+    const existing = await db.prepare('SELECT id FROM passages WHERE id = ?').bind(passageId).first();
+    if (!existing) {
+      invalid.push({ passageId, error: 'Passage not found.' });
+      continue;
+    }
+    const result = await assignPassageTargets(db, passageId, data.targets, c.get('user').userId, data.startsAt, data.endsAt);
+    total += result.inserted;
+    if (result.invalid.length) invalid.push({ passageId, invalidTargets: result.invalid });
+  }
+  return c.json({ success: invalid.length === 0, assigned: total, invalid }, total ? 200 : 400);
+});
+
+app.get('/api/admin/passages/groups', authMiddleware, adminMiddleware, async (c) => {
+  const rows = await c.get('db').prepare(
+    "SELECT g.*, i.name AS institute_name, (SELECT COUNT(*) FROM student_group_members gm WHERE gm.group_id = g.id) AS member_count FROM student_groups g LEFT JOIN institutes i ON i.id = g.institute_id ORDER BY g.name LIMIT 500"
+  ).all();
+  return c.json({ success: true, groups: rows.results || [] });
+});
+
+app.post('/api/admin/passages/groups', authMiddleware, adminMiddleware, zValidator('json', studentGroupSchema), async (c) => {
+  const db = c.get('db');
+  const data = c.req.valid('json');
+  if (data.instituteId) {
+    const institute = await db.prepare('SELECT id FROM institutes WHERE id = ?').bind(data.instituteId).first();
+    if (!institute) return c.json({ error: 'Institute not found.' }, 404);
+  }
+  const inserted = await db.prepare(
+    "INSERT INTO student_groups (name, group_type, institute_id, description, status, created_by) VALUES (?, ?, ?, ?, 'active', ?)"
+  ).bind(data.name, data.groupType, data.instituteId || null, data.description || null, c.get('user').userId).run();
+  const group = await db.prepare('SELECT * FROM student_groups WHERE id = ?').bind(inserted.meta.last_row_id).first();
+  return c.json({ success: true, group }, 201);
+});
+
+app.put('/api/admin/passages/groups/:groupId/members', authMiddleware, adminMiddleware, zValidator('json', studentGroupMembersSchema), async (c) => {
+  const groupId = Number(c.req.param('groupId'));
+  if (!Number.isSafeInteger(groupId) || groupId <= 0) return c.json({ error: 'Invalid group ID.' }, 400);
+  const db = c.get('db');
+  const group = await db.prepare("SELECT id FROM student_groups WHERE id = ? AND status = 'active'").bind(groupId).first();
+  if (!group) return c.json({ error: 'Group not found.' }, 404);
+  const { userIds } = c.req.valid('json');
+  const valid = await db.prepare('SELECT id FROM users WHERE id IN (' + userIds.map(() => '?').join(',') + ')').bind(...userIds).all();
+  const validIds = new Set((valid.results || []).map((row) => Number(row.id)));
+  for (const userId of userIds) if (validIds.has(userId)) {
+    await db.prepare('INSERT INTO student_group_members (group_id, user_id, added_by) VALUES (?, ?, ?) ON CONFLICT(group_id, user_id) DO NOTHING').bind(groupId, userId, c.get('user').userId).run();
+  }
+  return c.json({ success: true, added: validIds.size, invalid: userIds.filter((id) => !validIds.has(id)) });
+});
+
+app.post('/api/admin/passages/memberships', authMiddleware, adminMiddleware, zValidator('json', instituteMembersSchema), async (c) => {
+  const db = c.get('db');
+  const data = c.req.valid('json');
+  const instituteId = Number(c.req.query('instituteId'));
+  if (!Number.isSafeInteger(instituteId) || instituteId <= 0) return c.json({ error: 'A valid instituteId query parameter is required.' }, 400);
+  const institute = await db.prepare('SELECT id FROM institutes WHERE id = ?').bind(instituteId).first();
+  if (!institute) return c.json({ error: 'Institute not found.' }, 404);
+  const valid = await db.prepare('SELECT id FROM users WHERE id IN (' + data.userIds.map(() => '?').join(',') + ')').bind(...data.userIds).all();
+  const validIds = new Set((valid.results || []).map((row) => Number(row.id)));
+  for (const userId of data.userIds) if (validIds.has(userId)) {
+    await db.prepare(
+      "INSERT INTO institute_memberships (institute_id, user_id, batch_name, status, added_by) VALUES (?, ?, ?, 'active', ?) ON CONFLICT(institute_id, user_id, batch_name) DO UPDATE SET status = 'active', updated_at = datetime('now')"
+    ).bind(instituteId, userId, data.batchName || null, c.get('user').userId).run();
+  }
+  return c.json({ success: true, added: validIds.size, invalid: data.userIds.filter((id) => !validIds.has(id)) });
+});
+
+app.post('/api/admin/passages/:passageId/publish', authMiddleware, adminMiddleware, async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  const result = await c.get('db').prepare(
+    "UPDATE passages SET status = 'published', published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL, updated_at = datetime('now') WHERE id = ?"
+  ).bind(passageId).run();
+  if (result.meta?.changes !== 1) return c.json({ error: 'Passage not found.' }, 404);
+  return c.json({ success: true });
+});
+
+app.post('/api/admin/passages/:passageId/unpublish', authMiddleware, adminMiddleware, async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  const result = await c.get('db').prepare(
+    "UPDATE passages SET status = 'draft', scheduled_at = NULL, updated_at = datetime('now') WHERE id = ?"
+  ).bind(passageId).run();
+  if (result.meta?.changes !== 1) return c.json({ error: 'Passage not found.' }, 404);
+  return c.json({ success: true });
+});
+
+app.post('/api/admin/passages/:passageId/schedule', authMiddleware, adminMiddleware, async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  const body = await c.req.json().catch(() => ({}));
+  const scheduledAt = typeof body.scheduledAt === 'string' && !Number.isNaN(Date.parse(body.scheduledAt)) ? dateForSql(body.scheduledAt) : null;
+  if (!scheduledAt || Date.parse(scheduledAt.replace(' ', 'T') + 'Z') <= Date.now()) return c.json({ error: 'Choose a future publication date and time.' }, 400);
+  const result = await c.get('db').prepare(
+    "UPDATE passages SET status = 'scheduled', scheduled_at = ?, updated_at = datetime('now') WHERE id = ?"
+  ).bind(scheduledAt, passageId).run();
+  if (result.meta?.changes !== 1) return c.json({ error: 'Passage not found.' }, 404);
+  return c.json({ success: true, scheduledAt });
+});
+
+app.post('/api/admin/passages/:passageId/duplicate', authMiddleware, adminMiddleware, async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
+  const db = c.get('db');
+  const current = await db.prepare('SELECT p.*, e.language AS exam_language, e.passing_wpm FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  if (!current) return c.json({ error: 'Passage not found.' }, 404);
+  const highest = await db.prepare('SELECT MAX(passage_number) AS last_number FROM passages WHERE exam_id = ?').bind(current.exam_id).first();
+  const passageNumber = Number(highest?.last_number || 0) + 1;
+  const passage = await insertPassage(db, {
+    examId: current.exam_id,
+    passageNumber,
+    title: current.title + ' (Copy)',
+    content: current.content,
+    originalContent: current.source_content ?? current.content,
+    sourceFilename: current.source_filename,
+    sourceMimeType: current.source_mime_type,
+    sourceSha256: current.source_sha256,
+    sourceFormat: current.source_format || 'manual',
+    language: current.language,
+    month: current.month,
+    year: current.year,
+    format: current.format,
+    formatterConfig: (() => { try { return JSON.parse(current.formatter_config || '{}'); } catch { return {}; } })(),
+    difficulty: current.difficulty,
+    status: 'draft',
+    displayOrder: passageNumber
+  }, c.get('user').userId, current, passageNumber);
+  return c.json({ success: true, passage }, 201);
+});
+
+app.delete('/api/admin/passages/:passageId/assignments/:assignmentId', authMiddleware, adminMiddleware, async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  const assignmentId = Number(c.req.param('assignmentId'));
+  if (!Number.isSafeInteger(passageId) || passageId <= 0 || !Number.isSafeInteger(assignmentId) || assignmentId <= 0) return c.json({ error: 'Invalid assignment.' }, 400);
+  const result = await c.get('db').prepare(
+    "UPDATE passage_assignments SET status = 'inactive', updated_at = datetime('now') WHERE id = ? AND passage_id = ?"
+  ).bind(assignmentId, passageId).run();
+  if (result.meta?.changes !== 1) return c.json({ error: 'Assignment not found.' }, 404);
+  return c.json({ success: true });
+});
+
+app.get('/api/admin/passages/:passageId/assignments', authMiddleware, adminMiddleware, async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
+  const rows = await c.get('db').prepare(
+    'SELECT * FROM passage_assignments WHERE passage_id = ? ORDER BY created_at DESC'
+  ).bind(passageId).all();
+  return c.json({ success: true, assignments: rows.results || [] });
+});
+
+app.post('/api/admin/passages/:passageId/assignments', authMiddleware, adminMiddleware, zValidator('json', passageAssignmentSchema), async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
+  const db = c.get('db');
+  const passage = await db.prepare('SELECT id FROM passages WHERE id = ?').bind(passageId).first();
+  if (!passage) return c.json({ error: 'Passage not found.' }, 404);
+  const data = c.req.valid('json');
+  const result = await assignPassageTargets(db, passageId, data.targets, c.get('user').userId, data.startsAt, data.endsAt);
+  return c.json({ success: result.invalid.length === 0, ...result }, result.invalid.length ? 207 : 200);
+});
+
+app.delete('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zValidator('json', passageDeleteSchema), async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
+  const db = c.get('db');
+  const passage = await db.prepare('SELECT id FROM passages WHERE id = ?').bind(passageId).first();
+  if (!passage) return c.json({ error: 'Passage not found.' }, 404);
+  const refs = await db.prepare(
+    'SELECT (SELECT COUNT(*) FROM results WHERE passage_id = ?) AS results, (SELECT COUNT(*) FROM practice_sessions WHERE passage_id = ?) AS sessions'
+  ).bind(passageId, passageId).first();
+  if (Number(refs?.results || 0) || Number(refs?.sessions || 0)) {
+    await db.prepare("UPDATE passages SET status = 'archived', scheduled_at = NULL, updated_at = datetime('now') WHERE id = ?").bind(passageId).run();
+    return c.json({ success: true, archived: true, message: 'Passage has historical attempts and was archived instead of deleted.' });
+  }
+  await db.prepare('DELETE FROM passages WHERE id = ?').bind(passageId).run();
+  return c.json({ success: true, deleted: true });
+});
+
+app.post('/api/admin/passages/:passageId/restore-source/:versionId', authMiddleware, adminMiddleware, async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  const versionId = Number(c.req.param('versionId'));
+  if (!Number.isSafeInteger(passageId) || passageId <= 0 || !Number.isSafeInteger(versionId) || versionId <= 0) return c.json({ error: 'Invalid source version.' }, 400);
+  const db = c.get('db');
+  const version = await db.prepare('SELECT * FROM passage_source_versions WHERE id = ? AND passage_id = ?').bind(versionId, passageId).first();
+  if (!version) return c.json({ error: 'Source version not found.' }, 404);
+  const current = await db.prepare('SELECT * FROM passages WHERE id = ?').bind(passageId).first();
+  if (!current) return c.json({ error: 'Passage not found.' }, 404);
+  const currentSource = current.source_content ?? current.content;
+  const newVersion = Number(current.source_version || 1) + 1;
+  await db.prepare(
+    'INSERT INTO passage_source_versions (passage_id, version_number, source_content, source_filename, source_mime_type, source_sha256, change_reason, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(passageId, Number(current.source_version || 1), currentSource, current.source_filename || null, current.source_mime_type || null, current.source_sha256 || null, 'Snapshot before source version restore', c.get('user').userId).run();
+  await db.prepare(
+    "UPDATE passages SET source_content = ?, source_filename = ?, source_mime_type = ?, source_sha256 = ?, source_version = ?, source_reviewed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?"
+  ).bind(version.source_content, version.source_filename, version.source_mime_type, version.source_sha256, newVersion, passageId).run();
+  return c.json({ success: true, restoredVersion: version.version_number, sourceVersion: newVersion });
 });
 
 app.post('/api/admin/passages', authMiddleware, adminMiddleware, zValidator('json', passageSchema), async (c) => {
   const db = c.get('db');
   const data = c.req.valid('json');
-  const exam = await db.prepare('SELECT id, language FROM examinations WHERE id = ?').bind(data.examId).first();
+  const exam = await db.prepare('SELECT id, language, passing_wpm FROM examinations WHERE id = ?').bind(data.examId).first();
   if (!exam) return c.json({ error: 'Examination not found.' }, 404);
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
-  const wordCount = data.content.trim().split(/\s+/u).filter(Boolean).length;
   try {
-    const inserted = await db.prepare('INSERT INTO passages (exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime(\'now\'), datetime(\'now\'))').bind(data.examId, data.passageNumber, data.title, data.content, data.language, data.format, data.difficulty, wordCount, data.status, data.displayOrder, c.get('user').userId).run();
-    const passage = await db.prepare('SELECT * FROM passages WHERE id = ?').bind(inserted.meta.last_row_id).first();
+    const passage = await insertPassage(db, data, c.get('user').userId, exam, data.passageNumber);
     return c.json({ success: true, passage }, 201);
   } catch (error) {
     if (String(error.message || '').toLowerCase().includes('unique')) return c.json({ error: 'This passage number is already used for the selected examination.' }, 409);
@@ -1113,24 +1446,75 @@ app.post('/api/admin/passages', authMiddleware, adminMiddleware, zValidator('jso
 app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zValidator('json', passageUpdateSchema), async (c) => {
   const passageId = Number(c.req.param('passageId'));
   if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
+  const db = c.get('db');
   const data = c.req.valid('json');
-  const current = await c.get('db').prepare('SELECT p.*, e.language AS exam_language FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  const current = await db.prepare('SELECT p.*, e.language AS exam_language FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
   if (!current) return c.json({ error: 'Passage not found.' }, 404);
   const language = data.language ?? current.language;
   if (String(language).toLowerCase() !== String(current.exam_language).toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
-  const columns = { passageNumber: 'passage_number', title: 'title', content: 'content', language: 'language', format: 'format', difficulty: 'difficulty', status: 'status', displayOrder: 'display_order' };
-  const assignments = []; const values = [];
-  for (const [key, column] of Object.entries(columns)) if (data[key] !== undefined) { assignments.push(column + ' = ?'); values.push(data[key]); }
-  if (data.content !== undefined) { assignments.push('word_count = ?'); values.push(data.content.trim().split(/\s+/u).filter(Boolean).length); }
-  assignments.push("updated_at = datetime('now')"); values.push(passageId);
+
+  if (data.originalContent !== undefined) {
+    if (!data.replaceSource || !data.sourceChangeReason) {
+      return c.json({ error: 'Original source is read-only. Confirm Replace original source and provide a reason to change it.' }, 400);
+    }
+    const oldSource = current.source_content ?? current.content;
+    const oldVersion = Number(current.source_version || 1);
+    await db.prepare(
+      'INSERT OR IGNORE INTO passage_source_versions (passage_id, version_number, source_content, source_filename, source_mime_type, source_sha256, change_reason, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(passageId, oldVersion, oldSource, current.source_filename || null, current.source_mime_type || null, current.source_sha256 || null, data.sourceChangeReason, c.get('user').userId).run();
+  } else if (data.replaceSource) {
+    return c.json({ error: 'Supply new original source text to replace the original source.' }, 400);
+  }
+
+  const columns = {
+    passageNumber: 'passage_number', title: 'title', content: 'content',
+    language: 'language', format: 'format', difficulty: 'difficulty',
+    status: 'status', displayOrder: 'display_order', month: 'month', year: 'year',
+    sourceFilename: 'source_filename', sourceMimeType: 'source_mime_type',
+    sourceSha256: 'source_sha256', sourceFormat: 'source_format',
+    estimatedDurationSeconds: 'estimated_duration_seconds'
+  };
+  const assignments = [];
+  const values = [];
+  for (const [key, column] of Object.entries(columns)) {
+    if (data[key] !== undefined) { assignments.push(column + ' = ?'); values.push(data[key]); }
+  }
+  if (data.originalContent !== undefined) {
+    assignments.push('source_content = ?'); values.push(data.originalContent);
+    assignments.push('source_version = ?'); values.push(Number(current.source_version || 1) + 1);
+    assignments.push("source_reviewed_at = datetime('now')");
+  }
+  if (data.formatterConfig !== undefined) { assignments.push('formatter_config = ?'); values.push(JSON.stringify(data.formatterConfig)); }
+  if (data.content !== undefined) {
+    const metrics = passageTextMetrics(data.content);
+    assignments.push('word_count = ?'); values.push(metrics.wordCount);
+    assignments.push('character_count = ?'); values.push(metrics.characterCount);
+    assignments.push('paragraph_count = ?'); values.push(metrics.paragraphCount);
+  }
+  if (data.status === 'published') {
+    assignments.push("published_at = COALESCE(published_at, datetime('now'))");
+    assignments.push('scheduled_at = NULL');
+  } else if (data.status === 'draft' || data.status === 'archived') {
+    assignments.push('scheduled_at = NULL');
+  }
+  if (data.scheduledAt !== undefined) {
+    assignments.push('scheduled_at = ?'); values.push(dateForSql(data.scheduledAt));
+    if (data.scheduledAt) {
+      assignments.push("status = 'scheduled'");
+    } else if (data.status === undefined) {
+      assignments.push("status = 'draft'");
+    }
+  }
+  assignments.push("updated_at = datetime('now')");
+  values.push(passageId);
   try {
-    const updated = await c.get('db').prepare('UPDATE passages SET ' + assignments.join(', ') + ' WHERE id = ?').bind(...values).run();
+    const updated = await db.prepare('UPDATE passages SET ' + assignments.join(', ') + ' WHERE id = ?').bind(...values).run();
     if (updated.meta?.changes !== 1) return c.json({ error: 'Passage not found.' }, 404);
   } catch (error) {
     if (String(error.message || '').toLowerCase().includes('unique')) return c.json({ error: 'This passage number is already used for the selected examination.' }, 409);
     throw error;
   }
-  const passage = await c.get('db').prepare('SELECT * FROM passages WHERE id = ?').bind(passageId).first();
+  const passage = await db.prepare('SELECT * FROM passages WHERE id = ?').bind(passageId).first();
   return c.json({ success: true, passage });
 });
 
@@ -1467,5 +1851,12 @@ app.onError((error, c) => {
 });
 
 app.notFound((c) => c.json({ error: 'Not found.' }, 404));
+
+app.scheduled = async (_controller, env) => {
+  const db = createDb(env.DATABASE_URL || env.DB);
+  await db.prepare(
+    "UPDATE passages SET status = 'published', published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL, updated_at = datetime('now') WHERE status = 'scheduled' AND scheduled_at IS NOT NULL AND scheduled_at <= datetime('now')"
+  ).run();
+};
 
 export default app;
