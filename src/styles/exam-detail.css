@@ -168,3 +168,25 @@
   .exam-detail-button { transition:none; }
   .exam-detail-spinner { animation-duration:1.5s; }
 }
+
+/* Exam detail — strong branded hero and dark footer */
+.exam-detail-page { background:#F4F7FC; color:#17243B; }
+.exam-detail-hero {
+  border-color:rgba(255,255,255,.12);
+  background:radial-gradient(ellipse at 94% 0%,rgba(126,169,255,.20),transparent 34%),linear-gradient(120deg,#101C35 0%,#1C3765 100%);
+}
+.exam-detail-hero h1 { color:#FFFFFF; }
+.exam-detail-eyebrow { color:#AFC8FF; }
+.exam-detail-eyebrow-dot { background:#80B0FF; }
+.exam-detail-code,.exam-detail-description { color:rgba(255,255,255,.78); }
+.exam-detail-button--primary { background:#1769FF; }
+.exam-detail-button--primary:hover { background:#1458DC; }
+.exam-detail-button--secondary { border-color:#D7E4FC; background:#EAF1FF; color:#101C35; }
+.exam-detail-button--secondary:hover { border-color:#BBD1FF; background:#DCE8FF; color:#101C35; }
+.exam-detail-button--light { color:#101C35; }
+.exam-detail-footer { border-top-color:rgba(255,255,255,.12); background:#0B1426; }
+.exam-detail-footer .exam-detail-shell { color:#AEBBD0; }
+.exam-detail-footer-brand { color:#FFFFFF; }
+.exam-detail-footer-brand span { color:#AFC8FF; }
+.exam-detail-footer a:not(.exam-detail-footer-brand) { color:#C8D3E3; }
+.exam-detail-footer a:hover { color:#FFFFFF; }

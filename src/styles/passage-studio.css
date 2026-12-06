@@ -262,3 +262,10 @@ body:not(.home-page) .passage-studio {
  .structured-block-row { grid-template-columns:1fr; gap:6px; }
  .structured-block-confidence { white-space:normal; }
 }
+
+/* Passage Studio palette alignment */
+#passage-studio { color:#17243B; }
+#passage-studio .studio-kicker { color:#1769FF; }
+#passage-studio .studio-panel { border-color:#E3E9F2; background:#FFFFFF; }
+#passage-studio .btn-primary { color:#FFFFFF; background:#1769FF; border-color:#1769FF; }
+#passage-studio .btn-secondary { color:#101C35; background:#EAF1FF; border-color:#D7E4FC; }

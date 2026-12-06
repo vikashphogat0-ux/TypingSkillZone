@@ -1,4 +1,4 @@
-:root{--student-navy:#102344;--student-blue:#2563eb;--student-bg:#f4f7fc;--student-border:#e1e8f2}
+:root{--student-navy:#101C35;--student-blue:#1769FF;--student-bg:#F4F7FC;--student-border:#E3E9F2}
 .student-layout{display:flex;min-height:100vh;background:var(--student-bg);color:#14243d}
 .student-sidebar{position:sticky;top:0;display:flex;flex-direction:column;width:252px;min-width:252px;height:100vh;padding:19px 14px;background:linear-gradient(180deg,#102344 0%,#0b1932 100%);color:rgba(255,255,255,.82)}
 .student-brand{display:flex;align-items:center;gap:10px;padding:4px 8px 19px;color:#fff;text-decoration:none;font:700 20px/1 'IBM Plex Sans Condensed',sans-serif;border-bottom:1px solid rgba(255,255,255,.12)}
@@ -234,3 +234,19 @@
 @media (prefers-reduced-motion: reduce) {
   .student-card { transition: none; }
 }
+
+/* Updated student workspace palette */
+.student-layout { background:#F4F7FC; color:#17243B; }
+.student-sidebar { background:linear-gradient(180deg,#101C35 0%,#0B1426 100%); }
+.student-brand-mark { background:#1769FF; }
+.student-nav a.active { background:rgba(23,105,255,.24); box-shadow:inset 3px 0 #1769FF; }
+.student-topbar { border-bottom-color:#E3E9F2; background:rgba(255,255,255,.97); }
+.student-topbar-title,.student-page-heading h2,.student-panel-header h3 { color:#17243B; }
+.student-eyebrow { color:#1769FF; }
+.student-page-heading p,.student-topbar-user { color:#66758B; }
+.student-panel,.student-card { background:#FFFFFF; border-color:#E3E9F2; }
+.student-field input,.student-field select,.student-field textarea { border-color:#E3E9F2; color:#17243B; }
+.student-field input:focus,.student-field select:focus,.student-field textarea:focus { border-color:#1769FF; outline:3px solid rgba(23,105,255,.16); }
+.student-primary-button,.student-button-primary { color:#FFFFFF; background:#1769FF; border-color:#1769FF; }
+.student-primary-button:hover,.student-button-primary:hover { color:#FFFFFF; background:#1458DC; }
+.student-button-secondary { color:#101C35; background:#EAF1FF; border-color:#D7E4FC; }

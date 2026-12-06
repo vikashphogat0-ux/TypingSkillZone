@@ -77,3 +77,26 @@
 @media(max-width:700px){.about-shell{width:min(100% - 32px,1220px)}.about-hero{padding:51px 0 58px}.about-hero-grid{grid-template-columns:1fr;gap:28px}.about-hero h1{font-size:43px}.about-hero-visual{transform:none}.about-value-grid{grid-template-columns:1fr 1fr}.about-value-card{min-height:0;padding:17px}.about-trust{grid-template-columns:1fr}.about-trust-mark{justify-self:start;width:180px}.about-bottom-inner{align-items:flex-start;flex-direction:column}.about-bottom-inner .about-button{width:100%}.about-footer .about-shell{align-items:flex-start;flex-direction:column;padding-block:18px;gap:8px}.about-footer .about-shell>div{margin-left:0}}
 @media(max-width:440px){.about-value-grid{grid-template-columns:1fr}.about-actions{align-items:stretch;flex-direction:column}.about-actions .about-button{width:100%}}
 @media(prefers-reduced-motion:reduce){.about-button{transition:none}}
+
+/* About — branded hero and consistent navy footer */
+.about-page { background:#F4F7FC; color:#17243B; }
+.about-hero {
+  color:#FFFFFF;
+  border-bottom-color:rgba(255,255,255,.12);
+  background:radial-gradient(ellipse at 88% 7%,rgba(126,169,255,.20),transparent 34%),linear-gradient(120deg,#101C35 0%,#1C3765 100%);
+}
+.about-eyebrow,.about-hero h1 em { color:#AFC8FF; }
+.about-eyebrow span { background:#80B0FF; }
+.about-hero h1 { color:#FFFFFF; }
+.about-hero p { color:rgba(255,255,255,.78); }
+.about-button-primary { background:#1769FF; }
+.about-button-primary:hover { background:#1458DC; }
+.about-button-secondary { border-color:rgba(220,232,255,.32); background:#EAF1FF; color:#101C35; }
+.about-value-card,.about-hero-visual,.about-preview-passage,.about-preview-input { border-color:#E3E9F2; }
+.about-footer { border-top-color:rgba(255,255,255,.12); background:#0B1426; }
+.about-footer .about-shell { color:#AEBBD0; }
+.about-footer-brand { color:#FFFFFF; }
+.about-footer-brand span { color:#AFC8FF; }
+.about-footer a:not(.about-footer-brand) { color:#C8D3E3; }
+.about-footer a:hover { color:#FFFFFF; }
+.about-bottom-inner { background:radial-gradient(circle at 90% 0%,rgba(126,169,255,.20),transparent 30%),linear-gradient(120deg,#101C35,#1C3765); }
