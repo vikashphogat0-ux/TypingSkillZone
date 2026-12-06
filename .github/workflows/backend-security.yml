@@ -1,0 +1,28 @@
+name: Backend security checks
+
+on:
+  push:
+    branches:
+      - security/backend-hardening
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+      - name: Install dependencies
+        run: npm install
+      - name: Run security regression tests
+        run: npm test
+      - name: Audit dependencies
+        run: npm audit
+      - name: Validate Worker package
+        run: npx wrangler deploy --dry-run
