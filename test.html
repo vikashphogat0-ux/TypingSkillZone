@@ -838,5 +838,117 @@
   }
   </style>
   <script src="/src/components/typing-test-engine.js" defer></script>
+
+  <style id="premium-typing-workspace">
+    body:has(.test-layout) { margin:0; overflow:hidden; background:#F5F7FB; }
+    .test-layout {
+      display:flex; flex-direction:column; height:100vh; min-height:620px;
+      overflow:hidden; color:#172033; background:#F5F7FB;
+    }
+    .test-header {
+      flex:0 0 auto; min-height:76px; padding:12px clamp(16px,3vw,34px);
+      background:linear-gradient(115deg,#102B4E 0%,#173E70 100%);
+      border-bottom:1px solid rgba(255,255,255,.12);
+      box-shadow:0 8px 24px rgba(10,28,53,.14);
+    }
+    .test-header-left { gap:18px; }
+    .test-exam-name { color:#fff; font-size:19px; letter-spacing:-.2px; }
+    .test-passage-title { margin-top:3px; color:rgba(255,255,255,.68); }
+    .test-btn { color:rgba(255,255,255,.8); }
+    .test-btn:hover { color:#fff; background:rgba(255,255,255,.1); }
+    .test-timer {
+      min-width:112px; padding:8px 14px; border:1px solid rgba(255,255,255,.17);
+      border-radius:12px; background:rgba(255,255,255,.08);
+    }
+    .timer-label { color:rgba(255,255,255,.65); font-weight:700; letter-spacing:.09em; }
+    .timer-value { color:#fff; font-size:30px; }
+    .test-stats {
+      gap:clamp(10px,2vw,24px); padding:9px 15px;
+      border:1px solid rgba(255,255,255,.15); border-radius:12px;
+      background:rgba(255,255,255,.075);
+    }
+    .stat-label { color:rgba(255,255,255,.6); }
+    .stat-value { color:#fff; font-size:18px; }
+    .stat-divider { background:rgba(255,255,255,.17); }
+    .test-passage-area {
+      flex:1 1 auto; min-height:160px; overflow:auto;
+      padding:clamp(16px,2.5vw,30px) clamp(16px,4vw,48px);
+      background:
+        radial-gradient(ellipse at 90% 0%,rgba(37,99,235,.045),transparent 36%),
+        #F5F7FB;
+    }
+    .passage-container {
+      max-width:1180px; margin:0 auto; min-height:100%;
+      padding:clamp(20px,3vw,34px);
+      border:1px solid #E1E8F2; border-radius:17px;
+      background:#fff; box-shadow:0 6px 22px rgba(16,43,78,.055);
+      color:#263B58; font-family:"IBM Plex Mono","Noto Sans Devanagari",monospace;
+      font-size:clamp(15px,1.1vw,17px); line-height:1.9;
+      overflow-wrap:anywhere; white-space:pre-wrap;
+    }
+    .passage-char { border-radius:2px; }
+    .passage-char.correct { color:#16845B; }
+    .passage-char.error { color:#C62828; background:rgba(220,38,38,.12); }
+    .passage-char.current { outline:2px solid #2563EB; background:#EAF2FF; color:#102B4E; }
+    .test-input-area {
+      flex:0 0 auto; max-height:38vh; min-height:248px; overflow:auto;
+      padding:16px clamp(16px,4vw,48px) 18px;
+      border-top:1px solid #E0E7F1; background:#fff;
+      box-shadow:0 -5px 18px rgba(16,43,78,.035);
+    }
+    .input-header { margin:0 auto 9px; max-width:1180px; }
+    .input-label { color:#344B68; font-weight:700; letter-spacing:.02em; }
+    .hint { color:#74839A; }
+    .hint kbd { border:1px solid #E1E8F1; background:#F5F7FB; color:#425873; }
+    .input-wrapper {
+      max-width:1180px; margin:0 auto; min-height:132px;
+      border:1px solid #D8E2EF; border-radius:13px;
+      background:#FBFCFE; box-shadow:inset 0 1px 2px rgba(16,43,78,.025);
+    }
+    .input-wrapper.active {
+      border-color:#7FA6F4; box-shadow:0 0 0 4px rgba(37,99,235,.12);
+    }
+    .typed-display,.typing-input {
+      padding:15px 17px; color:#253B58; font-size:15px; line-height:1.8;
+    }
+    .typed-char.correct { color:#16845B; }
+    .typed-char.error { color:#C62828; background:rgba(220,38,38,.08); }
+    .typing-input { caret-color:#2563EB; }
+    .input-footer { max-width:1180px; margin:10px auto 0; }
+    .progress-bar { background:#E9EEF6; }
+    .progress-fill { background:linear-gradient(90deg,#2563EB,#69A1FF); }
+    .progress-text { color:#60728A; font-weight:600; }
+    .modal-overlay { background:rgba(8,23,45,.58); backdrop-filter:blur(5px); }
+    .modal { border:1px solid #E1E8F1; border-radius:18px; }
+    .modal-header,.modal-footer { background:#FBFCFE; }
+    .pause-overlay { background:rgba(10,28,53,.88); backdrop-filter:blur(8px); }
+    @media (max-width:900px) {
+      .test-header { gap:10px; }
+      .test-header-right { gap:10px; }
+      .test-passage-area { padding:14px; }
+      .passage-container { padding:19px; font-size:14px; }
+      .test-input-area { max-height:none; min-height:230px; padding:13px 14px 16px; }
+    }
+    @media (max-width:640px) {
+      body:has(.test-layout) { overflow:auto; }
+      .test-layout { height:auto; min-height:100vh; overflow:visible; }
+      .test-header { position:sticky; top:0; z-index:40; padding:10px 12px; }
+      .test-header-left { gap:8px; }
+      .test-header-right { gap:8px; }
+      .test-timer { min-width:82px; padding:6px 9px; }
+      .timer-value { font-size:24px; }
+      .test-stats { gap:8px; padding:7px 9px; }
+      .stat-value { font-size:15px; }
+      .test-passage-area { flex:none; min-height:260px; max-height:44vh; padding:12px; }
+      .passage-container { min-height:0; padding:16px; font-size:13px; line-height:1.8; }
+      .test-input-area { min-height:260px; max-height:none; }
+      .input-hints { gap:7px; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .timer-value.danger { animation:none; }
+      .passage-char,.progress-fill { transition:none; }
+    }
+  </style>
+
 </body>
 </html>
