@@ -48,5 +48,5 @@ test('Passage Studio exposes automatic exam titles and structured block review c
   assert.match(html, /id="structured-block-list"/);
   assert.match(controller, /titleMode/);
   assert.match(controller, /composePassageBlocks/);
-  assert.match(controller, /passage-marker/);
+  assert.match(extractor, /passage-marker/);
 });
