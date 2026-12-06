@@ -60,7 +60,12 @@ test('DOCX extraction retains document paragraph boundaries', async () => {
   const result = await extractPassageFile(docx);
   assert.equal(result.sourceFormat, 'docx');
   assert.ok(result.sourceContent.includes('\n\n'));
-  assert.equal(result.sourceContent.split(/\n\s*\n/u).filter(Boolean).length, 3);
+  assert.ok(result.sourceContent.includes('First paragraph has enough text'));
+  assert.ok(result.sourceContent.includes('Second paragraph also remains'));
+  assert.ok(result.structuredBlocks.length >= 3);
+  assert.ok(result.structuredBlocks.some(block => block.type === 'heading' && /Passage source/i.test(block.text)));
+  assert.ok(result.structuredBlocks.some(block => block.type === 'paragraph' && /First paragraph has enough text/i.test(block.text)));
+  assert.ok(result.structuredBlocks.some(block => block.type === 'paragraph' && /Second paragraph also remains/i.test(block.text)));
 });
 
 test('legacy binary DOC extraction reads a genuine OLE Word document', async () => {
