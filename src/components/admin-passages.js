@@ -47,9 +47,11 @@ async function refreshNextNumber(){
   const existing=passages.filter(p=>Number(p.exam_id)===Number(exam.id)).map(p=>Number(p.passage_number)||0);
   nextNumberHint=Math.max(0,...existing)+1;
   refreshTitle();
-  throw error;
+  msg('Next passage number preview is based on the currently loaded library. Saving still uses the database sequence.','warning');
+  return false;
  }
  refreshTitle();
+ return true;
 }
 function previewPassageNumber(index=activeIndex){
  const first=Number($('#passage-number').value)||nextPassageNumber();
