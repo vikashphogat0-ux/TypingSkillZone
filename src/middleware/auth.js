@@ -166,7 +166,9 @@ export function requiredPermission(method, path) {
   if (path.startsWith('/api/admin/exams')) return verb === 'GET' ? 'exams.read' : 'exams.write';
   if (path.startsWith('/api/admin/passages')) {
     if (verb === 'GET') return 'passages.read';
-    if (path.includes('/publish') || path.includes('/unpublish')) return 'passages.publish';
+    if (/\\/(assignments|bulk-assign|groups|memberships)(\\/|$)/.test(path)) return 'passages.assign';
+    if (path.includes('/publish') || path.includes('/unpublish') ||
+        path.endsWith('/bulk-status') || path.endsWith('/schedule')) return 'passages.publish';
     return 'passages.write';
   }
   if (path.startsWith('/api/institutes')) return verb === 'GET' ? 'institutes.read' : 'institutes.write';
