@@ -76,7 +76,8 @@
         return response.json();
       })
       .then(data => {
-        if (data.user?.role === 'ADMIN') setVisibility('[data-admin]', true);
+        const adminRoles = ['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER'];
+        if (adminRoles.includes(String(data.user?.role || '').toUpperCase())) setVisibility('[data-admin]', true);
       })
       .catch(() => {
         clearSession();
