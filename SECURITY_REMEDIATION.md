@@ -21,19 +21,22 @@ The Wrangler service name is set to `typing-skill-zone-v2`, matching the previou
 
 The Cloudflare GitHub integration is not required for the deployment workflow in this branch. A gated GitHub Actions workflow is provided at `.github/workflows/deploy-worker.yml`; it runs only when manually dispatched with the confirmation input set to `deploy`.
 
-## Required GitHub Actions secrets
+## Required Cloudflare and GitHub configuration
 
-Before using the manual deployment workflow, add these repository secrets under **Settings → Secrets and variables → Actions**:
+Add only these two GitHub Actions repository secrets under **Settings → Secrets and variables → Actions**:
 
 - `CLOUDFLARE_API_TOKEN`: account-scoped token with permission to edit/deploy Workers.
 - `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID that owns the Worker and D1 database.
-- `JWT_SECRET`: a stable random secret of at least 32 characters. Keep it stable across deployments so existing sessions are not invalidated.
-- `RESEND_API_KEY`: Resend API key for the account that will send verification messages.
+
+Add these three encrypted secrets directly to the existing Cloudflare Worker under **Workers & Pages → typing-skill-zone-v2 → Settings → Variables and Secrets**:
+
+- `JWT_SECRET`: stable random secret of at least 32 characters. Keep it unchanged across deployments so existing sessions are not invalidated.
+- `RESEND_API_KEY`: Resend API key for the account that sends verification messages.
 - `EMAIL_FROM`: sender address/domain verified in Resend.
 
-The deployment workflow checks that all five secrets exist and that `JWT_SECRET` is long enough before it deploys. It uploads `JWT_SECRET`, `RESEND_API_KEY`, and `EMAIL_FROM` to the Worker as encrypted Worker secrets. `FRONTEND_URL` remains a non-secret Wrangler variable set to `https://typingskillzone.in`.
+The deployment workflow checks the names of the existing Worker secrets without reading their values. Wrangler's `[secrets].required` configuration also rejects a deploy if any required secret is missing. Secrets already stored on the Worker are preserved by normal code deployments. `FRONTEND_URL` remains a non-secret Wrangler variable set to `https://typingskillzone.in`.
 
-The connected GitHub repository integration cannot read or create Cloudflare or GitHub secret values through this code workflow. Secret values are deliberately not committed to the repository.
+No secret value is stored in GitHub source or this repository.
 
 ## Reproducible dependency installation
 
