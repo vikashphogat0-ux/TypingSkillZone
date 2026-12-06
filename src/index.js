@@ -356,8 +356,10 @@ function passageTextMetrics(value) {
 }
 
 async function isPassageAvailableToStudent(db, passageId, profile, userId) {
+  // Once a passage has any assignment policy, only currently matching active
+  // assignments grant access. Deactivating every rule must not make it public.
   const hasRules = await db.prepare(
-    "SELECT id FROM passage_assignments WHERE passage_id = ? AND status = 'active' LIMIT 1"
+    "SELECT id FROM passage_assignments WHERE passage_id = ? LIMIT 1"
   ).bind(passageId).first();
   if (!hasRules) return true;
 
@@ -365,6 +367,7 @@ async function isPassageAvailableToStudent(db, passageId, profile, userId) {
     "SELECT pa.id FROM passage_assignments pa " +
     "LEFT JOIN institute_memberships im ON im.user_id = ? AND im.status = 'active' " +
     "LEFT JOIN student_group_members gm ON gm.user_id = ? " +
+    "LEFT JOIN student_groups sg ON sg.id = gm.group_id AND sg.status = 'active' " +
     "WHERE pa.passage_id = ? AND pa.status = 'active' " +
     "AND (pa.starts_at IS NULL OR pa.starts_at <= datetime('now')) " +
     "AND (pa.ends_at IS NULL OR pa.ends_at > datetime('now')) " +
@@ -374,7 +377,7 @@ async function isPassageAvailableToStudent(db, passageId, profile, userId) {
     "OR (pa.target_type = 'plan' AND lower(pa.target_id) = lower(?)) " +
     "OR (pa.target_type = 'institute' AND pa.target_id = CAST(im.institute_id AS TEXT)) " +
     "OR (pa.target_type = 'batch' AND pa.target_id = CAST(im.institute_id AS TEXT) || ':' || im.batch_name) " +
-    "OR (pa.target_type = 'group' AND pa.target_id = CAST(gm.group_id AS TEXT))) LIMIT 1"
+    "OR (pa.target_type = 'group' AND pa.target_id = CAST(sg.id AS TEXT))) LIMIT 1"
   ).bind(userId, userId, passageId, userId, profile.id, profile.exam_id, profile.plan || 'free').first();
   return Boolean(matched);
 }
