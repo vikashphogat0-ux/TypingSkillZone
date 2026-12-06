@@ -185,9 +185,9 @@ export function composePassageBlocks(blocks, options = {}) {
 }
 
 export function splitPassageBlocks(blocks) {
-  const source = Array.isArray(blocks) ? blocks : [];
+  const inputBlocks = Array.isArray(blocks) ? blocks : [];
   const expanded = [];
-  for (const block of source) {
+  for (const block of inputBlocks) {
     const lines = String(block?.text || '').split(/\r?\n/u);
     if (!lines.some(line => isPassageMarker(line))) {
       expanded.push(block);
@@ -220,18 +220,16 @@ export function splitPassageBlocks(blocks) {
   const marked = expanded.map((block, index) => ({ block, index }))
     .filter(item => isPassageMarker(item.block?.text));
   if (!marked.length) return [{ label: '', blocks: expanded }];
-  const source = expanded;
-
   const segments = [];
-  const prefix = source.slice(0, marked[0].index);
+  const prefix = expanded.slice(0, marked[0].index);
   for (let index = 0; index < marked.length; index += 1) {
     const start = marked[index].index;
-    const end = marked[index + 1]?.index ?? source.length;
+    const end = marked[index + 1]?.index ?? expanded.length;
     const marker = source[start];
     const segmentBlocks = [
       ...(index === 0 ? prefix : []),
       { ...marker, type: 'passage-marker', includeInPassage: Boolean(passageMarkerInfo(marker.text).title) },
-      ...source.slice(start + 1, end)
+      ...expanded.slice(start + 1, end)
     ];
     const label = marker.text.trim();
     segments.push({ label, blocks: segmentBlocks });
