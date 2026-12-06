@@ -40,13 +40,21 @@ function nextPassageNumber(){
 async function refreshNextNumber(){
  const exam=currentExam();
  if(!exam){nextNumberHint=1;return;}
- const data=await api('/api/admin/passages/next-number?examId='+encodeURIComponent(exam.id));
- nextNumberHint=Number(data.nextNumber)||1;
+ try{
+  const data=await api('/api/admin/passages/next-number?examId='+encodeURIComponent(exam.id));
+  nextNumberHint=Number(data.nextNumber)||1;
+ }catch(error){
+  const existing=passages.filter(p=>Number(p.exam_id)===Number(exam.id)).map(p=>Number(p.passage_number)||0);
+  nextNumberHint=Math.max(0,...existing)+1;
+  refreshTitle();
+  throw error;
+ }
  refreshTitle();
 }
 function previewPassageNumber(index=activeIndex){
  const first=Number($('#passage-number').value)||nextPassageNumber();
- return first+Math.max(0,index);
+ const preceding=index<0?0:queue.slice(0,index).filter(item=>!item.error).length;
+ return first+preceding;
 }
 function generatedPassageTitle(number){
  const exam=currentExam();
