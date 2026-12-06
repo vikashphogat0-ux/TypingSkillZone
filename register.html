@@ -675,7 +675,7 @@
         await apiRequest('/api/auth/resend-verification', { email: pendingEmail });
         startResendTimer();
       } catch (error) {
-        // Handle error
+        showError('otp', error.message || 'Unable to resend the verification code. Please try again.');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Resend code';
