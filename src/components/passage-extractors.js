@@ -146,18 +146,24 @@ function splitTextIntoBlocks(source, sourceType = 'txt') {
       }
     }
     // Explicit passage markers are kept as separate, excluded source blocks.
-    if (lines.length === 1 && isPassageMarker(text)) type = 'passage-marker';
+    const markerInfo = lines.length === 1 ? passageMarkerInfo(text) : { isMarker: false, title: '' };
+    if (markerInfo.isMarker) type = 'passage-marker';
     sequence += 1;
     blocks.push(makeBlock(text, type, 'B' + String(sequence).padStart(4, '0'), {
       source: sourceType,
-      confidence: type === 'heading' ? 0.99 : type === 'passage-marker' ? 1 : 0.85
+      confidence: type === 'heading' ? 0.99 : type === 'passage-marker' ? 1 : 0.85,
+      ...(markerInfo.isMarker ? { includeInPassage: Boolean(markerInfo.title) } : {})
     }));
   }
   return blocks;
 }
 
+function passageMarkerInfo(value) {
+  const match = String(value || '').match(/^\s*(?:[-=*#]+\s*)?(?:passage|text)\s*(?:(?:no\.?|number)\s*)?(?:#\s*)?(?:\d{1,3}|[ivxlcdm]{1,8})(?:\s*[:.)-]\s*(.*))?\s*$/iu);
+  return match ? { isMarker: true, title: String(match[1] || '').trim() } : { isMarker: false, title: '' };
+}
 function isPassageMarker(value) {
-  return /^\s*(?:[-=*#]+\s*)?(?:passage|text)\s*(?:(?:no\.?|number)\s*)?(?:#\s*)?(?:\d{1,3}|[ivxlcdm]{1,8})\s*[:.)-]?\s*$/iu.test(String(value || ''));
+  return passageMarkerInfo(value).isMarker;
 }
 
 export function composePassageBlocks(blocks, options = {}) {
@@ -192,7 +198,7 @@ export function splitPassageBlocks(blocks) {
     const marker = source[start];
     const segmentBlocks = [
       ...(index === 0 ? prefix : []),
-      { ...marker, type: 'passage-marker', includeInPassage: false },
+      { ...marker, type: 'passage-marker', includeInPassage: Boolean(passageMarkerInfo(marker.text).title) },
       ...source.slice(start + 1, end)
     ];
     const label = marker.text.trim();
@@ -296,10 +302,9 @@ export async function extractPassageFile(file) {
     const source = await file.text();
     result = {
       text: source,
-      blocks: ext === 'csv'
-        ? splitTextIntoBlocks(source, 'csv')
-        : splitTextIntoBlocks(source, ext)
-    , detectedType: ext };
+      blocks: splitTextIntoBlocks(source, ext),
+      detectedType: ext
+    };
   } else if (['html', 'htm'].includes(ext)) {
     const blocks = await htmlToBlocks(file);
     result = { text: composePassageBlocks(blocks, { includeExcluded: true }), blocks, detectedType: 'html' };
