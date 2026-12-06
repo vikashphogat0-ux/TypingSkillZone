@@ -12,6 +12,7 @@ const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInt
 let passageContent='';
 let testConfig=null;
 let passage=null;
+let passageFormatter={paragraphSpacing:16,lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180};
 const elements={
  layout,header:$('test-header'),examName:$('test-exam-name'),passageTitle:$('test-passage-title'),
  timerValue:$('timer-value'),grossWpm:$('gross-wpm'),netWpm:$('net-wpm'),accuracy:$('accuracy'),errors:$('errors'),
@@ -72,16 +73,45 @@ function toast(text){
  node.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#172033;color:#fff;padding:12px 20px;border-radius:9px;z-index:1500;max-width:min(90vw,520px);font-size:13px;text-align:center';
  document.body.append(node);setTimeout(()=>node.remove(),3200);
 }
+function applyPassageFormatter(){
+ const config=passageFormatter||{};
+ const container=elements.passageContainer;
+ if(!container)return;
+ container.style.maxWidth=Math.min(1200,Math.max(480,Number(config.containerWidth)||1180))+'px';
+ container.style.fontSize=Math.min(24,Math.max(10,Number(config.fontSize)||16))+'px';
+ container.style.lineHeight=String(Math.min(3,Math.max(1,Number(config.lineSpacing)||1.9)));
+ container.style.textAlign=['left','right','center','justify'].includes(config.textAlign)?config.textAlign:'left';
+ container.style.tabSize=String(Math.min(16,Math.max(2,Number(config.tabWidth)||8)));
+ container.style.whiteSpace='pre-wrap';
+ container.style.textIndent='0';
+ container.style.fontFamily=/hindi|devanagari/i.test(passage?.language||'')?
+  '"Noto Sans Devanagari","IBM Plex Mono",monospace':'"IBM Plex Mono",monospace';
+ container.style.setProperty('--passage-paragraph-spacing',Math.min(48,Math.max(0,Number(config.paragraphSpacing)||0))+'px');
+}
+
 function renderPassage(){
  const expected=units(passageContent),typed=units(state.typedText);
  const fragment=document.createDocumentFragment();
+ const paragraphMode=['paragraph','custom'].includes(passage?.format);
  expected.forEach((char,index)=>{
   const span=document.createElement('span');span.className='passage-char';
   if(index<typed.length)span.classList.add(typed[index]===char?'correct':'error');
   else if(index===typed.length&&state.status==='running')span.classList.add('current');
+  if(paragraphMode&&char==='\n'&&expected[index-1]==='\n'){
+   span.classList.add('paragraph-break');
+   span.style.display='block';
+   span.style.height=(Number(passageFormatter.paragraphSpacing)||0)+'px';
+   span.style.lineHeight='0';
+   span.style.whiteSpace='normal';
+  }
+  if(paragraphMode&&Number(passageFormatter.indentation)>0&&(index===0||(expected[index-1]==='\n'&&expected[index-2]==='\n'))){
+   span.style.display='inline-block';
+   span.style.marginInlineStart=Number(passageFormatter.indentation)+'px';
+  }
   span.textContent=char;fragment.append(span);
  });
  elements.passageContainer.replaceChildren(fragment);
+ applyPassageFormatter();
 }
 function renderTyped(){
  const input=elements.typingInput;
@@ -268,6 +298,11 @@ async function loadTest(){
  try{
   const data=await api('/api/practice/passages/'+passageId+'?profileId='+profileId);
   passage=data.passage;passageContent=passage.content;
+  try {
+   const stored=typeof passage.formatter_config==='string'?JSON.parse(passage.formatter_config||'{}'):(passage.formatter_config||{});
+   passageFormatter={paragraphSpacing:16,lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180,...stored};
+  } catch { passageFormatter={paragraphSpacing:16,lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180}; }
+  applyPassageFormatter();
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
    examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,

@@ -13,7 +13,13 @@
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
     "@neondatabase/serverless": "^1.2.2",
+    "buffer": "^6.0.3",
+    "events": "^3.3.0",
     "hono": "^4.13.23",
+    "officeparser": "^8.9.0",
+    "path-browserify": "^1.0.1",
+    "stream-browserify": "^3.0.0",
+    "word-extractor": "^1.0.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

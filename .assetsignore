@@ -22,3 +22,8 @@ neon/
 .gitignore
 .assetsignore
 .github/
+
+# Development-only parser source and Node/browser shim modules.
+*.mjs
+src/components/shims/
+src/components/passage-extractors.js
