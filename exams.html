@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Browse all government typing examinations on Typing Skill Zone - SSC, High Courts, Police, Railways and more">
+  <meta name="description" content="Browse the active government typing examination profiles currently configured on TypingSkillZone.">
   <title>Examinations - Typing Skill Zone</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,7 +25,7 @@
           </ol>
         </nav>
         <h1 class="page-title">Examinations</h1>
-        <p class="page-description">Explore 100+ government typing examinations with official patterns, rules, and practice passages</p>
+        <p class="page-description">Browse the active examination profiles currently configured for practice on TypingSkillZone. Each profile shows its stored language, keyboard, qualifying speed and duration.</p>
       </div>
     </section>
 
@@ -60,11 +60,6 @@
             <fieldset class="filter-fieldset">
               <legend>Language</legend>
               <div class="filter-options" id="language-filters"></div>
-            </fieldset>
-
-            <fieldset class="filter-fieldset">
-              <legend>Access</legend>
-              <div class="filter-options" id="access-filters"></div>
             </fieldset>
 
             <fieldset class="filter-fieldset">
@@ -244,10 +239,6 @@
       languages.forEach(lang => {
         languageContainer.appendChild(createFilterCheckbox('language', lang, lang));
       });
-
-      // Pricing and access tiers are not stored in the current examination schema.
-      const accessContainer = document.getElementById('access-filters');
-      accessContainer.closest('fieldset')?.setAttribute('hidden', '');
 
       // Speed ranges
       const speedContainer = document.getElementById('speed-filters');
