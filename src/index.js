@@ -1257,7 +1257,7 @@ for (const [route, asset] of Object.entries(pageAliases)) {
 
 app.get('/admin/content/:section', (c) => serveStaticPage(c, '/admin-content.html', { section: c.req.param('section') }));
 app.get('/faq', (c) => c.redirect('/#home-faq-title', 302));
-app.get('/about', (c) => c.redirect('/#features', 302));
+app.get('/about', (c) => serveStaticPage(c, '/about.html'));
 app.get('/exams/:examCode', (c) => serveStaticPage(c, '/exam-detail.html', { code: c.req.param('examCode') }));
 app.get('/test/:profileId/next', (c) => c.redirect('/passages?profileId=' + encodeURIComponent(c.req.param('profileId')), 302));
 app.get('/test/:profileId/:passageId', (c) => serveStaticPage(c, '/test.html', {
