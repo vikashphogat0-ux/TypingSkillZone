@@ -1,0 +1,64 @@
+:root{--student-navy:#102344;--student-blue:#2563eb;--student-bg:#f4f7fc;--student-border:#e1e8f2}
+.student-layout{display:flex;min-height:100vh;background:var(--student-bg);color:#14243d}
+.student-sidebar{position:sticky;top:0;display:flex;flex-direction:column;width:252px;min-width:252px;height:100vh;padding:19px 14px;background:linear-gradient(180deg,#102344 0%,#0b1932 100%);color:rgba(255,255,255,.82)}
+.student-brand{display:flex;align-items:center;gap:10px;padding:4px 8px 19px;color:#fff;text-decoration:none;font:700 20px/1 'IBM Plex Sans Condensed',sans-serif;border-bottom:1px solid rgba(255,255,255,.12)}
+.student-brand:hover{color:#fff;text-decoration:none}
+.student-brand-mark{display:grid;width:36px;height:36px;place-items:center;border-radius:10px;background:#2563eb;color:#fff;font-size:19px}
+.student-nav{display:grid;gap:5px;padding:20px 0;flex:1}
+.student-nav-group{display:grid;gap:4px;margin-bottom:16px}
+.student-nav-label{padding:0 10px 6px;color:rgba(255,255,255,.42);font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+.student-nav a{display:flex;align-items:center;gap:11px;min-height:40px;padding:0 11px;border-radius:9px;color:rgba(255,255,255,.68);font-size:12px;font-weight:600;text-decoration:none}
+.student-nav a:hover{color:#fff;background:rgba(255,255,255,.08);text-decoration:none}
+.student-nav a.active{color:#fff;background:rgba(68,124,228,.25);box-shadow:inset 3px 0 #86adff}
+.student-nav-icon{display:inline-grid;width:18px;place-items:center;color:#a9c6ff;font-size:16px}
+.student-sidebar-footer{display:grid;gap:10px;padding:15px 5px 2px;border-top:1px solid rgba(255,255,255,.12)}
+.student-user{display:flex;align-items:center;gap:10px;padding:4px}
+.student-avatar{display:grid;width:34px;height:34px;place-items:center;border-radius:50%;background:#234578;color:#fff;font-weight:700}
+.student-user-name{margin:0;color:#fff;font-size:12px;font-weight:600}
+.student-user-email{margin:3px 0 0;color:rgba(255,255,255,.48);font-size:10px}
+.student-logout{min-height:36px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:transparent;color:rgba(255,255,255,.76);font-size:12px;font-weight:600}
+.student-logout:hover{background:rgba(255,255,255,.08);color:#fff}
+.student-main{min-width:0;flex:1}
+.student-topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;min-height:72px;padding:0 clamp(18px,3vw,36px);border-bottom:1px solid var(--student-border);background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}
+.student-topbar-title{margin:0;color:#102344;font:600 23px/1.2 'IBM Plex Sans Condensed',sans-serif}
+.student-topbar-right{display:flex;align-items:center;gap:12px}
+.student-topbar-user{color:#52647d;font-size:12px;font-weight:600}
+.student-mobile-menu{display:none;width:40px;height:40px;place-items:center;border:1px solid var(--student-border);border-radius:9px;background:#fff;color:#102344}
+.student-content{max-width:1440px;margin:0 auto;padding:30px clamp(18px,3vw,36px) 55px}
+.student-page-heading{margin-bottom:22px}
+.student-eyebrow{color:#2563eb;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+.student-page-heading h2{margin:8px 0;color:#102344;font:600 34px/1.12 'IBM Plex Sans Condensed',sans-serif}
+.student-page-heading p{max-width:800px;margin:0;color:#677a92;font-size:14px;line-height:1.75}
+.student-info-banner{margin:0 0 20px;padding:13px 16px;border:1px solid #d9e5f6;border-radius:11px;background:#f7faff;color:#49627f;font-size:12px;line-height:1.65}
+.student-info-banner[data-kind=error]{border-color:#f0cbcb;background:#fff7f7;color:#9f3333}
+.student-panel{margin:17px 0;border:1px solid var(--student-border);border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(16,35,68,.025)}
+.student-panel-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 19px;border-bottom:1px solid #edf1f6}
+.student-panel-header h3{margin:0;color:#102344;font:600 20px 'IBM Plex Sans Condensed',sans-serif}
+.student-panel-body{padding:19px}
+.student-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.student-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.student-field{display:grid;gap:6px}
+.student-field label{color:#42536b;font-size:12px;font-weight:600}
+.student-field input,.student-field select{width:100%;min-height:42px;padding:8px 11px;border:1px solid #dbe3ef;border-radius:9px;background:#fff;color:#172b47;font:13px 'IBM Plex Sans',sans-serif}
+.student-field input:focus,.student-field select:focus{outline:3px solid rgba(37,99,235,.17);border-color:#80a9f3}
+.student-field-full{grid-column:1/-1}
+.student-form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.student-card{display:flex;flex-direction:column;gap:12px;min-height:190px;padding:19px;border:1px solid var(--student-border);border-radius:14px;background:#fff;transition:box-shadow .16s ease,border-color .16s ease}
+.student-card:hover{border-color:#c6d7f6;box-shadow:0 10px 28px rgba(16,35,68,.07)}
+.student-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.student-card h3{margin:0;color:#102344;font:600 21px/1.2 'IBM Plex Sans Condensed',sans-serif}
+.student-card p{margin:0;color:#6a7c92;font-size:12px;line-height:1.65}
+.student-card-meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:auto;color:#61728a;font-size:11px}
+.student-status{display:inline-flex;align-items:center;padding:4px 9px;border-radius:99px;background:#edf4ff;color:#2458a8;font-size:10px;font-weight:700}
+.student-card-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.student-card-actions a{font-size:12px}
+.student-empty{grid-column:1/-1;padding:28px;border:1px dashed #ccd6e4;border-radius:13px;background:#fff;text-align:center}
+.student-empty h3{margin:0 0 7px;color:#102344;font:600 21px 'IBM Plex Sans Condensed',sans-serif}
+.student-empty p{margin:0 0 14px;color:#6c7d93;font-size:13px;line-height:1.7}
+.student-muted{color:#73839a;font-size:11px}
+.student-message{min-height:18px;margin:8px 0 0;color:#b42318;font-size:12px}
+.student-message.success{color:#16845b}
+.student-sidebar-overlay{display:none}
+@media(max-width:1000px){.student-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){.student-sidebar{position:fixed;z-index:101;left:0;top:0;transform:translateX(-100%);transition:transform .18s ease;box-shadow:0 18px 40px rgba(8,22,45,.24)}.student-sidebar.open{transform:translateX(0)}.student-sidebar-overlay{display:block;position:fixed;z-index:100;inset:0;background:rgba(7,18,36,.5);opacity:0;visibility:hidden;transition:.18s}.student-sidebar-overlay.open{opacity:1;visibility:visible}.student-mobile-menu{display:grid}.student-topbar{justify-content:flex-start}.student-topbar-right{margin-left:auto}.student-content{padding:22px 16px 40px}}
+@media(max-width:560px){.student-grid{grid-template-columns:1fr}.student-form-grid{grid-template-columns:1fr}.student-field-full{grid-column:auto}.student-page-heading h2{font-size:30px}.student-panel-body{padding:15px}.student-topbar{min-height:64px}.student-topbar-title{font-size:21px}}

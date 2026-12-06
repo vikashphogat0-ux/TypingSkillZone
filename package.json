@@ -7,7 +7,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "node --test",
-    "db:local": "wrangler d1 execute typing-skill-db --local --file=./schema.sql"
+    "db:local": "wrangler d1 execute typing-skill-zone-current --local --file=./schema.sql",
+    "db:migrate:local": "wrangler d1 execute typing-skill-zone-current --local --file=./migrations/0002_passage_management.sql"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",

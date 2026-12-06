@@ -26,6 +26,16 @@ CREATE TABLE IF NOT EXISTS examinations (
   duration_minutes INTEGER DEFAULT 10,
   passing_wpm INTEGER DEFAULT 30,
   passing_accuracy REAL DEFAULT 90,
+  evaluation_mode TEXT NOT NULL DEFAULT 'character',
+  error_penalty REAL NOT NULL DEFAULT 1,
+  max_errors INTEGER,
+  backspace_allowed INTEGER NOT NULL DEFAULT 1,
+  delete_allowed INTEGER NOT NULL DEFAULT 0,
+  arrow_keys_allowed INTEGER NOT NULL DEFAULT 0,
+  paste_disabled INTEGER NOT NULL DEFAULT 1,
+  show_errors_live INTEGER NOT NULL DEFAULT 1,
+  passage_format TEXT NOT NULL DEFAULT 'continuous',
+  input_mode TEXT NOT NULL DEFAULT 'paper-to-screen',
   status TEXT DEFAULT 'active',
   display_order INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now'))
@@ -106,6 +116,29 @@ CREATE TABLE IF NOT EXISTS institutes (
   registered_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS passages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  exam_id INTEGER NOT NULL,
+  passage_number INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  language TEXT NOT NULL,
+  format TEXT NOT NULL DEFAULT 'continuous',
+  difficulty TEXT NOT NULL DEFAULT 'standard',
+  word_count INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'draft',
+  display_order INTEGER NOT NULL DEFAULT 0,
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (exam_id) REFERENCES examinations(id),
+  FOREIGN KEY (created_by) REFERENCES users(id),
+  UNIQUE (exam_id, passage_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_passages_exam_status_order ON passages (exam_id, status, display_order, passage_number);
+CREATE INDEX IF NOT EXISTS idx_passages_language_status ON passages (language, status);
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_student_profiles_user ON student_profiles(user_id);

@@ -48,6 +48,14 @@ const resendSchema = z.object({
   email: z.string().trim().email().transform((value) => value.toLowerCase())
 }).strict();
 
+const forgotPasswordSchema = resendSchema;
+
+const resetPasswordSchema = z.object({
+  email: z.string().trim().email().transform((value) => value.toLowerCase()),
+  token: z.string().min(32).max(256),
+  password: z.string().min(8).max(128)
+}).strict();
+
 const verifyEmailSchema = z.object({
   email: z.string().trim().email().transform((value) => value.toLowerCase()),
   code: z.string().regex(/^\d{6}$/)
@@ -115,6 +123,71 @@ const instituteSchema = z.object({
   }).strict().optional()
 }).strict();
 
+const adminStudentStatusSchema = z.object({
+  status: z.enum(['active', 'pending', 'suspended', 'inactive'])
+}).strict();
+
+const examinationSchema = z.object({
+  code: z.string().trim().min(2).max(64).regex(/^[A-Za-z0-9_-]+$/).transform((value) => value.toUpperCase()),
+  name: z.string().trim().min(2).max(160),
+  description: z.string().trim().max(500).optional(),
+  language: z.string().trim().min(2).max(40),
+  keyboard: z.string().trim().min(2).max(40),
+  durationMinutes: z.number().int().min(1).max(180).default(10),
+  passingWpm: z.number().int().min(0).max(500).default(30),
+  passingAccuracy: z.number().finite().min(0).max(100).default(90),
+  status: z.enum(['active', 'inactive']).default('active'),
+  displayOrder: z.number().int().min(0).max(10000).default(0),
+  evaluationMode: z.enum(['character', 'word']).default('character'),
+  errorPenalty: z.number().finite().min(0).max(100).default(1),
+  maxErrors: z.number().int().min(0).max(100000).nullable().optional(),
+  backspaceAllowed: z.boolean().default(true),
+  deleteAllowed: z.boolean().default(false),
+  arrowKeysAllowed: z.boolean().default(false),
+  pasteDisabled: z.boolean().default(true),
+  showErrorsLive: z.boolean().default(true),
+  passageFormat: z.enum(['continuous', 'paragraph', 'tabbed']).default('continuous'),
+  inputMode: z.enum(['paper-to-screen', 'screen-to-screen']).default('paper-to-screen')
+}).strict();
+
+const examinationUpdateSchema = examinationSchema.partial().strict().refine(
+  (data) => Object.keys(data).length > 0,
+  { message: 'At least one examination field must be supplied.' }
+);
+
+const instituteUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(160).optional(),
+  adminName: z.string().trim().min(1).max(120).optional(),
+  adminEmail: z.string().trim().email().optional(),
+  adminPhone: z.string().trim().max(30).optional(),
+  email: z.string().trim().email().optional(),
+  phone: z.string().trim().max(30).optional(),
+  address: z.string().trim().max(500).optional(),
+  city: z.string().trim().max(100).optional(),
+  state: z.string().trim().max(100).optional(),
+  pincode: z.string().trim().max(20).optional(),
+  plan: z.string().trim().max(40).optional(),
+  status: z.enum(['active', 'pending', 'suspended', 'inactive']).optional(),
+  settings: z.object({ allowStudentSignup: z.boolean().optional(), requireApproval: z.boolean().optional(), customPassages: z.boolean().optional(), whiteLabel: z.boolean().optional() }).strict().optional()
+}).strict().refine((data) => Object.keys(data).length > 0, { message: 'At least one institute field must be supplied.' });
+
+const passageSchema = z.object({
+  examId: z.number().int().positive(),
+  passageNumber: z.number().int().positive().max(100000),
+  title: z.string().trim().min(2).max(180),
+  content: z.string().trim().min(40).max(50000),
+  language: z.string().trim().min(2).max(40),
+  format: z.enum(['continuous', 'paragraph', 'tabbed']).default('continuous'),
+  difficulty: z.enum(['easy', 'standard', 'hard']).default('standard'),
+  status: z.enum(['draft', 'published', 'archived']).default('draft'),
+  displayOrder: z.number().int().min(0).max(100000).default(0)
+}).strict();
+
+const passageUpdateSchema = passageSchema.omit({ examId: true }).partial().strict().refine(
+  (data) => Object.keys(data).length > 0,
+  { message: 'At least one passage field must be supplied.' }
+);
+
 function randomVerificationCode() {
   const value = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
   return String(value).padStart(6, '0');
@@ -136,6 +209,48 @@ async function hashVerificationCode(code, secret) {
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+async function hashPasswordResetToken(token, secret) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const digest = new Uint8Array(await crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode('typing-skill-zone:password-reset:' + token)
+  ));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function randomOpaqueToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    { name: 'PBKDF2' },
+    false,
+    ['deriveBits']
+  );
+  const hash = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    key,
+    256
+  ));
+  const saltHex = Array.from(salt, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const hashHex = Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return saltHex + ':' + hashHex;
+}
+
 function constantTimeHexEqual(left, right) {
   if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) return false;
   let difference = 0;
@@ -143,6 +258,31 @@ function constantTimeHexEqual(left, right) {
     difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
   }
   return difference === 0;
+}
+
+async function sendPasswordResetEmail(env, email, name, token) {
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM || !env.FRONTEND_URL) {
+    throw new Error('Password reset email is not configured.');
+  }
+
+  const resetUrl = new URL('/reset-password', env.FRONTEND_URL);
+  resetUrl.searchParams.set('email', email);
+  resetUrl.searchParams.set('token', token);
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + env.RESEND_API_KEY,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: env.EMAIL_FROM,
+      to: [email],
+      subject: 'Reset your Typing Skill Zone password',
+      text: 'Hello ' + name + ',\n\nUse the following link to reset your Typing Skill Zone password. This link expires in one hour and can be used only once:\n\n' + resetUrl.toString() + '\n\nIf you did not request a password reset, you can ignore this email.'
+    })
+  });
+
+  if (!response.ok) throw new Error('Password reset email provider rejected the request.');
 }
 
 async function sendVerificationEmail(env, email, name, code) {
@@ -209,21 +349,7 @@ app.post('/api/auth/register', zValidator('json', registerSchema), async (c) => 
   const existing = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
   if (existing) return c.json({ error: 'User already exists.' }, 409);
 
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    { name: 'PBKDF2' },
-    false,
-    ['deriveBits']
-  );
-  const hash = new Uint8Array(await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
-    key,
-    256
-  ));
-  const saltHex = Array.from(salt, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  const hashHex = Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const passwordHash = await hashPassword(password);
   const code = randomVerificationCode();
   const tokenRecord = JSON.stringify({
     hash: await hashVerificationCode(code, c.env.JWT_SECRET),
@@ -232,7 +358,7 @@ app.post('/api/auth/register', zValidator('json', registerSchema), async (c) => 
 
   const insert = await db.prepare(
     "INSERT INTO users (name, email, password, email_verification_token, role, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'USER', 'pending', datetime('now'), datetime('now'))"
-  ).bind(name, email, saltHex + ':' + hashHex, tokenRecord).run();
+  ).bind(name, email, passwordHash, tokenRecord).run();
 
   const userId = insert.meta?.last_row_id;
   if (!userId) return c.json({ error: 'Unable to create account.' }, 500);
@@ -374,11 +500,80 @@ app.post('/api/auth/login', zValidator('json', loginSchema), async (c) => {
   });
 });
 
+app.post('/api/auth/forgot-password', zValidator('json', forgotPasswordSchema), async (c) => {
+  const db = c.get('db');
+  const { email } = c.req.valid('json');
+  const genericResponse = { success: true, message: 'If an active account exists for this email, a reset link will be sent.' };
+
+  if (!c.env.RESEND_API_KEY || !c.env.EMAIL_FROM || !c.env.JWT_SECRET || c.env.JWT_SECRET.length < 32 || !c.env.FRONTEND_URL) {
+    return c.json({ error: 'Password reset is temporarily unavailable.' }, 503);
+  }
+
+  const user = await db.prepare(
+    "SELECT id, name, status, email_verification_token, updated_at FROM users WHERE email = ? AND status = 'active'"
+  ).bind(email).first();
+  if (!user) return c.json(genericResponse, 202);
+
+  const token = randomOpaqueToken();
+  const tokenRecord = JSON.stringify({
+    purpose: 'password_reset',
+    hash: await hashPasswordResetToken(token, c.env.JWT_SECRET)
+  });
+  const updated = await db.prepare(
+    "UPDATE users SET email_verification_token = ?, updated_at = datetime('now') WHERE id = ? AND status = 'active' AND (email_verification_token IS NULL OR updated_at <= datetime('now', '-60 seconds'))"
+  ).bind(tokenRecord, user.id).run();
+  if (updated.meta?.changes !== 1) return c.json(genericResponse, 202);
+
+  try {
+    await sendPasswordResetEmail(c.env, email, user.name, token);
+  } catch {
+    await db.prepare(
+      "UPDATE users SET email_verification_token = NULL, updated_at = datetime('now', '-60 seconds') WHERE id = ? AND email_verification_token = ? AND status = 'active'"
+    ).bind(user.id, tokenRecord).run();
+  }
+  return c.json(genericResponse, 202);
+});
+
+app.post('/api/auth/reset-password', zValidator('json', resetPasswordSchema), async (c) => {
+  const db = c.get('db');
+  const { email, token, password } = c.req.valid('json');
+  if (!c.env.JWT_SECRET || c.env.JWT_SECRET.length < 32) {
+    return c.json({ error: 'Authentication service is not configured.' }, 503);
+  }
+
+  const user = await db.prepare(
+    "SELECT id, email_verification_token FROM users WHERE email = ? AND status = 'active' AND updated_at >= datetime('now', '-1 hour')"
+  ).bind(email).first();
+  if (!user || !user.email_verification_token) {
+    return c.json({ error: 'This password reset link is invalid or has expired.' }, 400);
+  }
+
+  let record;
+  try { record = JSON.parse(user.email_verification_token); } catch { record = null; }
+  if (!record || record.purpose !== 'password_reset' || typeof record.hash !== 'string') {
+    return c.json({ error: 'This password reset link is invalid or has expired.' }, 400);
+  }
+
+  const suppliedHash = await hashPasswordResetToken(token, c.env.JWT_SECRET);
+  if (!constantTimeHexEqual(record.hash, suppliedHash)) {
+    return c.json({ error: 'This password reset link is invalid or has expired.' }, 400);
+  }
+
+  const passwordHash = await hashPassword(password);
+  const updated = await db.prepare(
+    "UPDATE users SET password = ?, email_verification_token = NULL, updated_at = datetime('now') WHERE id = ? AND email = ? AND email_verification_token = ? AND status = 'active' AND updated_at >= datetime('now', '-1 hour')"
+  ).bind(passwordHash, user.id, email, user.email_verification_token).run();
+  if (updated.meta?.changes !== 1) {
+    return c.json({ error: 'This password reset link is invalid or has expired.' }, 400);
+  }
+  return c.json({ success: true, message: 'Your password has been reset. You can now sign in.' });
+});
+
 app.use('/api/user/*', authMiddleware);
 app.use('/api/student/*', authMiddleware);
 app.use('/api/practice/*', authMiddleware);
 app.use('/api/results', authMiddleware);
-app.use('/api/exams*', authMiddleware);
+// Active examination metadata is public; profile and practice data remain authenticated.
 
 app.get('/api/user/profile', async (c) => {
   const db = c.get('db');
@@ -415,6 +610,154 @@ app.put('/api/user/profile', zValidator('json', profileUpdateSchema), async (c) 
   return c.json({ success: true, user, emailChangeRequiresVerification: true });
 });
 
+app.get('/api/admin/students', authMiddleware, adminMiddleware, async (c) => {
+  const rawLimit = Number(c.req.query('limit') || 100);
+  const limit = Number.isSafeInteger(rawLimit) ? Math.min(Math.max(rawLimit, 1), 250) : 100;
+  const rawSearch = String(c.req.query('q') || '').trim().toLowerCase().slice(0, 120);
+  let query = 'SELECT u.id, u.name, u.email, u.role, u.status, u.created_at, u.updated_at, ' +
+    '(SELECT COUNT(*) FROM student_profiles sp WHERE sp.user_id = u.id) AS profile_count, ' +
+    '(SELECT COUNT(*) FROM results r WHERE r.student_id = u.id) AS result_count FROM users u';
+  const values = [];
+  if (rawSearch) { query += ' WHERE lower(u.name) LIKE ? OR lower(u.email) LIKE ?'; values.push('%' + rawSearch + '%', '%' + rawSearch + '%'); }
+  query += ' ORDER BY u.created_at DESC LIMIT ?'; values.push(limit);
+  const students = await c.get('db').prepare(query).bind(...values).all();
+  return c.json({ success: true, students: students.results || [] });
+});
+
+app.patch('/api/admin/students/:studentId', authMiddleware, adminMiddleware, zValidator('json', adminStudentStatusSchema), async (c) => {
+  const studentId = Number(c.req.param('studentId'));
+  if (!Number.isSafeInteger(studentId) || studentId <= 0) return c.json({ error: 'Invalid student ID.' }, 400);
+  if (studentId === Number(c.get('user').userId)) return c.json({ error: 'You cannot change your own account status here.' }, 400);
+  const { status } = c.req.valid('json');
+  const updated = await c.get('db').prepare("UPDATE users SET status = ?, updated_at = datetime('now') WHERE id = ? AND role = 'USER'").bind(status, studentId).run();
+  if (updated.meta?.changes !== 1) return c.json({ error: 'Student not found or cannot be changed.' }, 404);
+  const student = await c.get('db').prepare('SELECT id, name, email, role, status, created_at, updated_at FROM users WHERE id = ?').bind(studentId).first();
+  return c.json({ success: true, student });
+});
+
+app.get('/api/admin/exam-profiles', authMiddleware, adminMiddleware, async (c) => {
+  const profiles = await c.get('db').prepare('SELECT sp.id, sp.user_id, u.name AS student_name, u.email AS student_email, sp.exam_id, e.code AS exam_code, e.name AS exam_name, sp.language, sp.keyboard, sp.priority, sp.qualification, sp.progress, sp.status, sp.plan, sp.profile_completion, sp.created_at, sp.updated_at FROM student_profiles sp JOIN users u ON u.id = sp.user_id JOIN examinations e ON e.id = sp.exam_id ORDER BY sp.created_at DESC LIMIT 250').all();
+  return c.json({ success: true, profiles: profiles.results || [] });
+});
+
+app.get('/api/admin/exams', authMiddleware, adminMiddleware, async (c) => {
+  const exams = await c.get('db').prepare('SELECT * FROM examinations ORDER BY display_order, name').all();
+  return c.json({ success: true, exams: exams.results || [] });
+});
+
+app.post('/api/admin/exams', authMiddleware, adminMiddleware, zValidator('json', examinationSchema), async (c) => {
+  const data = c.req.valid('json');
+  const existing = await c.get('db').prepare('SELECT id FROM examinations WHERE code = ?').bind(data.code).first();
+  if (existing) return c.json({ error: 'An examination with this code already exists.' }, 409);
+  const result = await c.get('db').prepare('INSERT INTO examinations (code, name, description, language, keyboard, duration_minutes, passing_wpm, passing_accuracy, evaluation_mode, error_penalty, max_errors, backspace_allowed, delete_allowed, arrow_keys_allowed, paste_disabled, show_errors_live, passage_format, input_mode, status, display_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(data.code, data.name, data.description || '', data.language, data.keyboard, data.durationMinutes, data.passingWpm, data.passingAccuracy, data.evaluationMode, data.errorPenalty, data.maxErrors ?? null, data.backspaceAllowed ? 1 : 0, data.deleteAllowed ? 1 : 0, data.arrowKeysAllowed ? 1 : 0, data.pasteDisabled ? 1 : 0, data.showErrorsLive ? 1 : 0, data.passageFormat, data.inputMode, data.status, data.displayOrder).run();
+  const exam = await c.get('db').prepare('SELECT * FROM examinations WHERE id = ?').bind(result.meta.last_row_id).first();
+  return c.json({ success: true, exam }, 201);
+});
+
+app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidator('json', examinationUpdateSchema), async (c) => {
+  const examId = Number(c.req.param('examId'));
+  if (!Number.isSafeInteger(examId) || examId <= 0) return c.json({ error: 'Invalid examination ID.' }, 400);
+  const data = c.req.valid('json');
+  const columns = { code: 'code', name: 'name', description: 'description', language: 'language', keyboard: 'keyboard', durationMinutes: 'duration_minutes', passingWpm: 'passing_wpm', passingAccuracy: 'passing_accuracy', evaluationMode: 'evaluation_mode', errorPenalty: 'error_penalty', maxErrors: 'max_errors', backspaceAllowed: 'backspace_allowed', deleteAllowed: 'delete_allowed', arrowKeysAllowed: 'arrow_keys_allowed', pasteDisabled: 'paste_disabled', showErrorsLive: 'show_errors_live', passageFormat: 'passage_format', inputMode: 'input_mode', status: 'status', displayOrder: 'display_order' };
+  const booleanFields = new Set(['backspaceAllowed', 'deleteAllowed', 'arrowKeysAllowed', 'pasteDisabled', 'showErrorsLive']);
+  const assignments = []; const values = [];
+  for (const [key, column] of Object.entries(columns)) if (data[key] !== undefined) { assignments.push(column + ' = ?'); values.push(booleanFields.has(key) ? (data[key] ? 1 : 0) : data[key]); }
+  values.push(examId);
+  try {
+    const updated = await c.get('db').prepare('UPDATE examinations SET ' + assignments.join(', ') + ' WHERE id = ?').bind(...values).run();
+    if (updated.meta?.changes !== 1) return c.json({ error: 'Examination not found.' }, 404);
+  } catch (error) {
+    if (String(error.message || '').toLowerCase().includes('unique')) return c.json({ error: 'An examination with this code already exists.' }, 409);
+    throw error;
+  }
+  const exam = await c.get('db').prepare('SELECT * FROM examinations WHERE id = ?').bind(examId).first();
+  return c.json({ success: true, exam });
+});
+
+app.get('/api/admin/dashboard', authMiddleware, adminMiddleware, async (c) => {
+  const db = c.get('db');
+  const counts = await db.prepare("SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM users WHERE status = 'active') AS active_users, (SELECT COUNT(*) FROM users WHERE status = 'pending') AS pending_users, (SELECT COUNT(*) FROM examinations) AS examinations, (SELECT COUNT(*) FROM examinations WHERE status = 'active') AS active_examinations, (SELECT COUNT(*) FROM institutes) AS institutes, (SELECT COUNT(*) FROM passages) AS passages, (SELECT COUNT(*) FROM passages WHERE status = 'published') AS published_passages, (SELECT COUNT(*) FROM results) AS results").first();
+  const activity = await db.prepare("SELECT 'user' AS kind, id, name AS label, email AS detail, status, created_at FROM users ORDER BY created_at DESC LIMIT 5").all();
+  const recentResults = await db.prepare("SELECT r.id, r.examination_code, r.net_wpm, r.accuracy, r.created_at, u.name AS student_name FROM results r JOIN users u ON u.id = r.student_id ORDER BY r.created_at DESC LIMIT 8").all();
+  const roles = await db.prepare('SELECT role, COUNT(*) AS user_count FROM users GROUP BY role ORDER BY role').all();
+  return c.json({ success: true, counts: counts || {}, roles: roles.results || [], activity: activity.results || [], recentResults: recentResults.results || [] });
+});
+
+app.get('/api/admin/passages', authMiddleware, adminMiddleware, async (c) => {
+  const rawLimit = Number(c.req.query('limit') || 250);
+  const limit = Number.isSafeInteger(rawLimit) ? Math.min(Math.max(rawLimit, 1), 500) : 250;
+  const passages = await c.get('db').prepare('SELECT p.*, e.code AS exam_code, e.name AS exam_name FROM passages p JOIN examinations e ON e.id = p.exam_id ORDER BY e.display_order, p.display_order, p.passage_number LIMIT ?').bind(limit).all();
+  return c.json({ success: true, passages: passages.results || [] });
+});
+
+app.post('/api/admin/passages', authMiddleware, adminMiddleware, zValidator('json', passageSchema), async (c) => {
+  const db = c.get('db');
+  const data = c.req.valid('json');
+  const exam = await db.prepare('SELECT id, language FROM examinations WHERE id = ?').bind(data.examId).first();
+  if (!exam) return c.json({ error: 'Examination not found.' }, 404);
+  if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
+  const wordCount = data.content.trim().split(/\s+/u).filter(Boolean).length;
+  try {
+    const inserted = await db.prepare('INSERT INTO passages (exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime(\'now\'), datetime(\'now\'))').bind(data.examId, data.passageNumber, data.title, data.content, data.language, data.format, data.difficulty, wordCount, data.status, data.displayOrder, c.get('user').userId).run();
+    const passage = await db.prepare('SELECT * FROM passages WHERE id = ?').bind(inserted.meta.last_row_id).first();
+    return c.json({ success: true, passage }, 201);
+  } catch (error) {
+    if (String(error.message || '').toLowerCase().includes('unique')) return c.json({ error: 'This passage number is already used for the selected examination.' }, 409);
+    throw error;
+  }
+});
+
+app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zValidator('json', passageUpdateSchema), async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
+  const data = c.req.valid('json');
+  const current = await c.get('db').prepare('SELECT p.*, e.language AS exam_language FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  if (!current) return c.json({ error: 'Passage not found.' }, 404);
+  const language = data.language ?? current.language;
+  if (String(language).toLowerCase() !== String(current.exam_language).toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
+  const columns = { passageNumber: 'passage_number', title: 'title', content: 'content', language: 'language', format: 'format', difficulty: 'difficulty', status: 'status', displayOrder: 'display_order' };
+  const assignments = []; const values = [];
+  for (const [key, column] of Object.entries(columns)) if (data[key] !== undefined) { assignments.push(column + ' = ?'); values.push(data[key]); }
+  if (data.content !== undefined) { assignments.push('word_count = ?'); values.push(data.content.trim().split(/\s+/u).filter(Boolean).length); }
+  assignments.push("updated_at = datetime('now')"); values.push(passageId);
+  try {
+    const updated = await c.get('db').prepare('UPDATE passages SET ' + assignments.join(', ') + ' WHERE id = ?').bind(...values).run();
+    if (updated.meta?.changes !== 1) return c.json({ error: 'Passage not found.' }, 404);
+  } catch (error) {
+    if (String(error.message || '').toLowerCase().includes('unique')) return c.json({ error: 'This passage number is already used for the selected examination.' }, 409);
+    throw error;
+  }
+  const passage = await c.get('db').prepare('SELECT * FROM passages WHERE id = ?').bind(passageId).first();
+  return c.json({ success: true, passage });
+});
+
+app.get('/api/practice/passages', async (c) => {
+  const profileId = Number(c.req.query('profileId'));
+  if (!Number.isSafeInteger(profileId) || profileId <= 0) return c.json({ error: 'Select an examination profile first.' }, 400);
+  const userId = c.get('user').userId;
+  const profile = await c.get('db').prepare("SELECT sp.id AS profile_id, sp.exam_id, sp.language AS profile_language, sp.keyboard AS profile_keyboard, sp.progress, e.code AS exam_code, e.name AS exam_name, e.language AS exam_language, e.keyboard AS exam_keyboard, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format, e.input_mode FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'").bind(profileId, userId).first();
+  if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
+  const passages = await c.get('db').prepare("SELECT id, exam_id, passage_number, title, language, format, difficulty, word_count, status, display_order FROM passages WHERE exam_id = ? AND status = 'published' ORDER BY display_order, passage_number").bind(profile.exam_id).all();
+  return c.json({ success: true, profile, passages: passages.results || [] });
+});
+
+app.get('/api/practice/passages/:passageId', async (c) => {
+  const passageId = Number(c.req.param('passageId'));
+  const profileId = Number(c.req.query('profileId'));
+  if (!Number.isSafeInteger(passageId) || passageId <= 0 || !Number.isSafeInteger(profileId) || profileId <= 0) return c.json({ error: 'Invalid passage or examination profile.' }, 400);
+  const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, sp.id AS profile_id, sp.language AS profile_language, sp.keyboard AS profile_keyboard, e.code AS exam_code, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
+  if (!result) return c.json({ error: 'Passage not found for the selected examination profile.' }, 404);
+  return c.json({ success: true, passage: result });
+});
+
+app.get('/api/admin/me', authMiddleware, adminMiddleware, async (c) => {
+  const user = await c.get('db').prepare(
+    "SELECT id, name, email, role, status FROM users WHERE id = ? AND status = 'active'"
+  ).bind(c.get('user').userId).first();
+  if (!user) return c.json({ error: 'Admin account not found.' }, 404);
+  return c.json({ success: true, user });
+});
+
 app.get('/api/exams', async (c) => {
   const exams = await c.get('db').prepare(
     "SELECT * FROM examinations WHERE status = 'active' ORDER BY display_order"
@@ -432,7 +775,7 @@ app.get('/api/exams/:code', async (c) => {
 
 app.get('/api/student/profiles', async (c) => {
   const profiles = await c.get('db').prepare(
-    'SELECT * FROM student_profiles WHERE user_id = ? ORDER BY created_at DESC'
+    'SELECT sp.*, e.name AS exam_name, e.code AS exam_code, e.duration_minutes, e.passing_wpm, e.passing_accuracy FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.user_id = ? ORDER BY sp.created_at DESC'
   ).bind(c.get('user').userId).all();
   return c.json({ success: true, profiles: profiles.results || [] });
 });
@@ -443,9 +786,14 @@ app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) =
   const data = c.req.valid('json');
 
   const exam = await db.prepare(
-    "SELECT id FROM examinations WHERE id = ? AND status = 'active'"
+    "SELECT id, language, keyboard FROM examinations WHERE id = ? AND status = 'active'"
   ).bind(data.examId).first();
   if (!exam) return c.json({ error: 'Active examination not found.' }, 404);
+  if (String(exam.language).toLowerCase() !== data.language.toLowerCase() || String(exam.keyboard).toLowerCase() !== data.keyboard.toLowerCase()) {
+    return c.json({ error: 'Language and keyboard must match the selected examination configuration.' }, 400);
+  }
+  const existing = await db.prepare("SELECT id FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, data.examId).first();
+  if (existing) return c.json({ error: 'An active profile for this examination already exists.' }, 409);
 
   const inserted = await db.prepare(
     "INSERT INTO student_profiles (user_id, exam_id, language, keyboard, priority, qualification, progress, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, 'active', datetime('now'), datetime('now'))"
@@ -462,9 +810,16 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const data = c.req.valid('json');
 
   const profile = await db.prepare(
-    "SELECT id FROM student_profiles WHERE id = ? AND user_id = ? AND status = 'active'"
+    "SELECT id, exam_id FROM student_profiles WHERE id = ? AND user_id = ? AND status = 'active'"
   ).bind(data.examProfileId, userId).first();
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
+
+  const passage = await db.prepare(
+    "SELECT id, passage_number FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
+  ).bind(data.passageId, profile.exam_id).first();
+  if (!passage || Number(passage.passage_number) !== data.passageNumber) {
+    return c.json({ error: 'Published passage does not belong to the selected examination profile.' }, 404);
+  }
 
   const inserted = await db.prepare(
     "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, status) VALUES (?, ?, ?, ?, datetime('now'), 'active')"
@@ -524,18 +879,42 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
   return c.json({ success: true, session });
 });
 
+app.get('/api/results', async (c) => {
+  const userId = c.get('user').userId;
+  const limitValue = Number(c.req.query('limit') || 100);
+  const limit = Number.isSafeInteger(limitValue) ? Math.min(Math.max(limitValue, 1), 250) : 100;
+  const results = await c.get('db').prepare(
+    'SELECT * FROM results WHERE student_id = ? ORDER BY created_at DESC LIMIT ?'
+  ).bind(userId, limit).all();
+  return c.json({ success: true, results: results.results || [] });
+});
+
+app.get('/api/practice/sessions', async (c) => {
+  const userId = c.get('user').userId;
+  const sessions = await c.get('db').prepare(
+    'SELECT * FROM practice_sessions WHERE student_id = ? ORDER BY started_at DESC LIMIT 100'
+  ).bind(userId).all();
+  return c.json({ success: true, sessions: sessions.results || [] });
+});
+
 app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   const db = c.get('db');
   const userId = c.get('user').userId;
   const data = c.req.valid('json');
 
   const profile = await db.prepare(
-    "SELECT sp.id, e.code FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
+    "SELECT sp.id, sp.exam_id, e.code FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
   ).bind(data.examinationProfileId, userId).first();
 
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
   if (String(profile.code).toUpperCase() !== data.examinationCode.toUpperCase()) {
     return c.json({ error: 'Examination code does not match the selected profile.' }, 400);
+  }
+  const passage = await db.prepare(
+    "SELECT id, passage_number FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
+  ).bind(data.passageId, profile.exam_id).first();
+  if (!passage || Number(passage.passage_number) !== data.passageNumber) {
+    return c.json({ error: 'Passage does not belong to the selected examination profile.' }, 404);
   }
 
   const inserted = await db.prepare(
@@ -600,6 +979,85 @@ app.post('/api/institutes', zValidator('json', instituteSchema), async (c) => {
   return c.json({ success: true, institute }, 201);
 });
 
+async function serveStaticPage(c, path, query = {}) {
+  const assetUrl = new URL(path, c.req.url);
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null) assetUrl.searchParams.set(key, String(value));
+  }
+  return c.env.ASSETS.fetch(new Request(assetUrl.toString(), {
+    method: 'GET',
+    headers: c.req.raw.headers
+  }));
+}
+
+const pageAliases = {
+  '/login': '/login.html',
+  '/register': '/register.html',
+  '/forgot-password': '/forgot-password.html',
+  '/reset-password': '/reset-password.html',
+  '/dashboard': '/dashboard.html',
+  '/dashboard/practice': '/practice.html',
+  '/dashboard/mock-exams': '/mock-exams.html',
+  '/dashboard/passages': '/passages.html',
+  '/dashboard/results': '/results.html',
+  '/dashboard/analytics': '/analytics.html',
+  '/dashboard/profile': '/profile.html',
+  '/dashboard/subscription': '/subscription.html',
+  '/practice': '/practice.html',
+  '/passages': '/passages.html',
+  '/exams': '/exams.html',
+  '/results': '/results.html',
+  '/analytics': '/analytics.html',
+  '/profile': '/profile.html',
+  '/library': '/passages.html',
+  '/mock-exams': '/mock-exams.html',
+  '/subscription': '/subscription.html',
+  '/pricing': '/pricing.html',
+  '/admin': '/admin.html',
+  '/admin/students': '/admin-students.html',
+  '/admin/institutes': '/admin-institutes.html',
+  '/admin/exams': '/admin-exams.html',
+  '/admin/exam-profiles': '/admin-exam-profiles.html',
+  '/admin/passages': '/admin-passages.html',
+  '/admin/roles': '/admin-roles.html',
+  '/admin/content': '/admin-content.html',
+  '/admin/audit-logs': '/admin-audit-logs.html',
+  '/privacy': '/privacy.html',
+  '/terms': '/terms.html',
+  '/contact': '/contact.html',
+  '/guidelines': '/resources.html',
+  '/keyboard-layouts': '/resources.html',
+  '/help': '/resources.html'
+};
+
+for (const [route, asset] of Object.entries(pageAliases)) {
+  app.get(route, (c) => serveStaticPage(c, asset));
+}
+
+app.get('/admin/content/:section', (c) => serveStaticPage(c, '/admin-content.html', { section: c.req.param('section') }));
+app.get('/faq', (c) => c.redirect('/#home-faq-title', 302));
+app.get('/about', (c) => c.redirect('/#features', 302));
+app.get('/exams/:examCode', (c) => serveStaticPage(c, '/exams.html', { code: c.req.param('examCode') }));
+app.get('/test/:profileId/next', (c) => c.redirect('/passages?profileId=' + encodeURIComponent(c.req.param('profileId')), 302));
+app.get('/test/:profileId/:passageId', (c) => serveStaticPage(c, '/test.html', {
+  profileId: c.req.param('profileId'), passageId: c.req.param('passageId')
+}));
+
+app.patch('/api/institutes/:instituteId', zValidator('json', instituteUpdateSchema), async (c) => {
+  const instituteId = Number(c.req.param('instituteId'));
+  if (!Number.isSafeInteger(instituteId) || instituteId <= 0) return c.json({ error: 'Invalid institute ID.' }, 400);
+  const data = c.req.valid('json');
+  const columns = { name: 'name', adminName: 'admin_name', adminEmail: 'admin_email', adminPhone: 'admin_phone', email: 'email', phone: 'phone', address: 'address', city: 'city', state: 'state', pincode: 'pincode', plan: 'plan', status: 'status', settings: 'settings' };
+  const assignments = []; const values = [];
+  for (const [key, column] of Object.entries(columns)) {
+    if (data[key] !== undefined) { assignments.push(column + ' = ?'); values.push(key === 'settings' ? JSON.stringify(data.settings) : data[key]); }
+  }
+  assignments.push("updated_at = datetime('now')"); values.push(instituteId);
+  const updated = await c.get('db').prepare('UPDATE institutes SET ' + assignments.join(', ') + ' WHERE id = ?').bind(...values).run();
+  if (updated.meta?.changes !== 1) return c.json({ error: 'Institute not found.' }, 404);
+  const institute = await c.get('db').prepare('SELECT * FROM institutes WHERE id = ?').bind(instituteId).first();
+  return c.json({ success: true, institute });
+});
 app.onError((error, c) => {
   console.error('Worker request failed:', error);
   return c.json({ error: 'Internal server error.' }, 500);
