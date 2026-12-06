@@ -472,6 +472,11 @@ label {
 .input-icon {
   position: absolute;
   left: var(--space-3);
+  z-index: 2;
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
   color: var(--color-text-muted);
   pointer-events: none;
 }
