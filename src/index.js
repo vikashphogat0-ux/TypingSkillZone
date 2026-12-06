@@ -281,7 +281,8 @@ const passageImportSchema = z.object({
   formatterConfig: formatterConfigSchema,
   difficulty: z.enum(['easy', 'standard', 'hard']).default('standard'),
   files: z.array(z.object({
-    title: z.string().trim().min(2).max(180),
+    title: z.string().trim().min(2).max(180).optional(),
+    titleMode: z.enum(['auto', 'manual']).default('manual'),
     originalContent: z.string().min(40).max(250000),
     content: z.string().min(40).max(250000),
     sourceFilename: z.string().trim().min(1).max(255),
@@ -291,7 +292,10 @@ const passageImportSchema = z.object({
     format: z.enum(passageFormats).optional(),
     formatterConfig: formatterConfigSchema.optional(),
     difficulty: z.enum(['easy', 'standard', 'hard']).optional()
-  }).strict()).min(1).max(10)
+  }).strict().refine(
+    (file) => file.titleMode === 'auto' || Boolean(file.title && file.title.trim().length >= 2),
+    { message: 'A custom title is required when automatic title generation is disabled.' }
+  )).min(1).max(10)
 }).strict();
 
 const passageAssignmentSchema = z.object({
@@ -1190,7 +1194,7 @@ app.get('/api/admin/passages/:passageId/versions', authMiddleware, adminMiddlewa
 app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidator('json', passageImportSchema), async (c) => {
   const db = c.get('db');
   const data = c.req.valid('json');
-  const exam = await db.prepare('SELECT id, language FROM examinations WHERE id = ?').bind(data.examId).first();
+  const exam = await db.prepare('SELECT id, language, name, code FROM examinations WHERE id = ?').bind(data.examId).first();
   if (!exam) return c.json({ error: 'Examination not found.' }, 404);
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
   const highest = await db.prepare('SELECT MAX(passage_number) AS last_number FROM passages WHERE exam_id = ?').bind(data.examId).first();
@@ -1198,38 +1202,57 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
   const created = [];
   const rejected = [];
   for (const [fileIndex, file] of data.files.entries()) {
+    let candidateNumber = nextNumber;
     try {
-      // A caller-provided starting number is a preference, not permission to
-      // overwrite an existing passage. Skip occupied numbers deterministically.
-      while (await db.prepare(
-        'SELECT id FROM passages WHERE exam_id = ? AND passage_number = ? LIMIT 1'
-      ).bind(data.examId, nextNumber).first()) {
-        nextNumber += 1;
-        if (nextNumber > 100000) throw new Error('No unused passage number remains for this examination.');
+      let passage = null;
+      // The unique database constraint is the final concurrency guard. If
+      // another administrator wins the same number, retry the next one.
+      while (!passage && candidateNumber <= 100000) {
+        const occupied = await db.prepare(
+          'SELECT id FROM passages WHERE exam_id = ? AND passage_number = ? LIMIT 1'
+        ).bind(data.examId, candidateNumber).first();
+        if (occupied) {
+          candidateNumber += 1;
+          continue;
+        }
+        const generatedTitle = file.titleMode === 'auto'
+          ? (String(exam.name || exam.code || 'Examination').trim() + ' - Passage ' + String(candidateNumber).padStart(2, '0'))
+          : file.title;
+        try {
+          passage = await insertPassage(db, {
+            examId: data.examId,
+            passageNumber: candidateNumber,
+            title: generatedTitle,
+            content: file.content,
+            originalContent: file.originalContent,
+            sourceFilename: file.sourceFilename,
+            sourceMimeType: file.sourceMimeType,
+            sourceSha256: file.sourceSha256,
+            sourceFormat: file.sourceFormat,
+            language: data.language,
+            month: data.month,
+            year: data.year,
+            format: file.format || data.format,
+            formatterConfig: file.formatterConfig || data.formatterConfig,
+            difficulty: file.difficulty || data.difficulty,
+            estimatedDurationSeconds: data.estimatedDurationSeconds,
+            status: 'draft',
+            displayOrder: candidateNumber
+          }, c.get('user').userId, exam, candidateNumber);
+        } catch (insertError) {
+          const message = String(insertError?.message || insertError);
+          const isNumberConflict = /passage_number|passages_exam_id_passage_number/i.test(message) &&
+            /(unique|duplicate|constraint)/i.test(message);
+          if (!isNumberConflict) throw insertError;
+          candidateNumber += 1;
+        }
       }
-      const passage = await insertPassage(db, {
-        examId: data.examId,
-        passageNumber: nextNumber,
-        title: file.title,
-        content: file.content,
-        originalContent: file.originalContent,
-        sourceFilename: file.sourceFilename,
-        sourceMimeType: file.sourceMimeType,
-        sourceSha256: file.sourceSha256,
-        sourceFormat: file.sourceFormat,
-        language: data.language,
-        month: data.month,
-        year: data.year,
-        format: file.format || data.format,
-        formatterConfig: file.formatterConfig || data.formatterConfig,
-        difficulty: file.difficulty || data.difficulty,
-        estimatedDurationSeconds: data.estimatedDurationSeconds,
-        status: 'draft',
-        displayOrder: nextNumber
-      }, c.get('user').userId, exam, nextNumber);
+      if (!passage) throw new Error('No unused passage number remains for this examination.');
       created.push(passage);
-      nextNumber += 1;
+      nextNumber = candidateNumber + 1;
     } catch (error) {
+      // Do not repeatedly retry a failed number for later files in this batch.
+      nextNumber = Math.min(100001, Math.max(nextNumber, candidateNumber + 1));
       rejected.push({ index: fileIndex, filename: file.sourceFilename, error: String(error.message || 'Import failed') });
     }
   }
