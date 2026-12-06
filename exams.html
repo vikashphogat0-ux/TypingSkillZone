@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="src/styles/global.css">
+  <link rel="stylesheet" href="/src/styles/global.css">
+  <link rel="stylesheet" href="/src/styles/site-system.css">
 </head>
 <body>
   <div id="header-container"></div>
@@ -95,7 +96,6 @@
               <option value="speed">Speed (Low to High)</option>
               <option value="speed-desc">Speed (High to Low)</option>
               <option value="category">Category</option>
-              <option value="popularity">Most Popular</option>
             </select>
           </div>
         </div>
@@ -186,7 +186,7 @@
     </div>
   </footer>
 
-  <script src="src/components/Header.html"></script>
+  <script src="/src/components/header.js" defer></script>
   <script>
   // ========================================
   // EXAMINATIONS PAGE JAVASCRIPT
@@ -196,63 +196,7 @@
     'use strict';
 
     // Complete exam data (in real app, fetched from API)
-    const allExams = [
-      // Central Govt
-      { id: 'ssc-cgl', name: 'SSC CGL', authority: 'Staff Selection Commission', category: 'Central Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: false, popularity: 95 },
-      { id: 'ssc-chsl', name: 'SSC CHSL', authority: 'Staff Selection Commission', category: 'Central Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: false, popularity: 92 },
-      { id: 'ssc-mts', name: 'SSC MTS', authority: 'Staff Selection Commission', category: 'Central Govt', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: false, popularity: 85 },
-      { id: 'ssc-steno', name: 'SSC Stenographer', authority: 'Staff Selection Commission', category: 'Central Govt', languages: ['English', 'Hindi'], speed: 40, duration: 10, premium: true, popularity: 78 },
-      { id: 'rrb-ntpc', name: 'RRB NTPC', authority: 'Railway Recruitment Board', category: 'Railways', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: false, popularity: 90 },
-      { id: 'rrb-group-d', name: 'RRB Group D', authority: 'Railway Recruitment Board', category: 'Railways', languages: ['English', 'Hindi'], speed: 25, duration: 10, premium: false, popularity: 75 },
-      { id: 'rrb-alp', name: 'RRB ALP', authority: 'Railway Recruitment Board', category: 'Railways', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 70 },
-
-      // Judiciary
-      { id: 'delhi-high-court', name: 'Delhi High Court', authority: 'Delhi High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 40, duration: 10, premium: true, popularity: 88 },
-      { id: 'patna-high-court', name: 'Patna High Court', authority: 'Patna High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 82 },
-      { id: 'allahabad-high-court', name: 'Allahabad High Court', authority: 'Allahabad High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 80 },
-      { id: 'bombay-high-court', name: 'Bombay High Court', authority: 'Bombay High Court', category: 'Judiciary', languages: ['English'], speed: 40, duration: 10, premium: true, popularity: 78 },
-      { id: 'rajasthan-high-court', name: 'Rajasthan High Court', authority: 'Rajasthan High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 75 },
-      { id: 'mp-high-court', name: 'MP High Court', authority: 'MP High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 72 },
-      { id: 'punjab-haryana-hc', name: 'Punjab & Haryana HC', authority: 'Punjab & Haryana High Court', category: 'Judiciary', languages: ['English'], speed: 35, duration: 10, premium: true, popularity: 68 },
-      { id: 'chhattisgarh-hc', name: 'Chhattisgarh HC', authority: 'Chhattisgarh High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 60 },
-      { id: 'uttarakhand-hc', name: 'Uttarakhand HC', authority: 'Uttarakhand High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 58 },
-      { id: 'jharkhand-hc', name: 'Jharkhand HC', authority: 'Jharkhand High Court', category: 'Judiciary', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 55 },
-
-      // Police/Paramilitary
-      { id: 'delhi-police-hcm', name: 'Delhi Police HCM', authority: 'Delhi Police', category: 'Police', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 85 },
-      { id: 'up-police', name: 'UP Police SI/ASI', authority: 'UP Police', category: 'Police', languages: ['English', 'Hindi'], speed: 25, duration: 10, premium: true, popularity: 80 },
-      { id: 'bihar-police', name: 'Bihar Police', authority: 'BPSSC', category: 'Police', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 75 },
-      { id: 'mp-police', name: 'MP Police ASI/LDC', authority: 'MP Police', category: 'Police', languages: ['Hindi'], speed: 25, duration: 10, premium: true, popularity: 65 },
-      { id: 'bsf-hcm', name: 'BSF HCM', authority: 'Border Security Force', category: 'Paramilitary', languages: ['English', 'Hindi'], speed: 25, duration: 10, premium: true, popularity: 70 },
-      { id: 'ssb-hcm', name: 'SSB HCM', authority: 'Sashastra Seema Bal', category: 'Paramilitary', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 65 },
-      { id: 'air-force', name: 'Air Force Group C', authority: 'Indian Air Force', category: 'Paramilitary', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 60 },
-
-      // State PSC
-      { id: 'uppsc', name: 'UPPSC RO/ARO', authority: 'Uttar Pradesh PSC', category: 'State PSC', languages: ['English', 'Hindi'], speed: 30, duration: 15, premium: true, popularity: 85 },
-      { id: 'mpsc', name: 'MPSC Group C', authority: 'Maharashtra PSC', category: 'State PSC', languages: ['English', 'Marathi'], speed: 30, duration: 10, premium: true, popularity: 80 },
-      { id: 'bpsc', name: 'BPSC', authority: 'Bihar PSC', category: 'State PSC', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 75 },
-      { id: 'rpsc', name: 'RPSC', authority: 'Rajasthan PSC', category: 'State PSC', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 70 },
-      { id: 'ukpsc', name: 'UKPSC RO/ARO', authority: 'Uttarakhand PSC', category: 'State PSC', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 65 },
-      { id: 'jpsc', name: 'JPSC', authority: 'Jharkhand PSC', category: 'State PSC', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 60 },
-
-      // State Govt
-      { id: 'dsssb', name: 'DSSSB LDC/JSA', authority: 'Delhi Subordinate Services', category: 'State Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: false, popularity: 88 },
-      { id: 'kvs', name: 'KVS', authority: 'Kendriya Vidyalaya Sangathan', category: 'State Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 80 },
-      { id: 'nvs', name: 'NVS', authority: 'Navodaya Vidyalaya Samiti', category: 'State Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 75 },
-      { id: 'rssb', name: 'RSSB LDC/IA', authority: 'Rajasthan Staff Selection', category: 'State Govt', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 72 },
-      { id: 'upsssc', name: 'UPSSSC', authority: 'UP Subordinate Services', category: 'State Govt', languages: ['English', 'Hindi'], speed: 25, duration: 10, premium: true, popularity: 70 },
-      { id: 'bssc', name: 'BSSC Inter Level', authority: 'Bihar Staff Selection', category: 'State Govt', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 68 },
-      { id: 'pscwb', name: 'PSCWB', authority: 'WB Public Service Commission', category: 'State Govt', languages: ['English', 'Bengali'], speed: 30, duration: 10, premium: true, popularity: 65 },
-      { id: 'dda', name: 'DDA JSA/ASO', authority: 'Delhi Development Authority', category: 'State Govt', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 65 },
-
-      // Medical/Education
-      { id: 'aiims', name: 'AIIMS CRE', authority: 'AIIMS', category: 'Medical', languages: ['English', 'Hindi'], speed: 35, duration: 10, premium: true, popularity: 75 },
-      { id: 'cbse', name: 'CBSE', authority: 'CBSE', category: 'Education', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 65 },
-      { id: 'emrs', name: 'EMRS JSA', authority: 'Eklavya Model Schools', category: 'Education', languages: ['English', 'Hindi'], speed: 30, duration: 10, premium: true, popularity: 55 },
-
-      // Defense
-      { id: 'army-agniveer', name: 'Army Agniveer', authority: 'Indian Army', category: 'Defense', languages: ['English'], speed: 35, duration: 10, premium: true, popularity: 70 },
-    ];
+    let allExams = [];
 
     // State
     let filteredExams = [...allExams];
@@ -301,10 +245,9 @@
         languageContainer.appendChild(createFilterCheckbox('language', lang, lang));
       });
 
-      // Access
+      // Pricing and access tiers are not stored in the current examination schema.
       const accessContainer = document.getElementById('access-filters');
-      accessContainer.appendChild(createFilterCheckbox('access', 'free', 'Free'));
-      accessContainer.appendChild(createFilterCheckbox('access', 'premium', 'Premium'));
+      accessContainer.closest('fieldset')?.setAttribute('hidden', '');
 
       // Speed ranges
       const speedContainer = document.getElementById('speed-filters');
@@ -320,48 +263,35 @@
       });
     }
 
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
     function createFilterCheckbox(type, value, label) {
       const labelEl = document.createElement('label');
       labelEl.className = 'form-check';
-      labelEl.innerHTML = `
-        <input type="checkbox" name="${type}" value="${value}" class="form-check-input filter-checkbox">
-        <span class="form-check-label">${label}</span>
-      `;
+      const input = document.createElement('input');
+      input.type = 'checkbox'; input.name = type; input.value = value;
+      input.className = 'form-check-input filter-checkbox';
+      const text = document.createElement('span');
+      text.className = 'form-check-label'; text.textContent = label;
+      labelEl.append(input, text);
       return labelEl;
     }
 
-    // Render exam card
     function renderExamCard(exam) {
-      const langBadges = exam.languages.map(lang =>
-        `<span class="badge badge-primary">${lang}</span>`
-      ).join('');
-
-      return `
-        <article class="card exam-card" role="listitem">
-          <div class="card-header">
-            <div class="exam-card-header">
-              <h3 class="exam-name">${exam.name}</h3>
-              <span class="exam-authority">${exam.authority}</span>
-            </div>
-            <div class="exam-languages">${langBadges}</div>
-          </div>
-          <div class="card-body">
-            <dl class="exam-meta">
-              <div><dt>Speed Required</dt><dd>${exam.speed} WPM</dd></div>
-              <div><dt>Duration</dt><dd>${exam.duration} min</dd></div>
-              <div><dt>Category</dt><dd>${exam.category}</dd></div>
-            </dl>
-            <div class="exam-status">
-              <span class="badge ${exam.premium ? 'badge-warning' : 'badge-success'}">
-                ${exam.premium ? 'Premium' : 'Free'}
-              </span>
-            </div>
-          </div>
-          <div class="card-footer">
-            <a href="/exams/${exam.id}" class="btn btn-primary btn-block btn-sm">Explore Examination</a>
-          </div>
-        </article>
-      `;
+      const langBadges = (exam.languages || []).map(lang => '<span class="badge badge-primary">' + escapeHtml(lang) + '</span>').join('');
+      const speed = Number.isFinite(exam.speed) && exam.speed > 0 ? escapeHtml(exam.speed + ' WPM') : 'Not specified';
+      const duration = Number.isFinite(exam.duration) && exam.duration > 0 ? escapeHtml(exam.duration + ' min') : 'Not specified';
+      const keyboard = escapeHtml(exam.keyboard || 'Profile-based');
+      const href = '/exams/' + encodeURIComponent(exam.id);
+      return '<article class="card exam-card" role="listitem">' +
+        '<div class="card-header"><div class="exam-card-header"><h3 class="exam-name">' + escapeHtml(exam.name) + '</h3><span class="exam-authority">' + escapeHtml(exam.authority) + '</span></div><div class="exam-languages">' + langBadges + '</div></div>' +
+        '<div class="card-body"><dl class="exam-meta"><div><dt>Qualifying Speed</dt><dd>' + speed + '</dd></div><div><dt>Duration</dt><dd>' + duration + '</dd></div><div><dt>Keyboard</dt><dd>' + keyboard + '</dd></div></dl><div class="exam-status"><span class="badge badge-success">Configured</span></div></div>' +
+        '<div class="card-footer"><a href="' + href + '" class="btn btn-primary btn-block btn-sm">View exam profile</a></div>' +
+        '</article>';
     }
 
     // Filter exams
@@ -374,6 +304,7 @@
         exams = exams.filter(e =>
           e.name.toLowerCase().includes(query) ||
           e.authority.toLowerCase().includes(query) ||
+          e.code.toLowerCase().includes(query) ||
           e.category.toLowerCase().includes(query) ||
           e.languages.some(l => l.toLowerCase().includes(query))
         );
@@ -420,7 +351,6 @@
           case 'speed': return a.speed - b.speed;
           case 'speed-desc': return b.speed - a.speed;
           case 'category': return a.category.localeCompare(b.category);
-          case 'popularity': return b.popularity - a.popularity;
           default: return 0;
         }
       });
@@ -539,7 +469,10 @@
     }
 
     function createFilterChip(type, value, label) {
-      return `<span class="filter-chip" data-type="${type}" data-value="${value}">${label} <button type="button" class="filter-chip-remove" data-type="${type}" data-value="${value}" aria-label="Remove ${label} filter">×</button></span>`;
+      const safeType = escapeHtml(type);
+      const safeValue = escapeHtml(value);
+      const safeLabel = escapeHtml(label);
+      return '<span class="filter-chip" data-type="' + safeType + '" data-value="' + safeValue + '">' + safeLabel + ' <button type="button" class="filter-chip-remove" data-type="' + safeType + '" data-value="' + safeValue + '" aria-label="Remove ' + safeLabel + ' filter">×</button></span>';
     }
 
     function removeFilter(type, value) {
@@ -630,9 +563,39 @@
       }
     });
 
-    // Initialize
-    initializeFilters();
-    applyFilters();
+    async function loadExaminations() {
+      try {
+        const response = await fetch('/api/exams', { headers: { Accept: 'application/json' } });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || 'Examinations could not be loaded.');
+        allExams = (payload.exams || []).map(row => ({
+          id: String(row.code), code: String(row.code), name: String(row.name || row.code),
+          authority: String(row.description || 'Configured examination profile'),
+          category: 'Government examinations',
+          languages: row.language ? [String(row.language)] : [],
+          speed: Number(row.passing_wpm || 0), duration: Number(row.duration_minutes || 0),
+          keyboard: String(row.keyboard || ''), premium: null
+        }));
+        initializeFilters();
+        const selectedCode = new URLSearchParams(window.location.search).get('code');
+        if (selectedCode) { searchQuery = selectedCode; searchInput.value = selectedCode; }
+        applyFilters();
+        if (!allExams.length) {
+          const message = emptyState.querySelector('p');
+          if (message) message.textContent = 'No active examination profiles have been configured yet.';
+        }
+      } catch (error) {
+        examGrid.innerHTML = ''; examGrid.style.display = 'none'; pagination.style.display = 'none'; emptyState.style.display = 'flex';
+        const heading = emptyState.querySelector('h3'); const message = emptyState.querySelector('p');
+        if (heading) heading.textContent = 'Examinations unavailable';
+        if (message) message.textContent = 'We could not load the configured examination profiles. Please refresh the page or try again later.';
+        resultsCount.textContent = 'Unable to load examination profiles';
+        console.error('Examination catalogue load failed:', error);
+      }
+    }
+
+    // Load active profiles from the D1-backed API.
+    loadExaminations();
   })();
   </script>
 

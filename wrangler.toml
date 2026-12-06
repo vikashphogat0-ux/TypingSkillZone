@@ -13,7 +13,7 @@ database_id = "383836ec-a1b2-4bcf-8041-685ef2a7595e"
 [assets]
 directory = "."
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/admin", "/admin/*", "/dashboard", "/dashboard/*", "/practice", "/passages", "/library", "/mock-exams", "/subscription", "/pricing", "/exams/*", "/test", "/test/*", "/exams", "/results", "/analytics", "/profile", "/privacy", "/terms", "/contact", "/guidelines", "/keyboard-layouts", "/help", "/faq", "/about", "/login", "/register", "/forgot-password", "/reset-password"]
 
 [vars]
 FRONTEND_URL = "https://typingskillzone.in"

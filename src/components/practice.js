@@ -1,0 +1,58 @@
+(() => {
+'use strict';
+const $=s=>document.querySelector(s);
+const api=window.TSZStudent.api,show=window.TSZStudent.showNotice;
+let profiles=[],exams=[],examById=new Map();
+const message=$('#profile-message');
+const msg=(t,ok=false)=>{message.textContent=t;message.classList.toggle('success',Boolean(ok));};
+function setExamFields(){
+ const exam=examById.get(Number($('#profile-exam').value));
+ $('#profile-language').value=exam?.language||'';
+ $('#profile-keyboard').value=exam?.keyboard||'';
+}
+function renderProfiles(){
+ const grid=$('#practice-profiles');grid.replaceChildren();
+ if(!profiles.length){
+  const empty=document.createElement('div');empty.className='student-empty';
+  const h=document.createElement('h3');h.textContent='No examination profiles yet';
+  const p=document.createElement('p');p.textContent='Choose an examination below to create your first practice profile.';
+  empty.append(h,p);grid.append(empty);return;
+ }
+ for(const profile of profiles){
+  const exam=examById.get(Number(profile.exam_id));
+  const card=document.createElement('article');card.className='student-card';
+  const top=document.createElement('div');top.className='student-card-top';
+  const title=document.createElement('h3');title.textContent=exam?.name||'Examination profile';
+  const status=document.createElement('span');status.className='student-status';status.textContent=profile.status||'active';
+  top.append(title,status);
+  const summary=document.createElement('p');summary.textContent=(profile.language||exam?.language||'')+' · '+(profile.keyboard||exam?.keyboard||'')+' · '+(exam?.duration_minutes||10)+' minute test';
+  const meta=document.createElement('div');meta.className='student-card-meta';
+  const facts=[(exam?.passing_wpm??'—')+' WPM qualifying speed',(exam?.passing_accuracy??'—')+'% accuracy',Number(profile.progress||0)+'% stored progress'];
+  facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
+  const actions=document.createElement('div');actions.className='student-card-actions';
+  const link=document.createElement('a');link.className='btn btn-primary btn-sm';link.href='/passages?profileId='+encodeURIComponent(profile.id);link.textContent='Open passage library';
+  actions.append(link);card.append(top,summary,meta,actions);grid.append(card);
+ }
+}
+async function load(){
+ show('Loading your examination profiles…');
+ const [profileData,examData]=await Promise.all([api('/api/student/profiles'),api('/api/exams')]);
+ profiles=(profileData.profiles||[]).filter(x=>x.status==='active');
+ exams=examData.exams||[];examById=new Map(exams.map(x=>[Number(x.id),x]));
+ const select=$('#profile-exam');select.replaceChildren(new Option('Select examination',''));
+ exams.forEach(exam=>select.add(new Option(exam.name+' · '+exam.language,exam.id)));
+ if(exams.length)select.value=String(exams[0].id);setExamFields();renderProfiles();
+ show(profiles.length?'Select an examination profile to open its published passages.':'Create an examination profile below to begin practice.');
+}
+$('#profile-exam').addEventListener('change',setExamFields);
+$('#add-profile-form').addEventListener('submit',async event=>{
+ event.preventDefault();const button=$('#profile-submit');button.disabled=true;msg('');
+ const payload={examId:Number($('#profile-exam').value),language:$('#profile-language').value,keyboard:$('#profile-keyboard').value,priority:Number($('#profile-priority').value)};
+ try{
+  const result=await api('/api/student/profiles',{method:'POST',body:JSON.stringify(payload)});
+  msg('Examination profile added.',true);profiles.unshift(result.profile);renderProfiles();$('#add-profile-panel').open=false;
+ }catch(error){msg(error.message);}
+ finally{button.disabled=false;}
+});
+load().catch(error=>show(error.message,'error'));
+})();
