@@ -23,3 +23,6 @@ required = ["JWT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"]
 
 [observability]
 enabled = true
+
+[triggers]
+crons = ["* * * * *"]

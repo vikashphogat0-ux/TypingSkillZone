@@ -25,6 +25,20 @@ function passageDb(options = {}) {
           if (sql.includes('FROM user_sessions WHERE token_id = ?')) return { id: 99 };
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) return state.user;
           if (sql.includes('SELECT id, language FROM examinations') || sql.includes('SELECT id, language, keyboard FROM examinations')) return options.exam ?? { id: 2, language: 'English', keyboard: 'QWERTY' };
+          if (sql.includes('SELECT id FROM institutes WHERE id = ?')) return { id: this.values[0] };
+          if (sql.includes('SELECT MAX(passage_number) AS last_number')) return options.lastNumber ?? { last_number: 0 };
+          if (sql.includes('SELECT id FROM passages WHERE exam_id = ? AND passage_number = ? LIMIT 1')) {
+            return (options.occupiedNumbers || []).includes(this.values[1]) ? { id: 900 + this.values[1] } : null;
+          }
+          if (sql.includes('SELECT p.*, e.code AS exam_code')) return options.createdPassage ?? { id: 10, exam_id: 2, passage_number: 1, title: 'Imported passage' };
+          if (sql.includes('SELECT id FROM passage_assignments WHERE passage_id = ?')) return options.hasAssignment ? { id: 1 } : null;
+          if (sql.includes('SELECT pa.id FROM passage_assignments pa')) return options.assignmentMatch ? { id: 1 } : null;
+          if (sql.includes('SELECT p.id, p.exam_id, p.passage_number, p.title, p.content')) return options.passageDetail ?? {
+            id: 10, exam_id: 2, passage_number: 1, title: 'A saved passage', content: 'This passage contains enough text for a meaningful typing practice test.',
+            language: 'English', format: 'continuous', difficulty: 'standard', word_count: 12, status: 'published',
+            profile_id: 5, profile_plan: 'free'
+          };
+          if (sql.includes('SELECT id, exam_id, plan FROM student_profiles')) return Object.hasOwn(options, 'profile') ? options.profile : { id: 5, exam_id: 2, plan: 'free' };
           if (sql.includes('SELECT id FROM student_profiles WHERE user_id = ? AND exam_id = ?')) return options.existingProfile ?? null;
           if (sql.includes('SELECT id, exam_id FROM student_profiles')) return Object.hasOwn(options, 'profile') ? options.profile : { id: 5, exam_id: 2 };
           if (sql.includes('SELECT id, passage_number FROM passages WHERE id = ? AND exam_id = ?')) return Object.hasOwn(options, 'passage') ? options.passage : { id: 10, passage_number: 1 };
@@ -35,11 +49,13 @@ function passageDb(options = {}) {
           return null;
         },
         async run() {
-          if (sql.includes('INSERT INTO passages')) state.inserts.push({ sql, values: this.values });
-          if (sql.includes('INSERT INTO practice_sessions')) state.inserts.push({ sql, values: this.values });
+          if (sql.includes('INSERT INTO institute_memberships')) state.inserts.push({ sql, values: this.values });
+          if (sql.includes('INSERT INTO passages') || sql.includes('INSERT INTO practice_sessions') ||
+              sql.includes('passage_source_versions')) state.inserts.push({ sql, values: this.values });
           return { meta: { changes: 1, last_row_id: 10 } };
         },
         async all() {
+          if (sql.includes('SELECT id FROM users WHERE id IN')) return { results: this.values.map(id => ({ id })) };
           if (sql.includes('GROUP BY role')) return { results: [{ role: 'ADMIN', user_count: 1 }, { role: 'USER', user_count: 2 }] };
           return { results: [] };
         }
@@ -192,4 +208,151 @@ test('Admin with an accidental roles.write grant still cannot promote another us
     body: JSON.stringify({ role: 'SUPER_ADMIN' })
   }, db);
   assert.equal(response.status, 403);
+});
+
+
+test('bulk passage import stores immutable source text separately from formatted examination text', async () => {
+  const db = passageDb();
+  const original = 'Original source has its own paragraph boundary.\n\nSecond source paragraph stays unchanged.';
+  const formatted = 'Original source has its own paragraph boundary. Second source paragraph stays unchanged.';
+  const response = await request('/api/admin/passages/import', {
+    method: 'POST',
+    body: JSON.stringify({
+      examId: 2,
+      language: 'English',
+      format: 'continuous',
+      files: [{
+        title: 'Imported source passage',
+        originalContent: original,
+        content: formatted,
+        sourceFilename: 'source.docx',
+        sourceMimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        sourceFormat: 'docx',
+        format: 'continuous'
+      }]
+    })
+  }, db);
+  assert.equal(response.status, 201);
+  const payload = await response.json();
+  assert.equal(payload.imported, 1);
+  const insert = db.state.inserts.find(entry => entry.sql.includes('INSERT INTO passages'));
+  assert.ok(insert);
+  assert.equal(insert.values[3], formatted);
+  assert.equal(insert.values[11], original);
+  assert.equal(insert.values[8], 'draft');
+  assert.equal(insert.values[12], 'source.docx');
+});
+
+test('source text cannot be replaced without explicit approval and a reason', async () => {
+  const db = passageDb({
+    currentPassage: {
+      id: 10, language: 'English', exam_language: 'English',
+      content: 'Existing examination text is retained while a source snapshot is stored.',
+      source_content: 'Existing original source with more than forty characters.',
+      source_version: 1, source_filename: 'original.txt'
+    }
+  });
+  const response = await request('/api/admin/passages/10', {
+    method: 'PATCH',
+    body: JSON.stringify({ originalContent: 'A new original source passage with enough characters to be valid.' })
+  }, db);
+  assert.equal(response.status, 400);
+  assert.equal(db.state.inserts.some(entry => entry.sql.includes('passage_source_versions')), false);
+});
+
+test('approved source replacement snapshots the previous original before updating it', async () => {
+  const oldSource = 'Existing original source with more than forty characters.';
+  const newSource = 'Corrected original source with enough content to be a valid passage.';
+  const db = passageDb({
+    currentPassage: {
+      id: 10, language: 'English', exam_language: 'English',
+      content: 'Existing examination text is retained while a source snapshot is stored.',
+      source_content: oldSource,
+      source_version: 1, source_filename: 'original.txt',
+      source_mime_type: 'text/plain', source_sha256: null
+    }
+  });
+  const response = await request('/api/admin/passages/10', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      originalContent: newSource,
+      replaceSource: true,
+      sourceChangeReason: 'Correct a transcription error in the imported document.'
+    })
+  }, db);
+  assert.equal(response.status, 200);
+  const snapshot = db.state.inserts.find(entry => entry.sql.includes('passage_source_versions'));
+  assert.ok(snapshot);
+  assert.equal(snapshot.values[2], oldSource);
+  assert.equal(snapshot.values[6], 'Correct a transcription error in the imported document.');
+});
+
+test('direct passage access rejects a published passage restricted to other assignment targets', async () => {
+  const db = passageDb({ hasAssignment: true, assignmentMatch: false });
+  const response = await request('/api/practice/passages/10?profileId=5', { method: 'GET' }, db);
+  assert.equal(response.status, 404);
+});
+
+test('direct passage access allows a student matching an active assignment', async () => {
+  const db = passageDb({ hasAssignment: true, assignmentMatch: true });
+  const response = await request('/api/practice/passages/10?profileId=5', { method: 'GET' }, db);
+  assert.equal(response.status, 200);
+});
+
+test('bulk passage import skips already occupied passage numbers', async () => {
+  const db = passageDb({ occupiedNumbers: [1] });
+  const response = await request('/api/admin/passages/import', {
+    method: 'POST',
+    body: JSON.stringify({
+      examId: 2,
+      language: 'English',
+      passageNumber: 1,
+      files: [{
+        title: 'Number collision test',
+        originalContent: 'Original passage content with sufficient words and more than forty characters.',
+        content: 'Formatted passage content with sufficient words and more than forty characters.',
+        sourceFilename: 'collision.txt',
+        sourceFormat: 'txt',
+        format: 'continuous'
+      }]
+    })
+  }, db);
+  assert.equal(response.status, 201);
+  const insert = db.state.inserts.find(entry => entry.sql.includes('INSERT INTO passages'));
+  assert.equal(insert.values[1], 2);
+});
+
+test('passage archive status can be updated and restored through the passage API', async () => {
+  const db = passageDb({
+    currentPassage: {
+      id: 10, language: 'English', exam_language: 'English',
+      content: 'The existing passage content is long enough for an edit operation.',
+      source_content: 'The original passage source is retained as a separate snapshot.'
+    }
+  });
+  const archived = await request('/api/admin/passages/10', {
+    method: 'PATCH', body: JSON.stringify({ status: 'archived' })
+  }, db);
+  assert.equal(archived.status, 200);
+  const archiveUpdate = db.state.statements.find(entry => entry.sql.includes("status = ?"));
+  assert.ok(archiveUpdate);
+  assert.equal(archiveUpdate.values[0], 'archived');
+
+  const restored = await request('/api/admin/passages/10', {
+    method: 'PATCH', body: JSON.stringify({ status: 'draft' })
+  }, db);
+  assert.equal(restored.status, 200);
+});
+
+test('institute membership uses a targetless conflict handler for nullable batch names', async () => {
+  const db = passageDb();
+  const response = await request('/api/admin/passages/memberships?instituteId=15', {
+    method: 'POST',
+    body: JSON.stringify({ userIds: [8] })
+  }, db);
+  assert.equal(response.status, 200);
+  const upsert = db.state.inserts.find(entry => entry.sql.includes('INSERT INTO institute_memberships'));
+  assert.ok(upsert);
+  assert.match(upsert.sql, /ON CONFLICT DO UPDATE/);
+  assert.equal(upsert.values[2], null);
 });

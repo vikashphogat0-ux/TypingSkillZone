@@ -1,10 +1,15 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Manage published typing passages for TypingSkillZone examinations."><title>Passage Studio | TypingSkillZone Admin</title>
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Import, format, validate, preview and distribute typing examination passages.">
+<title>Passage Studio | TypingSkillZone Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/src/styles/global.css"><link rel="stylesheet" href="/src/styles/site-system.css"></head>
-<body><div class="admin-layout">
+<link rel="stylesheet" href="/src/styles/global.css"><link rel="stylesheet" href="/src/styles/site-system.css"><link rel="stylesheet" href="/src/styles/passage-studio.css">
+</head>
+<body>
+<div class="admin-layout">
 <aside class="admin-sidebar" id="admin-sidebar" role="navigation" aria-label="Admin navigation">
 <div class="admin-sidebar-header"><a href="/admin" class="admin-sidebar-logo"><span>TypingSkillZone <span class="admin-badge">Admin</span></span></a><button class="admin-sidebar-toggle" id="admin-sidebar-toggle" type="button" aria-label="Collapse sidebar">‹</button></div>
 <nav class="admin-sidebar-nav" aria-label="Admin navigation"><ul class="nav-list" role="list">
@@ -13,47 +18,162 @@
 <li><a href="/admin/students" class="nav-link"><span class="admin-nav-icon">♙</span><span>Students</span></a></li><li><a href="/admin/institutes" class="nav-link"><span class="admin-nav-icon">▤</span><span>Institutes</span></a></li><li><a href="/admin/exams" class="nav-link"><span class="admin-nav-icon">▧</span><span>Examinations</span></a></li><li><a href="/admin/exam-profiles" class="nav-link"><span class="admin-nav-icon">⚙</span><span>Exam profiles</span></a></li>
 </ul></li>
 <li class="nav-section"><span class="nav-section-title">Practice content</span><ul class="nav-sublist"><li><a href="/admin/passages" class="nav-link active" aria-current="page"><span class="admin-nav-icon">▤</span><span>Passage studio</span></a></li></ul></li>
-<li class="nav-section"><span class="nav-section-title">System</span><ul class="nav-sublist"><li><a href="/admin/roles" class="nav-link"><span class="admin-nav-icon">◈</span><span>Roles & permissions</span></a></li><li><a href="/admin/content" class="nav-link"><span class="admin-nav-icon">▱</span><span>Website content</span></a></li><li><a href="/admin/audit-logs" class="nav-link"><span class="admin-nav-icon">☷</span><span>Audit logs</span></a></li></ul></li>
-</ul></nav>
+<li class="nav-section"><span class="nav-section-title">System</span><ul class="nav-sublist">
+<li><a href="/admin/roles" class="nav-link"><span class="admin-nav-icon">◈</span><span>Roles & permissions</span></a></li><li><a href="/admin/content" class="nav-link"><span class="admin-nav-icon">▱</span><span>Website content</span></a></li><li><a href="/admin/audit-logs" class="nav-link"><span class="admin-nav-icon">☷</span><span>Audit logs</span></a></li>
+</ul></li></ul></nav>
 <div class="admin-sidebar-footer"><div class="admin-user-info"><div class="avatar avatar-sm" id="admin-avatar">A</div><div class="user-details"><p class="user-name" id="admin-name">Administrator</p><p class="user-role">Admin</p></div></div><a href="/" class="btn btn-ghost btn-sm btn-block" target="_blank" rel="noopener">View site</a><button class="btn btn-ghost btn-sm btn-block" id="admin-logout" type="button">Sign out</button></div>
 </aside>
 <div class="admin-sidebar-overlay" id="admin-sidebar-overlay" aria-hidden="true"></div>
-<main class="admin-main" role="main"><header class="admin-topbar"><div class="topbar-left"><button class="admin-mobile-menu-btn" id="admin-mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><h1>Passage studio</h1></div></header>
-<div class="admin-content">
-<section class="page-intro"><p class="site-info-eyebrow">PRACTICE CONTENT</p><h2>Passage library</h2><p>Create and manage the passages students can access from their selected examination profile. Draft and archived passages are never returned by the student practice API.</p></section>
-<div class="admin-stats-grid"><article class="admin-mini-stat"><span>Total passages</span><strong id="passage-total">—</strong></article><article class="admin-mini-stat"><span>Published</span><strong id="passage-published">—</strong></article><article class="admin-mini-stat"><span>Draft</span><strong id="passage-draft">—</strong></article><article class="admin-mini-stat"><span>Archived</span><strong id="passage-archived">—</strong></article></div>
-<details class="data-panel admin-create-panel" id="passage-editor" open>
-<summary class="data-panel__header"><strong id="passage-form-title">Create passage</strong><span class="summary-hint">Saved to Cloudflare D1</span></summary>
-<div class="data-panel__body">
-<form id="passage-form">
-<input type="hidden" id="passage-id">
-<div class="admin-form-grid">
-<div class="form-field"><label for="passage-exam">Examination</label><select id="passage-exam" required><option value="">Loading exams…</option></select></div>
-<div class="form-field"><label for="passage-number">Passage number</label><input id="passage-number" type="number" min="1" max="100000" required></div>
-<div class="form-field form-field--full"><label for="passage-title">Passage title</label><input id="passage-title" maxlength="180" required></div>
-<div class="form-field"><label for="passage-language">Language</label><input id="passage-language" readonly required></div>
-<div class="form-field"><label for="passage-format">Passage format</label><select id="passage-format"><option value="continuous">Continuous</option><option value="paragraph">Paragraph</option><option value="tabbed">Tabbed / line breaks</option></select></div>
-<div class="form-field"><label for="passage-difficulty">Difficulty</label><select id="passage-difficulty"><option value="easy">Easy</option><option value="standard" selected>Standard</option><option value="hard">Hard</option></select></div>
-<div class="form-field"><label for="passage-status">Publication status</label><select id="passage-status"><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
-<div class="form-field"><label for="passage-order">Display order</label><input id="passage-order" type="number" min="0" max="100000" value="0"></div>
-<div class="form-field form-field--full"><label for="passage-content">Passage text</label><textarea id="passage-content" rows="9" maxlength="50000" required placeholder="Paste or type the passage content here. Line breaks are retained."></textarea><div class="passage-editor-foot"><span id="passage-word-count">0 words</span><span id="passage-char-count">0 characters</span></div></div>
+<main class="admin-main">
+<header class="admin-topbar"><div class="topbar-left"><button class="admin-mobile-menu-btn" id="admin-mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><h1>Passage Studio</h1></div><div class="topbar-right"><span class="studio-save-state" id="studio-save-state">Workspace ready</span><button class="btn btn-secondary btn-sm" id="studio-refresh" type="button">Refresh library</button></div></header>
+<div class="admin-content"><div class="passage-studio">
+<section class="studio-hero"><div><p class="site-info-eyebrow">PRACTICE CONTENT WORKSPACE</p><h2>Passages, prepared precisely.</h2><p>Import source material, detect its structure, format it for the selected examination, verify the student view and control distribution — without silently changing the original.</p></div><div class="studio-hero-actions"><button class="btn btn-primary" id="studio-new" type="button">＋ New passage</button><button class="btn btn-outline" id="studio-open-upload" type="button">Upload files</button></div></section>
+<section class="studio-metrics" aria-label="Passage library summary">
+<article class="studio-metric"><span>Total passages</span><strong id="passage-total">—</strong><small>All records</small></article><article class="studio-metric"><span>Published</span><strong id="passage-published">—</strong><small>Student-visible by rule</small></article><article class="studio-metric"><span>Drafts</span><strong id="passage-draft">—</strong><small>Not student-visible</small></article><article class="studio-metric"><span>Scheduled</span><strong id="passage-scheduled">—</strong><small>Awaiting publication</small></article><article class="studio-metric"><span>Archived</span><strong id="passage-archived">—</strong><small>Retained for history</small></article>
+</section>
+<section class="studio-workflow" aria-label="Passage preparation workflow">
+<div class="workflow-step is-current" data-step="1"><span>01</span><div><strong>Import & detect</strong><small>Extract and inspect source</small></div></div><div class="workflow-connector"></div>
+<div class="workflow-step" data-step="2"><span>02</span><div><strong>Format & verify</strong><small>Choose exam presentation</small></div></div><div class="workflow-connector"></div>
+<div class="workflow-step" data-step="3"><span>03</span><div><strong>Preview & validate</strong><small>Review student experience</small></div></div><div class="workflow-connector"></div>
+<div class="workflow-step" data-step="4"><span>04</span><div><strong>Save & distribute</strong><small>Publish or assign securely</small></div></div>
+</section>
+<div class="studio-notice" id="passage-message" role="status" aria-live="polite" hidden></div>
+
+<section class="studio-editor" id="studio-editor">
+<div class="studio-section-heading"><div><p class="studio-kicker">01 / SOURCE INGESTION</p><h3>Import and detect</h3><p>Upload up to 10 files in one batch. Extraction runs locally in this browser; review each file before saving it as a draft.</p></div><span class="studio-step-tag">Step 1 of 4</span></div>
+<div class="studio-ingest-grid">
+<div class="studio-panel upload-panel">
+<div class="panel-title"><div><span class="panel-icon">↑</span><strong>Upload source files</strong></div><span class="soft-tag">10 files · 8 MB each</span></div>
+<label class="upload-dropzone" id="passage-dropzone" for="passage-files">
+<input id="passage-files" type="file" multiple accept=".txt,.docx,.doc,.pdf,.html,.htm,.rtf,.md,.csv,text/plain,text/html,application/pdf,application/rtf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword">
+<span class="upload-cloud">⇧</span><strong>Drop files here or browse</strong><span>TXT · DOCX · DOC · PDF · HTML · RTF · MD · CSV</span><small>Scanned PDFs without selectable text are rejected with a clear message; OCR is not silently assumed.</small>
+</label>
+<div class="queue-header"><strong>Import queue</strong><span id="queue-count">0 files</span></div><div class="upload-queue" id="upload-queue"><div class="queue-empty"><span>▤</span><strong>No source files yet</strong><small>Choose one or more files to begin.</small></div></div>
 </div>
-<div class="action-row" style="margin-top:16px"><button class="btn btn-primary" id="passage-save" type="submit">Save passage</button><button class="btn btn-outline" id="passage-cancel" type="button" hidden>Cancel edit</button></div>
-<p class="form-message" id="passage-message" role="status" aria-live="polite"></p>
-</form>
-</div></details>
-<div class="toolbar-row"><input id="passage-search" type="search" placeholder="Search title, exam or passage number" aria-label="Search passages"><select id="passage-status-filter" aria-label="Filter by publication status"><option value="all">All statuses</option><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select><button class="btn btn-secondary" id="passage-refresh" type="button">Refresh</button></div>
-<div class="data-panel"><div class="data-panel__header"><strong>Stored passages</strong><span id="passage-count" class="muted-text">Loading…</span></div><div class="table-wrapper"><table><thead><tr><th>Passage</th><th>Exam</th><th>Language</th><th>Words</th><th>Format</th><th>Difficulty</th><th>Status</th><th>Actions</th></tr></thead><tbody id="passage-table"><tr><td class="empty-row" colspan="8">Loading passage records…</td></tr></tbody></table></div></div>
-<div class="notice-panel"><strong>Publishing:</strong> Only published passages appear in student practice. Check the examination, language, format and passage text before publishing. Editing or archiving a passage does not delete existing result history.</div>
-</div></main></div>
-<style>
-.page-intro{margin:6px 0 22px}.page-intro h2{margin:7px 0;color:#102344;font:600 34px 'IBM Plex Sans Condensed',sans-serif}.page-intro p:last-child{max-width:850px;color:#687a91;font-size:14px;line-height:1.7}
-.site-info-eyebrow{color:#2563eb;font-size:11px;font-weight:700;letter-spacing:1.1px}
-.admin-create-panel{margin-bottom:18px}.admin-create-panel>summary{cursor:pointer;list-style:none}.admin-create-panel>summary::-webkit-details-marker{display:none}.summary-hint{color:#718096;font-size:11px}
-.admin-content .passage-editor-foot{display:flex;justify-content:space-between;margin-top:7px;color:#7a8aa0;font-size:11px}
-.admin-content textarea{min-height:190px;resize:vertical;line-height:1.7;font-family:'IBM Plex Sans','Noto Sans Devanagari',sans-serif}
-.admin-content .toolbar-row select{min-width:150px;min-height:40px;padding:8px 11px;border:1px solid #dbe3ef;border-radius:8px;background:#fff}
-.admin-content .toolbar-row input{flex:1}
-</style>
-<script src="/src/components/admin-guard.js" defer></script><script src="/src/components/admin-nav.js" defer></script><script src="/src/components/admin-passages.js" defer></script>
+<div class="studio-panel metadata-panel">
+<div class="panel-title"><div><span class="panel-icon">◎</span><strong>Passage metadata</strong></div><span class="soft-tag">Required before save</span></div>
+<div class="studio-form-grid">
+<div class="form-field form-field--full"><label for="passage-exam">Examination profile</label><select id="passage-exam" required><option value="">Loading examinations…</option></select></div>
+<div class="form-field"><label for="passage-language">Language</label><input id="passage-language" readonly></div>
+<div class="form-field"><label for="passage-number">First passage number</label><input id="passage-number" type="number" min="1" max="100000" placeholder="Auto assigned"></div>
+<div class="form-field"><label for="passage-month">Month</label><select id="passage-month"><option value="">No month</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
+<div class="form-field"><label for="passage-year">Year</label><input id="passage-year" type="number" min="2000" max="2200" placeholder="e.g. 2026"></div>
+<div class="form-field form-field--full"><label for="passage-title">Passage title</label><input id="passage-title" maxlength="180" placeholder="Detected title — review before saving" required></div>
+<div class="form-field"><label for="passage-difficulty">Difficulty</label><select id="passage-difficulty"><option value="easy">Easy</option><option value="standard" selected>Standard</option><option value="hard">Hard</option></select></div>
+<div class="form-field"><label for="passage-duration">Estimated duration (seconds)</label><input id="passage-duration" type="number" min="1" max="86400" placeholder="Auto estimated"></div>
+</div>
+<div class="metadata-note"><span>ⓘ</span><p>New imports are saved as <strong>Draft</strong>. Students see a passage only after publication and when the distribution rules match their profile.</p></div>
+</div>
+</div>
+
+<div class="studio-section-heading studio-section-heading--compact"><div><p class="studio-kicker">02 / CONTENT INTEGRITY</p><h3>Review source and examination text</h3><p>Original Source is read-only by default. Examination Text is the formatted passage used by the typing engine.</p></div><span class="source-lock">▣ Source protected</span></div>
+<div class="content-integrity-grid">
+<section class="studio-panel content-panel">
+<div class="panel-title"><div><span class="panel-icon source-icon">◉</span><strong>Original source</strong></div><span class="state-chip state-chip--locked" id="source-lock-state">Read-only</span></div>
+<div class="source-meta" id="source-meta">No file selected · Source text will appear here</div>
+<textarea id="passage-source-content" rows="13" spellcheck="false" readonly placeholder="Upload a file or create a manual entry to view original source text."></textarea>
+<div class="source-actions"><button class="btn btn-outline btn-sm" id="source-edit-toggle" type="button">Request source edit</button><span>Format changes never alter this snapshot.</span></div>
+<div id="source-edit-approval" class="source-approval" hidden><div class="approval-warning"><strong>Explicit source replacement</strong><span>The old source is retained in version history after you save the replacement.</span></div><label for="source-change-reason">Reason for replacing source</label><input id="source-change-reason" maxlength="300" placeholder="Why must the original source be corrected?"><div class="source-approval-actions"><button class="btn btn-secondary btn-sm" id="source-edit-cancel" type="button">Cancel</button><button class="btn btn-danger btn-sm" id="source-edit-approve" type="button">Approve source editing</button></div></div>
+</section>
+<section class="studio-panel content-panel">
+<div class="panel-title"><div><span class="panel-icon exam-icon">▤</span><strong>Examination text</strong></div><span class="state-chip state-chip--editable">Student-facing text</span></div>
+<div class="source-meta">Generated separately from the source. You may refine it without changing the original.</div>
+<textarea id="passage-content" rows="13" spellcheck="false" placeholder="Formatted examination text appears here."></textarea>
+<div class="content-stats"><span id="passage-word-count">0 words</span><span id="passage-char-count">0 characters</span><span id="passage-paragraph-count">0 paragraphs</span><span id="passage-tab-count">0 tabs</span></div>
+</section>
+</div>
+
+<div class="studio-section-heading studio-section-heading--compact"><div><p class="studio-kicker">03 / FORMATTER ENGINE</p><h3>Choose the examination layout</h3><p>Formatting instructions are stored separately. Reapplying a format generates examination content from the original source.</p></div><span class="studio-step-tag">Live formatter</span></div>
+<section class="studio-panel formatter-panel">
+<div class="format-choice-grid" role="group" aria-label="Passage format">
+<label class="format-choice"><input type="radio" name="passage-format" value="continuous" checked><span class="format-choice-icon">—</span><strong>A · Continuous</strong><small>One flowing passage, no paragraph gaps.</small></label>
+<label class="format-choice"><input type="radio" name="passage-format" value="paragraph"><span class="format-choice-icon">¶</span><strong>B · Paragraph</strong><small>Distinct paragraphs with controlled spacing.</small></label>
+<label class="format-choice"><input type="radio" name="passage-format" value="tabbed"><span class="format-choice-icon">⇥</span><strong>C · Tab format</strong><small>Retain actual tab characters and alignment.</small></label>
+<label class="format-choice"><input type="radio" name="passage-format" value="linebreak"><span class="format-choice-icon">↵</span><strong>D · Enter / line break</strong><small>Preserve line sequence and breaks.</small></label>
+<label class="format-choice"><input type="radio" name="passage-format" value="custom"><span class="format-choice-icon">⚙</span><strong>E · Custom</strong><small>Configure every visual parameter.</small></label>
+</div>
+<div class="formatter-settings" id="formatter-settings">
+<div class="form-field"><label for="format-paragraph-spacing">Paragraph spacing (px)</label><input id="format-paragraph-spacing" type="number" min="0" max="48" value="16"></div>
+<div class="form-field"><label for="format-line-spacing">Line spacing</label><input id="format-line-spacing" type="number" min="1" max="3" step="0.1" value="1.9"></div>
+<div class="form-field"><label for="format-tab-width">Tab width (spaces)</label><input id="format-tab-width" type="number" min="2" max="16" value="8"></div>
+<div class="form-field"><label for="format-alignment">Text alignment</label><select id="format-alignment"><option value="left">Left</option><option value="justify">Justify</option><option value="center">Center</option><option value="right">Right</option></select></div>
+<div class="form-field"><label for="format-indentation">First-line indentation (px)</label><input id="format-indentation" type="number" min="0" max="80" value="0"></div>
+<div class="form-field"><label for="format-font-size">Font size (px)</label><input id="format-font-size" type="number" min="10" max="24" value="16"></div>
+<div class="form-field"><label for="format-container-width">Text width (px)</label><input id="format-container-width" type="number" min="480" max="1200" value="1180"></div>
+<div class="formatter-actions"><button class="btn btn-outline" id="formatter-reset" type="button">Reset settings</button><button class="btn btn-primary" id="formatter-apply" type="button">Apply format to examination text</button></div>
+</div></section>
+
+<div class="studio-section-heading studio-section-heading--compact"><div><p class="studio-kicker">04 / STUDENT VIEW</p><h3>Live examination preview</h3><p>Preview uses the actual typing-workspace typography, line spacing, width, alignment, tab size and passage structure.</p></div><span class="preview-live"><i></i> Live preview</span></div>
+<section class="studio-panel preview-panel"><div class="preview-toolbar"><div><strong id="preview-exam-name">Select an examination</strong><span id="preview-format-label">Continuous format</span></div><div class="preview-zoom"><span>Student view</span><span class="preview-paper-tag">PAPER-TO-SCREEN</span></div></div>
+<div class="exam-preview-viewport" id="exam-preview-viewport"><article class="exam-paper" id="exam-paper"><div class="exam-paper-title" id="exam-paper-title">Passage title preview</div><div class="exam-paper-body" id="exam-paper-body">Upload or enter source text, then apply a format to preview the student-facing examination layout.</div></article></div>
+<div class="preview-footer"><span id="preview-metrics">0 words · 0 characters</span><span>Preview only · No student attempt is created</span></div></section>
+
+<div class="studio-section-heading studio-section-heading--compact"><div><p class="studio-kicker">05 / VALIDATION & RELEASE</p><h3>Validate, save and distribute</h3><p>Imports are drafts by default. Publishing and distribution are separate controls.</p></div></div>
+<section class="release-grid">
+<div class="studio-panel validation-panel"><div class="panel-title"><div><span class="panel-icon">✓</span><strong>Passage validation</strong></div><span id="validation-state" class="state-chip state-chip--pending">Not checked</span></div><div id="validation-list" class="validation-list"><div class="validation-item"><span>○</span><span>Select an examination and review the source text.</span></div></div></div>
+<div class="studio-panel release-panel"><div class="panel-title"><div><span class="panel-icon">⇧</span><strong>Save / publish</strong></div><span class="soft-tag">Safe by default</span></div>
+<div class="release-summary"><strong id="release-queue-summary">No files queued</strong><span>New imports save as Draft. Publishing is a separate action.</span></div>
+<div class="release-actions"><button class="btn btn-primary" id="passage-save-draft" type="button">Save drafts</button><button class="btn btn-outline" id="passage-publish" type="button">Save & publish</button></div>
+<div class="schedule-row"><div><label for="passage-schedule-at">Schedule publication</label><input id="passage-schedule-at" type="datetime-local"></div><button class="btn btn-secondary btn-sm" id="passage-schedule" type="button">Schedule</button></div>
+<p class="release-footnote">Scheduled passages publish automatically when their scheduled time arrives. Published passages are still filtered by assignment rules.</p>
+</div>
+</section>
+</section>
+
+<section class="studio-library" id="studio-library">
+<div class="library-heading"><div><p class="studio-kicker">PASSAGE LIBRARY</p><h3>Manage stored passages</h3><p>Search, filter, edit, duplicate, inspect source versions, assign, publish, archive or delete.</p></div><div class="library-count" id="passage-count">Loading library…</div></div>
+<div class="library-toolbar"><input id="passage-search" type="search" placeholder="Search title, exam or number" aria-label="Search passages">
+<select id="passage-status-filter" aria-label="Filter status"><option value="all">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="scheduled">Scheduled</option><option value="archived">Archived</option></select>
+<select id="passage-exam-filter" aria-label="Filter examination"><option value="0">All examinations</option></select>
+<select id="passage-month-filter" aria-label="Filter month"><option value="0">All months</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
+<button class="btn btn-secondary" id="passage-refresh" type="button">Refresh</button></div>
+<details class="studio-panel distribution-management">
+<summary class="data-panel__header"><strong>Manage groups, batches and institute memberships</strong><span class="summary-hint">Distribution setup</span></summary>
+<div class="distribution-management-grid">
+<section><h4>Create student group / batch</h4>
+<div class="studio-form-grid">
+<div class="form-field"><label for="group-name">Group or batch name</label><input id="group-name" maxlength="120" placeholder="e.g. April 2026 SSC Batch"></div>
+<div class="form-field"><label for="group-type">Type</label><select id="group-type"><option value="group">Student group</option><option value="batch">Batch</option></select></div>
+<div class="form-field"><label for="group-institute">Institute ID (optional)</label><input id="group-institute" type="number" min="1"></div>
+<div class="form-field"><label for="group-member-ids">Member user IDs (comma separated)</label><input id="group-member-ids" placeholder="12, 18, 29"></div>
+<div class="form-field form-field--full"><label for="group-description">Description (optional)</label><input id="group-description" maxlength="300"></div>
+</div>
+<button class="btn btn-secondary btn-sm" id="group-create" type="button">Create group and add members</button>
+<div id="groups-list" class="groups-list"><span>Loading saved groups…</span></div>
+</section>
+<section><h4>Add students to an institute batch</h4>
+<div class="studio-form-grid">
+<div class="form-field"><label for="membership-institute">Institute ID</label><input id="membership-institute" type="number" min="1"></div>
+<div class="form-field"><label for="membership-batch">Batch name</label><input id="membership-batch" maxlength="120" placeholder="e.g. SSC CGL May"></div>
+<div class="form-field form-field--full"><label for="membership-user-ids">Student user IDs (comma separated)</label><input id="membership-user-ids" placeholder="12, 18, 29"></div>
+</div>
+<button class="btn btn-secondary btn-sm" id="membership-save" type="button">Save institute memberships</button>
+</section>
+</div>
+</details>
+<div class="bulk-toolbar" id="bulk-toolbar" hidden><span id="bulk-selected-count">0 selected</span><select id="bulk-status"><option value="draft">Move to draft</option><option value="published">Publish selected</option><option value="archived">Archive selected</option></select><button class="btn btn-secondary btn-sm" id="bulk-apply" type="button">Apply status</button><button class="btn btn-outline btn-sm" id="bulk-assign-open" type="button">Bulk assign</button></div>
+<div class="data-panel library-panel"><div class="table-wrapper"><table class="studio-table"><thead><tr><th><input id="select-all-passages" type="checkbox" aria-label="Select all"></th><th>Passage</th><th>Examination</th><th>Period</th><th>Words</th><th>Format</th><th>Difficulty</th><th>Status</th><th>Actions</th></tr></thead><tbody id="passage-table"><tr><td colspan="9" class="empty-row">Loading passage records…</td></tr></tbody></table></div></div>
+<div class="library-note"><span>▣</span><span><strong>Historical safety:</strong> Passages with practice attempts or results are archived instead of deleted. Original source versions are retained separately.</span></div>
+</section>
+</div></div></main></div>
+
+<div class="studio-modal-backdrop" id="assignment-modal" hidden><section class="studio-modal" role="dialog" aria-modal="true" aria-labelledby="assignment-modal-title">
+<div class="modal-title-row"><div><p class="studio-kicker">DISTRIBUTION ENGINE</p><h3 id="assignment-modal-title">Assign passages</h3><p>When at least one assignment exists, only students matching an active assignment can access the passage.</p></div><button class="modal-close" id="assignment-close" type="button" aria-label="Close">×</button></div>
+<div class="assignment-target-grid"><div class="form-field"><label for="assignment-target-type">Target type</label><select id="assignment-target-type"><option value="student">Individual student ID</option><option value="profile">Student exam profile ID</option><option value="exam">Examination ID</option><option value="institute">Institute ID</option><option value="batch">Batch (Institute ID:Batch name)</option><option value="group">Student group ID</option><option value="plan">Subscription plan</option></select></div>
+<div class="form-field"><label for="assignment-target-id">Target ID / value</label><input id="assignment-target-id" list="assignment-target-options" placeholder="e.g. student ID or 5:SSC CGL April"><datalist id="assignment-target-options"></datalist></div>
+<div class="form-field"><label for="assignment-start">Available from</label><input id="assignment-start" type="datetime-local"></div>
+<div class="form-field"><label for="assignment-end">Available until</label><input id="assignment-end" type="datetime-local"></div></div>
+<div id="assignment-existing-list" class="assignment-existing-list"><span>Assignment rules load when a single passage is selected.</span></div>
+<div id="assignment-target-list" class="assignment-target-list"><span>No target selected.</span></div>
+<div class="modal-actions"><button class="btn btn-outline" id="assignment-add-target" type="button">Add target</button><button class="btn btn-primary" id="assignment-save" type="button">Save assignments</button></div>
+<p id="assignment-message" class="form-message" role="status" aria-live="polite"></p>
+</section></div>
+
+<div class="studio-modal-backdrop" id="versions-modal" hidden><section class="studio-modal" role="dialog" aria-modal="true" aria-labelledby="versions-title">
+<div class="modal-title-row"><div><p class="studio-kicker">SOURCE AUDIT TRAIL</p><h3 id="versions-title">Original source versions</h3><p>Restore any previous snapshot without losing the current source.</p></div><button class="modal-close" id="versions-close" type="button" aria-label="Close">×</button></div>
+<div id="versions-list" class="versions-list"></div>
+</section></div>
+
+<script src="/src/components/admin-guard.js" defer></script><script src="/src/components/admin-nav.js" defer></script>
+<script type="module" src="/src/components/admin-passages.js"></script>
 </body></html>

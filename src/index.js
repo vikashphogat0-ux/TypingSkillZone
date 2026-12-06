@@ -228,7 +228,7 @@ const passageSchema = z.object({
   passageNumber: z.number().int().positive().max(100000),
   title: z.string().trim().min(2).max(180),
   content: z.string().min(40).max(250000),
-  originalContent: z.string().max(1000000).optional(),
+  originalContent: z.string().min(40).max(250000).optional(),
   sourceFilename: z.string().trim().max(255).optional(),
   sourceMimeType: z.string().trim().max(120).optional(),
   sourceSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
@@ -249,7 +249,7 @@ const passageUpdateSchema = z.object({
   passageNumber: z.number().int().positive().max(100000).optional(),
   title: z.string().trim().min(2).max(180).optional(),
   content: z.string().min(40).max(250000).optional(),
-  originalContent: z.string().max(1000000).optional(),
+  originalContent: z.string().min(40).max(250000).optional(),
   replaceSource: z.boolean().optional().default(false),
   sourceChangeReason: z.string().trim().min(5).max(300).optional(),
   sourceFilename: z.string().trim().max(255).optional(),
@@ -259,6 +259,7 @@ const passageUpdateSchema = z.object({
   month: z.number().int().min(1).max(12).nullable().optional(),
   year: z.number().int().min(2000).max(2200).nullable().optional(),
   language: z.string().trim().min(2).max(40).optional(),
+  status: z.enum(['draft', 'published', 'scheduled', 'archived']).optional(),
   format: z.enum(passageFormats).optional(),
   formatterConfig: formatterConfigSchema.optional(),
   difficulty: z.enum(['easy', 'standard', 'hard']).optional(),
@@ -1198,6 +1199,14 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
   const rejected = [];
   for (const file of data.files) {
     try {
+      // A caller-provided starting number is a preference, not permission to
+      // overwrite an existing passage. Skip occupied numbers deterministically.
+      while (await db.prepare(
+        'SELECT id FROM passages WHERE exam_id = ? AND passage_number = ? LIMIT 1'
+      ).bind(data.examId, nextNumber).first()) {
+        nextNumber += 1;
+        if (nextNumber > 100000) throw new Error('No unused passage number remains for this examination.');
+      }
       const passage = await insertPassage(db, {
         examId: data.examId,
         passageNumber: nextNumber,
@@ -1303,7 +1312,7 @@ app.post('/api/admin/passages/memberships', authMiddleware, adminMiddleware, zVa
   const validIds = new Set((valid.results || []).map((row) => Number(row.id)));
   for (const userId of data.userIds) if (validIds.has(userId)) {
     await db.prepare(
-      "INSERT INTO institute_memberships (institute_id, user_id, batch_name, status, added_by) VALUES (?, ?, ?, 'active', ?) ON CONFLICT(institute_id, user_id, batch_name) DO UPDATE SET status = 'active', updated_at = datetime('now')"
+      "INSERT INTO institute_memberships (institute_id, user_id, batch_name, status, added_by) VALUES (?, ?, ?, 'active', ?) ON CONFLICT DO UPDATE SET status = 'active', updated_at = datetime('now')"
     ).bind(instituteId, userId, data.batchName || null, c.get('user').userId).run();
   }
   return c.json({ success: true, added: validIds.size, invalid: data.userIds.filter((id) => !validIds.has(id)) });
