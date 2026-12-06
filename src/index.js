@@ -430,7 +430,7 @@ app.post('/api/auth/register', zValidator('json', registerSchema), async (c) => 
   const code = randomVerificationCode();
   const insert = await db.prepare(
     "INSERT INTO users (name, email, mobile, password, role, status, terms_accepted_at, referral_code, marketing_opt_in, created_at, updated_at) VALUES (?, ?, ?, ?, 'USER', 'pending', ?, ?, ?, datetime('now'), datetime('now'))"
-  ).bind(name, email, mobile, passwordHash, termsAccepted ? timestampAfterSeconds(0) : null, referralCode || null, Boolean(marketingOptIn) ? 1 : 0).run();
+  ).bind(name, email, mobile, passwordHash, termsAccepted ? timestampAfterSeconds(0) : null, referralCode || null, Boolean(marketingOptIn)).run();
 
   const userId = insert.meta?.last_row_id;
   if (!userId) return c.json({ error: 'Unable to create account.' }, 500);
