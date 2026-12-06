@@ -81,3 +81,21 @@ test('all static local page links resolve to a configured page or supported dyna
     }
   }
 });
+
+
+test('admin desktop shell separates the sidebar and content into non-overlapping columns', () => {
+  const css = read('src/styles/site-system.css');
+  assert.match(css, /\.admin-layout\s*\{[^}]*display:\s*grid/);
+  assert.match(css, /\.admin-layout\s*\{[^}]*grid-template-columns:\s*272px\s+minmax\(0,\s*1fr\)/);
+  assert.match(css, /\.admin-layout:has\(> \.admin-sidebar\.collapsed\)\s*\{[^}]*grid-template-columns:\s*76px\s+minmax\(0,\s*1fr\)/);
+  assert.match(css, /\.admin-layout > \.admin-main\s*\{[^}]*grid-column:\s*2/);
+  assert.match(css, /\.admin-layout > \.admin-sidebar\s*\{[^}]*grid-column:\s*1/);
+});
+
+test('admin mobile shell uses a full-width content view with a separate drawer overlay', () => {
+  const css = read('src/styles/site-system.css');
+  assert.match(css, /@media\s*\(max-width:\s*850px\)[\s\S]*?\.admin-layout\s*\{[^}]*display:\s*block/);
+  assert.match(css, /@media\s*\(max-width:\s*850px\)[\s\S]*?\.admin-layout > \.admin-sidebar\s*\{[^}]*position:\s*fixed/);
+  assert.match(css, /@media\s*\(max-width:\s*850px\)[\s\S]*?\.admin-layout > \.admin-main\s*\{[^}]*width:\s*100%/);
+  assert.match(css, /\.admin-layout > \.admin-sidebar-overlay\.open\s*\{[^}]*pointer-events:\s*auto/);
+});
