@@ -272,16 +272,34 @@
       return labelEl;
     }
 
+    function displaySetting(value, fallback) {
+      const text = String(value ?? '').trim();
+      if (!text) return fallback;
+      return escapeHtml(text.replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').replace(/\\b\\w/g, letter => letter.toUpperCase()));
+    }
+
     function renderExamCard(exam) {
-      const langBadges = (exam.languages || []).map(lang => '<span class="badge badge-primary">' + escapeHtml(lang) + '</span>').join('');
+      const languageBadges = (exam.languages || []).map(language =>
+        '<span class="exam-card__language">' + escapeHtml(language) + '</span>'
+      ).join('');
       const speed = Number.isFinite(exam.speed) && exam.speed > 0 ? escapeHtml(exam.speed + ' WPM') : 'Not specified';
       const duration = Number.isFinite(exam.duration) && exam.duration > 0 ? escapeHtml(exam.duration + ' min') : 'Not specified';
-      const keyboard = escapeHtml(exam.keyboard || 'Profile-based');
+      const keyboard = displaySetting(exam.keyboard, 'Profile based');
+      const inputMode = displaySetting(exam.inputMode, '');
+      const passageFormat = displaySetting(exam.passageFormat, '');
+      const evaluationMode = displaySetting(exam.evaluationMode, '');
       const href = '/exams/' + encodeURIComponent(exam.id);
-      return '<article class="card exam-card" role="listitem">' +
-        '<div class="card-header"><div class="exam-card-header"><h3 class="exam-name">' + escapeHtml(exam.name) + '</h3><span class="exam-authority">' + escapeHtml(exam.authority) + '</span></div><div class="exam-languages">' + langBadges + '</div></div>' +
-        '<div class="card-body"><dl class="exam-meta"><div><dt>Qualifying Speed</dt><dd>' + speed + '</dd></div><div><dt>Duration</dt><dd>' + duration + '</dd></div><div><dt>Keyboard</dt><dd>' + keyboard + '</dd></div></dl><div class="exam-status"><span class="badge badge-success">Configured</span></div></div>' +
-        '<div class="card-footer"><a href="' + href + '" class="btn btn-primary btn-block btn-sm">View exam profile</a></div>' +
+      const optionalDetails = [
+        inputMode ? '<span class="exam-card__detail"><span>Test mode</span><strong>' + inputMode + '</strong></span>' : '',
+        passageFormat ? '<span class="exam-card__detail"><span>Passage format</span><strong>' + passageFormat + '</strong></span>' : '',
+        evaluationMode ? '<span class="exam-card__detail"><span>Evaluation</span><strong>' + evaluationMode + '</strong></span>' : ''
+      ].filter(Boolean).join('');
+      return '<article class="exam-card" role="listitem">' +
+        '<div class="exam-card__topline"><span class="exam-card__symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h8M8 15h5"/></svg></span><span class="exam-card__status"><i></i> Available profile</span></div>' +
+        '<div class="exam-card__heading"><p class="exam-card__eyebrow">EXAMINATION PROFILE</p><h3 class="exam-card__name">' + escapeHtml(exam.name) + '</h3><p class="exam-card__description">' + escapeHtml(exam.authority) + '</p><div class="exam-card__languages">' + (languageBadges || '<span class="exam-card__language">Language not specified</span>') + '</div></div>' +
+        '<div class="exam-card__metrics"><div class="exam-card__metric"><span>Qualifying speed</span><strong>' + speed + '</strong></div><div class="exam-card__metric"><span>Test duration</span><strong>' + duration + '</strong></div><div class="exam-card__metric"><span>Keyboard</span><strong>' + keyboard + '</strong></div></div>' +
+        (optionalDetails ? '<div class="exam-card__details">' + optionalDetails + '</div>' : '') +
+        '<div class="exam-card__footer"><a href="' + href + '" class="exam-card__action">View exam details <span aria-hidden="true">→</span></a></div>' +
         '</article>';
     }
 
@@ -561,11 +579,15 @@
         if (!response.ok) throw new Error(payload.error || 'Examinations could not be loaded.');
         allExams = (payload.exams || []).map(row => ({
           id: String(row.code), code: String(row.code), name: String(row.name || row.code),
-          authority: String(row.description || 'Configured examination profile'),
+          authority: String(row.description || 'Settings shown from the active examination profile'),
           category: 'Government examinations',
           languages: row.language ? [String(row.language)] : [],
           speed: Number(row.passing_wpm || 0), duration: Number(row.duration_minutes || 0),
-          keyboard: String(row.keyboard || ''), premium: null
+          keyboard: String(row.keyboard || ''),
+          inputMode: String(row.input_mode || ''),
+          passageFormat: String(row.passage_format || ''),
+          evaluationMode: String(row.evaluation_mode || ''),
+          premium: null
         }));
         initializeFilters();
         const selectedCode = new URLSearchParams(window.location.search).get('code');
