@@ -50,7 +50,7 @@ const resendSchema = z.object({
 
 const verifyEmailSchema = z.object({
   email: z.string().trim().email().transform((value) => value.toLowerCase()),
-  code: z.string().regex(/^\\d{6}$/)
+  code: z.string().regex(/^\d{6}$/)
 }).strict();
 
 const profileUpdateSchema = z.object({
@@ -349,6 +349,9 @@ app.post('/api/auth/verify-email', zValidator('json', verifyEmailSchema), async 
 });
 
 app.post('/api/auth/login', zValidator('json', loginSchema), async (c) => {
+  if (!c.env.JWT_SECRET || c.env.JWT_SECRET.length < 32) {
+    return c.json({ error: 'Authentication service is not configured.' }, 503);
+  }
   const db = c.get('db');
   const { email, password } = c.req.valid('json');
   const user = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
