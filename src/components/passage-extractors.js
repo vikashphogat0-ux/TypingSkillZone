@@ -225,7 +225,7 @@ export function splitPassageBlocks(blocks) {
   for (let index = 0; index < marked.length; index += 1) {
     const start = marked[index].index;
     const end = marked[index + 1]?.index ?? expanded.length;
-    const marker = source[start];
+    const marker = expanded[start];
     const segmentBlocks = [
       ...(index === 0 ? prefix : []),
       { ...marker, type: 'passage-marker', includeInPassage: Boolean(passageMarkerInfo(marker.text).title) },
