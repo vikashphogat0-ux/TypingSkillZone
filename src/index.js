@@ -274,6 +274,8 @@ const passageImportSchema = z.object({
   language: z.string().trim().min(2).max(40),
   month: z.number().int().min(1).max(12).optional(),
   year: z.number().int().min(2000).max(2200).optional(),
+  passageNumber: z.number().int().positive().max(100000).optional(),
+  estimatedDurationSeconds: z.number().int().min(1).max(86400).optional(),
   format: z.enum(passageFormats).default('continuous'),
   formatterConfig: formatterConfigSchema,
   difficulty: z.enum(['easy', 'standard', 'hard']).default('standard'),
@@ -1191,7 +1193,7 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
   if (!exam) return c.json({ error: 'Examination not found.' }, 404);
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
   const highest = await db.prepare('SELECT MAX(passage_number) AS last_number FROM passages WHERE exam_id = ?').bind(data.examId).first();
-  let nextNumber = Number(highest?.last_number || 0) + 1;
+  let nextNumber = data.passageNumber || (Number(highest?.last_number || 0) + 1);
   const created = [];
   const rejected = [];
   for (const file of data.files) {
@@ -1212,6 +1214,7 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
         format: file.format || data.format,
         formatterConfig: file.formatterConfig || data.formatterConfig,
         difficulty: file.difficulty || data.difficulty,
+        estimatedDurationSeconds: data.estimatedDurationSeconds,
         status: 'draft',
         displayOrder: nextNumber
       }, c.get('user').userId, exam, nextNumber);
