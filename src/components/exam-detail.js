@@ -1,0 +1,228 @@
+(() => {
+  'use strict';
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const loading = $('#exam-loading');
+  const errorPanel = $('#exam-error');
+  const contentPanel = $('#exam-detail-content');
+  const params = new URLSearchParams(window.location.search);
+  const codeFromQuery = params.get('code');
+  const codeFromPath = window.location.pathname.split('/').filter(Boolean).at(-1);
+  const examCode = String(codeFromQuery || codeFromPath || '').trim();
+
+  const setText = (selector, value) => {
+    const node = $(selector);
+    if (node) node.textContent = value == null ? '' : String(value);
+  };
+
+  const valueOrUnknown = (value, suffix = '') => {
+    if (value === null || value === undefined || value === '') return 'Not configured';
+    return String(value) + suffix;
+  };
+
+  const displayBoolean = value => {
+    if (value === true || value === 1 || value === '1' || String(value).toLowerCase() === 'true') return 'Allowed';
+    if (value === false || value === 0 || value === '0' || String(value).toLowerCase() === 'false') return 'Not allowed';
+    return 'Not configured';
+  };
+
+  const modeLabel = value => {
+    const normalized = String(value || '').toLowerCase();
+    if (normalized === 'word') return 'Whole-word evaluation';
+    if (normalized === 'character') return 'Character-level evaluation';
+    return 'Not configured';
+  };
+
+  const formatLabel = value => {
+    const labels = {
+      continuous: 'Continuous passage',
+      paragraph: 'Paragraph format',
+      tabbed: 'Tab-separated format'
+    };
+    return labels[String(value || '').toLowerCase()] || 'Not configured';
+  };
+
+  const inputModeLabel = value => {
+    const labels = {
+      'paper-to-screen': 'Paper to screen',
+      'screen-to-screen': 'Screen to screen'
+    };
+    return labels[String(value || '').toLowerCase()] || 'Not configured';
+  };
+
+  function renderPairs(selector, pairs) {
+    const list = $(selector);
+    if (!list) return;
+    list.replaceChildren();
+    pairs.forEach(([label, value]) => {
+      const row = document.createElement('div');
+      row.className = 'exam-detail-info-row';
+      const term = document.createElement('dt');
+      term.textContent = label;
+      const description = document.createElement('dd');
+      description.textContent = value;
+      row.append(term, description);
+      list.append(row);
+    });
+  }
+
+  function renderTags(exam) {
+    const container = $('#exam-tags');
+    container.replaceChildren();
+    [
+      exam.language ? String(exam.language) : null,
+      exam.keyboard ? String(exam.keyboard) : null,
+      exam.passage_format ? formatLabel(exam.passage_format) : null
+    ].filter(Boolean).forEach(value => {
+      const tag = document.createElement('span');
+      tag.className = 'exam-detail-tag';
+      tag.textContent = value;
+      container.append(tag);
+    });
+  }
+
+  function renderAdditionalDetails(exam) {
+    const definitions = [
+      ['Recruitment authority', exam.authority || exam.recruitment_authority],
+      ['Category', exam.category],
+      ['Eligibility', exam.eligibility],
+      ['Total marks', exam.total_marks],
+      ['Qualifying marks', exam.qualifying_marks],
+      ['Official reference', exam.official_reference]
+    ];
+    const available = definitions.filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '');
+    const section = $('#exam-additional-section');
+    const grid = $('#exam-additional-details');
+    grid.replaceChildren();
+    if (!available.length) {
+      section.hidden = true;
+      return;
+    }
+    available.forEach(([label, value]) => {
+      const card = document.createElement('article');
+      card.className = 'exam-detail-optional-item';
+      const title = document.createElement('span');
+      title.textContent = label;
+      const detail = document.createElement('strong');
+      detail.textContent = String(value);
+      card.append(title, detail);
+      grid.append(card);
+    });
+    section.hidden = false;
+  }
+
+  function updatePracticeLinks(exam) {
+    let token = null;
+    try { token = localStorage.getItem('tsz_auth_token'); } catch {}
+    const destination = token ? '/practice' : '/register';
+    const label = token ? 'Choose this profile in practice' : 'Create an account to practise';
+    ['#exam-practice-link', '#exam-bottom-practice-link'].forEach(selector => {
+      const link = $(selector);
+      if (!link) return;
+      link.href = destination;
+      const arrow = link.querySelector('span');
+      link.textContent = label + ' ';
+      if (arrow) {
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '→';
+        link.append(arrow);
+      }
+    });
+  }
+
+  function showError(title, message) {
+    loading.hidden = true;
+    contentPanel.hidden = true;
+    errorPanel.hidden = false;
+    setText('#exam-error-title', title);
+    setText('#exam-error-message', message);
+  }
+
+  function renderExam(exam) {
+    const name = String(exam.name || exam.code || 'Examination');
+    const code = String(exam.code || examCode).toUpperCase();
+    const duration = valueOrUnknown(exam.duration_minutes, ' minutes');
+    const speed = valueOrUnknown(exam.passing_wpm, ' WPM');
+    const accuracy = valueOrUnknown(exam.passing_accuracy, '%');
+    const maxErrors = exam.max_errors === null || exam.max_errors === undefined ? 'No configured limit' : String(exam.max_errors);
+
+    document.title = name + ' typing practice | Typing Skill Zone';
+    const description = String(exam.description || '').trim();
+    const metaDescription = $('meta[name="description"]');
+    if (metaDescription) {
+      metaDescription.content = description
+        ? description.slice(0, 155)
+        : 'Review the stored typing duration, language, keyboard and evaluation settings for ' + name + ' on Typing Skill Zone.';
+    }
+
+    setText('#exam-breadcrumb-name', name);
+    setText('#exam-name', name);
+    setText('#exam-code', 'PROFILE CODE · ' + code);
+    setText('#exam-description', description || 'An examination description has not been added to this profile yet. The practice settings below show the values currently stored for this examination.');
+    setText('#exam-hero-speed', speed);
+    setText('#exam-hero-duration', duration);
+    setText('#exam-duration', duration);
+    setText('#exam-speed', speed);
+    setText('#exam-accuracy', accuracy);
+    setText('#exam-max-errors', maxErrors);
+
+    renderTags(exam);
+    renderPairs('#exam-language-details', [
+      ['Typing language', valueOrUnknown(exam.language)],
+      ['Keyboard layout', valueOrUnknown(exam.keyboard)]
+    ]);
+    renderPairs('#exam-passage-details', [
+      ['Passage format', formatLabel(exam.passage_format)],
+      ['Input mode', inputModeLabel(exam.input_mode)]
+    ]);
+    renderPairs('#exam-evaluation-details', [
+      ['Evaluation', modeLabel(exam.evaluation_mode)],
+      ['Penalty per error', valueOrUnknown(exam.error_penalty)],
+      ['Maximum errors', maxErrors],
+      ['Show errors during test', displayBoolean(exam.show_errors_live)]
+    ]);
+    renderPairs('#exam-keyboard-details', [
+      ['Backspace', displayBoolean(exam.backspace_allowed)],
+      ['Delete', displayBoolean(exam.delete_allowed)],
+      ['Arrow keys', displayBoolean(exam.arrow_keys_allowed)],
+      ['Paste', displayBoolean(exam.paste_disabled === undefined ? undefined : !(
+        exam.paste_disabled === true || exam.paste_disabled === 1 || exam.paste_disabled === '1' ||
+        String(exam.paste_disabled).toLowerCase() === 'true'
+      ))]
+    ]);
+    renderAdditionalDetails(exam);
+    updatePracticeLinks(exam);
+    loading.hidden = true;
+    errorPanel.hidden = true;
+    contentPanel.hidden = false;
+  }
+
+  async function load() {
+    if (!examCode) {
+      showError('No examination was selected.', 'Return to the examination catalogue and select a configured profile.');
+      return;
+    }
+    try {
+      const response = await fetch('/api/exams/' + encodeURIComponent(examCode), {
+        headers: { Accept: 'application/json' }
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = response.status === 404
+          ? 'This examination profile is not available or is not currently active.'
+          : (payload.error || 'The examination details could not be retrieved.');
+        showError('Examination profile unavailable.', message);
+        return;
+      }
+      if (!payload.exam || typeof payload.exam !== 'object') {
+        showError('Examination details were not returned.', 'Please return to the catalogue and try another examination.');
+        return;
+      }
+      renderExam(payload.exam);
+    } catch {
+      showError('Unable to connect to the examination service.', 'Check your connection and try again. The examination catalogue remains available.');
+    }
+  }
+
+  load();
+})();

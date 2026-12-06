@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102B4E">
+  <meta name="description" content="Review the configured typing requirements, timing and evaluation settings for this Typing Skill Zone examination profile.">
+  <title>Examination profile | Typing Skill Zone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/styles/global.css">
+  <link rel="stylesheet" href="/src/styles/site-system.css">
+  <link rel="stylesheet" href="/src/styles/exam-detail.css">
+</head>
+<body class="exam-detail-page">
+  <a class="exam-detail-skip" href="#exam-main">Skip to examination details</a>
+  <div id="header-container"></div>
+  <main id="exam-main">
+    <div class="exam-detail-shell">
+      <nav class="exam-detail-breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Home</a><span aria-hidden="true">/</span><a href="/exams">Examinations</a><span aria-hidden="true">/</span><span id="exam-breadcrumb-name">Loading</span>
+      </nav>
+
+      <section class="exam-detail-loading" id="exam-loading" aria-live="polite">
+        <span class="exam-detail-spinner" aria-hidden="true"></span>
+        <strong>Loading examination profile</strong>
+        <p>Retrieving the current configured requirements.</p>
+      </section>
+
+      <section class="exam-detail-error" id="exam-error" hidden role="alert">
+        <span class="exam-detail-error-mark" aria-hidden="true">!</span>
+        <p class="exam-detail-eyebrow">EXAMINATION UNAVAILABLE</p>
+        <h1 id="exam-error-title">This examination profile could not be loaded.</h1>
+        <p id="exam-error-message">It may have been removed or is not currently active.</p>
+        <a class="exam-detail-button exam-detail-button--primary" href="/exams">Browse examinations</a>
+      </section>
+
+      <div id="exam-detail-content" hidden>
+        <section class="exam-detail-hero">
+          <div class="exam-detail-hero-copy">
+            <span class="exam-detail-eyebrow"><span class="exam-detail-eyebrow-dot"></span> EXAMINATION PROFILE</span>
+            <h1 id="exam-name">Examination name</h1>
+            <div class="exam-detail-code" id="exam-code"></div>
+            <p class="exam-detail-description" id="exam-description"></p>
+            <div class="exam-detail-tags" id="exam-tags"></div>
+            <div class="exam-detail-actions">
+              <a class="exam-detail-button exam-detail-button--primary" id="exam-practice-link" href="/register">Start free practice <span aria-hidden="true">→</span></a>
+              <a class="exam-detail-button exam-detail-button--secondary" href="/exams">All examinations</a>
+            </div>
+          </div>
+          <aside class="exam-detail-hero-panel" aria-label="Profile summary">
+            <div class="exam-detail-panel-head">
+              <span class="exam-detail-panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M7 9h2m3 0h2m3 0h.01M7 13h2m3 0h2m3 0h.01M9 17h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              </span>
+              <span><strong>Configured profile</strong><small>Settings currently stored</small></span>
+            </div>
+            <div class="exam-detail-hero-metric">
+              <span>Qualifying typing speed</span>
+              <strong id="exam-hero-speed">—</strong>
+            </div>
+            <div class="exam-detail-hero-divider"></div>
+            <div class="exam-detail-hero-metric">
+              <span>Test duration</span>
+              <strong id="exam-hero-duration">—</strong>
+            </div>
+            <p class="exam-detail-config-note">Practice sessions use the active rules attached to this examination profile.</p>
+          </aside>
+        </section>
+
+        <section class="exam-detail-metrics" aria-label="Examination requirements">
+          <article class="exam-detail-metric-card">
+            <span class="exam-detail-metric-icon exam-detail-metric-icon--blue" aria-hidden="true">◷</span>
+            <span class="exam-detail-metric-label">Duration</span>
+            <strong id="exam-duration">—</strong>
+            <small>Configured test time</small>
+          </article>
+          <article class="exam-detail-metric-card">
+            <span class="exam-detail-metric-icon exam-detail-metric-icon--violet" aria-hidden="true">⌨</span>
+            <span class="exam-detail-metric-label">Qualifying speed</span>
+            <strong id="exam-speed">—</strong>
+            <small>Configured minimum speed</small>
+          </article>
+          <article class="exam-detail-metric-card">
+            <span class="exam-detail-metric-icon exam-detail-metric-icon--green" aria-hidden="true">✓</span>
+            <span class="exam-detail-metric-label">Minimum accuracy</span>
+            <strong id="exam-accuracy">—</strong>
+            <small>Qualification threshold</small>
+          </article>
+          <article class="exam-detail-metric-card">
+            <span class="exam-detail-metric-icon exam-detail-metric-icon--amber" aria-hidden="true">!</span>
+            <span class="exam-detail-metric-label">Maximum errors</span>
+            <strong id="exam-max-errors">—</strong>
+            <small>Configured error limit</small>
+          </article>
+        </section>
+
+        <section class="exam-detail-section">
+          <div class="exam-detail-section-heading">
+            <div><span class="exam-detail-eyebrow">PROFILE OVERVIEW</span><h2>Know your typing setup.</h2></div>
+            <p>These values are read from the active examination configuration—not inferred from another exam.</p>
+          </div>
+          <div class="exam-detail-info-grid">
+            <article class="exam-detail-info-card">
+              <div class="exam-detail-card-icon" aria-hidden="true">A/अ</div>
+              <div><h3>Language &amp; keyboard</h3><p>Your configured input language and keyboard layout.</p></div>
+              <dl id="exam-language-details"></dl>
+            </article>
+            <article class="exam-detail-info-card">
+              <div class="exam-detail-card-icon" aria-hidden="true">⌘</div>
+              <div><h3>Passage presentation</h3><p>The layout and input mode used by this profile.</p></div>
+              <dl id="exam-passage-details"></dl>
+            </article>
+            <article class="exam-detail-info-card">
+              <div class="exam-detail-card-icon" aria-hidden="true">◎</div>
+              <div><h3>Evaluation method</h3><p>The scoring mode and configured error controls.</p></div>
+              <dl id="exam-evaluation-details"></dl>
+            </article>
+            <article class="exam-detail-info-card">
+              <div class="exam-detail-card-icon" aria-hidden="true">⌨</div>
+              <div><h3>Keyboard behaviour</h3><p>Input restrictions applied during an active test.</p></div>
+              <dl id="exam-keyboard-details"></dl>
+            </article>
+          </div>
+        </section>
+
+        <section class="exam-detail-optional" id="exam-additional-section" hidden>
+          <div class="exam-detail-section-heading"><div><span class="exam-detail-eyebrow">ADDITIONAL INFORMATION</span><h2>Further examination details.</h2></div></div>
+          <div class="exam-detail-optional-grid" id="exam-additional-details"></div>
+        </section>
+
+        <section class="exam-detail-notice">
+          <span class="exam-detail-notice-icon" aria-hidden="true">i</span>
+          <div>
+            <strong>About official eligibility and marking rules</strong>
+            <p>Eligibility, recruitment authority, total marks and official marking scheme are shown only when those details have been added to the examination record. Always refer to the relevant recruitment notification for official requirements. The settings displayed here describe this platform's currently configured practice profile.</p>
+          </div>
+        </section>
+
+        <section class="exam-detail-next">
+          <div><span class="exam-detail-eyebrow">YOUR NEXT STEP</span><h2>Build consistency with focused practice.</h2><p>Choose this examination profile, access the passages available to your account and review your saved results after each session.</p></div>
+          <a class="exam-detail-button exam-detail-button--light" id="exam-bottom-practice-link" href="/register">Get started <span aria-hidden="true">→</span></a>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="exam-detail-footer">
+    <div class="exam-detail-shell"><a href="/" class="exam-detail-footer-brand">TypingSkill<span>Zone</span></a><span>Government exam typing practice</span><div><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></div></div>
+  </footer>
+  <script src="/src/components/header.js" defer></script>
+  <script type="module" src="/src/components/exam-detail.js"></script>
+</body>
+</html>

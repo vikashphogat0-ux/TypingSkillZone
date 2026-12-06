@@ -13,7 +13,7 @@
         '</a>' +
         '<button class="site-nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-navigation"><span></span><span></span><span></span></button>' +
         '<nav class="site-navigation" id="site-navigation" aria-label="Main navigation">' +
-          '<a href="/">Home</a><a href="/exams">Examinations</a><a href="/practice">Practice</a><a href="/passages">Passage library</a>' +
+          '<a href="/">Home</a><a href="/exams">Exams</a><a href="/practice">Practice</a><a href="/passages">Passage library</a><a href="/pricing">Pricing</a><a href="/about">About</a><a href="/contact">Contact</a>' +
           '<div class="site-navigation__mobile-actions">' +
             '<a class="site-nav-login" href="/login" data-guest>Sign in</a>' +
             '<a class="site-button site-button--primary" href="/register" data-guest>Create account</a>' +
@@ -76,7 +76,8 @@
         return response.json();
       })
       .then(data => {
-        if (data.user?.role === 'ADMIN') setVisibility('[data-admin]', true);
+        const adminRoles = ['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER'];
+        if (adminRoles.includes(String(data.user?.role || '').toUpperCase())) setVisibility('[data-admin]', true);
       })
       .catch(() => {
         clearSession();
