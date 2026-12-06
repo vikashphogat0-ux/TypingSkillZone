@@ -1191,6 +1191,15 @@ app.get('/api/admin/passages/:passageId/versions', authMiddleware, adminMiddlewa
   return c.json({ success: true, versions: rows.results || [] });
 });
 
+app.get('/api/admin/passages/next-number', authMiddleware, adminMiddleware, async (c) => {
+  const examId = Number(c.req.query('examId'));
+  if (!Number.isSafeInteger(examId) || examId <= 0) return c.json({ error: 'A valid examination profile is required.' }, 400);
+  const exam = await c.get('db').prepare('SELECT id FROM examinations WHERE id = ?').bind(examId).first();
+  if (!exam) return c.json({ error: 'Examination not found.' }, 404);
+  const highest = await c.get('db').prepare('SELECT MAX(passage_number) AS last_number FROM passages WHERE exam_id = ?').bind(examId).first();
+  return c.json({ success: true, nextNumber: Number(highest?.last_number || 0) + 1 });
+});
+
 app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidator('json', passageImportSchema), async (c) => {
   const db = c.get('db');
   const data = c.req.valid('json');
