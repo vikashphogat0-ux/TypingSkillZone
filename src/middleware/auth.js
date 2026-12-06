@@ -104,7 +104,7 @@ export const authMiddleware = createMiddleware(async (c, next) => {
     return c.json({ error: 'Access denied. A bearer token is required.' }, 401);
   }
 
-  if (!c.env.DB || !c.env.JWT_SECRET) {
+  if (!c.env.DB || !c.env.JWT_SECRET || c.env.JWT_SECRET.length < 32) {
     return c.json({ error: 'Authentication service is not configured.' }, 503);
   }
 
