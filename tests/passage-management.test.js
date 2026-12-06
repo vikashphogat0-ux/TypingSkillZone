@@ -18,6 +18,11 @@ function passageDb(options = {}) {
           return this;
         },
         async first() {
+          if (sql.includes('FROM roles r JOIN role_permissions')) {
+            if (options.permission === null || state.user.role !== 'ADMIN' || (this.values[1] === 'roles.write' && !options.allowRoleWrite) || this.values[1] === 'audit.read') return null;
+            return { code: this.values[1] };
+          }
+          if (sql.includes('FROM user_sessions WHERE token_id = ?')) return { id: 99 };
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) return state.user;
           if (sql.includes('SELECT id, language FROM examinations') || sql.includes('SELECT id, language, keyboard FROM examinations')) return options.exam ?? { id: 2, language: 'English', keyboard: 'QWERTY' };
           if (sql.includes('SELECT id FROM student_profiles WHERE user_id = ? AND exam_id = ?')) return options.existingProfile ?? null;
@@ -45,7 +50,7 @@ function passageDb(options = {}) {
 }
 
 async function request(path, options = {}, db = passageDb(), userId = 7) {
-  const token = await signJWT({ userId }, secret);
+  const token = await signJWT({ userId, jti: 'passage-test-session-012345678901234567890123' }, secret);
   return app.request(path, {
     ...options,
     headers: {
@@ -153,4 +158,38 @@ test('admin dashboard returns database counts and role totals', async () => {
   assert.equal(payload.counts.users, 3);
   assert.equal(payload.counts.published_passages, 2);
   assert.deepEqual(payload.roles, [{ role: 'ADMIN', user_count: 1 }, { role: 'USER', user_count: 2 }]);
+});
+
+test('standard Admin cannot grant roles to another account', async () => {
+  const db = passageDb();
+  const response = await request('/api/admin/users/42/role', {
+    method: 'PATCH',
+    body: JSON.stringify({ role: 'ADMIN' })
+  }, db);
+  assert.equal(response.status, 403);
+  assert.equal(db.state.inserts.length, 0);
+});
+
+test('account cannot change its own role even when requesting Super Admin', async () => {
+  const db = passageDb({ user: { id: 7, role: 'SUPER_ADMIN', status: 'active' } });
+  const response = await request('/api/admin/users/7/role', {
+    method: 'PATCH',
+    body: JSON.stringify({ role: 'SUPER_ADMIN' })
+  }, db);
+  assert.equal(response.status, 400);
+});
+
+test('standard Admin cannot read the restricted audit feed', async () => {
+  const db = passageDb();
+  const response = await request('/api/admin/audit-logs', { method: 'GET' }, db);
+  assert.equal(response.status, 403);
+});
+
+test('Admin with an accidental roles.write grant still cannot promote another user', async () => {
+  const db = passageDb({ allowRoleWrite: true });
+  const response = await request('/api/admin/users/42/role', {
+    method: 'PATCH',
+    body: JSON.stringify({ role: 'SUPER_ADMIN' })
+  }, db);
+  assert.equal(response.status, 403);
 });

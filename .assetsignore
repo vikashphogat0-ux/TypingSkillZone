@@ -17,3 +17,5 @@ src/middleware/
 tests/
 backups/
 migrations/
+.db-url.tmp
+neon/

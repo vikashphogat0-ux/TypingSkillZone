@@ -9,8 +9,15 @@
 <form id="account-form"><div class="student-form-grid">
 <div class="student-field student-field-full"><label for="account-name">Full name</label><input id="account-name" name="name" maxlength="120" minlength="2" required></div>
 <div class="student-field student-field-full"><label for="account-email">Email address</label><input id="account-email" type="email" readonly><small class="student-muted">Email changes require verification; they cannot be edited on this page.</small></div>
+<div class="student-field"><label for="account-mobile">Mobile number</label><input id="account-mobile" type="tel" maxlength="20" autocomplete="tel" placeholder="+91 98765 43210"></div>
+<div class="student-field"><label for="account-dob">Date of birth</label><input id="account-dob" type="date" autocomplete="bday"></div>
+<div class="student-field"><label for="account-gender">Gender</label><select id="account-gender"><option value="">Select</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="prefer-not">Prefer not to say</option></select></div>
+<div class="student-field"><label for="account-state">State</label><input id="account-state" maxlength="100" autocomplete="address-level1"></div>
+<div class="student-field"><label for="account-district">District</label><input id="account-district" maxlength="100"></div>
+<div class="student-field student-field-full"><label for="account-address">Address</label><textarea id="account-address" rows="3" maxlength="500" autocomplete="street-address"></textarea></div>
 <div class="student-field"><label>Account role</label><input id="account-role" readonly></div>
 <div class="student-field"><label>Registration date</label><input id="account-created" readonly></div>
 </div><div class="student-form-actions"><button id="account-save" type="submit" class="btn btn-primary">Save profile</button><a class="btn btn-outline" href="/forgot-password">Reset password</a></div><p id="profile-message" class="student-message" role="status" aria-live="polite"></p></form>
 </div></div>
+<div class="student-panel" style="margin-top:20px"><div class="student-panel-header"><h3>Active sessions</h3><button class="btn btn-outline btn-sm" type="button" id="sessions-refresh">Refresh</button></div><div class="student-panel-body"><p class="student-muted">Review devices signed in to your account. You can revoke individual sessions or sign out everywhere.</p><div id="sessions-list" class="student-session-list"><p class="student-muted">Loading active sessions…</p></div><div class="student-form-actions"><button class="btn btn-outline" type="button" id="sessions-revoke-all">Sign out all other sessions</button><button class="btn btn-danger" type="button" id="sessions-signout-all">Sign out all devices</button></div><p id="sessions-message" class="student-message" role="status" aria-live="polite"></p></div></div>
 </div></main></div><script src="/src/components/student-shell.js" defer></script><script src="/src/components/profile.js" defer></script></body></html>

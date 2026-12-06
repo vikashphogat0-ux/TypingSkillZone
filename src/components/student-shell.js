@@ -16,6 +16,11 @@ const close=()=>{sidebar?.classList.remove('open');overlay?.classList.remove('op
 menu?.addEventListener('click',()=>{sidebar?.classList.add('open');overlay?.classList.add('open');menu.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';});
 overlay?.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 document.querySelectorAll('.student-nav a').forEach(a=>a.addEventListener('click',close));
-$('#student-logout')?.addEventListener('click',()=>{['tsz_authenticated','tsz_auth_token','tsz_user_name','tsz_user_email'].forEach(k=>{try{localStorage.removeItem(k);}catch{}});location.assign('/login');});
+$('#student-logout')?.addEventListener('click',async()=>{
+ const button=$('#student-logout');button.disabled=true;button.textContent='Signing out…';
+ try{await api('/api/auth/logout',{method:'POST'});}catch{}
+ ['tsz_authenticated','tsz_auth_token','tsz_user_name','tsz_user_email'].forEach(k=>{try{localStorage.removeItem(k);}catch{}});
+ location.assign('/login');
+});
 window.TSZStudent={api,showNotice,token};
 })();

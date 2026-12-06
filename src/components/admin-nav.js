@@ -37,7 +37,11 @@
     sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
     sidebarToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
   });
-  document.getElementById('admin-logout')?.addEventListener('click', () => {
+  document.getElementById('admin-logout')?.addEventListener('click', async () => {
+    const token = (() => { try { return localStorage.getItem('tsz_auth_token'); } catch { return null; } })();
+    try {
+      if (token) await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+    } catch {}
     ['tsz_authenticated', 'tsz_auth_token', 'tsz_user_name', 'tsz_user_email'].forEach(key => {
       try { localStorage.removeItem(key); } catch {}
     });

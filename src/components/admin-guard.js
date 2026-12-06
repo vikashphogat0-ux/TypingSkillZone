@@ -19,7 +19,8 @@
       return response.json();
     })
     .then(({ user }) => {
-      if (!user || user.role !== 'ADMIN') throw new Error('Administrator access required');
+      const allowedRoles = ['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER'];
+      if (!user || !allowedRoles.includes(user.role)) throw new Error('Administrator access required');
       document.body.dataset.adminVerified = 'true';
       const name = document.getElementById('admin-name');
       const avatar = document.getElementById('admin-avatar');
