@@ -48,3 +48,16 @@ test('exams route continues to serve a dedicated dynamic profile page', () => {
   assert.match(routes, /app\.get\('\/exams\/:examCode'/);
   assert.match(page, /\/api\/exams\//);
 });
+
+
+test('exam profile setting codes render as readable labels', () => {
+  const page = read('exams.html');
+  const start = page.indexOf('function displaySetting');
+  const end = page.indexOf('function renderExamCard', start);
+  assert.ok(start >= 0 && end > start);
+  const helperSource = page.slice(start, end);
+  const displaySetting = new Function('escapeHtml', helperSource + '; return displaySetting;')((value) => String(value));
+  assert.equal(displaySetting('paper_to_screen', ''), 'Paper To Screen');
+  assert.equal(displaySetting('continuous_passage', ''), 'Continuous Passage');
+  assert.equal(displaySetting('character', ''), 'Character');
+});
