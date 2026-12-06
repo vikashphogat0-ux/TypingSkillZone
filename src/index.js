@@ -209,15 +209,15 @@ const instituteUpdateSchema = z.object({
 
 const formatterConfigSchema = z.object({
   paragraphSpacing: z.number().min(0).max(48).default(16),
-  lineSpacing: z.number().min(1).max(3).default(1.7),
+  lineSpacing: z.number().min(1).max(3).default(1.9),
   tabWidth: z.number().int().min(2).max(16).default(8),
   textAlign: z.enum(['left', 'center', 'right', 'justify']).default('left'),
   indentation: z.number().min(0).max(80).default(0),
   fontSize: z.number().min(10).max(24).default(16),
-  containerWidth: z.number().int().min(480).max(1200).default(920)
+  containerWidth: z.number().int().min(480).max(1200).default(1180)
 }).strict().default({
-  paragraphSpacing: 16, lineSpacing: 1.7, tabWidth: 8,
-  textAlign: 'left', indentation: 0, fontSize: 16, containerWidth: 920
+  paragraphSpacing: 16, lineSpacing: 1.9, tabWidth: 8,
+  textAlign: 'left', indentation: 0, fontSize: 16, containerWidth: 1180
 });
 
 const passageFormats = ['continuous', 'paragraph', 'tabbed', 'linebreak', 'custom'];
