@@ -1,3 +1,4 @@
+import { evaluateTyping } from '../typing-evaluator.js';
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
@@ -41,7 +42,6 @@ async function api(url,options={}){
 }
 const segmenter=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
 const units=text=>segmenter?Array.from(segmenter.segment(text),item=>item.segment):Array.from(text);
-const words=text=>String(text||'').trim()?String(text).trim().split(/\s+/u):[];
 function formatTime(seconds){const s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 function setModalConfig(){
  elements.examName.textContent=testConfig.examName;
@@ -102,41 +102,16 @@ function renderTyped(){
  }
 }
 function calculateResults(){
- const expected=units(passageContent),typed=units(state.typedText);
- let correctChars=0,characterErrors=0;
- const maxLength=Math.max(expected.length,typed.length);
- for(let i=0;i<maxLength;i++){
-  if(i<expected.length&&i<typed.length&&expected[i]===typed[i])correctChars++;
-  else characterErrors++;
- }
- let errorCount=characterErrors;
- if(testConfig.evaluationMode==='word'){
-  const expectedWords=words(passageContent),typedWords=words(state.typedText);
-  const rows=expectedWords.length+1,columns=typedWords.length+1;
-  const distance=Array.from({length:rows},()=>new Uint32Array(columns));
-  for(let i=0;i<rows;i++)distance[i][0]=i;
-  for(let j=0;j<columns;j++)distance[0][j]=j;
-  for(let i=1;i<rows;i++){
-   for(let j=1;j<columns;j++){
-    const substitution=distance[i-1][j-1]+(expectedWords[i-1]===typedWords[j-1]?0:1);
-    const omission=distance[i-1][j]+1;
-    const insertion=distance[i][j-1]+1;
-    distance[i][j]=Math.min(substitution,omission,insertion);
-   }
-  }
-  errorCount=distance[rows-1][columns-1];
- }
- const elapsed=Math.max(1,state.elapsedTime);
- const minutes=elapsed/60;
- const grossWPM=Math.round((typed.length/5)/minutes);
- const netWPM=Math.max(0,Number((grossWPM-(errorCount*testConfig.errorPenalty/minutes)).toFixed(1)));
- const accuracy=maxLength?Number((correctChars/maxLength*100).toFixed(1)):0;
- const errorLimitMet=testConfig.maxErrors===null||errorCount<=testConfig.maxErrors;
- const qualified=netWPM>=testConfig.requiredNetWPM&&accuracy>=testConfig.minAccuracy&&errorLimitMet;
- return {grossWPM,netWPM,accuracy,errorCount,correctChars,typedLength:typed.length,elapsed,qualified,
-  requirements:{netWPM:{required:testConfig.requiredNetWPM,achieved:netWPM,met:netWPM>=testConfig.requiredNetWPM},
-   accuracy:{required:testConfig.minAccuracy,achieved:accuracy,met:accuracy>=testConfig.minAccuracy},
-   errors:{required:testConfig.maxErrors===null?'No limit':testConfig.maxErrors,achieved:errorCount,met:errorLimitMet}}};
+ return evaluateTyping({
+  expectedText:passageContent,
+  typedText:state.typedText,
+  elapsedSeconds:state.elapsedTime,
+  evaluationMode:testConfig.evaluationMode,
+  errorPenalty:testConfig.errorPenalty,
+  maxErrors:testConfig.maxErrors,
+  requiredNetWPM:testConfig.requiredNetWPM,
+  minAccuracy:testConfig.minAccuracy
+ });
 }
 function updateStats(){
  const result=calculateResults();
