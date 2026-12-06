@@ -212,8 +212,55 @@
         localStorage.setItem('tsz_user_name', result.user.name);
         localStorage.setItem('tsz_user_email', result.user.email);
 
-        // Redirect to dashboard
-        window.location.href = '/dashboard';
+        // Send privileged accounts to the administration workspace by default.
+        // Only honour same-origin return paths that match the signed-in user's area.
+        function resolvePostLoginDestination(role, requestedRedirect, origin) {
+          const adminRoles = new Set([
+            'SUPER_ADMIN',
+            'ADMIN',
+            'EXAM_MANAGER',
+            'PASSAGE_MANAGER',
+            'RESULT_MANAGER',
+            'STUDENT_SUPPORT',
+            'INSTITUTE_MANAGER'
+          ]);
+          const normalizedRole = String(role || 'USER').toUpperCase();
+          const isAdmin = adminRoles.has(normalizedRole);
+          let requested = null;
+
+          if (typeof requestedRedirect === 'string' &&
+              requestedRedirect.startsWith('/') &&
+              !requestedRedirect.startsWith('//') &&
+              !requestedRedirect.includes('\\')) {
+            try {
+              const url = new URL(requestedRedirect, origin);
+              if (url.origin === origin &&
+                  url.pathname !== '/login' &&
+                  url.pathname !== '/register') {
+                requested = {
+                  href: url.pathname + url.search + url.hash,
+                  pathname: url.pathname
+                };
+              }
+            } catch {
+              requested = null;
+            }
+          }
+
+          const isAdminPath = requested &&
+            (requested.pathname === '/admin' || requested.pathname.startsWith('/admin/'));
+
+          if (isAdmin) return isAdminPath ? requested.href : '/admin';
+          return requested && !isAdminPath ? requested.href : '/dashboard';
+        }
+
+        const requestedRedirect = new URLSearchParams(window.location.search).get('redirect');
+        const destination = resolvePostLoginDestination(
+          result.user?.role,
+          requestedRedirect,
+          window.location.origin
+        );
+        window.location.assign(destination);
       } catch (error) {
         showError('password', error.message || 'Login failed. Please check your credentials.');
       } finally {
