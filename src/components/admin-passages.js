@@ -5,7 +5,7 @@ const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{retur
 const months=['','January','February','March','April','May','June','July','August','September','October','November','December'];
 const names={continuous:'Continuous',paragraph:'Paragraph',tabbed:'Tab format',linebreak:'Enter / line break',custom:'Custom'};
 const defaults={paragraphSpacing:16,lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180};
-let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null;
+let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1;
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
 const textSource=()=>$('#passage-source-content').value||'';
@@ -32,9 +32,17 @@ function detectFormat(text){
  return {lines:raw.split('\n').length,paragraphs:paragraphs.length,tabs:(raw.match(/\t/g)||[]).length,format:(raw.match(/\t/g)||[]).length?'tabbed':paragraphs.length>1?'paragraph':raw.includes('\n')?'linebreak':'continuous'};
 }
 function nextPassageNumber(){
+ if(Number.isSafeInteger(nextNumberHint)&&nextNumberHint>0)return nextNumberHint;
  const examId=Number($('#passage-exam').value||0);
  const existing=passages.filter(p=>Number(p.exam_id)===examId).map(p=>Number(p.passage_number)||0);
  return Math.max(0,...existing)+1;
+}
+async function refreshNextNumber(){
+ const exam=currentExam();
+ if(!exam){nextNumberHint=1;return;}
+ const data=await api('/api/admin/passages/next-number?examId='+encodeURIComponent(exam.id));
+ nextNumberHint=Number(data.nextNumber)||1;
+ refreshTitle();
 }
 function previewPassageNumber(index=activeIndex){
  const first=Number($('#passage-number').value)||nextPassageNumber();
@@ -261,7 +269,7 @@ function clearEditor(clearMetadata=true){
  renderMetrics();renderPreview();
 }
 function newPassage(){
- queue=[];selected.clear();$('#passage-exam').disabled=false;clearEditor();
+ queue=[];selected.clear();$('#passage-exam').disabled=false;clearEditor();refreshTitle();
  updateQueue();busy('New workspace');msg('New passage workspace ready. Use the protected Original Source panel for manual entry.');setStep(1);
 }
 function sourceToggle(){
@@ -348,7 +356,7 @@ async function savePassages(action='draft'){
  busy(action==='publish'?'Published':action==='schedule'?'Scheduled':importRejected.length?'Review rejected files':'Saved as draft');
  const summary=saved.length+' passage(s) '+(action==='publish'?'saved and published':action==='schedule'?'scheduled':'saved as draft')+'.'+(importRejected.length?' '+importRejected.length+' file(s) remain in the queue: '+importRejected.map(x=>x.filename+': '+x.error).join(' | '):'');
  msg(summary,importRejected.length?'warning':'success');
- await loadLibrary();setStep(importRejected.length?3:4);
+ await loadLibrary();try{await refreshNextNumber();}catch(error){msg('Passages saved, but the next-number preview could not refresh: '+error.message,'warning');}setStep(importRejected.length?3:4);
 }
 function statusPill(status){const x=document.createElement('span');x.className='studio-status studio-status--'+status;x.textContent=status;return x;}
 async function loadExams(){
@@ -357,6 +365,7 @@ async function loadExams(){
  main.replaceChildren(new Option('Select examination',''));filter.replaceChildren(new Option('All examinations','0'));
  exams.forEach(e=>{main.add(new Option(e.name+' · '+e.code,e.id));filter.add(new Option(e.name+' · '+e.code,e.id));});
  if(exams.length)main.value=String(exams[0].id);$('#passage-language').value=currentExam()?.language||'';
+ await refreshNextNumber();
 }
 async function loadLibrary(){
  $('#passage-refresh').disabled=true;
@@ -530,7 +539,7 @@ function bind(){
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));
  $('#studio-open-upload').addEventListener('click',()=>input.click());
  $('#studio-new').addEventListener('click',()=>{queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
- $('#passage-exam').addEventListener('change',()=>{$('#passage-language').value=currentExam()?.language||'';refreshTitle();});
+ $('#passage-exam').addEventListener('change',async()=>{$('#passage-language').value=currentExam()?.language||'';try{await refreshNextNumber();}catch(error){refreshTitle();msg('Could not refresh the next passage number: '+error.message,'warning');}});
  $('#passage-title-auto').addEventListener('change',refreshTitle);
  $('#passage-number').addEventListener('input',()=>{if($('#passage-title-auto').checked)refreshTitle();});
  $('#passage-title').addEventListener('input',()=>{if(currentItem()){currentItem().title=$('#passage-title').value;currentItem().titleMode=$('#passage-title-auto').checked?'auto':'manual';}renderPreview();validate();});
