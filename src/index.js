@@ -1522,18 +1522,25 @@ app.get('/api/practice/passages', async (c) => {
   const profileId = Number(c.req.query('profileId'));
   if (!Number.isSafeInteger(profileId) || profileId <= 0) return c.json({ error: 'Select an examination profile first.' }, 400);
   const userId = c.get('user').userId;
-  const profile = await c.get('db').prepare("SELECT sp.id AS profile_id, sp.exam_id, sp.language AS profile_language, sp.keyboard AS profile_keyboard, sp.progress, e.code AS exam_code, e.name AS exam_name, e.language AS exam_language, e.keyboard AS exam_keyboard, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format, e.input_mode FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'").bind(profileId, userId).first();
+  const profile = await c.get('db').prepare("SELECT sp.id AS profile_id, sp.exam_id, sp.plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, sp.progress, e.code AS exam_code, e.name AS exam_name, e.language AS exam_language, e.keyboard AS exam_keyboard, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format, e.input_mode FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'").bind(profileId, userId).first();
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
-  const passages = await c.get('db').prepare("SELECT id, exam_id, passage_number, title, language, format, difficulty, word_count, status, display_order FROM passages WHERE exam_id = ? AND status = 'published' ORDER BY display_order, passage_number").bind(profile.exam_id).all();
-  return c.json({ success: true, profile, passages: passages.results || [] });
+  const rows = await c.get('db').prepare("SELECT id, exam_id, passage_number, title, language, format, difficulty, word_count, status, display_order, month, year, character_count, estimated_duration_seconds FROM passages WHERE exam_id = ? AND status = 'published' ORDER BY display_order, passage_number LIMIT 500").bind(profile.exam_id).all();
+  const profileAccess = { id: profile.profile_id, exam_id: profile.exam_id, plan: profile.plan || 'free' };
+  const visible = [];
+  for (const passage of rows.results || []) {
+    if (await isPassageAvailableToStudent(c.get('db'), passage.id, profileAccess, userId)) visible.push(passage);
+  }
+  return c.json({ success: true, profile, passages: visible });
 });
 
 app.get('/api/practice/passages/:passageId', async (c) => {
   const passageId = Number(c.req.param('passageId'));
   const profileId = Number(c.req.query('profileId'));
   if (!Number.isSafeInteger(passageId) || passageId <= 0 || !Number.isSafeInteger(profileId) || profileId <= 0) return c.json({ error: 'Invalid passage or examination profile.' }, 400);
-  const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, sp.id AS profile_id, sp.language AS profile_language, sp.keyboard AS profile_keyboard, e.code AS exam_code, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
+  const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, p.formatter_config, p.character_count, p.paragraph_count, sp.id AS profile_id, sp.plan AS profile_plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, e.code AS exam_code, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
   if (!result) return c.json({ error: 'Passage not found for the selected examination profile.' }, 404);
+  const allowed = await isPassageAvailableToStudent(c.get('db'), passageId, { id: result.profile_id, exam_id: result.exam_id, plan: result.profile_plan || 'free' }, c.get('user').userId);
+  if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
   return c.json({ success: true, passage: result });
 });
 
@@ -1597,7 +1604,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const data = c.req.valid('json');
 
   const profile = await db.prepare(
-    "SELECT id, exam_id FROM student_profiles WHERE id = ? AND user_id = ? AND status = 'active'"
+    "SELECT id, exam_id, plan FROM student_profiles WHERE id = ? AND user_id = ? AND status = 'active'"
   ).bind(data.examProfileId, userId).first();
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
 
@@ -1607,6 +1614,8 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   if (!passage || Number(passage.passage_number) !== data.passageNumber) {
     return c.json({ error: 'Published passage does not belong to the selected examination profile.' }, 404);
   }
+  const allowed = await isPassageAvailableToStudent(db, data.passageId, profile, userId);
+  if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
 
   const inserted = await db.prepare(
     "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, status) VALUES (?, ?, ?, ?, datetime('now'), 'active')"
@@ -1690,7 +1699,7 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   const data = c.req.valid('json');
 
   const profile = await db.prepare(
-    "SELECT sp.id, sp.exam_id, e.code FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
+    "SELECT sp.id, sp.exam_id, sp.plan, e.code FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
   ).bind(data.examinationProfileId, userId).first();
 
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
@@ -1703,6 +1712,8 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   if (!passage || Number(passage.passage_number) !== data.passageNumber) {
     return c.json({ error: 'Passage does not belong to the selected examination profile.' }, 404);
   }
+  const allowed = await isPassageAvailableToStudent(db, data.passageId, { id: profile.id, exam_id: profile.exam_id, plan: profile.plan || 'free' }, userId);
+  if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
 
   const inserted = await db.prepare(
     "INSERT INTO results (student_id, examination_profile_id, examination_code, passage_id, passage_number, gross_wpm, net_wpm, accuracy, total_errors, qualification, time_taken, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))"
