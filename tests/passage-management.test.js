@@ -6,7 +6,7 @@ import { signJWT } from '../src/middleware/auth.js';
 const secret = 'test-secret-that-is-long-enough-for-hmac-256';
 
 function passageDb(options = {}) {
-  const state = { statements: [], inserts: [], user: options.user || { id: 7, role: 'ADMIN', status: 'active' } };
+  const state = { statements: [], inserts: [], numberConflicts: new Set(), user: options.user || { id: 7, role: 'ADMIN', status: 'active' } };
   return {
     state,
     prepare(sql) {
@@ -24,7 +24,7 @@ function passageDb(options = {}) {
           }
           if (sql.includes('FROM user_sessions WHERE token_id = ?')) return { id: 99 };
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) return state.user;
-          if (sql.includes('SELECT id, language FROM examinations') || sql.includes('SELECT id, language, keyboard FROM examinations')) return options.exam ?? { id: 2, language: 'English', keyboard: 'QWERTY' };
+          if (sql.includes('SELECT id, language, name, code FROM examinations') || sql.includes('SELECT id, language FROM examinations') || sql.includes('SELECT id, language, keyboard FROM examinations')) return options.exam ?? { id: 2, language: 'English', keyboard: 'QWERTY', name: 'Delhi Police HCM', code: 'DP_HCM' };
           if (sql.includes('SELECT id FROM institutes WHERE id = ?')) return { id: this.values[0] };
           if (sql.includes('SELECT MAX(passage_number) AS last_number')) return options.lastNumber ?? { last_number: 0 };
           if (sql.includes('SELECT id FROM passages WHERE exam_id = ? AND passage_number = ? LIMIT 1')) {
@@ -49,6 +49,10 @@ function passageDb(options = {}) {
           return null;
         },
         async run() {
+          if (sql.includes('INSERT INTO passages') && (options.uniqueCollisionNumbers || []).includes(this.values[1]) && !state.numberConflicts.has(this.values[1])) {
+            state.numberConflicts.add(this.values[1]);
+            throw new Error('UNIQUE constraint failed: passages.exam_id, passages.passage_number');
+          }
           if (sql.includes('INSERT INTO passages') && (options.failPassageNumbers || []).includes(this.values[1])) {
             throw new Error('Simulated passage insert failure');
           }
@@ -382,4 +386,51 @@ test('partial multi-file import reports file indexes even when source filenames 
   assert.equal(payload.rejected.length, 1);
   assert.equal(payload.rejected[0].index, 1);
   assert.equal(payload.rejected[0].filename, 'same.txt');
+});
+
+
+test('automatic import titles are generated from the selected exam and allocated passage number', async () => {
+  const db = passageDb({ exam: { id: 2, language: 'English', name: 'Delhi Police HCM', code: 'DP_HCM' } });
+  const content = 'A complete passage body with more than forty characters is retained for typing practice.';
+  const response = await request('/api/admin/passages/import', {
+    method: 'POST',
+    body: JSON.stringify({
+      examId: 2,
+      language: 'English',
+      files: [{
+        titleMode: 'auto',
+        originalContent: content,
+        content,
+        sourceFilename: 'source.txt',
+        sourceFormat: 'txt'
+      }]
+    })
+  }, db);
+  assert.equal(response.status, 201);
+  const insert = db.state.inserts.find(entry => entry.sql.includes('INSERT INTO passages'));
+  assert.equal(insert.values[1], 1);
+  assert.equal(insert.values[2], 'Delhi Police HCM - Passage 01');
+});
+
+test('passage import retries a unique-number collision that occurs during the insert', async () => {
+  const db = passageDb({ uniqueCollisionNumbers: [1], exam: { id: 2, language: 'English', name: 'SSC CGL', code: 'SSC_CGL' } });
+  const content = 'A complete passage body with more than forty characters is retained for typing practice.';
+  const response = await request('/api/admin/passages/import', {
+    method: 'POST',
+    body: JSON.stringify({
+      examId: 2,
+      language: 'English',
+      files: [{
+        titleMode: 'auto',
+        originalContent: content,
+        content,
+        sourceFilename: 'race.txt',
+        sourceFormat: 'txt'
+      }]
+    })
+  }, db);
+  assert.equal(response.status, 201);
+  const insert = db.state.inserts.find(entry => entry.sql.includes('INSERT INTO passages'));
+  assert.equal(insert.values[1], 2);
+  assert.equal(insert.values[2], 'SSC CGL - Passage 02');
 });
