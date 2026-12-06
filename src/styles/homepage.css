@@ -1,14 +1,15 @@
 /* TypingSkillZone homepage refresh — scoped to .home-page */
 :root {
-  --home-navy: #0b1730;
-  --home-navy-2: #132747;
-  --home-blue: #2563eb;
-  --home-blue-dark: #1d4ed8;
-  --home-ink: #13233d;
-  --home-muted: #64748b;
+  --home-navy: #101C35;
+  --home-navy-2: #1C3765;
+  --home-blue: #1769FF;
+  --home-blue-dark: #1458DC;
+  --home-ink: #17243B;
+  --home-muted: #66758B;
   --home-soft: #f4f7fc;
-  --home-line: #e2e8f2;
-  --home-white: #fff;
+  --home-line: #E3E9F2;
+  --home-white: #FFFFFF;
+  --home-footer: #0B1426;
   --home-radius: 20px;
   --home-shadow: 0 24px 70px rgba(14, 35, 68, .12);
 }
