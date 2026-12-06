@@ -1,32 +1,22 @@
-# Wrangler Cloudflare Configuration
-# Auto-generated: 2026-12-04
-
 name = "typing-skill-zone"
-main = "server.js"
-compatibility_flags = ["nodejs"]
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
 
-[d1_databases]
-# D1 SQLite database name
-db = "typing-skill-db"
+[[d1_databases]]
+binding = "DB"
+database_name = "typing-skill-db"
+database_id = "fc088e8f-69a8-4765-b1f7-29c2547b6a0d"
 
-# Neon PostgreSQL connection
-# This will be set via environment variables in the dashboard
+# Serve the existing multi-page frontend from the repository root.
+# .assetsignore excludes Worker source, configuration and secrets.
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
 
-# Vite build configuration
-[vite]
-# Vite options
+[vars]
+FRONTEND_URL = "https://typingskillzone.in"
 
-# API routes configuration
-[[redirects]]
-from = "/*"
-to = "/.netlify/functions/index"
-status = 200
-
-[[headers]]
-for = "/*"
-values = {
-  "X-Content-Type-Options": "nosniff",
-  "X-Frame-Options": "SAMEORIGIN",
-  "X-XSS-Protection": "1; mode=block",
-  "Referrer-Policy": "strict-origin-when-cross-origin"
-}
+[observability]
+enabled = true
