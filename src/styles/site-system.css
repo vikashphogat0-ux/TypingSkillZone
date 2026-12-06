@@ -1,15 +1,17 @@
 
 /* TypingSkillZone shared design system for multi-page screens */
 :root {
-  --site-navy: #102344;
-  --site-navy-deep: #0b1730;
-  --site-blue: #2563eb;
-  --site-blue-hover: #1d4ed8;
-  --site-ink: #14243d;
-  --site-muted: #61728a;
-  --site-bg: #f4f7fc;
-  --site-border: #e1e8f2;
-  --site-surface: #fff;
+  --site-navy: #101C35;
+  --site-navy-deep: #0B1426;
+  --site-blue: #1769FF;
+  --site-blue-hover: #1458DC;
+  --site-ink: #17243B;
+  --site-muted: #66758B;
+  --site-bg: #F4F7FC;
+  --site-border: #E3E9F2;
+  --site-surface: #FFFFFF;
+  --site-secondary: #EAF1FF;
+  --site-footer: #0B1426;
   --site-radius: 14px;
   --site-shadow: 0 10px 30px rgba(19, 42, 78, .07);
 }
@@ -1437,3 +1439,141 @@ body:not(.home-page) button:disabled { cursor: not-allowed; }
     max-width: 100%;
   }
 }
+
+/* =========================================================
+   TYPINGSKILLZONE — NAVY / BLUE DESIGN SYSTEM
+   Shared across public, student and administration routes.
+   ========================================================= */
+:root {
+  color-scheme: light;
+  --site-navy: #101C35;
+  --site-navy-deep: #0B1426;
+  --site-blue: #1769FF;
+  --site-blue-hover: #1458DC;
+  --site-ink: #17243B;
+  --site-muted: #66758B;
+  --site-bg: #F4F7FC;
+  --site-border: #E3E9F2;
+  --site-surface: #FFFFFF;
+  --site-secondary: #EAF1FF;
+  --site-footer: #0B1426;
+}
+body:not(.home-page) {
+  color: var(--site-ink);
+  background: var(--site-bg);
+}
+body:not(.home-page) h1,
+body:not(.home-page) h2,
+body:not(.home-page) h3,
+body:not(.home-page) h4 {
+  color: #17243B;
+}
+body:not(.home-page) p { color: #66758B; }
+
+/* Dark public navigation */
+.site-header {
+  color: #FFFFFF;
+  background: rgba(16, 28, 53, .98);
+  border-bottom: 1px solid rgba(255,255,255,.10);
+  box-shadow: 0 5px 18px rgba(11,20,38,.12);
+}
+.site-header .site-brand,
+.site-header .site-brand:hover,
+.site-header .site-brand__name { color: #FFFFFF; }
+.site-header .site-brand__mark { color: #1769FF; }
+.site-header .site-brand__name span { color: #AFC8FF; }
+.site-header .site-navigation > a,
+.site-header .site-nav-login { color: rgba(255,255,255,.82); }
+.site-header .site-navigation > a:hover,
+.site-header .site-nav-login:hover { color: #FFFFFF; }
+.site-header .site-button--primary {
+  color: #FFFFFF;
+  background: #1769FF;
+  border-color: #1769FF;
+  box-shadow: 0 5px 14px rgba(23,105,255,.25);
+}
+.site-header .site-button--primary:hover { color: #FFFFFF; background: #1458DC; border-color: #1458DC; }
+.site-header .site-button--admin { color: #DCE8FF; border-color: rgba(220,232,255,.3); background: rgba(255,255,255,.08); }
+.site-header .site-nav-toggle { border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.08); }
+.site-header .site-nav-toggle span { background: #FFFFFF; }
+@media(max-width:850px) {
+  .site-header .site-navigation {
+    color: #FFFFFF;
+    background: #101C35;
+    border-bottom-color: rgba(255,255,255,.14);
+    box-shadow: 0 18px 30px rgba(11,20,38,.28);
+  }
+  .site-header .site-navigation > a { color: rgba(255,255,255,.86); }
+  .site-header .site-navigation > a:hover { color: #FFFFFF; }
+  .site-header .site-navigation__mobile-actions { border-top-color: rgba(255,255,255,.15); }
+  .site-header .site-navigation__mobile-actions .site-nav-login { color: #FFFFFF; }
+}
+
+/* White cards, accessible controls and consistent outlines */
+body:not(.home-page) .card,
+body:not(.home-page) .panel,
+body:not(.home-page) .auth-card,
+body:not(.home-page) .student-panel,
+body:not(.home-page) .student-card,
+body:not(.home-page) .admin-card,
+body:not(.home-page) .stat-card,
+body:not(.home-page) .table-wrap {
+  background-color: #FFFFFF;
+  border-color: #E3E9F2;
+}
+body:not(.home-page) input:focus,
+body:not(.home-page) select:focus,
+body:not(.home-page) textarea:focus,
+body:not(.home-page) button:focus-visible,
+body:not(.home-page) a:focus-visible {
+  outline-color: #1769FF;
+}
+body:not(.home-page) .btn-primary,
+body:not(.home-page) .site-button--primary {
+  color: #FFFFFF;
+  background: #1769FF;
+  border-color: #1769FF;
+}
+body:not(.home-page) .btn-primary:hover:not(:disabled),
+body:not(.home-page) .site-button--primary:hover { color:#FFFFFF; background:#1458DC; border-color:#1458DC; }
+body:not(.home-page) .btn-secondary,
+body:not(.home-page) .site-button--secondary {
+  color: #101C35;
+  background: #EAF1FF;
+  border-color: #D7E4FC;
+}
+body:not(.home-page) .btn-secondary:hover:not(:disabled),
+body:not(.home-page) .site-button--secondary:hover { color:#101C35; background:#DCE8FF; }
+
+/* Student and admin workspaces retain dark navigation rails */
+.dashboard-sidebar,
+.admin-sidebar {
+  background: linear-gradient(180deg, #101C35 0%, #0B1426 100%);
+}
+.sidebar-nav .nav-link.active,
+.admin-sidebar-nav .nav-link.active {
+  background: rgba(23,105,255,.24);
+  box-shadow: inset 3px 0 #1769FF;
+}
+.admin-sidebar .admin-sidebar-logo,
+.dashboard-sidebar .sidebar-logo { color:#FFFFFF; }
+.admin-sidebar .admin-sidebar-logo span,
+.dashboard-sidebar .sidebar-logo span { color:#FFFFFF; }
+
+/* Consistent dark footer across site routes */
+body:not(.home-page) .site-footer,
+body:not(.home-page) footer.site-footer {
+  color: #C8D3E3;
+  background: #0B1426;
+  border-top: 1px solid rgba(255,255,255,.10);
+}
+body:not(.home-page) .site-footer h2,
+body:not(.home-page) .site-footer h3,
+body:not(.home-page) .site-footer h4 { color:#FFFFFF; }
+body:not(.home-page) .site-footer p,
+body:not(.home-page) .site-footer small { color:#AEBBD0; }
+body:not(.home-page) .site-footer a { color:#C8D3E3; }
+body:not(.home-page) .site-footer a:hover { color:#FFFFFF; }
+body:not(.home-page) .site-footer .site-brand,
+body:not(.home-page) .site-footer .site-brand__name { color:#FFFFFF; }
+body:not(.home-page) .site-footer .site-brand__name span { color:#AFC8FF; }
