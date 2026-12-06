@@ -19,17 +19,51 @@ test('auth forms preserve space for leading icons and password controls', () => 
   assert.match(css, /\.auth-form \.password-toggle svg[\s\S]*?width:\s*18px/);
 });
 
-test('exam catalogue cards use profile-backed settings and accessible actions', () => {
+test('exam catalogue renders only profiles returned by the active exams API', () => {
   const page = read('exams.html');
-  const styles = read('src/styles/site-system.css');
-  assert.match(page, /inputMode:\s*String\(row\.input_mode/);
-  assert.match(page, /passageFormat:\s*String\(row\.passage_format/);
-  assert.match(page, /evaluationMode:\s*String\(row\.evaluation_mode/);
-  assert.match(page, /Qualifying speed/);
-  assert.match(page, /Test duration/);
-  assert.match(page, /View exam details/);
-  assert.match(styles, /\.exam-card__metrics/);
+  const script = read('src/components/exam-catalogue.js');
+  assert.match(page, /src="\/src\/components\/exam-catalogue\.js"/);
+  assert.match(script, /fetch\('\/api\/exams'/);
+  assert.match(script, /Array\.isArray\(payload\.exams\)/);
+  assert.match(script, /\.map\(\(profile\) => \(\{/);
+  assert.match(script, /code:\s*String\(profile\.code\)/);
+  assert.match(script, /name:\s*String\(profile\.name\s*\|\|\s*profile\.code\)/);
+  assert.match(script, /language:\s*String\(profile\.language\s*\|\|\s*''\)/);
+  assert.match(script, /\/exams\/.*encodeURIComponent\(code\)/);
+  for (const invented of ['SSC CHSL', 'AIIMS CRE', 'Rajasthan LDC', 'DSSSB LDC']) {
+    assert.equal((page + script).includes(invented), false, 'catalogue must not hardcode ' + invented);
+  }
+});
+
+test('exam tiles are compact and show only the exam name and database language', () => {
+  const page = read('exams.html');
+  const script = read('src/components/exam-catalogue.js');
+  assert.match(page, /Select an Examination/);
+  assert.match(page, /Search your exam/);
+  assert.match(page, /language-filters/);
+  assert.match(script, /exam-tile__name/);
+  assert.match(script, /exam-tile__language/);
+  assert.doesNotMatch(script, /Qualifying speed|Test duration|Evaluation|Keyboard/);
+  assert.doesNotMatch(page, /Request an Exam|Can.t find your exam/);
+});
+
+test('exam catalogue uses a compact responsive tile grid', () => {
+  const styles = read('src/styles/exams-page.css');
+  assert.match(styles, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(styles, /grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(styles, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(styles, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(styles, /\.exam-tile__icon svg[\s\S]*?width:\s*25px[\s\S]*?height:\s*25px/);
+});
+
+test('catalogue footer is laid out in columns and its logo cannot grow to SVG defaults', () => {
+  const page = read('exams.html');
+  const styles = read('src/styles/exams-page.css');
+  assert.match(page, /catalogue-footer__main/);
+  assert.match(styles, /\.catalogue-footer__main[\s\S]*?grid-template-columns:\s*minmax\(220px,\s*1\.5fr\) repeat\(3,\s*minmax\(120px,\s*\.8fr\)\)/);
+  assert.match(styles, /\.catalogue-footer__mark[\s\S]*?width:\s*36px[\s\S]*?height:\s*36px/);
+  assert.doesNotMatch(page, /class="logo-icon"/);
+  assert.doesNotMatch(page, /cta-card/);
 });
 
 test('public information and account pages share the common header', () => {
@@ -50,14 +84,8 @@ test('exams route continues to serve a dedicated dynamic profile page', () => {
 });
 
 
-test('exam profile setting codes render as readable labels', () => {
-  const page = read('exams.html');
-  const start = page.indexOf('function displaySetting');
-  const end = page.indexOf('function renderExamCard', start);
-  assert.ok(start >= 0 && end > start);
-  const helperSource = page.slice(start, end);
-  const displaySetting = new Function('escapeHtml', helperSource + '; return displaySetting;')((value) => String(value));
-  assert.equal(displaySetting('paper_to_screen', ''), 'Paper To Screen');
-  assert.equal(displaySetting('continuous_passage', ''), 'Continuous Passage');
-  assert.equal(displaySetting('character', ''), 'Character');
+test('catalogue preserves the display order supplied by the database API', () => {
+  const script = read('src/components/exam-catalogue.js');
+  assert.match(script, /Keep the database\/API display_order/);
+  assert.doesNotMatch(script, /profiles\.sort\(/);
 });

@@ -1,0 +1,367 @@
+/* Examination catalogue — compact profile tiles inspired by the supplied reference. */
+.exams-page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  color: #172033;
+  background: #F5F7FB;
+}
+.exams-main { flex: 1 0 auto; }
+.exams-shell {
+  width: min(100% - 48px, 1240px);
+  margin-inline: auto;
+}
+.exams-intro {
+  padding: 30px 0 25px;
+  border-bottom: 1px solid #E5EBF3;
+  background: #FFFFFF;
+}
+.exams-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 18px;
+  color: #8A98AA;
+  font-size: 11px;
+  font-weight: 600;
+}
+.exams-breadcrumb a { color: #6F7F95; text-decoration: none; }
+.exams-breadcrumb a:hover { color: #2563EB; }
+.exams-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.exams-eyebrow {
+  margin: 0 0 6px;
+  color: #2563EB;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.35px;
+}
+.exams-heading h1 {
+  margin: 0;
+  color: #102B4E;
+  font: 700 clamp(29px, 3vw, 37px)/1.12 "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+  letter-spacing: -.55px;
+}
+.exams-subtitle {
+  margin: 8px 0 0;
+  color: #718198;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.exams-count {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid #E1E9F5;
+  border-radius: 999px;
+  color: #566982;
+  background: #F8FAFD;
+  font-size: 11px;
+  font-weight: 700;
+}
+.exams-catalogue { padding: 23px 0 8px; }
+.exams-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 19px;
+  padding: 13px 15px;
+  border: 1px solid #E2E9F2;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 3px 12px rgba(16,43,78,.025);
+}
+.exams-search {
+  display: flex;
+  width: min(100%, 400px);
+  min-width: 220px;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0 13px;
+  border: 1px solid #DCE4EF;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+.exams-search:focus-within {
+  border-color: #8CB0F7;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.11);
+}
+.exams-search svg { width: 17px; height: 17px; flex: 0 0 17px; color: #8493A8; }
+.exams-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0;
+  box-shadow: none !important;
+  color: #25364D;
+  background: transparent !important;
+  font: 12px "IBM Plex Sans", sans-serif;
+}
+.exams-search input::placeholder { color: #9AA7B7; }
+.exams-language-filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.language-filter {
+  min-height: 34px;
+  padding: 0 15px;
+  border: 1px solid #E1E7F0;
+  border-radius: 999px;
+  color: #65758C;
+  background: #F8FAFD;
+  font: 600 11px "IBM Plex Sans", sans-serif;
+  cursor: pointer;
+  transition: color .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.language-filter:hover { border-color: #BFD0EF; color: #245FC4; }
+.language-filter.is-active {
+  border-color: #2563EB;
+  color: #FFFFFF;
+  background: #2563EB;
+  box-shadow: 0 4px 10px rgba(37,99,235,.16);
+}
+.language-filter:focus-visible,
+.exams-reset:focus-visible,
+.exam-tile:focus-visible {
+  outline: 3px solid rgba(37,99,235,.25);
+  outline-offset: 3px;
+}
+.exams-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 15px;
+}
+.exam-tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 176px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 18px 13px 16px;
+  overflow: hidden;
+  border: 1px solid #DFE6F0;
+  border-radius: 15px;
+  color: #172B47;
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(16,43,78,.025);
+  text-align: center;
+  text-decoration: none;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.exam-tile::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: #2563EB;
+  content: "";
+  opacity: 0;
+  transform: scaleX(.6);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.exam-tile:hover {
+  transform: translateY(-3px);
+  border-color: #B9CDF0;
+  color: #102B4E;
+  background: #FFFFFF;
+  box-shadow: 0 12px 26px rgba(16,43,78,.085);
+  text-decoration: none;
+}
+.exam-tile:hover::after { opacity: 1; transform: scaleX(1); }
+.exam-tile__icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  border: 1px solid #DFE9FC;
+  border-radius: 14px;
+  color: #2D66C8;
+  background: linear-gradient(145deg, #F3F7FF 0%, #EAF1FF 100%);
+}
+.exam-tile__icon svg { display: block; width: 25px; height: 25px; }
+.exam-tile__name {
+  display: -webkit-box;
+  width: 100%;
+  min-height: 34px;
+  overflow: hidden;
+  color: #233650;
+  font: 600 13px/1.32 "IBM Plex Sans", "Noto Sans Devanagari", sans-serif;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.exam-tile__language {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 9px;
+  border: 1px solid #E3EAF5;
+  border-radius: 999px;
+  color: #65758C;
+  background: #F8FAFD;
+  font-size: 9px;
+  font-weight: 700;
+}
+.exams-loading {
+  display: flex;
+  min-height: 170px;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #718198;
+  font-size: 12px;
+}
+.exams-loading__spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid #D9E4F5;
+  border-top-color: #2563EB;
+  border-radius: 50%;
+  animation: exams-spin .7s linear infinite;
+}
+@keyframes exams-spin { to { transform: rotate(360deg); } }
+.exams-empty {
+  margin: 22px 0 10px;
+  padding: 38px 20px;
+  border: 1px dashed #CBD7E7;
+  border-radius: 15px;
+  background: #FFFFFF;
+  text-align: center;
+}
+.exams-empty[hidden] { display: none !important; }
+.exams-empty__icon {
+  display: inline-grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  color: #5478B5;
+  background: #EFF4FC;
+}
+.exams-empty__icon svg { width: 21px; height: 21px; stroke: currentColor; stroke-width: 1.8; fill: none; }
+.exams-empty h2 { margin: 13px 0 6px; color: #183B63; font-size: 19px; }
+.exams-empty p { margin: 0 0 15px; color: #78879A; font-size: 12px; }
+.exams-reset {
+  min-height: 37px;
+  padding: 0 14px;
+  border: 1px solid #C8D8F3;
+  border-radius: 8px;
+  color: #245FC4;
+  background: #F4F7FE;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.catalogue-footer {
+  flex: 0 0 auto;
+  margin-top: 38px;
+  border-top: 1px solid #E2E8F0;
+  background: #FFFFFF;
+}
+.catalogue-footer__main {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(120px, .8fr));
+  gap: 34px;
+  padding: 29px 0 25px;
+}
+.catalogue-footer__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #102B4E;
+  font: 700 18px/1 "IBM Plex Sans Condensed", sans-serif;
+  text-decoration: none;
+}
+.catalogue-footer__logo:hover { color: #102B4E; text-decoration: none; }
+.catalogue-footer__logo strong { color: #2563EB; }
+.catalogue-footer__mark { display: block; width: 36px; height: 36px; flex: 0 0 36px; color: #2563EB; }
+.catalogue-footer__brand p {
+  max-width: 275px;
+  margin: 11px 0 0;
+  color: #7B899B;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.catalogue-footer__group { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; }
+.catalogue-footer__group h2 {
+  margin: 1px 0 3px;
+  color: #183B63;
+  font: 700 12px "IBM Plex Sans", sans-serif;
+}
+.catalogue-footer__group a {
+  color: #738198;
+  font-size: 11px;
+  text-decoration: none;
+}
+.catalogue-footer__group a:hover { color: #2563EB; text-decoration: none; }
+.catalogue-footer__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0 17px;
+  border-top: 1px solid #EEF1F6;
+}
+.catalogue-footer__bottom p,
+.catalogue-footer__bottom span { margin: 0; color: #9AA5B4; font-size: 10px; }
+@media (max-width: 1120px) {
+  .exams-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .catalogue-footer__main { gap: 24px; }
+}
+@media (max-width: 850px) {
+  .exams-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .catalogue-footer__main { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .catalogue-footer__brand { grid-column: 1 / -1; }
+  .catalogue-footer__brand p { max-width: 420px; }
+}
+@media (max-width: 600px) {
+  .exams-shell { width: min(100% - 32px, 1240px); }
+  .exams-intro { padding: 23px 0 20px; }
+  .exams-breadcrumb { margin-bottom: 14px; }
+  .exams-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .exams-count { padding: 6px 10px; }
+  .exams-catalogue { padding-top: 16px; }
+  .exams-toolbar { align-items: stretch; flex-direction: column; gap: 11px; padding: 12px; }
+  .exams-search { width: 100%; min-width: 0; }
+  .exams-language-filters { justify-content: flex-start; }
+  .exams-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 11px; }
+  .exam-tile { min-height: 156px; padding: 15px 10px 13px; gap: 9px; }
+  .exam-tile__icon { width: 43px; height: 43px; flex-basis: 43px; }
+  .exam-tile__name { font-size: 12px; }
+  .catalogue-footer { margin-top: 26px; }
+  .catalogue-footer__main { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 22px 16px; padding: 24px 0 21px; }
+  .catalogue-footer__brand { grid-column: 1 / -1; }
+  .catalogue-footer__bottom { align-items: flex-start; flex-direction: column; gap: 5px; }
+}
+@media (max-width: 360px) {
+  .exam-tile { min-height: 148px; padding-inline: 8px; }
+  .exam-tile__name { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .exams-page *, .exams-page *::before, .exams-page *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+.exams-grid[hidden] { display: none !important; }
+.exams-empty [hidden] { display: none !important; }
