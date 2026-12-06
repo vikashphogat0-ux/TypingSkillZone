@@ -4,21 +4,21 @@
 
 :root {
   /* ---- Color Palette (from brief) ---- */
-  --color-navy-900: #102B4E;
-  --color-navy-800: #183B63;
-  --color-blue-600: #2563EB;
-  --color-blue-50: #EFF6FF;
+  --color-navy-900: #101C35;
+  --color-navy-800: #1C3765;
+  --color-blue-600: #1769FF;
+  --color-blue-50: #EAF1FF;
   --color-white: #FFFFFF;
-  --color-slate-50: #F5F7FB;
+  --color-slate-50: #F4F7FC;
   --color-slate-100: #F1F5F9;
-  --color-slate-200: #E2E8F0;
+  --color-slate-200: #E3E9F2;
   --color-slate-300: #CBD5E1;
   --color-slate-400: #94A3B8;
-  --color-slate-500: #64748B;
+  --color-slate-500: #66758B;
   --color-slate-600: #475569;
   --color-slate-700: #334155;
   --color-slate-800: #1E293B;
-  --color-slate-900: #172033;
+  --color-slate-900: #17243B;
   --color-emerald-600: #16A34A;
   --color-emerald-50: #F0FDF4;
   --color-amber-500: #F59E0B;
@@ -30,8 +30,11 @@
   --color-primary: var(--color-navy-900);
   --color-primary-hover: var(--color-navy-800);
   --color-primary-light: var(--color-blue-50);
+  --color-secondary-button: #EAF1FF;
+  --color-footer: #0B1426;
+  --color-heading: #17243B;
   --color-accent: var(--color-blue-600);
-  --color-accent-hover: #1D4ED8;
+  --color-accent-hover: #1458DC;
   --color-background: var(--color-slate-50);
   --color-surface: var(--color-white);
   --color-surface-hover: var(--color-slate-50);
@@ -107,10 +110,10 @@
   --radius-full: 9999px;
 
   /* ---- Shadows ---- */
-  --shadow-sm: 0 1px 2px rgba(16, 43, 78, 0.06);
-  --shadow-md: 0 4px 12px rgba(16, 43, 78, 0.08);
-  --shadow-lg: 0 12px 28px rgba(16, 43, 78, 0.12);
-  --shadow-xl: 0 20px 40px rgba(16, 43, 78, 0.15);
+  --shadow-sm: 0 1px 2px rgba(16, 28, 53, 0.06);
+  --shadow-md: 0 4px 12px rgba(16, 28, 53, 0.08);
+  --shadow-lg: 0 12px 28px rgba(16, 28, 53, 0.12);
+  --shadow-xl: 0 20px 40px rgba(16, 28, 53, 0.15);
   --shadow-focus: 0 0 0 3px var(--color-focus);
 
   /* ---- Transitions ---- */
