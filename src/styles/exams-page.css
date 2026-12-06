@@ -365,3 +365,32 @@
 
 .exams-grid[hidden] { display: none !important; }
 .exams-empty [hidden] { display: none !important; }
+
+/* Examination catalogue — navy hero, light content surface */
+.exams-main { background:#F4F7FC; }
+.exams-intro {
+  color:#FFFFFF;
+  border-bottom-color:rgba(255,255,255,.12);
+  background:radial-gradient(ellipse at 90% 0%,rgba(126,169,255,.18),transparent 34%),linear-gradient(120deg,#101C35 0%,#1C3765 100%);
+}
+.exams-breadcrumb { color:rgba(255,255,255,.62); }
+.exams-breadcrumb a { color:#DCE8FF; }
+.exams-breadcrumb a:hover { color:#FFFFFF; }
+.exams-heading h1 { color:#FFFFFF; }
+.exams-subtitle { color:rgba(255,255,255,.76); }
+.exams-count { color:#FFFFFF; border-color:rgba(255,255,255,.20); background:rgba(255,255,255,.10); }
+.exams-eyebrow { color:#AFC8FF; }
+.exams-toolbar,.exam-tile { background:#FFFFFF; border-color:#E3E9F2; }
+.exam-tile { color:#17243B; }
+.exam-tile::after { background:#1769FF; }
+.exam-tile:hover { color:#17243B; border-color:#B8CEFA; }
+.exam-tile__language { background:#EAF1FF; color:#1458DC; }
+.language-filter.is-active { color:#FFFFFF; background:#1769FF; border-color:#1769FF; }
+.catalogue-footer { color:#C8D3E3; background:#0B1426; border-top-color:rgba(255,255,255,.10); }
+.catalogue-footer__logo,.catalogue-footer__logo:hover { color:#FFFFFF; }
+.catalogue-footer__logo strong,.catalogue-footer__mark { color:#AFC8FF; }
+.catalogue-footer__brand p,.catalogue-footer__bottom { color:#AEBBD0; }
+.catalogue-footer__group h2 { color:#FFFFFF; }
+.catalogue-footer__group a { color:#C8D3E3; }
+.catalogue-footer__group a:hover { color:#FFFFFF; }
+.catalogue-footer__bottom { border-top-color:rgba(255,255,255,.12); }
