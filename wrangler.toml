@@ -18,5 +18,8 @@ run_worker_first = ["/api/*"]
 [vars]
 FRONTEND_URL = "https://typingskillzone.in"
 
+[secrets]
+required = ["JWT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"]
+
 [observability]
 enabled = true
