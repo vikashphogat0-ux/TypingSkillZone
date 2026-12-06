@@ -58,7 +58,7 @@
 <div class="form-field"><label for="passage-number">First passage number</label><input id="passage-number" type="number" min="1" max="100000" placeholder="Auto assigned"></div>
 <div class="form-field"><label for="passage-month">Month</label><select id="passage-month"><option value="">No month</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
 <div class="form-field"><label for="passage-year">Year</label><input id="passage-year" type="number" min="2000" max="2200" placeholder="e.g. 2026"></div>
-<div class="form-field form-field--full"><label for="passage-title">Passage title</label><input id="passage-title" maxlength="180" placeholder="Detected title — review before saving" required></div>
+<div class="form-field form-field--full"><label for="passage-title">Passage title</label><label class="title-mode-toggle" for="passage-title-auto"><input id="passage-title-auto" type="checkbox" checked> Generate from examination profile and passage number</label><input id="passage-title" maxlength="180" placeholder="Examination – Passage 01" readonly required><small class="field-hint">Automatic titles update with the selected profile and sequential passage number. Uncheck to enter a custom title.</small></div>
 <div class="form-field"><label for="passage-difficulty">Difficulty</label><select id="passage-difficulty"><option value="easy">Easy</option><option value="standard" selected>Standard</option><option value="hard">Hard</option></select></div>
 <div class="form-field"><label for="passage-duration">Estimated duration (seconds)</label><input id="passage-duration" type="number" min="1" max="86400" placeholder="Auto estimated"></div>
 </div>
@@ -67,6 +67,11 @@
 </div>
 
 <div class="studio-section-heading studio-section-heading--compact"><div><p class="studio-kicker">02 / CONTENT INTEGRITY</p><h3>Review source and examination text</h3><p>Original Source is read-only by default. Examination Text is the formatted passage used by the typing engine.</p></div><span class="source-lock">▣ Source protected</span></div>
+<section class="studio-panel structured-review-panel" id="structured-review-panel" hidden>
+<div class="panel-title"><div><span class="panel-icon">⌘</span><strong>Detected document structure</strong></div><span class="soft-tag" id="structured-block-summary">0 blocks detected</span></div>
+<p class="source-meta">Headings and body paragraphs are included by default. Repeated headers, footers and passage markers are retained in the source but excluded from typing text until you include them.</p>
+<div class="structured-block-list" id="structured-block-list"></div>
+</section>
 <div class="content-integrity-grid">
 <section class="studio-panel content-panel">
 <div class="panel-title"><div><span class="panel-icon source-icon">◉</span><strong>Original source</strong></div><span class="state-chip state-chip--locked" id="source-lock-state">Read-only</span></div>
