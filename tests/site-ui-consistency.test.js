@@ -89,3 +89,29 @@ test('catalogue preserves the display order supplied by the database API', () =>
   assert.match(script, /Keep the database\/API display_order/);
   assert.doesNotMatch(script, /profiles\.sort\(/);
 });
+
+test('the requested navy and blue palette is applied to shared and page-specific design systems', () => {
+  const tokens = read('src/styles/tokens.css');
+  const shared = read('src/styles/site-system.css');
+  const home = read('src/styles/homepage.css');
+  const student = read('src/styles/student-pages.css');
+  const catalogue = read('src/styles/exams-page.css');
+  const detail = read('src/styles/exam-detail.css');
+  const about = read('src/styles/about.css');
+  const passage = read('src/styles/passage-studio.css');
+  assert.match(tokens, /--color-navy-900:\s*#101C35/i);
+  assert.match(tokens, /--color-blue-600:\s*#1769FF/i);
+  assert.match(tokens, /--color-blue-50:\s*#EAF1FF/i);
+  assert.match(tokens, /--color-slate-50:\s*#F4F7FC/i);
+  assert.match(tokens, /--color-slate-200:\s*#E3E9F2/i);
+  assert.match(tokens, /--color-slate-500:\s*#66758B/i);
+  assert.match(tokens, /--color-slate-900:\s*#17243B/i);
+  assert.match(shared, /background:\s*rgba\(16,\s*28,\s*53/);
+  assert.match(shared, /background:\s*#0B1426/);
+  assert.match(home, /linear-gradient\(122deg,#101C35 0%,#1C3765 100%\)/);
+  assert.match(student, /linear-gradient\(180deg,#101C35 0%,#0B1426 100%\)/);
+  assert.match(catalogue, /#EAF1FF/);
+  assert.match(detail, /#0B1426/);
+  assert.match(about, /#101C35 0%,#1C3765 100%/);
+  assert.match(passage, /#1769FF/);
+});
