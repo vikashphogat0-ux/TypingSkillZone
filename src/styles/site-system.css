@@ -1255,3 +1255,96 @@ body:not(.home-page) button:disabled { cursor: not-allowed; }
   body:not(.home-page) .site-info-page .site-info-card { padding: 20px; }
   body:not(.home-page) .cta-section { padding-bottom: 42px; }
 }
+
+
+/* =========================================================
+   Shared admin layout hardening
+   Keep summary cards, toolbars and tables consistent across
+   every administration landing page.
+   ========================================================= */
+.admin-content .admin-stats-grid,
+.admin-content .admin-dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 15px;
+  margin: 0 0 20px;
+}
+.admin-content .admin-mini-stat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-content .admin-mini-stat span {
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.admin-content .admin-mini-stat strong {
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.admin-content .toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+}
+.admin-content .toolbar-row > input[type="search"] {
+  flex: 1 1 280px;
+  width: auto;
+  min-width: min(100%, 220px);
+  max-width: 460px;
+}
+.admin-content .toolbar-row > select {
+  flex: 0 1 210px;
+  width: auto;
+  min-width: 160px;
+  max-width: 100%;
+}
+.admin-content .toolbar-row > button {
+  flex: 0 0 auto;
+}
+.admin-content .table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.admin-content .table-wrapper table {
+  min-width: 760px;
+}
+@media (max-width: 980px) {
+  .admin-content .admin-stats-grid,
+  .admin-content .admin-dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .admin-content .toolbar-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .admin-content .toolbar-row > input[type="search"],
+  .admin-content .toolbar-row > select,
+  .admin-content .toolbar-row > button {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+}
+@media (max-width: 360px) {
+  .admin-content .admin-stats-grid,
+  .admin-content .admin-dashboard-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-content .admin-mini-stat {
+    min-height: 92px;
+    padding: 14px 16px;
+  }
+}
