@@ -1,10 +1,13 @@
 // Service Worker for Typing Skill Zone
 // Auto-generated: 2026-12-04
 
-const CACHE_NAME = 'typing-skill-zone-v1';
+const CACHE_NAME = 'typing-skill-zone-v2';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
+  '/src/styles/global.css',
+  '/src/styles/homepage.css',
+  '/src/homepage.js',
   '/login.html',
   '/register.html',
   '/dashboard.html',
