@@ -207,25 +207,207 @@ const instituteUpdateSchema = z.object({
   settings: z.object({ allowStudentSignup: z.boolean().optional(), requireApproval: z.boolean().optional(), customPassages: z.boolean().optional(), whiteLabel: z.boolean().optional() }).strict().optional()
 }).strict().refine((data) => Object.keys(data).length > 0, { message: 'At least one institute field must be supplied.' });
 
+const formatterConfigSchema = z.object({
+  paragraphSpacing: z.number().min(0).max(48).default(16),
+  lineSpacing: z.number().min(1).max(3).default(1.7),
+  tabWidth: z.number().int().min(2).max(16).default(8),
+  textAlign: z.enum(['left', 'center', 'right', 'justify']).default('left'),
+  indentation: z.number().min(0).max(80).default(0),
+  fontSize: z.number().min(10).max(24).default(16),
+  containerWidth: z.number().int().min(480).max(1200).default(920)
+}).strict().default({
+  paragraphSpacing: 16, lineSpacing: 1.7, tabWidth: 8,
+  textAlign: 'left', indentation: 0, fontSize: 16, containerWidth: 920
+});
+
+const passageFormats = ['continuous', 'paragraph', 'tabbed', 'linebreak', 'custom'];
+const passageSourceFormats = ['manual', 'txt', 'docx', 'doc', 'pdf', 'html', 'rtf', 'md', 'csv'];
+
 const passageSchema = z.object({
   examId: z.number().int().positive(),
   passageNumber: z.number().int().positive().max(100000),
   title: z.string().trim().min(2).max(180),
-  content: z.string().trim().min(40).max(50000),
+  content: z.string().min(40).max(250000),
+  originalContent: z.string().max(1000000).optional(),
+  sourceFilename: z.string().trim().max(255).optional(),
+  sourceMimeType: z.string().trim().max(120).optional(),
+  sourceSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+  sourceFormat: z.enum(passageSourceFormats).default('manual'),
   language: z.string().trim().min(2).max(40),
-  format: z.enum(['continuous', 'paragraph', 'tabbed']).default('continuous'),
+  month: z.number().int().min(1).max(12).optional(),
+  year: z.number().int().min(2000).max(2200).optional(),
+  format: z.enum(passageFormats).default('continuous'),
+  formatterConfig: formatterConfigSchema,
   difficulty: z.enum(['easy', 'standard', 'hard']).default('standard'),
-  status: z.enum(['draft', 'published', 'archived']).default('draft'),
+  estimatedDurationSeconds: z.number().int().min(1).max(86400).optional(),
+  status: z.enum(['draft', 'published', 'scheduled', 'archived']).default('draft'),
   displayOrder: z.number().int().min(0).max(100000).default(0)
 }).strict();
 
-const passageUpdateSchema = passageSchema.omit({ examId: true }).partial().strict().refine(
-  (data) => Object.keys(data).length > 0,
+const passageUpdateSchema = z.object({
+  passageNumber: z.number().int().positive().max(100000).optional(),
+  title: z.string().trim().min(2).max(180).optional(),
+  content: z.string().min(40).max(250000).optional(),
+  originalContent: z.string().max(1000000).optional(),
+  replaceSource: z.boolean().optional().default(false),
+  sourceChangeReason: z.string().trim().min(5).max(300).optional(),
+  sourceFilename: z.string().trim().max(255).optional(),
+  sourceMimeType: z.string().trim().max(120).optional(),
+  sourceSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+  sourceFormat: z.enum(passageSourceFormats).optional(),
+  month: z.number().int().min(1).max(12).nullable().optional(),
+  year: z.number().int().min(2000).max(2200).nullable().optional(),
+  language: z.string().trim().min(2).max(40).optional(),
+  format: z.enum(passageFormats).optional(),
+  formatterConfig: formatterConfigSchema.optional(),
+  difficulty: z.enum(['easy', 'standard', 'hard']).optional(),
+  estimatedDurationSeconds: z.number().int().min(1).max(86400).nullable().optional(),
+  displayOrder: z.number().int().min(0).max(100000).optional()
+}).strict().refine(
+  (data) => Object.keys(data).some((key) => !['replaceSource', 'sourceChangeReason'].includes(key)),
   { message: 'At least one passage field must be supplied.' }
 );
 
+const passageImportSchema = z.object({
+  examId: z.number().int().positive(),
+  language: z.string().trim().min(2).max(40),
+  month: z.number().int().min(1).max(12).optional(),
+  year: z.number().int().min(2000).max(2200).optional(),
+  format: z.enum(passageFormats).default('continuous'),
+  formatterConfig: formatterConfigSchema,
+  difficulty: z.enum(['easy', 'standard', 'hard']).default('standard'),
+  files: z.array(z.object({
+    title: z.string().trim().min(2).max(180),
+    originalContent: z.string().min(40).max(250000),
+    content: z.string().min(40).max(250000),
+    sourceFilename: z.string().trim().min(1).max(255),
+    sourceMimeType: z.string().trim().max(120).optional(),
+    sourceSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+    sourceFormat: z.enum(passageSourceFormats).default('txt'),
+    format: z.enum(passageFormats).optional(),
+    formatterConfig: formatterConfigSchema.optional(),
+    difficulty: z.enum(['easy', 'standard', 'hard']).optional()
+  }).strict()).min(1).max(10)
+}).strict();
+
+const passageAssignmentSchema = z.object({
+  targets: z.array(z.object({
+    type: z.enum(['student','profile','exam','institute','batch','group','plan']),
+    id: z.string().trim().min(1).max(160)
+  }).strict()).min(1).max(250),
+  startsAt: z.string().datetime({ offset: true }).optional(),
+  endsAt: z.string().datetime({ offset: true }).optional()
+}).strict().refine(
+  (data) => !data.startsAt || !data.endsAt || Date.parse(data.endsAt) > Date.parse(data.startsAt),
+  { message: 'Assignment end time must be later than its start time.' }
+);
+
+const passageBulkStatusSchema = z.object({
+  passageIds: z.array(z.number().int().positive()).min(1).max(100),
+  status: z.enum(['draft','published','archived'])
+}).strict();
+
+const studentGroupSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  groupType: z.enum(['group','batch']).default('group'),
+  instituteId: z.number().int().positive().nullable().optional(),
+  description: z.string().trim().max(300).optional()
+}).strict();
+
+const studentGroupMembersSchema = z.object({
+  userIds: z.array(z.number().int().positive()).min(1).max(250)
+}).strict();
+
+const instituteMembersSchema = z.object({
+  userIds: z.array(z.number().int().positive()).min(1).max(250),
+  batchName: z.string().trim().min(1).max(120).optional()
+}).strict();
+
 function timestampAfterSeconds(seconds) {
   return new Date(Date.now() + seconds * 1000).toISOString().slice(0, 19).replace('T', ' ');
+}
+
+function passageTextMetrics(value) {
+  const text = String(value || '');
+  const words = text.match(/\S+/gu) || [];
+  const paragraphs = text.replace(/\r\n?/g, '\n').split(/\n\s*\n/u).filter((part) => part.trim()).length;
+  return {
+    wordCount: words.length,
+    characterCount: Array.from(text).length,
+    paragraphCount: paragraphs
+  };
+}
+
+async function isPassageAvailableToStudent(db, passageId, profile, userId) {
+  const hasRules = await db.prepare(
+    "SELECT id FROM passage_assignments WHERE passage_id = ? AND status = 'active' LIMIT 1"
+  ).bind(passageId).first();
+  if (!hasRules) return true;
+
+  const matched = await db.prepare(
+    "SELECT pa.id FROM passage_assignments pa " +
+    "LEFT JOIN institute_memberships im ON im.user_id = ? AND im.status = 'active' " +
+    "LEFT JOIN student_group_members gm ON gm.user_id = ? " +
+    "WHERE pa.passage_id = ? AND pa.status = 'active' " +
+    "AND (pa.starts_at IS NULL OR pa.starts_at <= datetime('now')) " +
+    "AND (pa.ends_at IS NULL OR pa.ends_at > datetime('now')) " +
+    "AND ((pa.target_type = 'student' AND pa.target_id = CAST(? AS TEXT)) " +
+    "OR (pa.target_type = 'profile' AND pa.target_id = CAST(? AS TEXT)) " +
+    "OR (pa.target_type = 'exam' AND pa.target_id = CAST(? AS TEXT)) " +
+    "OR (pa.target_type = 'plan' AND lower(pa.target_id) = lower(?)) " +
+    "OR (pa.target_type = 'institute' AND pa.target_id = CAST(im.institute_id AS TEXT)) " +
+    "OR (pa.target_type = 'batch' AND pa.target_id = CAST(im.institute_id AS TEXT) || ':' || im.batch_name) " +
+    "OR (pa.target_type = 'group' AND pa.target_id = CAST(gm.group_id AS TEXT))) LIMIT 1"
+  ).bind(userId, userId, passageId, userId, profile.id, profile.exam_id, profile.plan || 'free').first();
+  return Boolean(matched);
+}
+
+function passageInsertValues(data, userId, exam, passageNumber) {
+  const sourceContent = data.originalContent ?? data.content;
+  const metrics = passageTextMetrics(data.content);
+  const estimatedDurationSeconds = data.estimatedDurationSeconds ??
+    Math.max(60, Math.ceil((metrics.wordCount / Math.max(Number(exam.passing_wpm) || 30, 1)) * 60));
+  return {
+    examId: data.examId,
+    passageNumber,
+    title: data.title,
+    content: data.content,
+    originalContent: sourceContent,
+    language: data.language,
+    format: data.format,
+    difficulty: data.difficulty,
+    wordCount: metrics.wordCount,
+    characterCount: metrics.characterCount,
+    paragraphCount: metrics.paragraphCount,
+    estimatedDurationSeconds,
+    status: 'draft',
+    displayOrder: data.displayOrder ?? passageNumber,
+    formatterConfig: JSON.stringify(data.formatterConfig || {}),
+    sourceFilename: data.sourceFilename || null,
+    sourceMimeType: data.sourceMimeType || null,
+    sourceSha256: data.sourceSha256 || null,
+    sourceFormat: data.sourceFormat || 'manual',
+    month: data.month ?? null,
+    year: data.year ?? null,
+    createdBy: userId
+  };
+}
+
+async function insertPassage(db, data, userId, exam, passageNumber) {
+  const value = passageInsertValues(data, userId, exam, passageNumber);
+  const inserted = await db.prepare(
+    "INSERT INTO passages (exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, created_by, created_at, updated_at, source_content, source_filename, source_mime_type, source_sha256, source_format, month, year, character_count, paragraph_count, estimated_duration_seconds, formatter_config, source_version) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)"
+  ).bind(
+    value.examId, value.passageNumber, value.title, value.content, value.language,
+    value.format, value.difficulty, value.wordCount, value.status, value.displayOrder,
+    value.createdBy, value.originalContent, value.sourceFilename, value.sourceMimeType,
+    value.sourceSha256, value.sourceFormat, value.month, value.year, value.characterCount,
+    value.paragraphCount, value.estimatedDurationSeconds, value.formatterConfig
+  ).run();
+  return await db.prepare(
+    "SELECT p.*, e.code AS exam_code, e.name AS exam_name FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?"
+  ).bind(inserted.meta.last_row_id).first();
 }
 
 function randomVerificationCode() {
