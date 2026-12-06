@@ -237,7 +237,7 @@ async function savePassages(action='draft'){
   const payload={title:$('#passage-title').value.trim(),content:examText(),language:meta.language,format:meta.format,formatterConfig:meta.formatterConfig,difficulty:meta.difficulty,month:meta.month??null,year:meta.year??null,estimatedDurationSeconds:meta.estimatedDurationSeconds??null};
   if(action==='draft')payload.status='draft';
   if($('#passage-number').value)payload.passageNumber=Number($('#passage-number').value);
-  if(sourceApproved){
+  if(sourceApproved&&editing){
    if(!$('#source-change-reason').value.trim()||$('#source-change-reason').value.trim().length<5){msg('Add the source correction reason before saving.','error');return;}
    payload.originalContent=textSource();payload.replaceSource=true;payload.sourceChangeReason=$('#source-change-reason').value.trim();
   }

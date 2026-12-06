@@ -22,6 +22,7 @@ neon/
 .gitignore
 .assetsignore
 .github/
+scripts/
 
 # Development-only parser source and Node/browser shim modules.
 *.mjs

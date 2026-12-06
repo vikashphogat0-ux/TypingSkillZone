@@ -1,0 +1,1 @@
+Legacy Word fixture: sample-document-small.doc (28,160 bytes), downloaded from the free DOC sample collection at https://freetoolsforweb.com/sample-files/documents/doc. Used only to exercise genuine OLE/Word 97–2003 extraction in tests.

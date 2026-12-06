@@ -42,18 +42,13 @@ async function extractOffice(file, type) {
 }
 
 async function extractLegacyDoc(file) {
-  const [wordModule, bufferModule] = await Promise.all([
-    import('word-extractor'),
-    import('buffer/index.js')
-  ]);
+  const wordModule = await import('word-extractor');
   const WordExtractor = wordModule.default || wordModule.WordExtractor;
-  const BufferClass = bufferModule.Buffer || bufferModule.default?.Buffer ||
-    bufferModule.default || globalThis.Buffer;
-  if (typeof WordExtractor !== 'function' || typeof BufferClass?.from !== 'function') {
+  if (typeof WordExtractor !== 'function') {
     throw new Error('Browser-compatible DOC extraction dependencies could not be initialized.');
   }
-  const bytes = await file.arrayBuffer();
-  const document = await new WordExtractor().extract(BufferClass.from(bytes));
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const document = await new WordExtractor().extract(bytes);
   const text = document.getBody();
   if (!text || !text.trim()) throw new Error('No text was detected in this legacy DOC file.');
   return { text: String(text).replace(/\r\n?/g, '\n'), detectedType: 'doc' };
