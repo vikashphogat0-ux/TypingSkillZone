@@ -7,7 +7,7 @@ import { signJWT, verifyJWT } from '../src/middleware/auth.js';
 const secret = 'test-secret-that-is-long-enough-for-hmac-256';
 
 function fakeDb(options = {}) {
-  const state = { statements: [], inserted: false };
+  const state = { statements: [], inserted: false, revoked: false };
   return {
     state,
     prepare(sql) {
@@ -19,6 +19,9 @@ function fakeDb(options = {}) {
           return this;
         },
         async first() {
+          if (sql.includes('FROM user_sessions WHERE token_id = ?')) {
+            return options.session === null ? null : { id: 99 };
+          }
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) {
             return options.user || { id: 7, role: 'USER', status: 'active' };
           }
@@ -28,6 +31,11 @@ function fakeDb(options = {}) {
           return null;
         },
         async run() {
+          if (sql.includes('UPDATE user_sessions SET revoked_at')) {
+            state.revoked = true;
+            state.revocationSql = sql;
+            state.revocationValues = this.values;
+          }
           if (sql.includes('INSERT INTO results')) state.inserted = true;
           if (sql.includes('UPDATE practice_sessions')) {
             state.sessionUpdateSql = sql;
@@ -46,7 +54,7 @@ function fakeDb(options = {}) {
 }
 
 async function authorizedRequest(path, init, db) {
-  const token = await signJWT({ userId: 7 }, secret);
+  const token = await signJWT({ userId: 7, jti: 'test-session-id-012345678901234567890123456789' }, secret);
   return app.request(path, {
     ...init,
     headers: {
@@ -133,4 +141,63 @@ test('result creation rejects a profile not owned by the authenticated student',
   }, db);
   assert.equal(response.status, 404);
   assert.equal(db.state.inserted, false);
+});
+
+test('revoked or expired database sessions cannot access protected routes', async () => {
+  const db = fakeDb({ session: null });
+  const response = await authorizedRequest('/api/user/profile', { method: 'GET' }, db);
+  assert.equal(response.status, 401);
+});
+
+test('logout revokes only the authenticated session', async () => {
+  const db = fakeDb();
+  const response = await authorizedRequest('/api/auth/logout', { method: 'POST' }, db);
+  assert.equal(response.status, 200);
+  assert.equal(db.state.revoked, true);
+  assert.match(db.state.revocationSql, /WHERE token_id = \? AND user_id = \?/);
+  assert.deepEqual(db.state.revocationValues, [
+    'test-session-id-012345678901234567890123456789',
+    7
+  ]);
+});
+
+test('JWTs without a persisted session identifier are rejected', async () => {
+  const db = fakeDb();
+  const token = await signJWT({ userId: 7 }, secret);
+  const response = await app.request('/api/user/profile', {
+    headers: { Authorization: 'Bearer ' + token }
+  }, {
+    DB: db,
+    JWT_SECRET: secret,
+    FRONTEND_URL: 'https://typingskillzone.in'
+  });
+  assert.equal(response.status, 401);
+});
+
+test('registration requires a normalized mobile number and accepted terms', async () => {
+  const response = await app.request('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Test Student',
+      email: 'student@example.invalid',
+      password: 'StrongPassword#123'
+    })
+  }, {
+    DB: fakeDb(),
+    JWT_SECRET: secret,
+    RESEND_API_KEY: 'test-key',
+    EMAIL_FROM: 'Typing Skill Zone <support@typingskillzone.in>',
+    FRONTEND_URL: 'https://typingskillzone.in'
+  });
+  assert.equal(response.status, 400);
+});
+
+test('invalid calendar dates are rejected by the student profile API', async () => {
+  const db = fakeDb();
+  const response = await authorizedRequest('/api/user/profile', {
+    method: 'PUT',
+    body: JSON.stringify({ dateOfBirth: '2026-02-30' })
+  }, db);
+  assert.equal(response.status, 400);
 });

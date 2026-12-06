@@ -250,6 +250,7 @@
               </div>
             </div>
 
+            <p id="profile-save-error" class="form-error" role="alert" aria-live="polite"></p>
             <button type="submit" class="btn btn-primary btn-block btn-lg">Complete Registration</button>
             <button type="button" class="btn btn-outline btn-block btn-sm" id="skip-profile">Skip for now</button>
           </form>
@@ -584,10 +585,13 @@
     }
 
     // Send requests to the Cloudflare Worker API.
-    async function apiRequest(endpoint, data) {
+    async function apiRequest(endpoint, data, method = 'POST') {
       const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(localStorage.getItem('tsz_auth_token') ? { Authorization: 'Bearer ' + localStorage.getItem('tsz_auth_token') } : {})
+        },
         body: JSON.stringify(data)
       });
       const result = await response.json().catch(() => ({}));
@@ -615,7 +619,11 @@
         await apiRequest('/api/auth/register', {
           name: data.fullName,
           email: data.email,
-          password: data.password
+          mobile: data.mobile?.trim(),
+          password: data.password,
+          termsAccepted: data.terms === 'on',
+          referralCode: data.referralCode?.trim() || undefined,
+          marketingOptIn: data.marketing === 'on'
         });
         pendingEmail = data.email.trim().toLowerCase();
         document.getElementById('verify-email').textContent = pendingEmail;
@@ -701,7 +709,18 @@
       const data = Object.fromEntries(formData.entries());
 
       try {
-        alert('Your email is verified. These optional profile fields are not stored by the current account API yet. Select “Skip for now” to continue.');
+        const details = {};
+        if (data.dob) details.dateOfBirth = data.dob;
+        if (data.gender) details.gender = data.gender;
+        if (data.state) details.state = data.state;
+        if (data.district) details.district = data.district;
+        if (data.address) details.address = data.address;
+        if (Object.keys(details).length) {
+          await apiRequest('/api/user/profile', details, 'PUT');
+        }
+        showStep(4);
+      } catch (error) {
+        document.getElementById('profile-save-error').textContent = error.message || 'Unable to save profile details.';
       } finally {
         submitBtn.classList.remove('btn-loading');
         submitBtn.disabled = false;

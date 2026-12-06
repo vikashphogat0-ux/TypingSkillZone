@@ -1,6 +1,7 @@
 node_modules/
 .wrangler/
 .dev.vars
+.db-url.tmp
 .env
 .env.*
 !.env.example

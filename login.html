@@ -203,7 +203,8 @@
       try {
         const result = await apiRequest('/api/auth/login', {
           email: data.email,
-          password: data.password
+          password: data.password,
+          rememberMe: document.getElementById('remember').checked
         });
 
         localStorage.setItem('tsz_authenticated', 'true');

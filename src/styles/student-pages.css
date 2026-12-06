@@ -39,7 +39,7 @@
 .student-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .student-field{display:grid;gap:6px}
 .student-field label{color:#42536b;font-size:12px;font-weight:600}
-.student-field input,.student-field select{width:100%;min-height:42px;padding:8px 11px;border:1px solid #dbe3ef;border-radius:9px;background:#fff;color:#172b47;font:13px 'IBM Plex Sans',sans-serif}
+.student-field input,.student-field select,.student-field textarea{width:100%;min-height:42px;padding:8px 11px;border:1px solid #dbe3ef;border-radius:9px;background:#fff;color:#172b47;font:13px 'IBM Plex Sans',sans-serif}
 .student-field input:focus,.student-field select:focus{outline:3px solid rgba(37,99,235,.17);border-color:#80a9f3}
 .student-field-full{grid-column:1/-1}
 .student-form-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
@@ -62,3 +62,14 @@
 @media(max-width:1000px){.student-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:780px){.student-sidebar{position:fixed;z-index:101;left:0;top:0;transform:translateX(-100%);transition:transform .18s ease;box-shadow:0 18px 40px rgba(8,22,45,.24)}.student-sidebar.open{transform:translateX(0)}.student-sidebar-overlay{display:block;position:fixed;z-index:100;inset:0;background:rgba(7,18,36,.5);opacity:0;visibility:hidden;transition:.18s}.student-sidebar-overlay.open{opacity:1;visibility:visible}.student-mobile-menu{display:grid}.student-topbar{justify-content:flex-start}.student-topbar-right{margin-left:auto}.student-content{padding:22px 16px 40px}}
 @media(max-width:560px){.student-grid{grid-template-columns:1fr}.student-form-grid{grid-template-columns:1fr}.student-field-full{grid-column:auto}.student-page-heading h2{font-size:30px}.student-panel-body{padding:15px}.student-topbar{min-height:64px}.student-topbar-title{font-size:21px}}
+
+.student-session-list{display:grid;gap:10px}
+.student-session-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 15px;border:1px solid #e7edf5;border-radius:11px;background:#fbfcfe}
+.student-session-details{display:grid;gap:4px;min-width:0}
+.student-session-details strong{color:#102344;font-size:13px}
+.student-session-details p{margin:0;overflow-wrap:anywhere;line-height:1.55}
+.student-session-action{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.student-status-pill{display:inline-flex;padding:5px 9px;border-radius:99px;background:#eaf7f0;color:#167a4b;font-size:10px;font-weight:700}
+.btn-danger{border:1px solid #efcaca;background:#fff7f7;color:#a12828}
+.btn-danger:hover{background:#ffeded;border-color:#e8b5b5}
+@media(max-width:560px){.student-session-row{align-items:flex-start;flex-direction:column}.student-session-action{align-self:flex-end}}

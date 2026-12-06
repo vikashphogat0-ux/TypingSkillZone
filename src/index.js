@@ -21,27 +21,48 @@ app.use('*', cors({
 
 app.use('*', async (c, next) => {
   try {
-    c.set('db', createDb(c.env.DB));
+    c.set('db', createDb(c.env.DATABASE_URL || c.env.DB));
   } catch {
     return c.json({ error: 'Database service is not configured.' }, 503);
   }
   await next();
 });
 
-app.get('/api/health', (c) => c.json({
-  status: 'ok',
-  timestamp: new Date().toISOString()
-}));
+app.get('/api/health', async (c) => {
+  try {
+    const databaseCheck = await c.get('db').prepare('SELECT 1 AS db_ok').first();
+    if (!databaseCheck || Number(databaseCheck.db_ok) !== 1) {
+      throw new Error('Database health query returned an unexpected result.');
+    }
+    return c.json({
+      status: 'ok',
+      database: c.env.DATABASE_URL ? 'neon-postgresql' : 'cloudflare-d1-fallback',
+      timestamp: new Date().toISOString()
+    });
+  } catch {
+    return c.json({
+      status: 'degraded',
+      database: 'unavailable',
+      timestamp: new Date().toISOString()
+    }, 503);
+  }
+});
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.string().trim().email().transform((value) => value.toLowerCase()),
-  password: z.string().min(8).max(128)
+  mobile: z.string().trim().regex(/^\+?[0-9 ()-]{8,20}$/)
+    .transform((value) => value.replace(/[ ()-]/g, '')),
+  password: z.string().min(8).max(128),
+  termsAccepted: z.literal(true),
+  referralCode: z.string().trim().max(50).optional(),
+  marketingOptIn: z.boolean().optional().default(false)
 }).strict();
 
 const loginSchema = z.object({
   email: z.string().trim().email().transform((value) => value.toLowerCase()),
-  password: z.string().min(1).max(128)
+  password: z.string().min(1).max(128),
+  rememberMe: z.boolean().optional().default(false)
 }).strict();
 
 const resendSchema = z.object({
@@ -62,8 +83,19 @@ const verifyEmailSchema = z.object({
 }).strict();
 
 const profileUpdateSchema = z.object({
-  name: z.string().trim().min(2).max(100)
-}).strict();
+  name: z.string().trim().min(2).max(100).optional(),
+  mobile: z.string().trim().regex(/^\+?[0-9 ()-]{8,20}$/).transform((value) => value.replace(/[ ()-]/g, '')).optional(),
+  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+    const date = new Date(value + 'T00:00:00Z');
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }, { message: 'Date of birth must be a valid calendar date.' }).optional(),
+  gender: z.enum(['male', 'female', 'other', 'prefer-not']).optional(),
+  state: z.string().trim().max(100).optional(),
+  district: z.string().trim().max(100).optional(),
+  address: z.string().trim().max(500).optional()
+}).strict().refine((data) => Object.keys(data).length > 0, {
+  message: 'At least one profile field must be supplied.'
+});
 
 const profileSchema = z.object({
   examId: z.number().int().positive(),
@@ -121,6 +153,10 @@ const instituteSchema = z.object({
     customPassages: z.boolean().optional(),
     whiteLabel: z.boolean().optional()
   }).strict().optional()
+}).strict();
+
+const adminRoleAssignmentSchema = z.object({
+  role: z.enum(['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER', 'USER'])
 }).strict();
 
 const adminStudentStatusSchema = z.object({
@@ -188,6 +224,10 @@ const passageUpdateSchema = passageSchema.omit({ examId: true }).partial().stric
   { message: 'At least one passage field must be supplied.' }
 );
 
+function timestampAfterSeconds(seconds) {
+  return new Date(Date.now() + seconds * 1000).toISOString().slice(0, 19).replace('T', ' ');
+}
+
 function randomVerificationCode() {
   const value = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
   return String(value).padStart(6, '0');
@@ -230,6 +270,39 @@ function randomOpaqueToken() {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+
+async function hashSessionToken(token) {
+  const digest = new Uint8Array(await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(token)
+  ));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function issueAuthSession(db, c, user, rememberMe = false) {
+  await db.prepare("DELETE FROM user_sessions WHERE user_id = ? AND expires_at <= datetime('now')")
+    .bind(Number(user.id)).run();
+  const sessionId = randomOpaqueToken();
+  const lifetimeSeconds = rememberMe ? 30 * 24 * 60 * 60 : 24 * 60 * 60;
+  const token = await signJWT({ userId: Number(user.id), jti: sessionId }, c.env.JWT_SECRET, lifetimeSeconds);
+  const tokenHash = await hashSessionToken(token);
+  const expiresAt = new Date(Date.now() + lifetimeSeconds * 1000)
+    .toISOString().replace('T', ' ').replace('Z', '');
+
+  await db.prepare(
+    'INSERT INTO user_sessions (user_id, token_id, token_hash, expires_at, ip_address, user_agent, remember_me) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).bind(
+    Number(user.id),
+    sessionId,
+    tokenHash,
+    expiresAt,
+    c.req.header('CF-Connecting-IP') || null,
+    (c.req.header('User-Agent') || '').slice(0, 500) || null,
+    Boolean(rememberMe)
+  ).run();
+
+  return token;
 }
 
 async function hashPassword(password) {
@@ -340,7 +413,7 @@ async function verifyPassword(password, storedHash) {
 
 app.post('/api/auth/register', zValidator('json', registerSchema), async (c) => {
   const db = c.get('db');
-  const { name, email, password } = c.req.valid('json');
+  const { name, email, mobile, password, termsAccepted, referralCode, marketingOptIn } = c.req.valid('json');
 
   if (!c.env.RESEND_API_KEY || !c.env.EMAIL_FROM || !c.env.JWT_SECRET || c.env.JWT_SECRET.length < 32) {
     return c.json({ error: 'Email verification or authentication is not configured. Registration is temporarily unavailable.' }, 503);
@@ -348,20 +421,27 @@ app.post('/api/auth/register', zValidator('json', registerSchema), async (c) => 
 
   const existing = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
   if (existing) return c.json({ error: 'User already exists.' }, 409);
+  if (mobile) {
+    const existingMobile = await db.prepare('SELECT id FROM users WHERE mobile = ?').bind(mobile).first();
+    if (existingMobile) return c.json({ error: 'This mobile number is already linked to another account.' }, 409);
+  }
 
   const passwordHash = await hashPassword(password);
   const code = randomVerificationCode();
-  const tokenRecord = JSON.stringify({
-    hash: await hashVerificationCode(code, c.env.JWT_SECRET),
-    attempts: 0
-  });
-
   const insert = await db.prepare(
-    "INSERT INTO users (name, email, password, email_verification_token, role, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'USER', 'pending', datetime('now'), datetime('now'))"
-  ).bind(name, email, passwordHash, tokenRecord).run();
+    "INSERT INTO users (name, email, mobile, password, role, status, terms_accepted_at, referral_code, marketing_opt_in, created_at, updated_at) VALUES (?, ?, ?, ?, 'USER', 'pending', ?, ?, ?, datetime('now'), datetime('now'))"
+  ).bind(name, email, mobile, passwordHash, termsAccepted ? timestampAfterSeconds(0) : null, referralCode || null, Boolean(marketingOptIn) ? 1 : 0).run();
 
   const userId = insert.meta?.last_row_id;
   if (!userId) return c.json({ error: 'Unable to create account.' }, 500);
+
+  await db.prepare(
+    "INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE code = 'USER' ON CONFLICT(user_id, role_id) DO NOTHING RETURNING user_id"
+  ).bind(userId).run();
+
+  await db.prepare(
+    'INSERT INTO email_verifications (user_id, code_hash, attempts, expires_at) VALUES (?, ?, 0, ?)'
+  ).bind(userId, await hashVerificationCode(code, c.env.JWT_SECRET), timestampAfterSeconds(24 * 60 * 60)).run();
 
   try {
     await sendVerificationEmail(c.env, email, name, code);
@@ -398,21 +478,27 @@ app.post('/api/auth/resend-verification', zValidator('json', resendSchema), asyn
   }
 
   const code = randomVerificationCode();
-  const tokenRecord = JSON.stringify({
-    hash: await hashVerificationCode(code, c.env.JWT_SECRET),
-    attempts: 0
-  });
   const updated = await db.prepare(
-    "UPDATE users SET email_verification_token = ?, updated_at = datetime('now') WHERE id = ? AND status = 'pending' AND updated_at <= datetime('now', '-60 seconds')"
-  ).bind(tokenRecord, user.id).run();
+    "UPDATE users SET updated_at = datetime('now') WHERE id = ? AND status = 'pending' AND updated_at <= datetime('now', '-60 seconds')"
+  ).bind(user.id).run();
 
   if (updated.meta?.changes !== 1) {
     return c.json({ success: true, message: 'If the account needs verification, an email will be sent.' });
   }
 
+  await db.prepare(
+    "UPDATE email_verifications SET consumed_at = datetime('now') WHERE user_id = ? AND consumed_at IS NULL"
+  ).bind(user.id).run();
+  await db.prepare(
+    'INSERT INTO email_verifications (user_id, code_hash, attempts, expires_at) VALUES (?, ?, 0, ?)'
+  ).bind(user.id, await hashVerificationCode(code, c.env.JWT_SECRET), timestampAfterSeconds(24 * 60 * 60)).run();
+
   try {
     await sendVerificationEmail(c.env, email, user.name, code);
   } catch {
+    await db.prepare(
+      "UPDATE email_verifications SET consumed_at = datetime('now') WHERE user_id = ? AND consumed_at IS NULL"
+    ).bind(user.id).run();
     return c.json({ error: 'Unable to send verification email. Try again later.' }, 502);
   }
 
@@ -428,49 +514,53 @@ app.post('/api/auth/verify-email', zValidator('json', verifyEmailSchema), async 
   }
 
   const user = await db.prepare(
-    "SELECT id, name, email, role, email_verification_token FROM users WHERE email = ? AND status = 'pending' AND updated_at >= datetime('now', '-24 hours')"
+    "SELECT id, name, email, role FROM users WHERE email = ? AND status = 'pending'"
   ).bind(email).first();
 
-  if (!user || !user.email_verification_token) {
-    return c.json({ error: 'Verification code is invalid or expired.' }, 400);
-  }
+  if (!user) return c.json({ error: 'Verification code is invalid or expired.' }, 400);
 
-  let record;
-  try {
-    record = JSON.parse(user.email_verification_token);
-  } catch {
+  const verification = await db.prepare(
+    "SELECT id, code_hash, attempts FROM email_verifications WHERE user_id = ? AND consumed_at IS NULL AND expires_at > datetime('now') ORDER BY created_at DESC LIMIT 1"
+  ).bind(user.id).first();
+  if (!verification) {
     return c.json({ error: 'Verification code is invalid or expired.' }, 400);
   }
-  if (!record || typeof record.hash !== 'string' || !Number.isInteger(record.attempts)) {
-    return c.json({ error: 'Verification code is invalid or expired.' }, 400);
+  if (Number(verification.attempts) >= 5) {
+    return c.json({ error: 'Too many incorrect verification attempts. Request a new code after the resend cooldown.', attemptsRemaining: 0 }, 429);
   }
 
   const suppliedHash = await hashVerificationCode(code, c.env.JWT_SECRET);
-  if (!constantTimeHexEqual(record.hash, suppliedHash)) {
-    const attempts = record.attempts + 1;
-    const nextToken = attempts >= 5 ? null : JSON.stringify({ hash: record.hash, attempts });
-    await db.prepare(
-      "UPDATE users SET email_verification_token = ? WHERE id = ? AND email_verification_token = ? AND status = 'pending' AND updated_at >= datetime('now', '-24 hours')"
-    ).bind(nextToken, user.id, user.email_verification_token).run();
+  if (!constantTimeHexEqual(verification.code_hash, suppliedHash)) {
+    const attempt = await db.prepare(
+      "UPDATE email_verifications SET attempts = attempts + 1, consumed_at = CASE WHEN attempts + 1 >= 5 THEN datetime('now') ELSE consumed_at END WHERE id = ? AND consumed_at IS NULL AND expires_at > datetime('now')"
+    ).bind(verification.id).run();
+    const attempts = Number(verification.attempts) + (attempt.meta?.changes === 1 ? 1 : 0);
     return c.json({
       error: attempts >= 5 ? 'Too many incorrect verification attempts. Request a new code after the resend cooldown.' : 'Verification code is invalid or expired.',
       attemptsRemaining: Math.max(0, 5 - attempts)
     }, attempts >= 5 ? 429 : 400);
   }
 
-  const updated = await db.prepare(
-    "UPDATE users SET status = 'active', email_verification_token = NULL, updated_at = datetime('now') WHERE id = ? AND email = ? AND email_verification_token = ? AND status = 'pending' AND updated_at >= datetime('now', '-24 hours')"
-  ).bind(user.id, email, user.email_verification_token).run();
-
-  if (updated.meta?.changes !== 1) {
+  const consumed = await db.prepare(
+    "UPDATE email_verifications SET consumed_at = datetime('now') WHERE id = ? AND consumed_at IS NULL AND expires_at > datetime('now') AND code_hash = ?"
+  ).bind(verification.id, verification.code_hash).run();
+  if (consumed.meta?.changes !== 1) {
     return c.json({ error: 'Verification code is invalid or expired.' }, 400);
   }
 
-  const token = await signJWT({ userId: user.id }, c.env.JWT_SECRET);
+  const updated = await db.prepare(
+    "UPDATE users SET status = 'active', updated_at = datetime('now') WHERE id = ? AND email = ? AND status = 'pending'"
+  ).bind(user.id, email).run();
+  if (updated.meta?.changes !== 1) {
+    return c.json({ error: 'Account could not be activated. Please contact support.' }, 409);
+  }
+
+  const token = await issueAuthSession(db, c, user, false);
   return c.json({
     success: true,
     user: { id: user.id, name: user.name, email: user.email, role: user.role, status: 'active' },
-    token
+    token,
+    expiresIn: 86400
   });
 });
 
@@ -479,7 +569,7 @@ app.post('/api/auth/login', zValidator('json', loginSchema), async (c) => {
     return c.json({ error: 'Authentication service is not configured.' }, 503);
   }
   const db = c.get('db');
-  const { email, password } = c.req.valid('json');
+  const { email, password, rememberMe } = c.req.valid('json');
   const user = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
 
   if (!user || !(await verifyPassword(password, user.password))) {
@@ -492,12 +582,48 @@ app.post('/api/auth/login', zValidator('json', loginSchema), async (c) => {
   await db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?")
     .bind(user.id).run();
 
-  const token = await signJWT({ userId: user.id }, c.env.JWT_SECRET);
+  const token = await issueAuthSession(db, c, user, rememberMe);
   return c.json({
     success: true,
     user: { id: user.id, name: user.name, email: user.email, role: user.role, status: user.status },
-    token
+    token,
+    expiresIn: rememberMe ? 2592000 : 86400
   });
+});
+
+app.post('/api/auth/logout', authMiddleware, async (c) => {
+  const db = c.get('db');
+  await db.prepare(
+    "UPDATE user_sessions SET revoked_at = datetime('now') WHERE token_id = ? AND user_id = ? AND revoked_at IS NULL"
+  ).bind(c.get('authSessionId'), c.get('user').userId).run();
+  return c.json({ success: true, message: 'You have been signed out.' });
+});
+
+app.post('/api/auth/logout-all', authMiddleware, async (c) => {
+  const db = c.get('db');
+  await db.prepare(
+    "UPDATE user_sessions SET revoked_at = datetime('now') WHERE user_id = ? AND revoked_at IS NULL"
+  ).bind(c.get('user').userId).run();
+  return c.json({ success: true, message: 'All active sessions have been signed out.' });
+});
+
+app.get('/api/auth/sessions', authMiddleware, async (c) => {
+  const sessions = await c.get('db').prepare(
+    "SELECT id, created_at, last_seen_at, expires_at, ip_address, user_agent, remember_me, CASE WHEN token_id = ? THEN 1 ELSE 0 END AS is_current FROM user_sessions WHERE user_id = ? AND revoked_at IS NULL AND expires_at > datetime('now') ORDER BY last_seen_at DESC"
+  ).bind(c.get('authSessionId'), c.get('user').userId).all();
+  return c.json({ success: true, sessions: sessions.results || [] });
+});
+
+app.delete('/api/auth/sessions/:sessionId', authMiddleware, async (c) => {
+  const sessionId = Number(c.req.param('sessionId'));
+  if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
+    return c.json({ error: 'Invalid session ID.' }, 400);
+  }
+  const changed = await c.get('db').prepare(
+    "UPDATE user_sessions SET revoked_at = datetime('now') WHERE id = ? AND user_id = ? AND revoked_at IS NULL"
+  ).bind(sessionId, c.get('user').userId).run();
+  if (changed.meta?.changes !== 1) return c.json({ error: 'Session not found.' }, 404);
+  return c.json({ success: true });
 });
 
 app.post('/api/auth/forgot-password', zValidator('json', forgotPasswordSchema), async (c) => {
@@ -510,26 +636,27 @@ app.post('/api/auth/forgot-password', zValidator('json', forgotPasswordSchema), 
   }
 
   const user = await db.prepare(
-    "SELECT id, name, status, email_verification_token, updated_at FROM users WHERE email = ? AND status = 'active'"
+    "SELECT id, name FROM users WHERE email = ? AND status = 'active'"
   ).bind(email).first();
   if (!user) return c.json(genericResponse, 202);
 
+  const cooledDown = await db.prepare(
+    "UPDATE users SET updated_at = datetime('now') WHERE id = ? AND status = 'active' AND updated_at <= datetime('now', '-60 seconds')"
+  ).bind(user.id).run();
+  if (cooledDown.meta?.changes !== 1) return c.json(genericResponse, 202);
+
   const token = randomOpaqueToken();
-  const tokenRecord = JSON.stringify({
-    purpose: 'password_reset',
-    hash: await hashPasswordResetToken(token, c.env.JWT_SECRET)
-  });
-  const updated = await db.prepare(
-    "UPDATE users SET email_verification_token = ?, updated_at = datetime('now') WHERE id = ? AND status = 'active' AND (email_verification_token IS NULL OR updated_at <= datetime('now', '-60 seconds'))"
-  ).bind(tokenRecord, user.id).run();
-  if (updated.meta?.changes !== 1) return c.json(genericResponse, 202);
+  const tokenHash = await hashPasswordResetToken(token, c.env.JWT_SECRET);
+  const reset = await db.prepare(
+    'INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, ?)'
+  ).bind(user.id, tokenHash, timestampAfterSeconds(60 * 60)).run();
 
   try {
     await sendPasswordResetEmail(c.env, email, user.name, token);
   } catch {
     await db.prepare(
-      "UPDATE users SET email_verification_token = NULL, updated_at = datetime('now', '-60 seconds') WHERE id = ? AND email_verification_token = ? AND status = 'active'"
-    ).bind(user.id, tokenRecord).run();
+      "UPDATE password_resets SET used_at = datetime('now') WHERE id = ? AND used_at IS NULL"
+    ).bind(reset.meta?.last_row_id).run();
   }
   return c.json(genericResponse, 202);
 });
@@ -541,32 +668,32 @@ app.post('/api/auth/reset-password', zValidator('json', resetPasswordSchema), as
     return c.json({ error: 'Authentication service is not configured.' }, 503);
   }
 
-  const user = await db.prepare(
-    "SELECT id, email_verification_token FROM users WHERE email = ? AND status = 'active' AND updated_at >= datetime('now', '-1 hour')"
-  ).bind(email).first();
-  if (!user || !user.email_verification_token) {
+  const tokenHash = await hashPasswordResetToken(token, c.env.JWT_SECRET);
+  const reset = await db.prepare(
+    "SELECT pr.id AS reset_id, u.id AS user_id FROM password_resets pr JOIN users u ON u.id = pr.user_id WHERE u.email = ? AND u.status = 'active' AND pr.token_hash = ? AND pr.used_at IS NULL AND pr.expires_at > datetime('now')"
+  ).bind(email, tokenHash).first();
+  if (!reset) {
     return c.json({ error: 'This password reset link is invalid or has expired.' }, 400);
   }
 
-  let record;
-  try { record = JSON.parse(user.email_verification_token); } catch { record = null; }
-  if (!record || record.purpose !== 'password_reset' || typeof record.hash !== 'string') {
-    return c.json({ error: 'This password reset link is invalid or has expired.' }, 400);
-  }
-
-  const suppliedHash = await hashPasswordResetToken(token, c.env.JWT_SECRET);
-  if (!constantTimeHexEqual(record.hash, suppliedHash)) {
+  const consumed = await db.prepare(
+    "UPDATE password_resets SET used_at = datetime('now') WHERE id = ? AND used_at IS NULL AND expires_at > datetime('now')"
+  ).bind(reset.reset_id).run();
+  if (consumed.meta?.changes !== 1) {
     return c.json({ error: 'This password reset link is invalid or has expired.' }, 400);
   }
 
   const passwordHash = await hashPassword(password);
   const updated = await db.prepare(
-    "UPDATE users SET password = ?, email_verification_token = NULL, updated_at = datetime('now') WHERE id = ? AND email = ? AND email_verification_token = ? AND status = 'active' AND updated_at >= datetime('now', '-1 hour')"
-  ).bind(passwordHash, user.id, email, user.email_verification_token).run();
+    "UPDATE users SET password = ?, updated_at = datetime('now') WHERE id = ? AND email = ? AND status = 'active'"
+  ).bind(passwordHash, reset.user_id, email).run();
   if (updated.meta?.changes !== 1) {
-    return c.json({ error: 'This password reset link is invalid or has expired.' }, 400);
+    return c.json({ error: 'The reset token was consumed, but the account could not be updated. Request a new reset link.' }, 409);
   }
-  return c.json({ success: true, message: 'Your password has been reset. You can now sign in.' });
+  await db.prepare(
+    "UPDATE user_sessions SET revoked_at = datetime('now') WHERE user_id = ? AND revoked_at IS NULL"
+  ).bind(reset.user_id).run();
+  return c.json({ success: true, message: 'Your password has been reset. Please sign in again on your devices.' });
 });
 
 app.use('/api/user/*', authMiddleware);
@@ -579,18 +706,27 @@ app.get('/api/user/profile', async (c) => {
   const db = c.get('db');
   const userId = c.get('user').userId;
   const user = await db.prepare(
-    'SELECT id, name, email, role, status, created_at FROM users WHERE id = ?'
+    'SELECT id, name, email, mobile, date_of_birth, gender, state, district, address, role, status, created_at FROM users WHERE id = ?'
   ).bind(userId).first();
   const profile = await db.prepare(
     'SELECT * FROM student_profiles WHERE user_id = ? ORDER BY created_at DESC LIMIT 1'
   ).bind(userId).first();
 
   if (!user) return c.json({ error: 'User not found.' }, 404);
+  const personalFields = [
+    user.name, user.email, user.mobile, user.date_of_birth,
+    user.gender, user.state, user.district, user.address
+  ];
+  const profileCompletion = Math.round(
+    personalFields.filter((value) => value !== null && value !== undefined && String(value).trim() !== '').length /
+    personalFields.length * 100
+  );
+
   return c.json({
     success: true,
     user: {
       ...user,
-      profileCompletion: profile?.profile_completion || 0,
+      profileCompletion,
       plan: profile?.plan || 'free'
     }
   });
@@ -599,14 +735,40 @@ app.get('/api/user/profile', async (c) => {
 app.put('/api/user/profile', zValidator('json', profileUpdateSchema), async (c) => {
   const db = c.get('db');
   const userId = c.get('user').userId;
-  const { name } = c.req.valid('json');
+  const data = c.req.valid('json');
+  const columns = {
+    name: 'name',
+    mobile: 'mobile',
+    dateOfBirth: 'date_of_birth',
+    gender: 'gender',
+    state: 'state',
+    district: 'district',
+    address: 'address'
+  };
+  const assignments = [];
+  const values = [];
+  for (const [field, column] of Object.entries(columns)) {
+    if (data[field] !== undefined) {
+      assignments.push(column + ' = ?');
+      values.push(data[field] || null);
+    }
+  }
+  if (!assignments.length) return c.json({ error: 'No profile changes were supplied.' }, 400);
+  assignments.push("updated_at = datetime('now')");
+  values.push(userId);
+  try {
+    await db.prepare('UPDATE users SET ' + assignments.join(', ') + ' WHERE id = ?')
+      .bind(...values).run();
+  } catch (error) {
+    if (data.mobile && String(error?.message || '').toLowerCase().includes('unique')) {
+      return c.json({ error: 'This mobile number is already linked to another account.' }, 409);
+    }
+    throw error;
+  }
 
-  await db.prepare("UPDATE users SET name = ?, updated_at = datetime('now') WHERE id = ?")
-    .bind(name, userId).run();
   const user = await db.prepare(
-    'SELECT id, name, email, role, status FROM users WHERE id = ?'
+    'SELECT id, name, email, mobile, date_of_birth, gender, state, district, address, role, status, created_at FROM users WHERE id = ?'
   ).bind(userId).first();
-
   return c.json({ success: true, user, emailChangeRequiresVerification: true });
 });
 
@@ -633,6 +795,65 @@ app.patch('/api/admin/students/:studentId', authMiddleware, adminMiddleware, zVa
   if (updated.meta?.changes !== 1) return c.json({ error: 'Student not found or cannot be changed.' }, 404);
   const student = await c.get('db').prepare('SELECT id, name, email, role, status, created_at, updated_at FROM users WHERE id = ?').bind(studentId).first();
   return c.json({ success: true, student });
+});
+
+app.get('/api/admin/roles', authMiddleware, adminMiddleware, async (c) => {
+  const db = c.get('db');
+  const [roles, grants, counts] = await Promise.all([
+    db.prepare('SELECT id, code, name, description, is_system FROM roles ORDER BY id').all(),
+    db.prepare('SELECT rp.role_id, p.code, p.description FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id ORDER BY p.code').all(),
+    db.prepare('SELECT role, COUNT(*) AS user_count FROM users GROUP BY role').all()
+  ]);
+  const grantsByRole = new Map();
+  for (const grant of grants.results || []) {
+    if (!grantsByRole.has(Number(grant.role_id))) grantsByRole.set(Number(grant.role_id), []);
+    grantsByRole.get(Number(grant.role_id)).push({ code: grant.code, description: grant.description });
+  }
+  const countByRole = new Map((counts.results || []).map(item => [String(item.role).toUpperCase(), Number(item.user_count)]));
+  const result = (roles.results || []).map(role => ({
+    ...role,
+    user_count: countByRole.get(String(role.code).toUpperCase()) || 0,
+    permissions: grantsByRole.get(Number(role.id)) || []
+  }));
+  return c.json({ success: true, roles: result });
+});
+
+app.patch('/api/admin/users/:userId/role', authMiddleware, adminMiddleware, zValidator('json', adminRoleAssignmentSchema), async (c) => {
+  const userId = Number(c.req.param('userId'));
+  if (!Number.isSafeInteger(userId) || userId <= 0) return c.json({ error: 'Invalid user ID.' }, 400);
+  const actor = c.get('user');
+  if (actor.role !== 'SUPER_ADMIN') {
+    return c.json({ error: 'Only a Super Admin can assign account roles.' }, 403);
+  }
+  const { role } = c.req.valid('json');
+  if (actor.userId === userId) return c.json({ error: 'You cannot change your own role.' }, 400);
+
+  const db = c.get('db');
+  const target = await db.prepare('SELECT id, name, email, role, status FROM users WHERE id = ?').bind(userId).first();
+  if (!target) return c.json({ error: 'User not found.' }, 404);
+  const roleRecord = await db.prepare('SELECT id, code FROM roles WHERE code = ?').bind(role).first();
+  if (!roleRecord) return c.json({ error: 'The selected role is not configured.' }, 400);
+
+  await db.prepare('UPDATE users SET role = ?, updated_at = datetime(\'now\') WHERE id = ?')
+    .bind(role, userId).run();
+  await db.prepare('INSERT INTO user_roles (user_id, role_id, assigned_by) VALUES (?, ?, ?) ON CONFLICT(user_id, role_id) DO NOTHING RETURNING user_id')
+    .bind(userId, roleRecord.id, actor.userId).run();
+  await db.prepare('DELETE FROM user_roles WHERE user_id = ? AND role_id <> ?')
+    .bind(userId, roleRecord.id).run();
+  await db.prepare("UPDATE user_sessions SET revoked_at = datetime('now') WHERE user_id = ? AND revoked_at IS NULL")
+    .bind(userId).run();
+
+  const updated = await db.prepare('SELECT id, name, email, role, status FROM users WHERE id = ?').bind(userId).first();
+  return c.json({ success: true, user: updated, message: 'Role updated. The user must sign in again.' });
+});
+
+app.get('/api/admin/audit-logs', authMiddleware, adminMiddleware, async (c) => {
+  const rawLimit = Number(c.req.query('limit') || 100);
+  const limit = Number.isSafeInteger(rawLimit) ? Math.min(Math.max(rawLimit, 1), 250) : 100;
+  const logs = await c.get('db').prepare(
+    'SELECT id, actor_user_id, action, resource_type, resource_id, before_data, after_data, ip_address, user_agent, correlation_id, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT ?'
+  ).bind(limit).all();
+  return c.json({ success: true, logs: logs.results || [] });
 });
 
 app.get('/api/admin/exam-profiles', authMiddleware, adminMiddleware, async (c) => {
