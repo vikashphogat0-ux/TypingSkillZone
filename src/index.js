@@ -241,6 +241,7 @@ const passageSchema = z.object({
   difficulty: z.enum(['easy', 'standard', 'hard']).default('standard'),
   estimatedDurationSeconds: z.number().int().min(1).max(86400).optional(),
   status: z.enum(['draft', 'published', 'scheduled', 'archived']).default('draft'),
+  scheduledAt: z.string().datetime({ offset: true }).optional(),
   displayOrder: z.number().int().min(0).max(100000).default(0)
 }).strict();
 
@@ -396,7 +397,8 @@ function passageInsertValues(data, userId, exam, passageNumber) {
     characterCount: metrics.characterCount,
     paragraphCount: metrics.paragraphCount,
     estimatedDurationSeconds,
-    status: 'draft',
+    status: data.status || 'draft',
+    scheduledAt: data.scheduledAt ? dateForSql(data.scheduledAt) : null,
     displayOrder: data.displayOrder ?? passageNumber,
     formatterConfig: JSON.stringify(data.formatterConfig || {}),
     sourceFilename: data.sourceFilename || null,
@@ -412,14 +414,15 @@ function passageInsertValues(data, userId, exam, passageNumber) {
 async function insertPassage(db, data, userId, exam, passageNumber) {
   const value = passageInsertValues(data, userId, exam, passageNumber);
   const inserted = await db.prepare(
-    "INSERT INTO passages (exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, created_by, created_at, updated_at, source_content, source_filename, source_mime_type, source_sha256, source_format, month, year, character_count, paragraph_count, estimated_duration_seconds, formatter_config, source_version) " +
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)"
+    "INSERT INTO passages (exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, created_by, created_at, updated_at, source_content, source_filename, source_mime_type, source_sha256, source_format, month, year, character_count, paragraph_count, estimated_duration_seconds, formatter_config, source_version, scheduled_at, published_at) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, CASE WHEN ? = 'published' THEN datetime('now') ELSE NULL END)"
   ).bind(
     value.examId, value.passageNumber, value.title, value.content, value.language,
     value.format, value.difficulty, value.wordCount, value.status, value.displayOrder,
     value.createdBy, value.originalContent, value.sourceFilename, value.sourceMimeType,
     value.sourceSha256, value.sourceFormat, value.month, value.year, value.characterCount,
-    value.paragraphCount, value.estimatedDurationSeconds, value.formatterConfig
+    value.paragraphCount, value.estimatedDurationSeconds, value.formatterConfig,
+    value.scheduledAt, value.status
   ).run();
   return await db.prepare(
     "SELECT p.*, e.code AS exam_code, e.name AS exam_name FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?"
