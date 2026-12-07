@@ -30,8 +30,9 @@ const elements={
  layout,header:$('test-header'),examName:$('test-exam-name'),passageTitle:$('test-passage-title'),
  passageArea:$('passage-area'),paperNotice:$('paper-to-screen-notice'),
  timerValue:$('timer-value'),timerLabel:$('timer-label'),grossWpm:$('gross-wpm'),netWpm:$('net-wpm'),accuracy:$('accuracy'),errors:$('errors'),
- finishPractice:$('finish-practice-btn'),downloadPaper:$('download-paper-reference'),downloadPaperActive:$('download-paper-reference-active'),
+ submitTest:$('submit-test-btn'),downloadPaper:$('download-paper-reference'),downloadPaperActive:$('download-paper-reference-active'),
  displayModeBadge:$('passage-display-mode-badge'),wordProgress:$('word-progress'),
+ liveWordStatus:$('typing-live-status'),typedWordCount:$('typed-word-count'),
  passageContainer:$('passage-container'),passageSheetExam:$('passage-sheet-exam'),passageSheetTitle:$('passage-sheet-title'),
  passageSheetNumber:$('passage-sheet-number'),passageSheetRecordId:$('passage-sheet-record-id'),passageSheetWordCount:$('passage-sheet-word-count'),passageSheetCharacterCount:$('passage-sheet-character-count'),
  typingInput:$('typing-input'),typedDisplay:$('typed-display'),inputWrapper:$('input-wrapper'),
@@ -446,7 +447,7 @@ async function retrySave(){
 }
 function hideEndModal(){elements.endModalOverlay.hidden=true;elements.endModalOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 function resetTest(){
- pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.typedText='';state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0};
+ pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.typedText='';state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0};resetLiveWordAligner();
  elements.timerValue.textContent=formatTime(testConfig.duration);elements.timerValue.className='timer-value';elements.grossWpm.textContent='—';elements.netWpm.textContent='—';elements.accuracy.textContent='—';elements.errors.textContent='—';
  elements.progressFill.style.width='0%';elements.progressText.textContent='0% complete';elements.typingInput.readOnly=true;elements.inputWrapper.classList.remove('active');elements.header.classList.remove('running');if(elements.submitTest)elements.submitTest.hidden=true;resetLiveWordAligner();
  $('result-save-status').textContent='';$('retry-result-save').hidden=true;renderPassage();renderTyped();updateStats();
@@ -476,7 +477,7 @@ function handleKeydown(event){
   state.inputMetrics.backspacePresses+=1;
   if(testConfig.arrowKeysAllowed)return;
   event.preventDefault();
-  if(state.typedText.length){state.typedText=units(state.typedText).slice(0,-1).join('');liveAlignmentDirty=true;renderPassage();renderTyped();updateStats();}
+  if(state.typedText.length){state.typedText=units(state.typedText).slice(0,-1).join('');renderPassage();renderTyped();updateStats();}
   return;
  }
  if(event.key==='Delete'){
@@ -485,8 +486,8 @@ function handleKeydown(event){
   return;
  }
  if(event.key.startsWith('Arrow')){if(!testConfig.arrowKeysAllowed)event.preventDefault();return;}
- if(event.key==='Tab'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.tabPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\t';liveAlignmentDirty=true;renderPassage();renderTyped();updateStats();return;}
- if(event.key==='Enter'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.enterPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\n';liveAlignmentDirty=true;renderPassage();renderTyped();updateStats();return;}
+ if(event.key==='Tab'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.tabPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\t';renderPassage();renderTyped();updateStats();return;}
+ if(event.key==='Enter'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.enterPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\n';renderPassage();renderTyped();updateStats();return;}
  if(event.key.length===1&&!event.altKey&&!event.ctrlKey&&!event.metaKey){
   if(testConfig.arrowKeysAllowed)return;
   event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.textInputEvents+=1;state.typedText+=event.key;renderPassage();renderTyped();updateStats();
@@ -495,7 +496,7 @@ function handleKeydown(event){
 function handleCompositionStart(){state.isComposing=true;}
 function handleCompositionEnd(event){
  state.isComposing=false;
- liveAlignmentDirty=true;
+ 
  if(testConfig?.arrowKeysAllowed){if(!state.startTime)startTimer();state.typedText=elements.typingInput.value;renderPassage();renderTyped();updateStats();return;}
  if(event.data){if(!state.startTime)startTimer();state.inputMetrics.textInputEvents+=1;state.typedText+=event.data;renderPassage();renderTyped();updateStats();}
 }
@@ -504,15 +505,15 @@ function handleInput(event){
  const value=event.target.value;
  if(testConfig.arrowKeysAllowed){
   if(value!==state.typedText){
-   if(!value.startsWith(state.typedText)||/\s/u.test(value.slice(state.typedText.length)))liveAlignmentDirty=true;
+   if(!value.startsWith(state.typedText)||/\s/u.test(value.slice(state.typedText.length)))
    if(!state.startTime)startTimer();recordTextInput(state.typedText,value);state.typedText=value;renderPassage();renderTyped();updateStats();
   }
   return;
  }
  if(value.startsWith(state.typedText)&&value.length>state.typedText.length){
-  if(/\s/u.test(value.slice(state.typedText.length)))liveAlignmentDirty=true;
+  if(/\s/u.test(value.slice(state.typedText.length)))
   if(!state.startTime)startTimer();recordTextInput(state.typedText,value);state.typedText=value;renderPassage();renderTyped();updateStats();
- }else if(value!==state.typedText){event.target.value=state.typedText;liveAlignmentDirty=true;}
+ }else if(value!==state.typedText){event.target.value=state.typedText;}
 }
 async function loadTest(){
  if(!token){location.replace('/login?redirect='+encodeURIComponent(location.pathname+location.search));return;}
