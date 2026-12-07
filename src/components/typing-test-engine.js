@@ -348,6 +348,9 @@ function exitTest(){
  pauseTimer();state.status='abandoning';
  abandonSession().finally(()=>{location.assign('/passages?profileId='+encodeURIComponent(testConfig.profileId));});
 }
+function recordTextInput(previousValue,nextValue){
+ if(units(nextValue).length>units(previousValue).length)state.inputMetrics.textInputEvents+=1;
+}
 function handleKeydown(event){
  if(state.status!=='running'||event.isComposing||state.isComposing)return;
  if(event.ctrlKey||event.metaKey){
@@ -356,6 +359,7 @@ function handleKeydown(event){
  }
  if(event.key==='Backspace'){
   if(!testConfig.backspaceAllowed){event.preventDefault();return;}
+  state.inputMetrics.backspacePresses+=1;
   if(testConfig.arrowKeysAllowed)return;
   event.preventDefault();
   if(state.typedText.length){state.typedText=units(state.typedText).slice(0,-1).join('');renderPassage();renderTyped();updateStats();}
@@ -363,31 +367,32 @@ function handleKeydown(event){
  }
  if(event.key==='Delete'){
   if(!testConfig.deleteAllowed||!testConfig.arrowKeysAllowed)event.preventDefault();
+  else state.inputMetrics.deletePresses+=1;
   return;
  }
  if(event.key.startsWith('Arrow')){if(!testConfig.arrowKeysAllowed)event.preventDefault();return;}
- if(event.key==='Tab'){event.preventDefault();if(!state.startTime)startTimer();state.typedText+='\t';renderPassage();renderTyped();updateStats();return;}
- if(event.key==='Enter'){event.preventDefault();if(!state.startTime)startTimer();state.typedText+='\n';renderPassage();renderTyped();updateStats();return;}
+ if(event.key==='Tab'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.tabPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\t';renderPassage();renderTyped();updateStats();return;}
+ if(event.key==='Enter'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.enterPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\n';renderPassage();renderTyped();updateStats();return;}
  if(event.key.length===1&&!event.altKey&&!event.ctrlKey&&!event.metaKey){
   if(testConfig.arrowKeysAllowed)return;
-  event.preventDefault();if(!state.startTime)startTimer();state.typedText+=event.key;renderPassage();renderTyped();updateStats();
+  event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.textInputEvents+=1;state.typedText+=event.key;renderPassage();renderTyped();updateStats();
  }
 }
 function handleCompositionStart(){state.isComposing=true;}
 function handleCompositionEnd(event){
  state.isComposing=false;
  if(testConfig?.arrowKeysAllowed){if(!state.startTime)startTimer();state.typedText=elements.typingInput.value;renderPassage();renderTyped();updateStats();return;}
- if(event.data){if(!state.startTime)startTimer();state.typedText+=event.data;renderPassage();renderTyped();updateStats();}
+ if(event.data){if(!state.startTime)startTimer();state.inputMetrics.textInputEvents+=1;state.typedText+=event.data;renderPassage();renderTyped();updateStats();}
 }
 function handleInput(event){
  if(state.status!=='running'||state.isComposing)return;
  const value=event.target.value;
  if(testConfig.arrowKeysAllowed){
-  if(value!==state.typedText){if(!state.startTime)startTimer();state.typedText=value;renderPassage();renderTyped();updateStats();}
+  if(value!==state.typedText){if(!state.startTime)startTimer();recordTextInput(state.typedText,value);state.typedText=value;renderPassage();renderTyped();updateStats();}
   return;
  }
  if(value.startsWith(state.typedText)&&value.length>state.typedText.length){
-  if(!state.startTime)startTimer();state.typedText=value;renderPassage();renderTyped();updateStats();
+  if(!state.startTime)startTimer();recordTextInput(state.typedText,value);state.typedText=value;renderPassage();renderTyped();updateStats();
  }else if(value!==state.typedText){event.target.value=state.typedText;}
 }
 async function loadTest(){
@@ -411,13 +416,24 @@ async function loadTest(){
    showErrorsLive:Number(passage.show_errors_live)!==0,evaluationMode:passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
-  setModalConfig();applyTypingMode(mode==='practice'?'practice':'exam');state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
+  setModalConfig();applyTypingMode(mode==='practice'?'practice':'exam');applyDisplayMode(displayMode);state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
   $('result-save-status').textContent='';$('retry-result-save').hidden=true;
   showStartModal();
  }catch(error){showSplash('Unable to load this typing test',error.message||'The passage could not be loaded for this examination profile.');}
 }
 elements.confirmStart.addEventListener('click',startTest);
 document.querySelectorAll('input[name="typing-mode"]').forEach(input=>input.addEventListener('change',()=>applyTypingMode(input.value)));
+document.querySelectorAll('input[name="display-mode"]').forEach(input=>input.addEventListener('change',()=>applyDisplayMode(input.value)));
+async function downloadReferenceSheet(button){
+ if(!passage||!testConfig)return;
+ const previous=button?.textContent;
+ if(button){button.disabled=true;button.textContent='Preparing A4 sheet…';}
+ try{await downloadPassageA4Pdf(passage,{exam_name:testConfig.examName});}
+ catch(error){toast(error.message||'Could not prepare the A4 reference sheet.');}
+ finally{if(button){button.disabled=false;button.textContent=previous||'Download A4 reference';}}
+}
+if(elements.downloadPaper)elements.downloadPaper.addEventListener('click',()=>downloadReferenceSheet(elements.downloadPaper));
+if(elements.downloadPaperActive)elements.downloadPaperActive.addEventListener('click',()=>downloadReferenceSheet(elements.downloadPaperActive));
 if(elements.finishPractice)elements.finishPractice.addEventListener('click',()=>{if(mode==='practice')finishTest();});
 elements.cancelStart.addEventListener('click',()=>{hideStartModal();location.assign('/passages?profileId='+profileId);});
 elements.resumeBtn.addEventListener('click',resumeTest);elements.endTestBtn.addEventListener('click',finishTest);
@@ -444,5 +460,5 @@ const retry=document.createElement('button');retry.id='retry-result-save';retry.
 $('result-summary').append(saveStatus,retry);
 layout.hidden=true;showSplash('Loading your typing test','Retrieving the published passage and examination rules.');
 loadTest();
-window.TypingTest={state,get config(){return testConfig;},get passage(){return passageContent;},startTest,finishTest,calculateResults};
+window.TypingTest={state,get config(){return testConfig;},get passage(){return passageContent;},get displayMode(){return displayMode;},startTest,finishTest,calculateResults,analyzeTyping};
 })();
