@@ -12,7 +12,7 @@ const requestedMock=params.get('mode')==='mock';
 let mode=requestedMock?'mock':(params.get('mode')==='practice'?'practice':'exam');
 let displayMode=['screen-to-screen','highlighted','paper-to-screen'].includes(params.get('displayMode'))?params.get('displayMode'):'screen-to-screen';
 const layout=$('test-layout');
-const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',keystrokes:[],isComposing:false,sessionId:null,sessionSaved:false,resultSaved:false,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0}};
+const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',keystrokes:[],isComposing:false,sessionId:null,sessionSaved:false,resultSaved:false,savedResultId:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0}};
 let passageContent='';
 let testConfig=null;
 let passage=null;
@@ -440,20 +440,25 @@ function resumeTest(){
  if(state.startTime)startTimer();elements.typingInput.focus();
 }
 async function saveResult(result){
+ if(state.resultSaved&&state.savedResultId)return state.savedResultId;
  if(!state.sessionId)throw new Error('No practice session is linked to this test.');
  if(!state.sessionSaved){
   const sessionPayload={grossWPM:result.grossWPM,netWPM:result.netWPM,accuracy:result.accuracy,errors:result.errorCount,typedText:state.typedText,inputMetrics:{...state.inputMetrics,displayMode,attemptMode:mode},status:'completed'};
   await api('/api/practice/sessions/'+state.sessionId,{method:'PATCH',body:JSON.stringify(sessionPayload)});
   state.sessionSaved=true;
  }
- await api('/api/results',{method:'POST',body:JSON.stringify({
+ const saved=await api('/api/results',{method:'POST',body:JSON.stringify({
   examinationProfileId:testConfig.profileId,examinationCode:testConfig.examCode,
   passageId:testConfig.passageId,passageNumber:testConfig.passageNumber,
   grossWPM:result.grossWPM,netWPM:result.netWPM,accuracy:result.accuracy,
   errors:result.errorCount,qualification:result.qualified?'Qualified':'Not Qualified',
   timeTaken:Math.max(1,Math.round(result.elapsed)),source:mode,sessionId:state.sessionId
  })});
+ state.savedResultId=Number(saved?.result?.id)||null;
+ const reportLink=$('view-result-report');
+ if(reportLink&&state.savedResultId)reportLink.href='/results/'+encodeURIComponent(state.savedResultId);
  state.resultSaved=true;
+ return state.savedResultId;
 }
 async function finishTest(){
  if(state.status==='finished'||state.status==='loading')return;
@@ -465,7 +470,18 @@ async function finishTest(){
  const result=calculateResults();
  const analysis=analyzeTyping(passageContent,state.typedText);
  state.finishedAnalysis=analysis;state.finishedResults=result;
- renderTypingAnalysis($('result-analysis'),analysis,passageContent,state.typedText,{...state.inputMetrics,displayMode,attemptMode:mode});
+ renderTypingAnalysis($('result-analysis'),analysis,passageContent,state.typedText,{
+  ...state.inputMetrics,
+  displayMode,attemptMode:mode,
+  typedKeystrokes:result.typedLength,
+  typedWords:analysis.wordStats.typedWords,
+  correctWords:analysis.wordStats.exactWords,
+  incorrectWords:analysis.summary.wordErrorCount,
+  grossWPM:result.grossWPM,netWPM:result.netWPM,
+  accuracy:result.accuracy,errors:result.errorCount,
+  durationSeconds:result.elapsed,qualified:result.qualified,
+  language:passage?.language||testConfig.language||'—'
+ });
  updateStats();showEndModal(result);
  elements.typingInput.readOnly=true;elements.inputWrapper.classList.remove('active');
  const status=$('result-save-status');status.textContent='Saving your result…';status.dataset.kind='info';
@@ -490,10 +506,10 @@ async function retrySave(){
 }
 function hideEndModal(){elements.endModalOverlay.hidden=true;elements.endModalOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 function resetTest(){
- pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.typedText='';state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0};
+ pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.typedText='';state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.savedResultId=null;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0};
  elements.timerValue.textContent=formatTime(testConfig.duration);elements.timerValue.className='timer-value';elements.grossWpm.textContent='—';elements.netWpm.textContent='—';elements.accuracy.textContent='—';elements.errors.textContent='—';
  elements.progressFill.style.width='0%';elements.progressText.textContent='0% complete';elements.typingInput.readOnly=true;elements.inputWrapper.classList.remove('active');elements.header.classList.remove('running');if(elements.submitTest)elements.submitTest.hidden=true;resetLiveWordAligner();
- $('result-save-status').textContent='';$('retry-result-save').hidden=true;renderPassage();renderTyped();updateStats();
+ $('result-save-status').textContent='';$('retry-result-save').hidden=true;const reportLink=$('view-result-report');if(reportLink)reportLink.href='/results';renderPassage();renderTyped();updateStats();
 }
 async function abandonSession(){
  if(!state.sessionId||state.status==='finished'||state.sessionSaved)return;
