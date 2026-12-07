@@ -1577,3 +1577,43 @@ body:not(.home-page) .site-footer a:hover { color:#FFFFFF; }
 body:not(.home-page) .site-footer .site-brand,
 body:not(.home-page) .site-footer .site-brand__name { color:#FFFFFF; }
 body:not(.home-page) .site-footer .site-brand__name span { color:#AFC8FF; }
+
+
+/* Word-mapped typing diagnostics shared by the live result modal and saved result history. */
+.analysis-word-cell { align-content:start; gap:5px; }
+.analysis-error-tag {
+  display:inline-flex;
+  align-self:flex-start;
+  width:max-content;
+  max-width:100%;
+  padding:3px 6px;
+  border:1px solid #F2C4C5;
+  border-radius:5px;
+  background:#FFF0F0;
+  color:#A52B32;
+  font:800 8px/1.3 "IBM Plex Sans",Arial,sans-serif;
+  letter-spacing:.04em;
+  white-space:normal;
+}
+.analysis-error-tag.partial { border-color:#F0D59B; background:#FFF8E8; color:#93620A; }
+.analysis-spacing-detail {
+  display:grid;
+  gap:3px;
+  width:100%;
+  margin-top:4px;
+  padding:6px 7px;
+  border:1px dashed #D5A94C;
+  border-radius:6px;
+  background:#FFFBF2;
+  color:#755218;
+  font:10px/1.5 "IBM Plex Sans",Arial,sans-serif;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.analysis-spacing-detail strong { font-size:8px; letter-spacing:.06em; }
+.analysis-spacing-pair { display:block; font-family:"IBM Plex Mono",monospace; }
+@media(max-width:560px) {
+  .analysis-word-cell { padding:6px; font-size:11px; }
+  .analysis-error-tag { font-size:7px; }
+  .analysis-spacing-detail { font-size:9px; }
+}
