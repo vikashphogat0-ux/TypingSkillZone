@@ -269,7 +269,15 @@
     </div>
   </div>
 
-  <script type="module" src="/src/components/typing-test-engine.js?v=typing-mode-fix-20261207"></script>
+  <script>
+    // Ask any previously installed root-scope service worker to refresh its script.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration('/').then((registration) => {
+        if (registration) registration.update();
+      }).catch(() => {});
+    }
+  </script>
+  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261207-r2"></script>
 
   <style>
   /* ========================================
