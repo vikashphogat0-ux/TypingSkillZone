@@ -152,16 +152,27 @@ test('hybrid diagnostics do not alter the configured exam scoring formula', () =
   assert.equal(analysis.summary.fullMistakes, 1);
 });
 
-test('character-level scoring aligns an omitted character without cascading later mismatches', () => {
-  assert.equal(countCharacterErrors('the quick brown fox', 'the quik brown fox'), 1);
+test('diagnostic character alignment does not replace configured character-level scoring', () => {
+  const expectedText = 'the quick brown fox';
+  const typedText = 'the quik brown fox';
+  assert.equal(countCharacterErrors(expectedText, typedText), 1);
+
+  const expected = Array.from(expectedText);
+  const typed = Array.from(typedText);
+  let positionalCorrect = 0;
+  for (let index = 0; index < Math.max(expected.length, typed.length); index++) {
+    if (index < expected.length && index < typed.length && expected[index] === typed[index]) positionalCorrect++;
+  }
+  const configuredCharacterErrors = Math.max(expected.length, typed.length) - positionalCorrect;
   const result = evaluateTyping({
-    expectedText: 'the quick brown fox',
-    typedText: 'the quik brown fox',
+    expectedText,
+    typedText,
     elapsedSeconds: 60,
     evaluationMode: 'character'
   });
-  assert.equal(result.errorCount, 1);
-  assert.ok(result.accuracy > 90);
+  assert.equal(result.errorCount, configuredCharacterErrors);
+  assert.equal(result.accuracy, Number((positionalCorrect / Math.max(expected.length, typed.length) * 100).toFixed(1)));
+  assert.notEqual(result.errorCount, countCharacterErrors(expectedText, typedText));
 });
 
 test('incremental live mapping does not shift after an inserted word', () => {
