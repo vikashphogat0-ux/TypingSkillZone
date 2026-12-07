@@ -92,6 +92,7 @@ test('AR catalogue route and page aliases are registered without replacing exist
   const route = await read('src/routes/ar-exam-profiles.js');
   const html = await read('exams.html');
   const admin = await read('admin-ar-exam-profiles.html');
+  const auth = await read('src/middleware/auth.js');
   assert.match(source, /registerArExamProfileRoutes\(app/);
   assert.match(source, /'\/admin\/ar-exam-profiles': '\/admin-ar-exam-profiles\.html'/);
   assert.match(source, /app\.get\('\/exam-profiles\/:slug'/);
@@ -101,6 +102,8 @@ test('AR catalogue route and page aliases are registered without replacing exist
   assert.match(html, /id="ar-exam-catalogue"/);
   assert.match(html, /id="exam-grid"/);
   assert.match(admin, /id="ar-admin-config"/);
+  assert.match(auth, /path\.startsWith\('\/api\/admin\/ar-exam-profiles'\).*'exams\.read'.*'exams\.write'/);
+  assert.match(auth, /AR source-profile review writes their own before\/after audit record/);
 });
 
 test('D1 migration includes all imported AR group, unique-profile and membership rows additively', async () => {
