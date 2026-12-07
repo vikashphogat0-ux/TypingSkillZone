@@ -55,33 +55,7 @@ export function countCharacterErrors(expectedText, typedText) {
 }
 
 export function countWordErrors(expectedText, typedText) {
-  let expected = wordTokens(expectedText);
-  let actual = wordTokens(typedText);
-
-  // Keep only two rows and put the shorter sequence on the column axis.
-  if (actual.length > expected.length) {
-    [expected, actual] = [actual, expected];
-  }
-
-  let previous = new Uint32Array(actual.length + 1);
-  let current = new Uint32Array(actual.length + 1);
-
-  for (let column = 0; column <= actual.length; column += 1) {
-    previous[column] = column;
-  }
-
-  for (let row = 1; row <= expected.length; row += 1) {
-    current[0] = row;
-    for (let column = 1; column <= actual.length; column += 1) {
-      const substitution = previous[column - 1] + (expected[row - 1] === actual[column - 1] ? 0 : 1);
-      const omission = previous[column] + 1;
-      const insertion = current[column - 1] + 1;
-      current[column] = Math.min(substitution, omission, insertion);
-    }
-    [previous, current] = [current, previous];
-  }
-
-  return previous[actual.length];
+  return analyzeTyping(expectedText, typedText).summary.wordErrorCount;
 }
 
 export function evaluateTyping({
@@ -94,12 +68,16 @@ export function evaluateTyping({
   requiredNetWPM = 0,
   minAccuracy = 0
 }) {
-  const expected = graphemes(expectedText);
+  // Evaluate only the reference span reached by the candidate. The remaining
+  // passage is unattempted, not a set of omitted words or missing characters.
+  const analysis = analyzeTyping(expectedText, typedText);
+  const attemptedReference = String(expectedText ?? '').slice(0, analysis.attemptedReferenceEnd);
+  const expected = graphemes(attemptedReference);
   const typed = graphemes(typedText);
   let correctChars = 0;
 
-  // Keep the examination's established character-position scoring formula.
-  // Edit-distance alignment is used for diagnostics and word mapping only.
+  // Preserve the examination profile's positional character-scoring rule,
+  // but constrain it to the attempted reference span.
   for (let index = 0; index < Math.max(expected.length, typed.length); index += 1) {
     if (index < expected.length && index < typed.length && expected[index] === typed[index]) {
       correctChars += 1;
@@ -108,7 +86,7 @@ export function evaluateTyping({
 
   const characterErrors = Math.max(expected.length, typed.length) - correctChars;
   const errorCount = evaluationMode === 'word'
-    ? countWordErrors(expectedText, typedText)
+    ? analysis.summary.wordErrorCount
     : characterErrors;
   const elapsed = Math.max(1, Number(elapsedSeconds) || 0);
   const minutes = elapsed / 60;
@@ -127,6 +105,8 @@ export function evaluateTyping({
     errorCount,
     correctChars,
     typedLength: typed.length,
+    attemptedReferenceLength: expected.length,
+    unattemptedReferenceLength: Math.max(0, graphemes(expectedText).length - expected.length),
     elapsed,
     qualified,
     requirements: {
@@ -167,6 +147,28 @@ function classifyWordDifference(expected, typed) {
   if (expectedPlain === typedPlain && expected !== typed) return 'punctuation';
   if (expectedPlain.toLocaleLowerCase() === typedPlain.toLocaleLowerCase()) return 'case-and-punctuation';
   return 'spelling';
+}
+
+function classifyWordMapping(expected, typed) {
+  const errorType = classifyWordDifference(expected, typed);
+  if (errorType === 'correct') return { status: 'correct', errorType };
+  if (['capitalization', 'punctuation', 'case-and-punctuation'].includes(errorType)) {
+    return { status: 'partial', errorType };
+  }
+
+  // RKC's published guide treats letter repetition/addition/transposition/
+  // omission/substitution inside a word as half mistakes. Clearly different
+  // replacement words remain full mistakes.
+  const distance = countCharacterErrors(expected, typed);
+  const expectedLength = graphemes(expected).length;
+  const typedLength = graphemes(typed).length;
+  const longest = Math.max(expectedLength, typedLength, 1);
+  const nearMiss = distance > 0 &&
+    distance <= Math.max(1, Math.floor(longest * 0.25)) &&
+    Math.abs(expectedLength - typedLength) <= 2;
+  return nearMiss
+    ? { status: 'partial', errorType: 'spelling' }
+    : { status: 'wrong', errorType: 'wrong-word' };
 }
 
 function alignWordCharacters(expectedWord, typedWord) {
@@ -219,9 +221,9 @@ function alignWordCharacters(expectedWord, typedWord) {
 }
 
 function wordSubstitutionCost(expected, typed) {
-  const difference = classifyWordDifference(expected.value, typed.value);
-  if (difference === 'correct') return 0;
-  return ['capitalization', 'punctuation', 'case-and-punctuation'].includes(difference) ? 1 : 2;
+  const difference = classifyWordMapping(expected.value, typed.value);
+  if (difference.status === 'correct') return 0;
+  return difference.status === 'partial' ? 1 : 2;
 }
 
 function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedOffset = 0) {
@@ -262,17 +264,27 @@ function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedO
     }
   }
 
+  // Semi-global alignment: trailing reference words are unattempted and have
+  // zero deletion cost. Missing words inside the typed span remain omissions.
+  let endRow = 0;
+  let bestEndCost = Number.POSITIVE_INFINITY;
+  for (let candidateRow = 0; candidateRow <= expectedTokens.length; candidateRow += 1) {
+    const candidateCost = costs[candidateRow][typedTokens.length];
+    if (candidateCost < bestEndCost || (candidateCost === bestEndCost && candidateRow > endRow)) {
+      bestEndCost = candidateCost;
+      endRow = candidateRow;
+    }
+  }
+
   const aligned = [];
-  let row = expectedTokens.length;
+  let row = endRow;
   let column = typedTokens.length;
   while (row > 0 || column > 0) {
     const operation = trace[row][column];
     if (row > 0 && column > 0 && operation === 1) {
       const expected = expectedTokens[row - 1];
       const typed = typedTokens[column - 1];
-      const errorType = classifyWordDifference(expected.value, typed.value);
-      const status = errorType === 'correct' ? 'correct' :
-        ['capitalization', 'punctuation', 'case-and-punctuation'].includes(errorType) ? 'partial' : 'wrong';
+      const { errorType, status } = classifyWordMapping(expected.value, typed.value);
       aligned.push({
         expectedIndex: row - 1 + expectedOffset,
         typedIndex: column - 1 + typedOffset,
@@ -302,7 +314,9 @@ function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedO
       column--;
     }
   }
-  return aligned.reverse();
+  const ordered = aligned.reverse();
+  Object.defineProperty(ordered, 'attemptedExpectedCount', { value: endRow, enumerable: false });
+  return ordered;
 }
 
 function lastWordAlignmentCosts(expectedTokens, typedTokens) {
@@ -385,9 +399,24 @@ function alignWordsLinearSpace(expectedTokens, typedTokens, expectedOffset = 0, 
 
 function alignWords(expectedTokens, typedTokens) {
   const cellCount = (expectedTokens.length + 1) * (typedTokens.length + 1);
-  return cellCount > 4000000
-    ? alignWordsLinearSpace(expectedTokens, typedTokens)
-    : alignWordsSmall(expectedTokens, typedTokens);
+  if (cellCount <= 4000000) return alignWordsSmall(expectedTokens, typedTokens);
+
+  // Find the best end of the attempted reference span with a linear-memory
+  // pass, then run Hirschberg only over that prefix. This prevents the full
+  // untyped passage tail from being reported as omissions on long tests.
+  const costs = lastWordAlignmentCosts(expectedTokens, typedTokens);
+  let endRow = 0;
+  let bestCost = Number.POSITIVE_INFINITY;
+  for (let row = 0; row <= expectedTokens.length; row += 1) {
+    const cost = costs[row];
+    if (cost < bestCost || (cost === bestCost && row > endRow)) {
+      bestCost = cost;
+      endRow = row;
+    }
+  }
+  const aligned = alignWordsLinearSpace(expectedTokens.slice(0, endRow), typedTokens);
+  Object.defineProperty(aligned, 'attemptedExpectedCount', { value: endRow, enumerable: false });
+  return aligned;
 }
 
 /**
@@ -433,9 +462,7 @@ export function createLiveWordAligner(expectedText) {
       return entry;
     }
 
-    const errorType = classifyWordDifference(expected.value, typed.value);
-    const status = errorType === 'correct' ? 'correct' :
-      ['capitalization', 'punctuation', 'case-and-punctuation'].includes(errorType) ? 'partial' : 'wrong';
+    const { errorType, status } = classifyWordMapping(expected.value, typed.value);
     const entry = {
       expectedIndex: typedIndex,
       typedIndex,
@@ -477,11 +504,18 @@ export function analyzeTyping(expectedText, typedText) {
   const expectedTokens = tokenizeWithOffsets(expectedSource);
   const typedTokens = tokenizeWithOffsets(typedSource);
   const rows = alignWords(expectedTokens, typedTokens);
+  const attemptedReferenceWords = Math.min(expectedTokens.length, Number(rows.attemptedExpectedCount ?? expectedTokens.length));
+  const attemptedReferenceEnd = attemptedReferenceWords
+    ? expectedTokens[attemptedReferenceWords - 1].end
+    : 0;
   const wordStats = {
     referenceWords: expectedTokens.length,
+    attemptedReferenceWords,
+    unattemptedWords: Math.max(0, expectedTokens.length - attemptedReferenceWords),
     typedWords: typedTokens.length,
     exactWords: 0,
     substitutions: 0,
+    spellingErrors: 0,
     omissions: 0,
     extraWords: 0,
     capitalizationErrors: 0,
@@ -517,6 +551,7 @@ export function analyzeTyping(expectedText, typedText) {
         fullMistakes += 1;
       } else {
         halfMistakes += 1;
+        if (entry.errorType === 'spelling') wordStats.spellingErrors += 1;
         if (entry.errorType === 'capitalization' || entry.errorType === 'case-and-punctuation') wordStats.capitalizationErrors += 1;
         if (entry.errorType === 'punctuation' || entry.errorType === 'case-and-punctuation') wordStats.punctuationErrors += 1;
       }
@@ -567,7 +602,7 @@ export function analyzeTyping(expectedText, typedText) {
       fullMistakes,
       halfMistakes,
       totalMistakes,
-      wordErrorCount: wordStats.substitutions + wordStats.omissions + wordStats.extraWords,
+      wordErrorCount: wordStats.substitutions + wordStats.spellingErrors + wordStats.omissions + wordStats.extraWords + wordStats.capitalizationErrors + wordStats.punctuationErrors,
       characterErrors,
       exactWords: wordStats.exactWords,
       referenceWords: wordStats.referenceWords,
@@ -575,6 +610,7 @@ export function analyzeTyping(expectedText, typedText) {
     },
     wordStats,
     characterStats,
-    rows
+    rows,
+    attemptedReferenceEnd
   };
 }
