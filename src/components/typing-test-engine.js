@@ -158,21 +158,22 @@ function applyPassageFormatter(){
  container.style.setProperty('--passage-paragraph-spacing',Math.min(48,Math.max(0,Number(config.paragraphSpacing)||0))+'px');
 }
 
-function activeReferenceWordRange(expectedText, typedLength){
+function activeReferenceWordRange(expectedText, typedValue){
+ const wordIndex=(String(typedValue||'').match(/\s+/gu)||[]).length;
  const matcher=/\S+/gu;
- let match,last=null;
+ let match,index=0,last=null;
  while((match=matcher.exec(expectedText))){
   const start=units(expectedText.slice(0,match.index)).length;
   const end=start+units(match[0]).length;
   const range={start,end};
-  if(typedLength<=end)return range;
-  last=range;
+  if(index===wordIndex)return range;
+  last=range;index+=1;
  }
  return last;
 }
 function renderPassage(){
  const expected=units(passageContent),typedLength=units(state.typedText).length;
- const activeRange=displayMode==='highlighted'?activeReferenceWordRange(passageContent,typedLength):null;
+ const activeRange=displayMode==='highlighted'?activeReferenceWordRange(passageContent,state.typedText):null;
  const fragment=document.createDocumentFragment();
  const paragraphFormat=['paragraph','tabbed','custom'].includes(passage?.format);
  const singleEnter=passageFormatter.paragraphSeparator==='single';
