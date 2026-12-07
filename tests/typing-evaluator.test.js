@@ -175,25 +175,43 @@ test('diagnostic character alignment does not replace configured character-level
   assert.notEqual(result.errorCount, countCharacterErrors(expectedText, typedText));
 });
 
-test('incremental live mapping does not shift after an inserted word', () => {
-  const aligner = createLiveWordAligner('one two three four five');
-  aligner.append('one');
+test('live word mapping starts at the first reference word even when that word repeats later', () => {
+  const aligner = createLiveWordAligner('in this way the city grows in many ways');
+  aligner.append('in');
   assert.equal(aligner.getLastMatchedExpectedIndex(), 0);
-  aligner.append('unexpected');
-  assert.equal(aligner.getLastMatchedExpectedIndex(), 0);
-  aligner.append('three');
-  assert.equal(aligner.getLastMatchedExpectedIndex(), 2);
-  aligner.append('four');
-  assert.equal(aligner.getLastMatchedExpectedIndex(), 3);
+  assert.equal(aligner.getCurrentExpectedIndex(), 1);
+  assert.equal(aligner.getWordStates()[0].expectedIndex, 0);
+  assert.equal(aligner.getWordStates()[0].status, 'correct');
 });
 
-test('incremental live mapping follows an omission to the next exact reference word', () => {
+test('live word mapping marks a completed spelling error at its exact reference position', () => {
   const aligner = createLiveWordAligner('one two three four');
   aligner.append('one');
-  aligner.append('three');
-  assert.equal(aligner.getLastMatchedExpectedIndex(), 2);
-  aligner.append('four');
-  assert.equal(aligner.getLastMatchedExpectedIndex(), 3);
+  aligner.append('unexpected');
+  const states = aligner.getWordStates();
+  assert.equal(states[1].expectedIndex, 1);
+  assert.equal(states[1].expected, 'two');
+  assert.equal(states[1].typed, 'unexpected');
+  assert.equal(states[1].status, 'wrong');
+  assert.equal(aligner.getCurrentExpectedIndex(), 2);
+});
+
+test('live word mapping identifies capitalization and punctuation as partial differences', () => {
+  const aligner = createLiveWordAligner('Hello, world!');
+  aligner.append('hello,');
+  aligner.append('world');
+  assert.equal(aligner.getWordStates()[0].status, 'partial');
+  assert.equal(aligner.getWordStates()[1].status, 'partial');
+});
+
+test('live word mapping flags words beyond the supplied reference as extra', () => {
+  const aligner = createLiveWordAligner('one two');
+  aligner.append('one');
+  aligner.append('two');
+  aligner.append('extra');
+  assert.equal(aligner.getWordStates()[2].status, 'extra');
+  assert.equal(aligner.getWordStates()[2].expectedIndex, -1);
+  assert.equal(aligner.getCurrentExpectedIndex(), 2);
 });
 
 test('long passage alignment maps inserted and omitted words without positional fallback', () => {
