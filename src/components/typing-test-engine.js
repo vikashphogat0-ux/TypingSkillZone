@@ -103,10 +103,10 @@ function applyDisplayMode(value){
  if(radio)radio.checked=true;
  elements.layout.dataset.displayMode=displayMode;
  const paperMode=displayMode==='paper-to-screen';
- if(elements.passageArea)elements.passageArea.hidden=paperMode;
- if(elements.paperNotice)elements.paperNotice.hidden=!paperMode;
+ if(elements.passageArea){elements.passageArea.hidden=paperMode;elements.passageArea.setAttribute('aria-hidden',String(paperMode));}
+ if(elements.paperNotice){elements.paperNotice.hidden=!paperMode;elements.paperNotice.setAttribute('aria-hidden',String(!paperMode));}
  const row=$('paper-reference-download-row');
- if(row)row.hidden=!paperMode;
+ if(row){row.hidden=!paperMode;row.setAttribute('aria-hidden',String(!paperMode));}
  const descriptions={
   'screen-to-screen':'Reference passage above; typing area below. Live speed and errors stay hidden until submission.',
   highlighted:'The current reference word is highlighted. Mistakes and all performance metrics are revealed after submission.',
