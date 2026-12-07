@@ -64,8 +64,16 @@ test('all typing test dialogs are hidden in the initial HTML and only opened by 
   for (const id of ['start-modal-overlay', 'end-modal-overlay', 'pause-overlay']) {
     assert.match(testPage, new RegExp('id="' + id + '" hidden'));
   }
-  assert.match(testPage, /\.modal-overlay\[hidden\][\s\S]*?\.pause-overlay\[hidden\]\s*\{\s*display:none !important;/);
+  assert.match(testPage, /\.modal-overlay\[hidden\],[\s\S]*?\.pause-overlay\[hidden\],[\s\S]*?\.modal-overlay\[aria-hidden="true"\],[\s\S]*?\.pause-overlay\[aria-hidden="true"\]\s*\{\s*display:none !important;/);
   assert.match(testEngine, /function showStartModal\(\)\{elements\.startModalOverlay\.hidden=false/);
   assert.match(testEngine, /function showEndModal\(result\)\{\s*elements\.endModalOverlay\.hidden=false/);
   assert.match(testEngine, /function pauseTest\(\)\{[\s\S]*?elements\.pauseOverlay\.hidden=false/);
+});
+
+
+test('aria-hidden keeps all inactive dialogs closed if boolean hidden attributes are stripped', () => {
+  assert.match(testPage, /\.modal-overlay\[aria-hidden="true"\][\s\S]*?\.pause-overlay\[aria-hidden="true"\]\s*\{\s*display:none !important;/);
+  for (const id of ['start-modal-overlay', 'end-modal-overlay', 'pause-overlay']) {
+    assert.match(testPage, new RegExp('id="' + id + '" hidden aria-hidden="true"'));
+  }
 });

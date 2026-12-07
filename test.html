@@ -1085,7 +1085,9 @@
   <style id="test-overlay-initial-visibility">
     /* Explicitly suppress every closed dialog; author display:flex must not override hidden. */
     .modal-overlay[hidden],
-    .pause-overlay[hidden] { display:none !important; }
+    .pause-overlay[hidden],
+    .modal-overlay[aria-hidden="true"],
+    .pause-overlay[aria-hidden="true"] { display:none !important; }
   </style>
 </body>
 </html>
