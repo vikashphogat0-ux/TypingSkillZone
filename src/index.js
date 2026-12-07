@@ -1965,9 +1965,17 @@ app.get('/faq', (c) => c.redirect('/#home-faq-title', 302));
 app.get('/about', (c) => serveStaticPage(c, '/about.html'));
 app.get('/exams/:examCode', (c) => serveStaticPage(c, '/exam-detail.html', { code: c.req.param('examCode') }));
 app.get('/test/:profileId/next', (c) => c.redirect('/passages?profileId=' + encodeURIComponent(c.req.param('profileId')), 302));
-app.get('/test/:profileId/:passageId', (c) => serveStaticPage(c, '/test.html', {
-  profileId: c.req.param('profileId'), passageId: c.req.param('passageId')
-}));
+app.get('/test/:profileId/:passageId', (c) => {
+  const profileId = c.req.param('profileId');
+  const passageId = c.req.param('passageId');
+  const url = new URL(c.req.url);
+  if (url.searchParams.get('profileId') !== profileId || url.searchParams.get('passageId') !== passageId) {
+    url.searchParams.set('profileId', profileId);
+    url.searchParams.set('passageId', passageId);
+    return c.redirect(url.toString(), 302);
+  }
+  return serveStaticPage(c, '/test.html', { profileId, passageId });
+});
 
 app.patch('/api/institutes/:instituteId', zValidator('json', instituteUpdateSchema), async (c) => {
   const instituteId = Number(c.req.param('instituteId'));

@@ -456,12 +456,13 @@ elements.typingInput.addEventListener('contextmenu',event=>event.preventDefault(
 elements.inputWrapper.addEventListener('click',()=>{if(state.status==='running')elements.typingInput.focus();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(state.status==='running'&&state.startTime)pauseTest();else if(state.status==='paused')resumeTest();}});
 window.addEventListener('beforeunload',event=>{if(state.status==='running'||state.status==='paused'){event.preventDefault();event.returnValue='';}});
-$('retry-result-save').addEventListener('click',retrySave);
+
 const style=document.createElement('style');style.textContent='.test-boot-screen{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:24px;background:#f4f7fc}.test-boot-card{width:min(520px,100%);padding:30px;border:1px solid #e1e8f2;border-radius:18px;background:#fff;box-shadow:0 20px 60px rgba(16,35,68,.12)}.test-boot-card h1{margin:8px 0;color:#102344;font:600 30px "IBM Plex Sans Condensed",sans-serif}.test-boot-card p{color:#61728a;line-height:1.7}.test-boot-eyebrow{color:#2563eb;font-size:10px;font-weight:700;letter-spacing:1.2px}.test-save-status{margin-top:14px;padding:10px 12px;border-radius:8px;background:#f5f8fd;color:#5b6d84;font-size:12px}.test-save-status[data-kind=success]{background:#edf8f1;color:#176b45}.test-save-status[data-kind=error]{background:#fff2f1;color:#a22c28}';
 document.head.append(style);
 const saveStatus=document.createElement('p');saveStatus.id='result-save-status';saveStatus.className='test-save-status';saveStatus.setAttribute('role','status');
 const retry=document.createElement('button');retry.id='retry-result-save';retry.type='button';retry.className='btn btn-outline btn-sm';retry.textContent='Retry saving result';retry.hidden=true;
 $('result-summary').append(saveStatus,retry);
+$('retry-result-save').addEventListener('click',retrySave);
 layout.hidden=true;showSplash('Loading your typing test','Retrieving the published passage and examination rules.');
 loadTest();
 window.TypingTest={state,get config(){return testConfig;},get passage(){return passageContent;},get displayMode(){return displayMode;},startTest,finishTest,calculateResults,analyzeTyping};
