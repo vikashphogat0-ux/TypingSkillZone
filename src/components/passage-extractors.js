@@ -184,55 +184,213 @@ export function composePassageBlocks(blocks, options = {}) {
   return output.trim();
 }
 
-export function splitPassageBlocks(blocks) {
-  const inputBlocks = Array.isArray(blocks) ? blocks : [];
+function isSourceBrandingText(value) {
+  const text = String(value || '').trim();
+  return /^RKC\b/i.test(text) ||
+    /\brkcnawada\.online\b/i.test(text) ||
+    /typing test all exam link/i.test(text) ||
+    /online webbased typing test/i.test(text);
+}
+
+function isSourceMetadataText(value) {
+  const text = String(value || '').trim();
+  return /^(?:word\s*count|character\s*length|characters?\s*count)\s*[:,-]/i.test(text) ||
+    /^page\s+\d+\s+of\s+\d+$/i.test(text);
+}
+
+function isExamPassageTitleText(value) {
+  const text = String(value || '').replace(/\s+/gu, ' ').trim();
+  if (!text || text.length > 180 || isSourceBrandingText(text) || isSourceMetadataText(text)) return false;
+  const hasDate = /\bdated[-_\s]?\d{4}[-/]\d{1,2}[-/]\d{1,2}\b/i.test(text);
+  const hasTestNumber = /\btest[\s_-]*(?:no\.?|number|#)[\s._:#-]*\d{2,}\b/i.test(text);
+  return hasDate && hasTestNumber;
+}
+
+function isShortPassageHeading(value) {
+  const text = String(value || '').trim();
+  const words = text ? text.split(/\s+/u).length : 0;
+  return text.length >= 3 && text.length <= 150 && words <= 18 &&
+    !/[.!?;:,]$/u.test(text) && !isSourceBrandingText(text) && !isSourceMetadataText(text);
+}
+
+function isStructuredPassageTitle(block) {
+  if (String(block?.type || '').toLowerCase() !== 'heading') return false;
+  const style = String(block?.metadata?.style || '');
+  const tag = String(block?.metadata?.tag || '').toLowerCase();
+  return /\btitle\b|heading[\s_-]*1\b|\bh1\b/i.test(style) || tag === 'h1';
+}
+
+function expandPassageCandidates(inputBlocks) {
   const expanded = [];
-  for (const block of inputBlocks) {
-    const lines = String(block?.text || '').split(/\r?\n/u);
-    if (!lines.some(line => isPassageMarker(line))) {
-      expanded.push(block);
+  let sequence = 0;
+  for (const original of Array.isArray(inputBlocks) ? inputBlocks : []) {
+    if (!original || typeof original.text !== 'string' || !original.text.trim()) continue;
+    const type = String(original.type || '').toLowerCase();
+    if (['header', 'footer', 'page-number', 'note', 'footnote', 'endnote'].includes(type)) {
+      expanded.push({ ...original, includeInPassage: false });
       continue;
     }
-    let ordinaryLines = [];
-    let part = 0;
-    const flush = () => {
-      const text = ordinaryLines.join('\n').trim();
-      if (text) expanded.push({ ...block, id: String(block.id || 'B') + '-part-' + (++part), text });
-      ordinaryLines = [];
-    };
-    for (const line of lines) {
-      if (isPassageMarker(line)) {
-        flush();
-        const info = passageMarkerInfo(line);
+
+    const rawText = normaliseNewlines(original.text);
+    const lines = rawText.split('\n');
+    const hasUsefulBoundary = lines.some(line =>
+      isPassageMarker(line) || isExamPassageTitleText(line) ||
+      isSourceBrandingText(line) || isSourceMetadataText(line)
+    );
+    const whole = rawText.trim();
+    if (lines.length === 1 || !hasUsefulBoundary) {
+      if (isSourceBrandingText(whole) || isSourceMetadataText(whole)) {
+        expanded.push({ ...original, type: isSourceMetadataText(whole) ? 'source-metadata' : 'source-header', includeInPassage: false });
+      } else if (isPassageMarker(whole)) {
+        const info = passageMarkerInfo(whole);
         expanded.push({
-          ...block,
-          id: String(block.id || 'B') + '-marker-' + (++part),
+          ...original,
           type: 'passage-marker',
-          text: line.trim(),
+          text: whole,
+          passageTitle: info.title || '',
           includeInPassage: Boolean(info.title)
         });
+      } else if (isExamPassageTitleText(whole)) {
+        expanded.push({ ...original, type: 'passage-title', text: whole, passageTitle: whole, includeInPassage: false });
       } else {
-        ordinaryLines.push(line);
+        expanded.push(original);
       }
+      continue;
+    }
+
+    let ordinaryLines = [];
+    let pendingTitleAfterMarker = false;
+    const flush = () => {
+      const text = ordinaryLines.join('\n').trim();
+      if (text) {
+        sequence += 1;
+        expanded.push({ ...original, id: String(original.id || 'B') + '-part-' + sequence, text });
+      }
+      ordinaryLines = [];
+    };
+
+    for (const line of lines) {
+      const text = line.trim();
+      if (!text) {
+        ordinaryLines.push('');
+        continue;
+      }
+      if (isPassageMarker(text)) {
+        flush();
+        const info = passageMarkerInfo(text);
+        sequence += 1;
+        expanded.push({
+          ...original,
+          id: String(original.id || 'B') + '-marker-' + sequence,
+          type: 'passage-marker',
+          text,
+          passageTitle: info.title || '',
+          includeInPassage: Boolean(info.title)
+        });
+        pendingTitleAfterMarker = !info.title;
+        continue;
+      }
+      if (isSourceBrandingText(text) || isSourceMetadataText(text)) {
+        flush();
+        sequence += 1;
+        expanded.push({
+          ...original,
+          id: String(original.id || 'B') + '-meta-' + sequence,
+          type: isSourceMetadataText(text) ? 'source-metadata' : 'source-header',
+          text,
+          includeInPassage: false
+        });
+        pendingTitleAfterMarker = false;
+        continue;
+      }
+      if (isExamPassageTitleText(text)) {
+        flush();
+        sequence += 1;
+        expanded.push({
+          ...original,
+          id: String(original.id || 'B') + '-title-' + sequence,
+          type: 'passage-title',
+          text,
+          passageTitle: text,
+          includeInPassage: false
+        });
+        pendingTitleAfterMarker = false;
+        continue;
+      }
+      if (pendingTitleAfterMarker && isShortPassageHeading(text)) {
+        flush();
+        sequence += 1;
+        expanded.push({
+          ...original,
+          id: String(original.id || 'B') + '-title-' + sequence,
+          type: 'passage-title',
+          text,
+          passageTitle: text,
+          includeInPassage: false,
+          confidence: 0.82
+        });
+        pendingTitleAfterMarker = false;
+        continue;
+      }
+      if (text) pendingTitleAfterMarker = false;
+      ordinaryLines.push(line);
     }
     flush();
   }
-  const marked = expanded.map((block, index) => ({ block, index }))
-    .filter(item => isPassageMarker(item.block?.text));
-  if (!marked.length) return [{ label: '', blocks: expanded }];
+  return expanded;
+}
+
+function passageSegmentTitle(segmentBlocks) {
+  const marker = segmentBlocks.find(block => block?.type === 'passage-marker');
+  if (marker) {
+    const markerTitle = String(marker.passageTitle || passageMarkerInfo(marker.text).title || '').trim();
+    marker.includeInPassage = false;
+    if (markerTitle) return markerTitle;
+  }
+  const titleBlock = segmentBlocks.find(block =>
+    block?.type === 'passage-title' || isStructuredPassageTitle(block)
+  );
+  if (!titleBlock) return '';
+  titleBlock.includeInPassage = false;
+  return String(titleBlock.passageTitle || titleBlock.text || '').trim();
+}
+
+export function splitPassageBlocks(blocks) {
+  const expanded = expandPassageCandidates(blocks);
+  if (!expanded.length) return [];
+
+  const markers = expanded.map((block, index) => ({ block, index }))
+    .filter(item => item.block?.type === 'passage-marker');
+  let starts = markers.map(item => item.index);
+
+  if (!starts.length) {
+    const labelled = expanded.map((block, index) => ({ block, index }))
+      .filter(item => item.block?.type === 'passage-title');
+    const styled = expanded.map((block, index) => ({ block, index }))
+      .filter(item => isStructuredPassageTitle(item.block));
+    const selected = labelled.length >= 2 ? labelled : styled.length >= 2 ? styled : labelled.length ? labelled : styled.slice(0, 1);
+    starts = selected.map(item => item.index);
+  }
+
+  if (!starts.length) {
+    return [{ label: '', title: '', blocks: expanded }];
+  }
+
   const segments = [];
-  const prefix = expanded.slice(0, marked[0].index);
-  for (let index = 0; index < marked.length; index += 1) {
-    const start = marked[index].index;
-    const end = marked[index + 1]?.index ?? expanded.length;
-    const marker = expanded[start];
-    const segmentBlocks = [
-      ...(index === 0 ? prefix : []),
-      { ...marker, type: 'passage-marker', includeInPassage: Boolean(passageMarkerInfo(marker.text).title) },
-      ...expanded.slice(start + 1, end)
-    ];
-    const label = marker.text.trim();
-    segments.push({ label, blocks: segmentBlocks });
+  for (let index = 0; index < starts.length; index += 1) {
+    const start = starts[index];
+    const end = starts[index + 1] ?? expanded.length;
+    const segmentBlocks = expanded.slice(start, end);
+    if (index === 0 && start > 0) {
+      const sourcePrefix = expanded.slice(0, start).map(block => ({ ...block, includeInPassage: false }));
+      segmentBlocks.unshift(...sourcePrefix);
+    }
+    const title = passageSegmentTitle(segmentBlocks);
+    segments.push({
+      label: title || (markers.length ? 'Passage ' + (index + 1) : ''),
+      title,
+      blocks: segmentBlocks
+    });
   }
   return segments;
 }
