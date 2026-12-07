@@ -1,0 +1,88 @@
+(() => {
+  'use strict';
+  const root = document.getElementById('ar-exam-catalogue');
+  if (!root) return;
+  const groupsNode = document.getElementById('ar-exam-groups');
+  const cardsNode = document.getElementById('ar-exam-cards');
+  const searchNode = document.getElementById('ar-exam-search');
+  const countNode = document.getElementById('ar-exam-count');
+  const statusNode = document.getElementById('ar-exam-status');
+  let groups = [];
+  let profiles = [];
+  let selectedGroup = 'all';
+
+  const element = (tag, className, value) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== undefined) node.textContent = String(value);
+    return node;
+  };
+  const formatDuration = seconds => {
+    if (!seconds) return 'Duration not stated';
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+    return remainder ? minutes + 'm ' + remainder + 's' : minutes + ' min';
+  };
+  function renderGroups() {
+    groupsNode.replaceChildren();
+    const items = [{ slug: 'all', name: 'All popular exams', profile_count: profiles.length }, ...groups];
+    items.forEach(group => {
+      const button = element('button', 'ar-exam-group' + (selectedGroup === group.slug ? ' is-active' : ''), group.name + ' · ' + Number(group.profile_count || 0));
+      button.type = 'button';
+      button.setAttribute('aria-pressed', selectedGroup === group.slug ? 'true' : 'false');
+      button.addEventListener('click', () => {
+        selectedGroup = group.slug;
+        renderGroups();
+        renderCards();
+      });
+      groupsNode.append(button);
+    });
+  }
+  function renderCards() {
+    const term = String(searchNode.value || '').trim().toLocaleLowerCase();
+    const visible = profiles.filter(profile => {
+      const groupMatch = selectedGroup === 'all' || profile.groupSlug === selectedGroup;
+      const searchMatch = !term || [profile.title, profile.language, profile.slug, profile.groupName].some(value => String(value || '').toLocaleLowerCase().includes(term));
+      return groupMatch && searchMatch;
+    });
+    countNode.textContent = visible.length + ' source profiles · ' + groups.length + ' groups';
+    cardsNode.replaceChildren();
+    if (!visible.length) {
+      cardsNode.append(element('p', 'ar-exam-empty', 'No AR source profiles match this filter.'));
+      return;
+    }
+    visible.forEach(profile => {
+      const card = element('article', 'ar-exam-card');
+      const top = element('div', 'ar-exam-card__top');
+      top.append(element('span', 'ar-exam-card__group', profile.groupName || 'Popular exam'));
+      top.append(element('span', 'ar-exam-review', profile.verificationStatus === 'verified' ? 'Verified' : 'Review required'));
+      const title = element('h3', '', profile.title);
+      const language = element('p', 'ar-exam-card__language', profile.language || 'Language not stated');
+      const meta = element('div', 'ar-exam-card__meta');
+      meta.append(element('span', '', formatDuration(profile.durationSec)));
+      meta.append(element('span', '', profile.passageQuantity && profile.passageUnit ? profile.passageQuantity + ' ' + profile.passageUnit : 'Passage quantity not stated'));
+      const link = element('a', 'btn btn-outline btn-sm', 'View source profile');
+      link.href = '/exam-profiles/' + encodeURIComponent(profile.slug);
+      card.append(top, title, language, meta, link);
+      cardsNode.append(card);
+    });
+  }
+  async function load() {
+    statusNode.textContent = 'Loading AR Popular Exams…';
+    try {
+      const response = await fetch('/api/popular-exams', { headers: { Accept: 'application/json' } });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'AR exam catalogue could not be loaded.');
+      groups = Array.isArray(data.groups) ? data.groups : [];
+      profiles = Array.isArray(data.profiles) ? data.profiles : [];
+      renderGroups();
+      renderCards();
+      statusNode.textContent = 'Source catalogue · ' + Number(data.totalProfiles || profiles.length) + ' unique profiles · settings are not official recruitment rules';
+    } catch (error) {
+      statusNode.textContent = error.message;
+      cardsNode.replaceChildren(element('p', 'ar-exam-empty', 'The AR source catalogue is temporarily unavailable. The existing TypingSkillZone examination catalogue remains available below.'));
+    }
+  }
+  searchNode.addEventListener('input', renderCards);
+  load();
+})();
