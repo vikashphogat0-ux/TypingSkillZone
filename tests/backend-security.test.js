@@ -211,7 +211,7 @@ test('detailed typing analysis is scoped to the authenticated student and exact 
   assert.ok(query, 'analysis query must be executed');
   assert.match(query.sql, /WHERE r\.id = \? AND r\.student_id = \?/);
   assert.deepEqual(query.values, [123, 7]);
-  assert.match(query.sql, /ps\.id = r\.practice_session_id AND ps\.student_id = r\.student_id/);
+  assert.match(query.sql, /ps\.id = r\.practice_session_id\s+AND ps\.student_id = r\.student_id/);
 });
 
 test('invalid result IDs cannot trigger a transcript lookup', async () => {
