@@ -536,10 +536,13 @@ export function analyzeTyping(expectedText, typedText) {
   const typedTokens = tokenizeWithOffsets(typedSource);
   const rows = alignWords(expectedTokens, typedTokens);
   const attemptedReferenceWords = Math.min(expectedTokens.length, Number(rows.attemptedExpectedCount ?? expectedTokens.length));
+  const typedEndsWithSeparator = /\s$/u.test(typedSource);
   const attemptedReferenceEnd = attemptedReferenceWords
-    ? (attemptedReferenceWords < expectedTokens.length
+    ? (typedEndsWithSeparator && attemptedReferenceWords < expectedTokens.length
       ? expectedTokens[attemptedReferenceWords].start
-      : expectedSource.length)
+      : (attemptedReferenceWords < expectedTokens.length
+        ? expectedTokens[attemptedReferenceWords - 1].end
+        : expectedSource.length))
     : 0;
   const wordStats = {
     referenceWords: expectedTokens.length,
