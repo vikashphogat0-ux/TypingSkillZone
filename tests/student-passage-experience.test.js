@@ -35,7 +35,8 @@ test('each published passage offers timed exam, free practice and a separate A4 
 test('the typing launch dialog exposes both exam and free practice choices', () => {
   assert.match(testPage, /name="typing-mode" value="exam"/);
   assert.match(testPage, /name="typing-mode" value="practice"/);
-  assert.match(testPage, /id="finish-practice-btn"/);
+  assert.match(testPage, /id="submit-test-btn"/);
+  assert.match(testPage, /id="typing-live-status"/);
   assert.match(testPage, /id="timer-label"/);
   assert.match(testEngine, /applyTypingMode/);
   assert.match(testEngine, /No time limit/);
@@ -50,7 +51,8 @@ test('Escape cannot pause a new typing session before its first keystroke', () =
 
 test('free practice counts upward and can be ended manually without the exam duration cap', () => {
   assert.match(testEngine, /if\(mode==='practice'\)\{\s*elements\.timerValue\.textContent=formatTime\(state\.elapsedTime\)/);
-  assert.match(testEngine, /if\(elements\.finishPractice\)elements\.finishPractice\.addEventListener/);
+  assert.match(testEngine, /function requestSubmitTest\(\)/);
+  assert.match(testEngine, /elements\.submitTest\.addEventListener\('click',requestSubmitTest\)/);
   assert.match(testEngine, /if\(mode!=='practice'\)state\.elapsedTime=Math\.min\(testConfig\.duration,state\.elapsedTime\)/);
 });
 
@@ -101,13 +103,14 @@ test('typing launch offers three distinct exam interface modes', () => {
 });
 
 test('live progress updates during typing while performance metrics remain hidden until submission', () => {
-  assert.match(testPage, /#test-stats,\s*\.progress-bar-container\s*\{\s*display:none !important;/);
+  assert.match(testPage, /#test-stats\s*\{\s*display:none !important;/);
+  assert.match(testPage, /\.progress-bar-container\s*\{\s*display:flex !important;/);
   const updateStatsBody = testEngine.match(/function updateStats\(\)\{([\s\S]*?)\n\}/)?.[1] || '';
   assert.match(updateStatsBody, /elements\.progressFill\.style\.width=progress\+'%'/);
   assert.match(updateStatsBody, /elements\.progressText\.textContent=Math\.round\(progress\)\+'% complete'/);
   assert.match(updateStatsBody, /if\(state\.status!=='finished'\)return;/);
   assert.ok(updateStatsBody.indexOf('progressFill') < updateStatsBody.indexOf("if(state.status!=='finished')return;"));
-  assert.match(testEngine, /function renderTyped\(\)[\s\S]*?span\.className='typed-char';\s*span\.textContent=char/);
+  assert.match(testEngine, /function renderTyped\(\)[\s\S]*?elements\.typedDisplay\.textContent!==state\.typedText/);
 });
 
 test('completed attempt records a linked session and detailed keyboard metrics', () => {
@@ -168,12 +171,24 @@ test('typing mode modal fits short laptop viewports and keeps its Start action r
   assert.match(testPage, /id="confirm-start"/);
 });
 
-test('Finish Practice is actually hidden outside free practice and submits a running practice attempt', () => {
-  assert.match(testPage, /#finish-practice-btn\[hidden\]\s*\{\s*display:none !important;/);
-  assert.match(testEngine, /elements\.finishPractice\.hidden=!practice/);
-  assert.match(testEngine, /Finish Practice is available only in Free Practice mode/);
-  assert.match(testEngine, /if\(!\['running','paused'\]\.includes\(state\.status\)\)/);
-  assert.match(testEngine, /finishTest\(\);[\s\S]*?elements\.cancelStart/);
+test('Submit Test remains available during an active timed, mock or free-practice attempt', () => {
+  assert.match(testPage, /id="submit-test-btn" hidden/);
+  assert.match(testEngine, /submitTest:\$\('submit-test-btn'\)/);
+  assert.match(testEngine, /elements\.submitTest\.hidden=false/);
+  assert.match(testEngine, /elements\.submitTest\.hidden=true/);
+  assert.match(testEngine, /mode==='practice'\?'Finish Practice':'Submit Test'/);
+  assert.match(testEngine, /function requestSubmitTest\(\)/);
+  assert.match(testEngine, /if\(!\['running','paused'\]\.includes\(state\.status\)\)return/);
+  assert.match(testEngine, /finishTest\(\);/);
+});
+
+test('the typing panel exposes live mapping counters and a professional input workspace', () => {
+  assert.match(testPage, /id="typed-word-count"/);
+  assert.match(testPage, /id="typing-live-status"/);
+  assert.match(testPage, /id="input-wrapper"/);
+  assert.match(testPage, /typing-workspace-advanced/);
+  assert.match(testPage, /\.input-live-readout/);
+  assert.match(testPage, /\.submit-test-action/);
 });
 
 test('all visual modes show the correct live label and consistent word position', () => {
@@ -183,7 +198,9 @@ test('all visual modes show the correct live label and consistent word position'
   assert.match(testEngine, /HIGHLIGHTED MODE/);
   assert.match(testEngine, /PAPER TO SCREEN/);
   assert.match(testEngine, /createLiveWordAligner/);
-  assert.match(testEngine, /function activeReferenceWordRange\(\)[\s\S]*?lastMappedExpectedIndex/);
+  assert.match(testEngine, /function activeReferenceWordRange\(\)[\s\S]*?liveCompletedWords\.length/);
+  assert.match(testEngine, /function updatePassageWordStates\(\)/);
+  assert.match(testEngine, /entry\.status==='correct'\?'correct':entry\.status==='partial'\?'partial':'error'/);
   assert.doesNotMatch(testEngine, /match\(\/\\s\+\/gu\)\)\?\.length/);
 });
 
@@ -191,7 +208,7 @@ test('typing input preserves caret and scrolls the active text into view', () =>
   assert.match(testEngine, /input\.setSelectionRange\(start,end\)/);
   assert.match(testEngine, /input\.scrollTop=input\.scrollHeight/);
   assert.match(testEngine, /elements\.typedDisplay\.scrollTop=input\.scrollTop/);
-  assert.match(testEngine, /scrollIntoView\(\{block:'nearest',behavior:'auto'\}\)/);
+  assert.match(testEngine, /scrollIntoView\(\{block:'center',behavior:'smooth'\}\)/);
 });
 
 test('saved analysis identifies specific word errors and whitespace mapping', () => {
@@ -203,6 +220,22 @@ test('saved analysis identifies specific word errors and whitespace mapping', ()
   assert.match(analysisView, /displayMode/);
   assert.match(siteSystem, /\.analysis-error-tag/);
   assert.match(siteSystem, /\.analysis-spacing-detail/);
+});
+
+
+test('highlighted reference words render once and update their classes instead of rebuilding per keystroke', () => {
+  assert.match(testEngine, /renderedPassageContent!==passageContent/);
+  assert.match(testEngine, /elements\.passageContainer\.replaceChildren\(fragment\)/);
+  assert.match(testEngine, /passageWordElements\.forEach\(element=>element\.classList\.remove/);
+  assert.match(testEngine, /active\.classList\.toggle\('typing-error',!prefixMatches\)/);
+  assert.doesNotMatch(testEngine, /expected\.forEach\(\(char,index\)=>\{\s*const span=document\.createElement\('span'\)/);
+});
+
+test('all three display modes share live reference word indexing and the same post-test word map', () => {
+  assert.match(testEngine, /liveWordAligner=createLiveWordAligner\(passageContent\)/);
+  assert.match(testEngine, /const index=Math\.min\(liveCompletedWords\.length,passageWordRanges\.length-1\)/);
+  assert.match(testEngine, /if\(displayMode!=='paper-to-screen'\)active\.scrollIntoView/);
+  assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\),analysis,passageContent,state\.typedText/);
 });
 
 test('typing analysis data migration is additive and preserves historic results', () => {
@@ -236,9 +269,9 @@ test('changing the visual mode updates the active panel visibility and selected-
 test('typing test document and engine modules bypass stale service-worker caches', () => {
   assert.match(indexSource, /if \(path === '\/test\.html'\)/);
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r4/);
+  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r5/);
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
-  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r4/);
+  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r5/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v3'/);
   const precacheEntries = serviceWorkerSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] || '';
   assert.doesNotMatch(precacheEntries, /\/test\.html/);
