@@ -43,7 +43,7 @@
     $('#ar-admin-editor-slug').textContent = profile.source_profile_slug;
     $('#ar-admin-status-select').value = profile.verification_status || 'needs_review';
     $('#ar-admin-template').replaceChildren(new Option('No canonical template linked', ''));
-    templates.forEach(template => $('#ar-admin-template').add(new Option(template.name + ' · ' + template.slug + (template.is_active ? '' : ' · inactive'), template.id)));
+    templates.forEach(template => { const option = new Option(template.name + ' · ' + template.slug + (template.is_active ? '' : ' · inactive'), template.id); option.disabled = !template.is_active; $('#ar-admin-template').add(option); });
     $('#ar-admin-template').value = profile.canonical_template_id || '';
     $('#ar-admin-config').value = pretty(profile.ar_practice_configuration);
     $('#ar-admin-official').value = pretty(profile.official_rules);
