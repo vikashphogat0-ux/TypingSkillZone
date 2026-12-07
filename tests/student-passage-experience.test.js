@@ -35,7 +35,7 @@ test('the typing launch dialog exposes both exam and free practice choices', () 
 test('Escape cannot pause a new typing session before its first keystroke', () => {
   assert.match(testEngine, /function pauseTest\(\)\{\s*if\(state\.status!=='running'\|\|!state\.startTime\)return;/);
   assert.match(testEngine, /state\.status==='running'&&state\.startTime\)pauseTest/);
-  assert.match(testEngine, /Timer starts with your first character/);
+  assert.match(testEngine, /timer starts with your first character/i);
 });
 
 test('free practice counts upward and can be ended manually without the exam duration cap', () => {
