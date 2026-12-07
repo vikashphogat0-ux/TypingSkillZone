@@ -236,6 +236,7 @@ function activeReferenceWordRange(){
 }
 function renderPassage(){
  const expected=units(passageContent);
+ syncLiveWordAligner();
  const activeRange=displayMode==='paper-to-screen'?null:activeReferenceWordRange();
  const fragment=document.createDocumentFragment();
  const paragraphFormat=['paragraph','tabbed','custom'].includes(passage?.format);
