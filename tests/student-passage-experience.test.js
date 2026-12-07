@@ -138,7 +138,7 @@ test('the three visual interfaces appear first in the launch dialog and use one 
   const modePosition = testPage.indexOf('id="display-mode-heading"');
   const configPosition = testPage.indexOf('class="test-config-summary"');
   assert.ok(modePosition > 0 && configPosition > 0 && modePosition < configPosition);
-  const engineScripts = testPage.match(/<script[^>]+src="\/src\/components\/typing-test-engine\.js"[^>]*>/g) || [];
+  const engineScripts = testPage.match(/<script[^>]+src="\/src\/components\/typing-test-engine\.js(?:\?[^"]*)?"[^>]*>/g) || [];
   assert.equal(engineScripts.length, 1);
   assert.match(engineScripts[0], /type="module"/);
   assert.doesNotMatch(engineScripts[0], /\bdefer\b/);
