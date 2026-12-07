@@ -122,7 +122,7 @@ test('historical result page exposes authenticated reference-versus-typed analys
 });
 
 test('result details are scoped to the current student and the exact completed practice session', () => {
-  assert.match(indexSource, /app\.get\('\\/api\\/results\\/:resultId\\/analysis'/);
+  assert.match(indexSource, /app\.get\(['\"]\/api\/results\/:resultId\/analysis['\"]\/);
   assert.match(indexSource, /WHERE r\.id = \? AND r\.student_id = \?/);
   assert.match(indexSource, /WHERE id = \? AND student_id = \? AND exam_profile_id = \? AND passage_id = \? AND status = 'completed'/);
 });
