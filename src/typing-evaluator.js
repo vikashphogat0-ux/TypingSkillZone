@@ -221,9 +221,11 @@ function alignWordCharacters(expectedWord, typedWord) {
 }
 
 function wordSubstitutionCost(expected, typed) {
-  const difference = classifyWordMapping(expected.value, typed.value);
-  if (difference.status === 'correct') return 0;
-  return difference.status === 'partial' ? 1 : 2;
+  // Keep the passage-level DP inexpensive. Detailed letter-level half/full
+  // classification is performed only for the selected aligned word pairs.
+  const difference = classifyWordDifference(expected.value, typed.value);
+  if (difference === 'correct') return 0;
+  return ['capitalization', 'punctuation', 'case-and-punctuation'].includes(difference) ? 1 : 2;
 }
 
 function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedOffset = 0) {
@@ -252,14 +254,15 @@ function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedO
 
       // Prefer gaps over a non-exact substitution when the costs tie. This
       // protects later exact matches when passages contain repeated words.
-      if (wordSubstitutionCost(expected, typed) === 0 && substitution === best) {
+      // Prefer a direct word replacement when its cost ties a gap pair:
+      // a wrong word is one full mistake; spelling is refined to a half
+      // mistake after the final alignment has selected the word pair.
+      if (substitution === best) {
         trace[row][column] = 1;
       } else if (omission === best) {
         trace[row][column] = 2;
-      } else if (insertion === best) {
-        trace[row][column] = 3;
       } else {
-        trace[row][column] = 1;
+        trace[row][column] = 3;
       }
     }
   }
