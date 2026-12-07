@@ -1974,7 +1974,10 @@ app.get('/test/:profileId/:passageId', (c) => {
     url.searchParams.set('passageId', passageId);
     return c.redirect(url.toString(), 302);
   }
-  return serveStaticPage(c, '/test.html', { profileId, passageId });
+  // Preserve simulator selection through the static-asset handoff.
+  // The shared engine depends on mode=exam|practice|mock and displayMode.
+  const query = Object.fromEntries(url.searchParams.entries());
+  return serveStaticPage(c, '/test.html', { ...query, profileId, passageId });
 });
 
 app.patch('/api/institutes/:instituteId', zValidator('json', instituteUpdateSchema), async (c) => {
