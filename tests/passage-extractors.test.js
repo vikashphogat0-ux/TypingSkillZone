@@ -241,7 +241,7 @@ test('CSV bulk import creates one independent passage candidate per row and excl
       'source-row-' + index
     ]);
   }
-  const csv = rows.map(row => row.map(quote).join(',')).join('\\r\n');
+  const csv = rows.map(row => row.map(quote).join(',')).join('\r\n');
   const file = new File([csv], 'first-ten-passages.csv', { type: 'text/csv' });
   const extracted = await extractPassageFile(file);
   const candidates = splitPassageBlocks(extracted.structuredBlocks);
@@ -271,7 +271,7 @@ test('CSV parser handles quoted commas, escaped quotes, and multiline passage ce
     'passage_number,title,content,language,script,source_reference',
     '1,"Public policy, governance","The passage contains a comma, an escaped quote ""quoted words"", and a separate paragraph.',
     'A second line belongs to the same CSV cell and must not create another passage row.","English","QWERTY","policy-source"'
-  ].join('\\r\n');
+  ].join('\r\n');
   const file = new File([csv], 'quoted-passages.csv', { type: 'text/csv' });
   const extracted = await extractPassageFile(file);
   const candidates = splitPassageBlocks(extracted.structuredBlocks);
