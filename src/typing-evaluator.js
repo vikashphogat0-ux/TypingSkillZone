@@ -566,6 +566,35 @@ function coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, t
       }
     }
 
+    // The DP can map the second fragment and leave the first fragment
+    // as an insertion: extra fragment, then mapped fragment.
+    if (current && next &&
+        current.status === 'extra' &&
+        current.typedIndex >= 0 &&
+        next.expectedIndex >= 0 &&
+        next.typedIndex === current.typedIndex + 1) {
+      const expectedWord = expectedTokens[next.expectedIndex]?.value || '';
+      const typedPair = (typedTokens[current.typedIndex]?.value || '') +
+        (typedTokens[next.typedIndex]?.value || '');
+      if (normalizeBoundaryText(expectedWord) === normalizeBoundaryText(typedPair)) {
+        const typedText = typedTokens[current.typedIndex].value + ' ' + typedTokens[next.typedIndex].value;
+        rows.push({
+          expectedIndex: next.expectedIndex,
+          expectedIndexEnd: next.expectedIndex,
+          typedIndex: current.typedIndex,
+          typedIndexEnd: next.typedIndex,
+          expected: expectedWord,
+          typed: typedText,
+          status: 'partial',
+          errorType: 'spacing-split',
+          spacingError: { expected: '', typed: ' ', paragraphBreak: false, tabDifference: false },
+          characterDiffs: alignWordCharacters(expectedWord, typedText)
+        });
+        index += 2;
+        continue;
+      }
+    }
+
     if (current && next &&
         current.expectedIndex >= 0 && current.typedIndex >= 0 &&
         (next.expectedIndex === -1 || next.expectedIndex === current.expectedIndex + 1) &&
