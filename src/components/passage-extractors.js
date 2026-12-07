@@ -391,6 +391,20 @@ export function splitPassageBlocks(blocks) {
     return [{ label: '', title: '', blocks: expanded }];
   }
 
+  if (starts.length > 1) {
+    const eligible = starts.filter((start, index) => {
+      const end = starts[index + 1] ?? expanded.length;
+      const body = expanded.slice(start + 1, end)
+        .filter(block => block && block.includeInPassage !== false &&
+          !['passage-marker', 'passage-title', 'source-header', 'source-metadata'].includes(block.type))
+        .map(block => String(block.text || ''))
+        .join(' ')
+        .trim();
+      return body.length >= 40;
+    });
+    if (eligible.length) starts = eligible;
+  }
+
   const segments = [];
   for (let index = 0; index < starts.length; index += 1) {
     const start = starts[index];
