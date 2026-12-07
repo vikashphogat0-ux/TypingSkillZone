@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, studentStyles, analysisView, resultsPage, resultsController, indexSource, migration, serviceWorkerSource, analyticsPage, analyticsController] = await Promise.all([
+const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, studentStyles, analysisView, resultsPage, resultsController, indexSource, migration, serviceWorkerSource, analyticsPage, analyticsController, mockController] = await Promise.all([
   readFile(new URL('../passages.html', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/passages.js', import.meta.url), 'utf8'),
   readFile(new URL('../test.html', import.meta.url), 'utf8'),
@@ -16,7 +16,8 @@ const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, stude
   readFile(new URL('../migrations/0008_typing_analysis.sql', import.meta.url), 'utf8'),
   readFile(new URL('../service-worker.js', import.meta.url), 'utf8'),
   readFile(new URL('../analytics.html', import.meta.url), 'utf8'),
-  readFile(new URL('../src/components/analytics.js', import.meta.url), 'utf8')
+  readFile(new URL('../src/components/analytics.js', import.meta.url), 'utf8'),
+  readFile(new URL('../src/components/mock-exams.js', import.meta.url), 'utf8')
 ]);
 
 test('each published passage offers timed exam, free practice and a separate A4 PDF download', () => {
@@ -137,9 +138,9 @@ test('result details are scoped to the current student and the exact completed p
 test('simulator timing and display selections survive the route-to-static-page handoff', () => {
   assert.match(indexSource, /const query = Object\.fromEntries\(url\.searchParams\.entries\(\)\)/);
   assert.match(indexSource, /serveStaticPage\(c, '\/test\.html', \{ \.\.\.query, profileId, passageId \}\)/);
-  for (const mode of ['mode=exam','mode=practice','mode=mock']) {
-    assert.match(libraryController + testEngine, new RegExp(mode.replace('=','\\s*[:=]\\s*')));
-  }
+  assert.match(libraryController, /mode=exam/);
+  assert.match(libraryController, /mode=practice/);
+  assert.match(mockController, /mode=mock/);
   assert.match(testPage, /name="display-mode" value="screen-to-screen"/);
   assert.match(testPage, /name="display-mode" value="highlighted"/);
   assert.match(testPage, /name="display-mode" value="paper-to-screen"/);
