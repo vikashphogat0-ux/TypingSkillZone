@@ -381,6 +381,73 @@ function alignWords(expectedTokens, typedTokens) {
     : alignWordsSmall(expectedTokens, typedTokens);
 }
 
+/**
+ * Incremental passage-to-typing word aligner for the live cursor.
+ * It adds only newly completed typed words (one DP column each), avoiding a
+ * full passage re-analysis on every key press.
+ */
+export function createLiveWordAligner(expectedText) {
+  const expectedTokens = tokenizeWithOffsets(expectedText);
+  const typedTokens = [];
+  const traceColumns = [new Uint8Array(expectedTokens.length + 1)];
+  let previous = new Uint32Array(expectedTokens.length + 1);
+  for (let index = 0; index <= expectedTokens.length; index++) previous[index] = index * 2;
+
+  function append(word) {
+    const typed = { value: String(word ?? '') };
+    if (!typed.value) return;
+    typedTokens.push(typed);
+    const column = typedTokens.length;
+    const current = new Uint32Array(expectedTokens.length + 1);
+    const trace = new Uint8Array(expectedTokens.length + 1);
+    current[0] = column * 2;
+    trace[0] = 3;
+
+    for (let row = 1; row <= expectedTokens.length; row++) {
+      const expected = expectedTokens[row - 1];
+      const difference = wordSubstitutionCost(expected, typed);
+      const substitution = previous[row - 1] + difference;
+      const omission = current[row - 1] + 2;
+      const insertion = previous[row] + 2;
+      const best = Math.min(substitution, omission, insertion);
+      current[row] = best;
+      if (difference === 0 && substitution === best) trace[row] = 1;
+      else if (omission === best) trace[row] = 2;
+      else if (insertion === best) trace[row] = 3;
+      else trace[row] = 1;
+    }
+
+    traceColumns.push(trace);
+    previous = current;
+  }
+
+  function getLastMatchedExpectedIndex() {
+    let row = expectedTokens.length;
+    let column = typedTokens.length;
+    let lastMatched = -1;
+    while (row > 0 && column > 0) {
+      const operation = traceColumns[column][row];
+      if (operation === 1) {
+        if (lastMatched < 0) lastMatched = row - 1;
+        row--;
+        column--;
+      } else if (operation === 2) {
+        row--;
+      } else {
+        column--;
+      }
+    }
+    return lastMatched;
+  }
+
+  return {
+    append,
+    getLastMatchedExpectedIndex,
+    get expectedWordCount() { return expectedTokens.length; },
+    get typedWordCount() { return typedTokens.length; }
+  };
+}
+
 export function analyzeTyping(expectedText, typedText) {
   const expectedSource = String(expectedText ?? '');
   const typedSource = String(typedText ?? '');
@@ -455,10 +522,18 @@ export function analyzeTyping(expectedText, typedText) {
       typedTokens[current.typedIndex].start
     );
     if (expectedGap !== typedGap) {
+      const paragraphBreak = expectedGap.includes('\n') !== typedGap.includes('\n');
+      const tabDifference = expectedGap.includes('\t') !== typedGap.includes('\t');
+      current.spacingError = {
+        expected: expectedGap,
+        typed: typedGap,
+        paragraphBreak,
+        tabDifference
+      };
       wordStats.spacingErrors += 1;
       halfMistakes += 1;
-      if (expectedGap.includes('\n') !== typedGap.includes('\n')) wordStats.paragraphBreakErrors += 1;
-      if (expectedGap.includes('\t') !== typedGap.includes('\t')) wordStats.tabErrors += 1;
+      if (paragraphBreak) wordStats.paragraphBreakErrors += 1;
+      if (tabDifference) wordStats.tabErrors += 1;
     }
   }
 
