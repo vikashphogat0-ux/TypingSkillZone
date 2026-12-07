@@ -450,7 +450,7 @@ export function createLiveWordAligner(expectedText) {
   }
 
   function getCurrentExpectedIndex() {
-    return Math.min(typedTokens.length, Math.max(0, expectedTokens.length - 1));
+    return Math.min(typedTokens.length, expectedTokens.length);
   }
 
   return {
