@@ -4,6 +4,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { createDb } from './db.js';
 import { authMiddleware, adminMiddleware, signJWT } from './middleware/auth.js';
+import { analyzeTyping } from './typing-evaluator.js';
 
 const app = new Hono();
 
@@ -117,6 +118,13 @@ const sessionUpdateSchema = z.object({
   accuracy: z.number().finite().min(0).max(100).optional(),
   errors: z.number().int().min(0).max(100000).optional(),
   typedText: z.string().max(200000).optional(),
+  inputMetrics: z.object({
+    textInputEvents: z.number().int().min(0).max(200000),
+    backspacePresses: z.number().int().min(0).max(200000),
+    deletePresses: z.number().int().min(0).max(200000),
+    enterPresses: z.number().int().min(0).max(200000),
+    tabPresses: z.number().int().min(0).max(200000)
+  }).strict().optional(),
   status: z.enum(['active', 'completed', 'abandoned']).optional()
 }).strict();
 
@@ -125,6 +133,7 @@ const resultSchema = z.object({
   examinationCode: z.string().trim().min(1).max(64),
   passageId: z.number().int().positive(),
   passageNumber: z.number().int().positive(),
+  sessionId: z.number().int().positive().optional(),
   grossWPM: z.number().finite().min(0).max(1000),
   netWPM: z.number().finite().min(0).max(1000),
   accuracy: z.number().finite().min(0).max(100),
@@ -1694,6 +1703,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
     accuracy: 'accuracy',
     errors: 'total_errors',
     typedText: 'typed_text',
+    inputMetrics: 'input_metrics',
     status: 'status'
   };
   const assignments = [];
@@ -1702,7 +1712,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
   for (const [key, column] of Object.entries(columns)) {
     if (data[key] !== undefined) {
       assignments.push(column + ' = ?');
-      values.push(data[key]);
+      values.push(key === 'inputMetrics' ? JSON.stringify(data[key]) : data[key]);
     }
   }
   if (assignments.length === 0) return c.json({ error: 'No session fields supplied.' }, 400);
@@ -1745,6 +1755,51 @@ app.get('/api/practice/sessions', async (c) => {
   return c.json({ success: true, sessions: sessions.results || [] });
 });
 
+app.get('/api/results/:resultId/analysis', async (c) => {
+  const userId = c.get('user').userId;
+  const resultId = Number(c.req.param('resultId'));
+  if (!Number.isSafeInteger(resultId) || resultId <= 0) {
+    return c.json({ error: 'Invalid result record.' }, 400);
+  }
+
+  const record = await c.get('db').prepare(
+    `SELECT r.*,
+            ps.typed_text,
+            ps.input_metrics,
+            p.title AS passage_title,
+            p.content AS reference_text,
+            p.language AS passage_language
+       FROM results r
+       LEFT JOIN practice_sessions ps
+         ON ps.id = r.practice_session_id
+        AND ps.student_id = r.student_id
+       LEFT JOIN passages p ON p.id = r.passage_id
+      WHERE r.id = ? AND r.student_id = ?`
+  ).bind(resultId, userId).first();
+
+  if (!record) return c.json({ error: 'Result record not found.' }, 404);
+  let inputMetrics = {};
+  try {
+    inputMetrics = record.input_metrics ? JSON.parse(record.input_metrics) : {};
+  } catch {
+    inputMetrics = {};
+  }
+  const referenceText = String(record.reference_text || '');
+  const typedText = record.typed_text === null || record.typed_text === undefined
+    ? null
+    : String(record.typed_text);
+  const analysis = typedText === null ? null : analyzeTyping(referenceText, typedText);
+
+  return c.json({
+    success: true,
+    result: record,
+    referenceText,
+    typedText,
+    inputMetrics,
+    analysis
+  });
+});
+
 app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   const db = c.get('db');
   const userId = c.get('user').userId;
@@ -1767,8 +1822,15 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   const allowed = await isPassageAvailableToStudent(db, data.passageId, { id: profile.id, exam_id: profile.exam_id, plan: profile.plan || 'free' }, userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
 
+  if (data.sessionId !== undefined) {
+    const session = await db.prepare(
+      "SELECT id FROM practice_sessions WHERE id = ? AND student_id = ? AND exam_profile_id = ? AND passage_id = ? AND status = 'completed'"
+    ).bind(data.sessionId, userId, data.examinationProfileId, data.passageId).first();
+    if (!session) return c.json({ error: 'Completed practice session does not match this result.' }, 400);
+  }
+
   const inserted = await db.prepare(
-    "INSERT INTO results (student_id, examination_profile_id, examination_code, passage_id, passage_number, gross_wpm, net_wpm, accuracy, total_errors, qualification, time_taken, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))"
+    "INSERT INTO results (student_id, examination_profile_id, examination_code, passage_id, passage_number, gross_wpm, net_wpm, accuracy, total_errors, qualification, time_taken, source, practice_session_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))"
   ).bind(
     userId,
     data.examinationProfileId,
@@ -1781,7 +1843,8 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
     data.errors,
     data.qualification,
     data.timeTaken,
-    data.source || 'mock'
+    data.source || 'mock',
+    data.sessionId ?? null
   ).run();
 
   const created = await db.prepare('SELECT * FROM results WHERE id = ? AND student_id = ?')
