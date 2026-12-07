@@ -2,6 +2,59 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeTyping, countWordErrors, countCharacterErrors, createLiveWordAligner, evaluateTyping } from '../src/typing-evaluator.js';
 
+
+test('character accuracy uses aligned edits and does not collapse after an omitted word', () => {
+  const result = evaluateTyping({
+    expectedText: 'alpha beta gamma delta',
+    typedText: 'alpha gamma delta',
+    elapsedSeconds: 60,
+    evaluationMode: 'character',
+    errorPenalty: 1
+  });
+  assert.ok(result.accuracy > 70, 'accuracy should reflect one omission rather than positional cascade');
+  assert.equal(result.characterErrors, countCharacterErrors('alpha beta gamma delta', 'alpha gamma delta'));
+  assert.equal(result.unattemptedReferenceLength, 0);
+});
+
+test('a short exact attempt keeps 100 percent accuracy and excludes the unattempted passage tail', () => {
+  const expected = 'The river has a healthy natural floodplain. ' +
+    Array.from({length: 291}, (_, index) => 'unattempted' + index).join(' ');
+  const typed = 'The river has a healthy natural floodplain.';
+  const result = evaluateTyping({
+    expectedText: expected,
+    typedText: typed,
+    elapsedSeconds: 600,
+    evaluationMode: 'character',
+    errorPenalty: 1
+  });
+  assert.equal(result.accuracy, 100);
+  assert.equal(result.characterErrors, 0);
+  assert.ok(result.unattemptedReferenceLength > 0);
+  assert.equal(result.netWPM, result.grossWPM);
+});
+
+test('visually identical words with invisible formatting characters are exact matches', () => {
+  const analysis = analyzeTyping('breathe', 'breathe\u200B');
+  assert.equal(analysis.wordStats.exactWords, 1);
+  assert.equal(analysis.wordStats.spellingErrors, 0);
+  assert.equal(analysis.summary.wordErrorCount, 0);
+  assert.equal(analysis.rows[0].status, 'correct');
+  assert.equal(countCharacterErrors('breathe', 'breathe\u200B'), 0);
+});
+
+test('canonically equivalent Unicode characters do not create spelling or character errors', () => {
+  assert.equal(countCharacterErrors('café', 'cafe\u0301'), 0);
+  const analysis = analyzeTyping('café', 'cafe\u0301');
+  assert.equal(analysis.wordStats.exactWords, 1);
+  assert.equal(analysis.summary.wordErrorCount, 0);
+});
+
+test('word-level mistake count includes a spacing-only error exactly once', () => {
+  const analysis = analyzeTyping('one two three', 'one  two three');
+  assert.equal(analysis.wordStats.spacingErrors, 1);
+  assert.equal(analysis.summary.wordErrorCount, 1);
+});
+
 test('whole-word evaluation counts a single character typo as one word error', () => {
   assert.equal(countWordErrors('typing skill zone', 'typong skill zone'), 1);
 });

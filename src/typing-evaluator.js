@@ -1,3 +1,15 @@
+function normalizeComparisonText(value) {
+  return String(value ?? '')
+    .normalize('NFC')
+    // Strip invisible formatting characters that can be introduced by copied
+    // documents or input methods without changing the visible word.
+    .replace(/[\u00AD\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu, '');
+}
+
+export function countKeystrokes(text) {
+  return graphemes(normalizeComparisonText(text)).length;
+}
+
 function graphemes(text) {
   if (typeof Intl !== 'undefined' && Intl.Segmenter) {
     const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
@@ -17,8 +29,8 @@ function wordTokens(text) {
  * character into a false error while retaining one-error-per-character scoring.
  */
 export function countCharacterErrors(expectedText, typedText) {
-  let expected = graphemes(expectedText);
-  let typed = graphemes(typedText);
+  let expected = graphemes(normalizeComparisonText(expectedText));
+  let typed = graphemes(normalizeComparisonText(typedText));
 
   let prefix = 0;
   while (prefix < expected.length && prefix < typed.length &&
@@ -68,32 +80,30 @@ export function evaluateTyping({
   requiredNetWPM = 0,
   minAccuracy = 0
 }) {
-  // Evaluate only the reference span reached by the candidate. The remaining
-  // passage is unattempted, not a set of omitted words or missing characters.
+  // Only the reference span reached by the candidate is scored. The
+  // untouched tail is informational and never reduces accuracy.
   const analysis = analyzeTyping(expectedText, typedText);
-  const attemptedReference = String(expectedText ?? '').slice(0, analysis.attemptedReferenceEnd);
+  const attemptedReference = normalizeComparisonText(
+    String(expectedText ?? '').slice(0, analysis.attemptedReferenceEnd)
+  );
+  const typedSource = normalizeComparisonText(typedText);
   const expected = graphemes(attemptedReference);
-  const typed = graphemes(typedText);
-  let correctChars = 0;
+  const typed = graphemes(typedSource);
+  const maxLength = Math.max(expected.length, typed.length);
 
-  // Preserve the examination profile's positional character-scoring rule,
-  // but constrain it to the attempted reference span.
-  for (let index = 0; index < Math.max(expected.length, typed.length); index += 1) {
-    if (index < expected.length && index < typed.length && expected[index] === typed[index]) {
-      correctChars += 1;
-    }
-  }
-
-  const characterErrors = Math.max(expected.length, typed.length) - correctChars;
+  // Levenshtein alignment prevents one inserted/omitted character or word
+  // separator from shifting every subsequent character into a false error.
+  const characterErrors = countCharacterErrors(attemptedReference, typedSource);
+  const correctChars = Math.max(0, maxLength - characterErrors);
   const errorCount = evaluationMode === 'word'
     ? analysis.summary.wordErrorCount
     : characterErrors;
+
   const elapsed = Math.max(1, Number(elapsedSeconds) || 0);
   const minutes = elapsed / 60;
-  const grossWPM = Math.round((typed.length / 5) / minutes);
+  const grossWPM = Number(((typed.length / 5) / minutes).toFixed(2));
   const penaltyPerError = Number.isFinite(Number(errorPenalty)) ? Math.max(0, Number(errorPenalty)) : 1;
-  const netWPM = Math.max(0, Number((grossWPM - errorCount * penaltyPerError).toFixed(1)));
-  const maxLength = Math.max(expected.length, typed.length);
+  const netWPM = Math.max(0, Number((grossWPM - errorCount * penaltyPerError).toFixed(2)));
   const accuracy = maxLength ? Number((correctChars / maxLength * 100).toFixed(1)) : 0;
   const errorLimitMet = maxErrors === null || maxErrors === undefined || errorCount <= maxErrors;
   const qualified = netWPM >= requiredNetWPM && accuracy >= minAccuracy && errorLimitMet;
@@ -104,9 +114,13 @@ export function evaluateTyping({
     accuracy,
     errorCount,
     correctChars,
+    characterErrors,
     typedLength: typed.length,
     attemptedReferenceLength: expected.length,
-    unattemptedReferenceLength: Math.max(0, graphemes(expectedText).length - expected.length),
+    unattemptedReferenceLength: Math.max(
+      0,
+      graphemes(normalizeComparisonText(expectedText)).length - expected.length
+    ),
     elapsed,
     qualified,
     requirements: {
@@ -121,7 +135,6 @@ export function evaluateTyping({
   };
 }
 
-
 function tokenizeWithOffsets(text) {
   const source = String(text ?? '');
   const tokens = [];
@@ -134,17 +147,19 @@ function tokenizeWithOffsets(text) {
 }
 
 function stripPunctuation(value) {
-  return String(value ?? '').replace(/[\p{P}\p{S}]/gu, '');
+  return normalizeComparisonText(value).replace(/[\p{P}\p{S}]/gu, '');
 }
 
 function classifyWordDifference(expected, typed) {
-  if (expected === typed) return 'correct';
-  const expectedLower = expected.toLocaleLowerCase();
-  const typedLower = typed.toLocaleLowerCase();
-  const expectedPlain = stripPunctuation(expected);
-  const typedPlain = stripPunctuation(typed);
-  if (expectedLower === typedLower && expected !== typed) return 'capitalization';
-  if (expectedPlain === typedPlain && expected !== typed) return 'punctuation';
+  const normalizedExpected = normalizeComparisonText(expected);
+  const normalizedTyped = normalizeComparisonText(typed);
+  if (normalizedExpected === normalizedTyped) return 'correct';
+  const expectedLower = normalizedExpected.toLocaleLowerCase();
+  const typedLower = normalizedTyped.toLocaleLowerCase();
+  const expectedPlain = stripPunctuation(normalizedExpected);
+  const typedPlain = stripPunctuation(normalizedTyped);
+  if (expectedLower === typedLower) return 'capitalization';
+  if (expectedPlain === typedPlain) return 'punctuation';
   if (expectedPlain.toLocaleLowerCase() === typedPlain.toLocaleLowerCase()) return 'case-and-punctuation';
   return 'spelling';
 }
@@ -172,8 +187,8 @@ function classifyWordMapping(expected, typed) {
 }
 
 function alignWordCharacters(expectedWord, typedWord) {
-  const expected = graphemes(expectedWord);
-  const typed = graphemes(typedWord);
+  const expected = graphemes(normalizeComparisonText(expectedWord));
+  const typed = graphemes(normalizeComparisonText(typedWord));
   const rows = expected.length + 1;
   const columns = typed.length + 1;
   const costs = Array.from({ length: rows }, () => new Uint16Array(columns));
@@ -541,7 +556,7 @@ function alignWords(expectedTokens, typedTokens) {
 }
 
 function normalizeBoundaryText(value) {
-  return stripPunctuation(String(value ?? ''))
+  return stripPunctuation(normalizeComparisonText(value))
     .replace(/\s+/gu, '')
     .toLocaleLowerCase();
 }
@@ -961,7 +976,7 @@ export function analyzeTyping(expectedText, typedText) {
   for (const entry of rows) {
     if (entry.status === 'correct') {
       wordStats.exactWords += 1;
-      characterStats.correctCharacters += graphemes(entry.expected).length;
+      characterStats.correctCharacters += graphemes(normalizeComparisonText(entry.expected)).length;
     } else if (entry.status === 'missing') {
       wordStats.omissions += 1;
       fullMistakes += 1;
@@ -1008,6 +1023,12 @@ export function analyzeTyping(expectedText, typedText) {
       typedTokens[previousTypedEnd].end,
       typedTokens[current.typedIndex].start
     );
+    for (const diff of alignWordCharacters(expectedGap, typedGap)) {
+      if (diff.type === 'equal') characterStats.correctCharacters += 1;
+      else if (diff.type === 'substitution') characterStats.substitutions += 1;
+      else if (diff.type === 'missing') characterStats.missingCharacters += 1;
+      else if (diff.type === 'extra') characterStats.extraCharacters += 1;
+    }
     if (expectedGap !== typedGap) {
       const paragraphBreak = expectedGap.includes('\n') !== typedGap.includes('\n');
       const tabDifference = expectedGap.includes('\t') !== typedGap.includes('\t');
@@ -1033,7 +1054,11 @@ export function analyzeTyping(expectedText, typedText) {
       totalMistakes,
       // Count affected word rows, not error labels: a word with both case
       // and punctuation differences is still one affected word.
-      wordErrorCount: rows.filter(entry => entry.status !== 'correct').length,
+      // A boundary spacing difference on an otherwise-correct word is
+      // one word-level mistake; a row already flagged for another reason is
+      // counted only once.
+      wordErrorCount: rows.filter(entry => entry.status !== 'correct').length +
+        rows.filter(entry => entry.status === 'correct' && entry.spacingError).length,
       characterErrors,
       exactWords: wordStats.exactWords,
       referenceWords: wordStats.referenceWords,
