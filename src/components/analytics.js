@@ -55,6 +55,70 @@ async function init(){
   if(bucket)bucket.count++;
  });
  drawBars('weekly-chart',buckets);
+
+ // The result-analysis endpoint reconstructs diagnostics from each saved
+ // reference/transcript pair. Limit this to five recent linked attempts so
+ // analytics remains lightweight and legacy rows remain safely excluded.
+ const recentLinked=records.slice().reverse()
+  .filter(result=>Number(result.practice_session_id)>0)
+  .slice(0,5);
+ const grid=$('#error-analysis-grid');
+ const count=$('#error-analysis-count');
+ const note=$('#error-analysis-note');
+ grid.replaceChildren();
+ if(!recentLinked.length){
+  count.textContent='No linked attempts';
+  note.textContent='Complete a typing test to build an error-pattern analysis. Older results without a saved transcript are not included.';
+  const empty=document.createElement('p');
+  empty.className='student-muted';
+  empty.textContent='No saved typing transcripts are available yet.';
+  grid.append(empty);
+  return;
+ }
+ const settled=await Promise.allSettled(recentLinked.map(async result=>{
+  const payload=await api('/api/results/'+encodeURIComponent(result.id)+'/analysis');
+  return payload.analysis;
+ }));
+ const totals={
+  fullMistakes:0,halfMistakes:0,substitutions:0,omissions:0,extraWords:0,
+  capitalizationErrors:0,punctuationErrors:0,spacingErrors:0,
+  paragraphBreakErrors:0,tabErrors:0
+ };
+ let analysed=0;
+ for(const item of settled){
+  if(item.status!=='fulfilled'||!item.value)continue;
+  const analysis=item.value,summary=analysis.summary||{},words=analysis.wordStats||{};
+  for(const key of Object.keys(totals)){
+   const value=key==='fullMistakes'||key==='halfMistakes'?summary[key]:words[key];
+   totals[key]+=Number(value)||0;
+  }
+  analysed++;
+ }
+ count.textContent=analysed+' of '+recentLinked.length+' attempts analysed';
+ note.textContent='Diagnostic totals from the '+analysed+' most recent saved attempts with a linked transcript. Full/half classifications help explain mistakes; official net speed and qualification continue to use each examination profile’s configured rules.';
+ const labels=[
+  ['Full mistakes',totals.fullMistakes],
+  ['Half mistakes',totals.halfMistakes],
+  ['Wrong-word substitutions',totals.substitutions],
+  ['Omitted words',totals.omissions],
+  ['Extra words',totals.extraWords],
+  ['Capitalization differences',totals.capitalizationErrors],
+  ['Punctuation differences',totals.punctuationErrors],
+  ['Spacing errors',totals.spacingErrors],
+  ['Paragraph-break errors',totals.paragraphBreakErrors],
+  ['Tab errors',totals.tabErrors]
+ ];
+ labels.forEach(([label,value])=>{
+  const card=document.createElement('article');card.className='student-card error-analysis-card';
+  const title=document.createElement('span');title.className='error-analysis-label';title.textContent=label;
+  const amount=document.createElement('strong');amount.textContent=Number(value).toLocaleString('en-IN');
+  card.append(title,amount);grid.append(card);
+ });
+ if(!analysed){
+  const empty=document.createElement('p');empty.className='student-muted';
+  empty.textContent='Detailed error analysis is not available for these attempts.';
+  grid.append(empty);
+ }
 }
 init().catch(error=>{const notice=$('#student-notice');notice.hidden=false;notice.dataset.kind='error';notice.textContent=error.message;});
 window.addEventListener('resize',()=>{if(window.__tszAnalyticsResize)clearTimeout(window.__tszAnalyticsResize);window.__tszAnalyticsResize=setTimeout(()=>init().catch(()=>{}),120);});
