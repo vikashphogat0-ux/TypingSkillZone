@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/styles/global.css">
-  <link rel="stylesheet" href="/src/styles/site-system.css?v=tsz-simulator-20261207-r4">
+  <link rel="stylesheet" href="/src/styles/site-system.css?v=tsz-simulator-20261207-r5">
 </head>
 <body>
   <!-- Typing Test Layout - Full Screen -->
@@ -56,6 +56,8 @@
             <span class="stat-value" id="errors">0</span>
           </div>
         </div>
+
+        <button type="button" class="btn btn-primary btn-sm submit-test-action" id="submit-test-btn" hidden>Submit Test</button>
         <button class="btn btn-ghost test-btn" id="fullscreen-btn" aria-label="Toggle fullscreen">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
         </button>
@@ -98,10 +100,19 @@
     <!-- Typing Input Area -->
     <section class="test-input-area" id="input-area" role="region" aria-label="Typing input area">
       <div class="input-header">
-        <span class="input-label">Your Typing</span>
-        <div class="input-hints" id="input-hints">
-          <span class="hint" id="backspace-hint"><kbd>Backspace</kbd> allowed</span>
-          <span class="hint" id="paste-hint"><kbd>Paste</kbd> disabled</span>
+        <div class="input-title-group">
+          <span class="input-label">Your Typing</span>
+          <small class="input-subtitle">Type the highlighted reference word. Word mapping updates as you complete each word.</small>
+        </div>
+        <div class="input-header-tools">
+          <div class="input-live-readout" aria-live="polite">
+            <span id="typed-word-count">0 words typed</span>
+            <span id="typing-live-status" data-errors="0">0 correct · 0 partial · 0 flagged</span>
+          </div>
+          <div class="input-hints" id="input-hints">
+            <span class="hint" id="backspace-hint"><kbd>Backspace</kbd> allowed</span>
+            <span class="hint" id="paste-hint"><kbd>Paste</kbd> disabled</span>
+          </div>
         </div>
       </div>
       <div class="input-wrapper" id="input-wrapper">
@@ -127,7 +138,6 @@
           <span class="progress-text" id="progress-text">0% complete</span>
         </div>
         <span class="typing-position" id="word-progress" role="status" aria-live="polite">Word 1 of 1</span>
-        <button type="button" class="btn btn-secondary btn-sm" id="finish-practice-btn" hidden>Finish practice</button>
       </div>
     </section>
 
@@ -278,7 +288,7 @@
       }).catch(() => {});
     }
   </script>
-  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261207-r4"></script>
+  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261207-r5"></script>
 
   <style>
   /* ========================================
@@ -1142,7 +1152,8 @@
 
   <style id="exam-interface-modes-and-result-analysis">
     /* Hide live performance feedback; the final report is shown only after submission. */
-    #test-stats, .progress-bar-container { display:none !important; }
+    #test-stats { display:none !important; }
+    .progress-bar-container { display:flex !important; }
     .test-layout { display:flex; flex-direction:column; }
     .test-passage-area { order:1; min-height:0; max-height:52vh; overflow:auto; }
     .test-input-area { order:2; flex:1 1 auto; min-height:220px; }
@@ -1224,6 +1235,92 @@
       .paper-reference-download-row { align-items:flex-start; flex-direction:column; }
       .test-passage-area { max-height:42vh; }
     }
+  <style id="typing-workspace-advanced">
+    /* RKC-style sequential reference-word status with stable, low-cost DOM updates. */
+    .passage-container { white-space:pre-wrap; overflow-wrap:normal; }
+    .passage-word { position:relative; border-radius:3px; transition:background-color .12s ease,color .12s ease,box-shadow .12s ease; }
+    .passage-word.correct { color:#147A4B; background:rgba(22,163,74,.08); }
+    .passage-word.error { color:#B42318; background:#FFF0EF; box-shadow:inset 0 -1px rgba(180,35,24,.32); }
+    .passage-word.partial { color:#946200; background:#FFF6DB; }
+    .passage-word.current-word { outline:2px solid #1769FF; outline-offset:2px; background:#E8F0FF; color:#123C78; }
+    .passage-word.current-word.typing-error { outline-color:#D92D20; background:#FEE4E2; color:#B42318; }
+    .test-layout[data-display-mode="highlighted"] .passage-word.current-word { background:#DCEBFF; color:#123C78; box-shadow:0 0 0 2px rgba(23,105,255,.13); }
+    .test-layout[data-display-mode="highlighted"] .passage-word.current-word.typing-error { background:#FEE4E2; color:#B42318; box-shadow:0 0 0 2px rgba(217,45,32,.14); }
+    .test-layout[data-display-mode="paper-to-screen"] .passage-area { display:none; }
+
+    /* Advanced typing workspace: clear hierarchy, legible editor and live word status. */
+    .test-input-area {
+      position:relative; z-index:4;
+      background:#FFFFFF !important;
+      border-top:1px solid #DCE4EF !important;
+      box-shadow:0 -12px 30px rgba(16,28,53,.07);
+      padding:16px clamp(16px,3vw,36px) 14px !important;
+    }
+    .input-header { align-items:flex-start; gap:16px; margin:0 auto 12px !important; max-width:1240px; }
+    .input-title-group { display:flex; flex-direction:column; gap:3px; min-width:0; }
+    .input-label { color:#17243B !important; font-size:14px !important; font-weight:700 !important; letter-spacing:.01em; }
+    .input-subtitle { color:#718096; font-size:11px; line-height:1.45; }
+    .input-header-tools { display:flex; align-items:center; justify-content:flex-end; gap:14px; flex-wrap:wrap; }
+    .input-live-readout { display:flex; gap:8px; align-items:center; flex-wrap:wrap; color:#52637A; font-size:10px; font-weight:600; }
+    .input-live-readout span { padding:5px 9px; border:1px solid #E1E8F2; border-radius:999px; background:#F7F9FC; white-space:nowrap; }
+    #typing-live-status[data-errors="0"] { color:#177245; background:#EFFAF3; border-color:#CBEBD6; }
+    #typing-live-status[data-errors]:not([data-errors="0"]) { color:#9A5B00; background:#FFF8E8; border-color:#F4DCA7; }
+    #input-wrapper {
+      max-width:1240px; min-height:150px; margin:0 auto;
+      background:#FBFDFF !important; border:1.5px solid #B8C7DC !important;
+      border-radius:13px !important; overflow:hidden;
+      transition:border-color .15s ease,box-shadow .15s ease;
+    }
+    #input-wrapper.active { border-color:#1769FF !important; box-shadow:0 0 0 3px rgba(23,105,255,.11) !important; }
+    #typing-input, #typed-display {
+      box-sizing:border-box; padding:18px 20px !important;
+      font-family:"IBM Plex Mono","Noto Sans Devanagari",monospace !important;
+      font-size:15px !important; line-height:1.9 !important;
+      letter-spacing:0 !important; tab-size:4;
+    }
+    #typed-display { color:#25364D !important; }
+    #typing-input { color:transparent !important; caret-color:#1769FF !important; overflow-wrap:anywhere; }
+    #typing-input::selection { background:rgba(23,105,255,.18); color:transparent; }
+    #typing-input:read-only { caret-color:transparent !important; }
+    .input-footer {
+      display:flex !important; align-items:center; gap:16px;
+      max-width:1240px; margin:11px auto 0 !important;
+    }
+    .progress-bar-container { min-width:180px; gap:10px; }
+    .progress-bar { height:7px; background:#E5EAF2 !important; }
+    .progress-fill { background:linear-gradient(90deg,#1769FF,#5A9BFF) !important; }
+    .progress-text { color:#61728A !important; font-size:10px !important; }
+    #word-progress {
+      flex:0 0 auto; min-width:100px; text-align:right;
+      color:#52637A; font-size:10px; font-weight:700;
+      font-variant-numeric:tabular-nums;
+    }
+    .submit-test-action {
+      min-height:36px; padding:8px 14px !important; border-radius:9px !important;
+      font-size:12px !important; font-weight:700 !important;
+      box-shadow:0 4px 12px rgba(23,105,255,.18);
+    }
+    .submit-test-action[hidden] { display:none !important; }
+    .test-header-right { gap:10px !important; }
+    .test-header .submit-test-action:not([hidden]) { display:inline-flex !important; align-items:center; justify-content:center; }
+    @media(max-width:850px) {
+      .input-header { flex-direction:column; align-items:stretch; }
+      .input-header-tools { justify-content:space-between; }
+      .input-live-readout { order:0; }
+    }
+    @media(max-width:640px) {
+      .test-input-area { padding:12px 12px 14px !important; }
+      #typing-input, #typed-display { padding:13px 14px !important; font-size:13px !important; }
+      #input-wrapper { min-height:140px; }
+      .input-header-tools { align-items:flex-start; flex-direction:column; gap:8px; }
+      .input-footer { flex-wrap:wrap; gap:8px; }
+      .progress-bar-container { flex:1 1 100%; }
+      #word-progress { min-width:0; text-align:left; }
+      .test-header-right { gap:6px !important; }
+      .submit-test-action { padding:7px 9px !important; font-size:10px !important; }
+    }
+  </style>
+
   </style>
 
   <style id="simulator-layout-and-input-fixes">
