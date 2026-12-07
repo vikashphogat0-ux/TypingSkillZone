@@ -153,3 +153,10 @@ test('changing the visual mode updates the active panel visibility and selected-
   assert.match(testEngine, /elements\.layout\.dataset\.displayMode=displayMode/);
   assert.match(testEngine, /Start '\+\(\{ 'screen-to-screen':'Screen-to-Screen','highlighted':'Highlighted','paper-to-screen':'Paper-to-Screen' \}/);
 });
+
+
+test('typing test document is served without cache and uses a versioned module entry point', () => {
+  assert.match(indexSource, /if \(path === '\/test\.html'\)/);
+  assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
+  assert.match(testPage, /typing-test-engine\.js\?v=typing-mode-fix-20261207/);
+});
