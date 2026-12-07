@@ -198,7 +198,9 @@ test('all visual modes show the correct live label and consistent word position'
   assert.match(testEngine, /HIGHLIGHTED MODE/);
   assert.match(testEngine, /PAPER TO SCREEN/);
   assert.match(testEngine, /createLiveWordAligner/);
-  assert.match(testEngine, /function activeReferenceWordRange\(\)[\s\S]*?liveCompletedWords\.length/);
+  assert.match(testEngine, /function activeReferenceWordRange\(\)[\s\S]*?getCurrentExpectedIndex/);
+  assert.match(testEngine, /const endIndex=entry\.expectedIndexEnd\?\?entry\.expectedIndex/);
+  assert.match(testEngine, /const typedTail=hasSeparator\?'':/);
   assert.match(testEngine, /function updatePassageWordStates\(\)/);
   assert.match(testEngine, /entry\.status==='correct'\?'correct':entry\.status==='partial'\?'partial':'error'/);
   assert.doesNotMatch(testEngine, /match\(\/\\s\+\/gu\)\)\?\.length/);
@@ -212,7 +214,7 @@ test('typing input preserves caret and scrolls the active text into view', () =>
 });
 
 test('saved analysis identifies specific word errors and whitespace mapping', () => {
-  for (const label of ['OMITTED WORD','EXTRA WORD','CAPITALIZATION','PUNCTUATION','SPELLING ERROR','WRONG WORD']) {
+  for (const label of ['OMITTED WORD','EXTRA WORD','CAPITALIZATION','PUNCTUATION','SPELLING ERROR','WRONG WORD','SPACING ERROR','WORD TRANSPOSITION','INCOMPLETE WORD']) {
     assert.match(analysisView, new RegExp(label));
   }
   assert.match(analysisView, /Expected: /);
@@ -263,9 +265,21 @@ test('API validation errors are surfaced as useful text instead of object coerci
 test('result analytics clearly separates attempted words from unattempted passage tail', () => {
   assert.match(analysisView, /Not attempted/);
   assert.match(analysisView, /Words not attempted/);
+  assert.match(analysisView, /Word transpositions \(half\)/);
+  assert.match(analysisView, /Spacing joins \/ splits \(half\)/);
   assert.match(analysisView, /not counted as mistakes/);
   assert.match(analysisView, /Spelling errors \(half\)/);
   assert.match(analysisView, /Wrong-word substitutions/);
+});
+
+
+test('joined and split reference words use the shared live cursor and map every covered reference word', () => {
+  assert.match(testEngine, /liveWordAligner\?\.getCurrentExpectedIndex\?\.\(\)/);
+  assert.match(testEngine, /wordIndex<=endIndex/);
+  assert.match(testEngine, /followsSplitWord/);
+  assert.match(analysisView, /SPACING ERROR · HALF/);
+  assert.match(analysisView, /WORD TRANSPOSITION · HALF/);
+  assert.match(analysisView, /INCOMPLETE WORD · FULL/);
 });
 
 test('typing analysis data migration is additive and preserves historic results', () => {
@@ -299,9 +313,9 @@ test('changing the visual mode updates the active panel visibility and selected-
 test('typing test document and engine modules bypass stale service-worker caches', () => {
   assert.match(indexSource, /if \(path === '\/test\.html'\)/);
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r10/);
+  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r11/);
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
-  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r10/);
+  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r11/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v3'/);
   const precacheEntries = serviceWorkerSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] || '';
   assert.doesNotMatch(precacheEntries, /\/test\.html/);
