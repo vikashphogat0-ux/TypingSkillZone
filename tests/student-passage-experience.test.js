@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, studentStyles, analysisView, resultsPage, resultsController, indexSource, migration] = await Promise.all([
+const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, studentStyles, analysisView, resultsPage, resultsController, indexSource, migration, serviceWorkerSource, analyticsPage, analyticsController] = await Promise.all([
   readFile(new URL('../passages.html', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/passages.js', import.meta.url), 'utf8'),
   readFile(new URL('../test.html', import.meta.url), 'utf8'),
@@ -13,7 +13,10 @@ const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, stude
   readFile(new URL('../results.html', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/results.js', import.meta.url), 'utf8'),
   readFile(new URL('../src/index.js', import.meta.url), 'utf8'),
-  readFile(new URL('../migrations/0008_typing_analysis.sql', import.meta.url), 'utf8')
+  readFile(new URL('../migrations/0008_typing_analysis.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../service-worker.js', import.meta.url), 'utf8'),
+  readFile(new URL('../analytics.html', import.meta.url), 'utf8'),
+  readFile(new URL('../src/components/analytics.js', import.meta.url), 'utf8')
 ]);
 
 test('each published passage offers timed exam, free practice and a separate A4 PDF download', () => {
@@ -95,9 +98,13 @@ test('typing launch offers three distinct exam interface modes', () => {
   assert.match(testEngine, /downloadPassageA4Pdf/);
 });
 
-test('no WPM, accuracy, error or completion metrics are shown during the typing attempt', () => {
+test('live progress updates during typing while performance metrics remain hidden until submission', () => {
   assert.match(testPage, /#test-stats,\s*\.progress-bar-container\s*\{\s*display:none !important;/);
-  assert.match(testEngine, /function updateStats\(\)\{\s*if\(state\.status!=='finished'\)return;/);
+  const updateStatsBody = testEngine.match(/function updateStats\(\)\{([\s\S]*?)\n\}/)?.[1] || '';
+  assert.match(updateStatsBody, /elements\.progressFill\.style\.width=progress\+'%'/);
+  assert.match(updateStatsBody, /elements\.progressText\.textContent=Math\.round\(progress\)\+'% complete'/);
+  assert.match(updateStatsBody, /if\(state\.status!=='finished'\)return;/);
+  assert.ok(updateStatsBody.indexOf('progressFill') < updateStatsBody.indexOf("if(state.status!=='finished')return;"));
   assert.match(testEngine, /function renderTyped\(\)[\s\S]*?span\.className='typed-char';\s*span\.textContent=char/);
 });
 
@@ -125,6 +132,28 @@ test('result details are scoped to the current student and the exact completed p
   assert.match(indexSource, /app\.get\('\/api\/results\/:resultId\/analysis'/);
   assert.match(indexSource, /WHERE r\.id = \? AND r\.student_id = \?/);
   assert.match(indexSource, /WHERE id = \? AND student_id = \? AND exam_profile_id = \? AND passage_id = \? AND status = 'completed'/);
+});
+
+test('simulator timing and display selections survive the route-to-static-page handoff', () => {
+  assert.match(indexSource, /const query = Object\.fromEntries\(url\.searchParams\.entries\(\)\)/);
+  assert.match(indexSource, /serveStaticPage\(c, '\/test\.html', \{ \.\.\.query, profileId, passageId \}\)/);
+  for (const mode of ['mode=exam','mode=practice','mode=mock']) {
+    assert.match(libraryController + testEngine, new RegExp(mode.replace('=','\\s*[:=]\\s*')));
+  }
+  assert.match(testPage, /name="display-mode" value="screen-to-screen"/);
+  assert.match(testPage, /name="display-mode" value="highlighted"/);
+  assert.match(testPage, /name="display-mode" value="paper-to-screen"/);
+});
+
+test('student analytics aggregates saved transcript error categories without changing exam scoring', () => {
+  assert.match(analyticsPage, /Typing error analysis/);
+  assert.match(analyticsPage, /id="error-analysis-grid"/);
+  assert.match(analyticsController, /api\('\/api\/results\/'\+encodeURIComponent\(result\.id\)\+'\/analysis'\)/);
+  for (const category of ['fullMistakes','halfMistakes','substitutions','omissions','extraWords','capitalizationErrors','punctuationErrors','spacingErrors']) {
+    assert.match(analyticsController, new RegExp(category));
+  }
+  assert.match(analyticsController, /Promise\.allSettled/);
+  assert.match(analyticsController, /configured rules/);
 });
 
 test('typing analysis data migration is additive and preserves historic results', () => {
@@ -155,8 +184,13 @@ test('changing the visual mode updates the active panel visibility and selected-
 });
 
 
-test('typing test document is served without cache and uses a versioned module entry point', () => {
+test('typing test document and engine modules bypass stale service-worker caches', () => {
   assert.match(indexSource, /if \(path === '\/test\.html'\)/);
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=typing-mode-fix-20261207/);
+  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r2/);
+  assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
+  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r2/);
+  assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v3'/);
+  assert.doesNotMatch(serviceWorkerSource, /['"]\/test\.html['"]/);
+  assert.match(serviceWorkerSource, /path\.startsWith\('\/test\/'\)/);
 });
