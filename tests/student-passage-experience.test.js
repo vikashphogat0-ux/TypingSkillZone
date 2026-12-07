@@ -200,7 +200,7 @@ test('all visual modes show the correct live label and consistent word position'
   assert.match(testEngine, /createLiveWordAligner/);
   assert.match(testEngine, /function activeReferenceWordRange\(\)[\s\S]*?getCurrentExpectedIndex/);
   assert.match(testEngine, /const endIndex=entry\.expectedIndexEnd\?\?entry\.expectedIndex/);
-  assert.match(testEngine, /const typedTail=hasSeparator\?'':/);
+  assert.match(testEngine, /let typedTail=hasSeparator\?'':/);
   assert.match(testEngine, /function updatePassageWordStates\(\)/);
   assert.match(testEngine, /entry\.status==='correct'\?'correct':entry\.status==='partial'\?'partial':'error'/);
   assert.doesNotMatch(testEngine, /match\(\/\\s\+\/gu\)\)\?\.length/);
@@ -235,7 +235,7 @@ test('highlighted reference words render once and update their classes instead o
 
 test('all three display modes share live reference word indexing and the same post-test word map', () => {
   assert.match(testEngine, /liveWordAligner=createLiveWordAligner\(passageContent\)/);
-  assert.match(testEngine, /const index=Math\.min\(liveCompletedWords\.length,passageWordRanges\.length-1\)/);
+  assert.match(testEngine, /const index=Math\.min\([\s\S]*?getCurrentExpectedIndex/);
   assert.match(testEngine, /if\(displayMode!=='paper-to-screen'\)active\.scrollIntoView/);
   assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\),analysis,passageContent,state\.typedText/);
 });
