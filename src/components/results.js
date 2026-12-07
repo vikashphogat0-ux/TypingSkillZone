@@ -1,103 +1,147 @@
-import { renderTypingAnalysis } from './typing-analysis-view.js';
-
 (() => {
 'use strict';
-const $=s=>document.querySelector(s);
+const $=selector=>document.querySelector(selector);
 const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
 let records=[];
-const api=async(url)=>{const r=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Unable to load results.');return d;};
-const fmtDate=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});};
-const duration=v=>{const sec=Math.max(0,Math.floor(Number(v)||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');};
-const qualified=v=>['qualified','pass','passed','true','eligible'].includes(String(v||'').trim().toLowerCase());
+
+const api=async(url)=>{
+ const response=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||'Unable to load results.');
+ return data;
+};
+const fmtDate=value=>{
+ const date=new Date(value);
+ return Number.isNaN(date.getTime())?'—':date.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+};
+const duration=value=>{
+ const seconds=Math.max(0,Math.floor(Number(value)||0));
+ return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+};
+const number=value=>Number.isFinite(Number(value))?Number(value):0;
+const fmtNumber=value=>number(value).toLocaleString('en-IN',{maximumFractionDigits:2});
+const qualified=value=>['qualified','pass','passed','true','eligible'].includes(String(value||'').trim().toLowerCase());
+
 function filtered(){
- const q=$('#result-search').value.trim().toLowerCase(),status=$('#result-status').value,type=$('#result-type').value;
- return records.filter(x=>{
-  if(status==='qualified'&&!x.qualified)return false;
-  if(status==='not-qualified'&&x.qualified)return false;
-  if(type!=='all'&&x.source!==type)return false;
-  if(q&&!(x.examName+' '+x.examination_code+' '+x.passage_number).toLowerCase().includes(q))return false;
+ const query=$('#result-search').value.trim().toLowerCase();
+ const status=$('#result-status').value;
+ const type=$('#result-type').value;
+ return records.filter(result=>{
+  if(status==='qualified'&&!result.isQualified)return false;
+  if(status==='not-qualified'&&result.isQualified)return false;
+  if(type!=='all'&&result.source!==type)return false;
+  const searchable=[result.examName,result.examination_code,result.passage_number,result.passage_title].join(' ').toLowerCase();
+  if(query&&!searchable.includes(query))return false;
   return true;
  });
 }
+
+function makeCell(row,value,className){
+ const cell=document.createElement('td');
+ if(className)cell.className=className;
+ cell.textContent=String(value??'—');
+ row.append(cell);
+ return cell;
+}
 function render(){
- const list=filtered(),body=$('#result-table');body.replaceChildren();
+ const list=filtered();
+ const body=$('#result-table');
+ body.replaceChildren();
  $('#result-count').textContent=list.length+' of '+records.length+' saved attempts';
- $('#result-total').textContent=records.length;
- $('#result-qualified').textContent=records.filter(x=>x.qualified).length;
- const speeds=records.map(x=>Number(x.net_wpm)).filter(x=>Number.isFinite(x));
- $('#result-best-speed').textContent=(speeds.length?Math.max(...speeds):0)+' WPM';
+ $('#result-total').textContent=records.length.toLocaleString('en-IN');
+ $('#result-qualified').textContent=records.filter(result=>result.isQualified).length.toLocaleString('en-IN');
+ const speeds=records.map(result=>number(result.net_wpm)).filter(value=>value>0);
+ $('#result-best-speed').textContent=(speeds.length?Math.max(...speeds):0).toFixed(2)+' WPM';
+ const accuracies=records.filter(result=>result.typed_text_available!==false).map(result=>number(result.accuracy));
+ $('#result-average-accuracy').textContent=accuracies.length
+  ?(accuracies.reduce((sum,value)=>sum+value,0)/accuracies.length).toFixed(1)+'%'
+  :'—';
+ const totalStrokes=records.reduce((sum,result)=>sum+number(result.typed_keystrokes),0);
+ $('#result-total-keystrokes').textContent=totalStrokes.toLocaleString('en-IN');
  $('#result-empty').hidden=records.length>0;
- if(!list.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=9;td.className='empty-row';td.textContent=records.length?'No attempts match the current filters.':'No stored results yet.';tr.append(td);body.append(tr);return;}
- list.forEach(result=>{
+
+ if(!list.length){
   const tr=document.createElement('tr');
-  const cells=[
-   fmtDate(result.created_at),result.examName+' · '+result.examination_code,
-   'Passage '+result.passage_number,Number(result.net_wpm||0)+' WPM',
-   Number(result.accuracy||0)+'%',String(result.total_errors||0),
-   duration(result.time_taken),result.qualified?'Qualified':'Not qualified'
-  ];
-  cells.forEach((value,index)=>{
-   const td=document.createElement('td');td.textContent=String(value??'—');
-   if(index===7){const pill=document.createElement('span');pill.className='student-status';pill.textContent=value;td.replaceChildren(pill);}
-   tr.append(td);
-  });
-  const analysisCell=document.createElement('td');
-  const analysisButton=document.createElement('button');
-  analysisButton.type='button';analysisButton.className='btn btn-secondary btn-sm';
-  analysisButton.textContent=result.practice_session_id?'View analysis':'Legacy result';
-  analysisButton.disabled=!result.practice_session_id;
-  analysisButton.addEventListener('click',()=>openAnalysis(result));
-  analysisCell.append(analysisButton);tr.append(analysisCell);
+  const td=makeCell(tr,records.length?'No attempts match the current filters.':'No stored results yet.','empty-row');
+  td.colSpan=12;
   body.append(tr);
+  return;
+ }
+
+ list.forEach(result=>{
+  const row=document.createElement('tr');
+  makeCell(row,fmtDate(result.created_at));
+  const examCell=makeCell(row,result.examName+' · '+String(result.examination_code||''));
+  examCell.classList.add('result-exam-cell');
+  makeCell(row,'Passage '+String(result.passage_number||'—'));
+  makeCell(row,number(result.typed_keystrokes).toLocaleString('en-IN'));
+  makeCell(row,number(result.words_at_keystrokes).toLocaleString('en-IN'));
+  makeCell(row,fmtNumber(result.tentative_wpm)+' WPM');
+  makeCell(row,number(result.total_errors).toLocaleString('en-IN'));
+  makeCell(row,fmtNumber(result.net_wpm)+' WPM','result-actual-speed');
+  makeCell(row,number(result.accuracy).toFixed(1)+'%');
+  makeCell(row,duration(result.time_taken));
+  const outcomeCell=makeCell(row,result.isQualified?'Qualified':'Not Qualified');
+  const pill=document.createElement('span');
+  pill.className='student-status result-outcome '+(result.isQualified?'is-qualified':'is-not-qualified');
+  pill.textContent=result.isQualified?'Qualified':'Not Qualified';
+  outcomeCell.replaceChildren(pill);
+
+  const actionCell=document.createElement('td');
+  const link=document.createElement('a');
+  link.className='btn btn-primary btn-sm result-view-link';
+  link.href='/results/'+encodeURIComponent(result.id);
+  link.textContent='View Result';
+  link.setAttribute('aria-label','View detailed result for '+result.examName+', passage '+result.passage_number);
+  actionCell.append(link);
+  row.append(actionCell);
+  body.append(row);
  });
 }
-async function openAnalysis(result){
- const modal=$('#result-analysis-modal'),root=$('#result-history-analysis');
- modal.hidden=false;modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
- $('#result-analysis-meta').textContent=result.examName+' · Passage '+result.passage_number+' · '+fmtDate(result.created_at);
- root.replaceChildren();
- const loading=document.createElement('p');loading.className='result-analysis-unavailable';loading.textContent='Loading the saved reference and typed transcript…';root.append(loading);
- try{
-  const data=await api('/api/results/'+encodeURIComponent(result.id)+'/analysis');
-  root.replaceChildren();
-  if(!data.analysis||data.typedText===null){
-   const note=document.createElement('p');note.className='result-analysis-unavailable';
-   note.textContent='This is a historical result recorded before detailed session linking was introduced. Its score is preserved, but the original typed transcript is not available for side-by-side analysis.';
-   root.append(note);return;
-  }
-  renderTypingAnalysis(root,data.analysis,data.referenceText,data.typedText,data.inputMetrics||{});
- }catch(error){
-  root.replaceChildren();
-  const note=document.createElement('p');note.className='result-analysis-unavailable';note.textContent=error.message||'Unable to load this result analysis.';
-  root.append(note);
- }
-}
-function closeAnalysis(){
- const modal=$('#result-analysis-modal');
- modal.hidden=true;modal.setAttribute('aria-hidden','true');document.body.style.overflow='';
-}
+
 function csv(){
- const rows=[['Date','Exam code','Exam name','Passage number','Gross WPM','Net WPM','Accuracy','Errors','Time seconds','Qualification','Source']];
- filtered().forEach(r=>rows.push([r.created_at,r.examination_code,r.examName,r.passage_number,r.gross_wpm,r.net_wpm,r.accuracy,r.total_errors,r.time_taken,r.qualification,r.source]));
+ const headings=['Date','Exam code','Exam name','Passage number','Total keystrokes','Words at 5 strokes','Tentative WPM','Mistakes','Actual WPM','Accuracy','Duration seconds','Outcome','Source'];
+ const rows=[headings];
+ filtered().forEach(result=>rows.push([
+  result.created_at,result.examination_code,result.examName,result.passage_number,
+  result.typed_keystrokes,result.words_at_keystrokes,result.tentative_wpm,
+  result.total_errors,result.net_wpm,result.accuracy,result.time_taken,
+  result.qualification,result.source
+ ]));
  const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
  const blob=new Blob([rows.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'});
- const url=URL.createObjectURL(blob),anchor=document.createElement('a');
- anchor.href=url;anchor.download='typingskillzone-results.csv';anchor.click();URL.revokeObjectURL(url);
+ const url=URL.createObjectURL(blob);
+ const anchor=document.createElement('a');
+ anchor.href=url;anchor.download='typingskillzone-results.csv';anchor.click();
+ URL.revokeObjectURL(url);
 }
+
 async function init(){
  if(!token){location.replace('/login?redirect='+encodeURIComponent('/results'));return;}
- const [resultData,examData]=await Promise.all([api('/api/results?limit=250'),api('/api/exams')]);
- const names=new Map((examData.exams||[]).map(e=>[String(e.code).toUpperCase(),e.name]));
- records=(resultData.results||[]).map(row=>({
-  ...row,examName:names.get(String(row.examination_code||'').toUpperCase())||String(row.examination_code||'Unknown'),
-  source:['mock','practice'].includes(String(row.source))?String(row.source):'practice',qualified:qualified(row.qualification)
- })).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ const [resultData,examData]=await Promise.all([
+  api('/api/results?limit=250'),
+  api('/api/exams')
+ ]);
+ const names=new Map((examData.exams||[]).map(exam=>[String(exam.code).toUpperCase(),exam.name]));
+ records=(resultData.results||[]).map(row=>{
+  const examName=row.exam_name||names.get(String(row.examination_code||'').toUpperCase())||String(row.examination_code||'Unknown');
+  return {
+   ...row,
+   examName,
+   source:['mock','practice','exam'].includes(String(row.source))?String(row.source):'exam',
+   isQualified:qualified(row.qualification)
+  };
+ }).sort((left,right)=>new Date(right.created_at)-new Date(left.created_at));
  render();
 }
-['result-search','result-status','result-type'].forEach(id=>$('#'+id).addEventListener(id==='result-search'?'input':'change',render));
+['result-search','result-status','result-type'].forEach(id=>{
+ const element=$('#'+id);
+ element.addEventListener(id==='result-search'?'input':'change',render);
+});
 $('#result-export').addEventListener('click',csv);
-$('#close-result-analysis').addEventListener('click',closeAnalysis);
-$('#result-analysis-modal').addEventListener('click',event=>{if(event.target.id==='result-analysis-modal')closeAnalysis();});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#result-analysis-modal').hidden)closeAnalysis();});
-init().catch(error=>{const notice=$('#student-notice');notice.hidden=false;notice.dataset.kind='error';notice.textContent=error.message;$('#result-table').innerHTML='<tr><td class="empty-row" colspan="9">Result history is unavailable.</td></tr>';});
+init().catch(error=>{
+ const notice=$('#student-notice');
+ notice.hidden=false;notice.dataset.kind='error';notice.textContent=error.message;
+ $('#result-table').innerHTML='<tr><td class="empty-row" colspan="12">Result history is unavailable.</td></tr>';
+});
 })();
