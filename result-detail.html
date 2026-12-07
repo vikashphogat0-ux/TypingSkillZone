@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Detailed TypingSkillZone result report.">
+  <title>Your Report | TypingSkillZone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/styles/global.css">
+  <link rel="stylesheet" href="/src/styles/site-system.css">
+  <link rel="stylesheet" href="/src/styles/student-pages.css">
+</head>
+<body>
+<div class="student-layout">
+  <aside class="student-sidebar" id="student-sidebar" role="navigation" aria-label="Student navigation">
+    <a href="/dashboard" class="student-brand"><span class="student-brand-mark">⌨</span><span>TypingSkillZone</span></a>
+    <nav class="student-nav">
+      <div class="student-nav-group">
+        <span class="student-nav-label">Workspace</span>
+        <a href="/dashboard" data-route="/dashboard"><span class="student-nav-icon">▦</span>Dashboard</a>
+        <a href="/practice" data-route="/practice"><span class="student-nav-icon">⌨</span>Practice centre</a>
+        <a href="/passages" data-route="/passages"><span class="student-nav-icon">▤</span>Passage library</a>
+        <a href="/exams" data-route="/exams"><span class="student-nav-icon">▧</span>Examinations</a>
+      </div>
+      <div class="student-nav-group">
+        <span class="student-nav-label">Progress</span>
+        <a href="/results" data-route="/results" class="active"><span class="student-nav-icon">▧</span>Result history</a>
+        <a href="/analytics" data-route="/analytics"><span class="student-nav-icon">⌁</span>Analytics</a>
+      </div>
+      <div class="student-nav-group">
+        <span class="student-nav-label">Account</span>
+        <a href="/profile" data-route="/profile"><span class="student-nav-icon">♙</span>Profile</a>
+        <a href="/subscription" data-route="/subscription"><span class="student-nav-icon">◇</span>Subscription</a>
+      </div>
+    </nav>
+    <div class="student-sidebar-footer">
+      <div class="student-user">
+        <div class="student-avatar" id="student-avatar">S</div>
+        <div><p class="student-user-name" id="student-name">Student</p><p class="student-user-email" id="student-email"></p></div>
+      </div>
+      <button class="student-logout" id="student-logout" type="button">Sign out</button>
+    </div>
+  </aside>
+  <div class="student-sidebar-overlay" id="student-sidebar-overlay"></div>
+  <main class="student-main">
+    <header class="student-topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="student-mobile-menu" id="student-menu" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+        <h1 class="student-topbar-title">Typing Test Report</h1>
+      </div>
+      <div class="student-topbar-right"><span class="student-topbar-user" id="student-topbar-user">Student account</span></div>
+    </header>
+    <div class="student-content">
+      <div class="student-info-banner" id="result-detail-notice" role="status" hidden></div>
+      <section class="student-page-heading result-detail-heading">
+        <span class="student-eyebrow">PERFORMANCE REPORT</span>
+        <h2 id="result-detail-title">Your Report</h2>
+        <p id="result-detail-meta">Loading examination, passage and attempt details…</p>
+        <div class="result-detail-actions">
+          <a href="/results" class="btn btn-outline btn-sm" id="result-detail-back">Back to Result History</a>
+          <a href="#" class="btn btn-primary btn-sm" id="result-detail-retake" hidden>Retake Test</a>
+        </div>
+      </section>
+      <section class="student-panel result-detail-panel">
+        <div class="student-panel-header">
+          <h3>Detailed attempt analysis</h3>
+          <span class="student-muted" id="result-detail-outcome">Loading report…</span>
+        </div>
+        <div class="student-panel-body">
+          <div id="result-detail-analysis" class="result-analysis" aria-live="polite">
+            <p class="result-analysis-unavailable">Loading your saved reference and typed transcript…</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="/src/components/student-shell.js" defer></script>
+<script type="module" src="/src/components/result-detail.js?v=tsz-results-20261207-r13"></script>
+</body>
+</html>
