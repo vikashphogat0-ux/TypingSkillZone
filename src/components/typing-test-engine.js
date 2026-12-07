@@ -279,6 +279,8 @@ function updatePassageWordStates(){
 }
 function renderPassage(){
  syncLiveWordAligner();
+ const paragraphFormat=['normal','paragraph','tabbed','custom'].includes(passage?.format);
+ elements.passageContainer.classList.toggle('passage-paragraph-format',paragraphFormat);
  if(renderedPassageContent!==passageContent){
   const fragment=document.createDocumentFragment();
   const nodes=[];
