@@ -20,6 +20,10 @@ const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, stude
   readFile(new URL('../src/components/mock-exams.js', import.meta.url), 'utf8'),
   readFile(new URL('../src/styles/site-system.css', import.meta.url), 'utf8')
 ]);
+const [resultDetailPage, resultDetailController] = await Promise.all([
+  readFile(new URL('../result-detail.html', import.meta.url), 'utf8'),
+  readFile(new URL('../src/components/result-detail.js', import.meta.url), 'utf8')
+]);
 
 test('each published passage offers timed exam, free practice and a separate A4 PDF download', () => {
   assert.match(libraryController, /Start timed test/);
@@ -113,21 +117,33 @@ test('live progress updates during typing while performance metrics remain hidde
   assert.match(testEngine, /function renderTyped\(\)[\s\S]*?if\(input\.value!==state\.typedText\)input\.value=state\.typedText/);
 });
 
-test('completed attempt records a linked session and detailed keyboard metrics', () => {
+test('completed attempt records keyboard metrics and links to its saved report', () => {
   assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode\}/);
   assert.match(testEngine, /sessionId:state\.sessionId/);
   assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\)/);
+  assert.match(testEngine, /savedResultId=Number\(saved\?\.result\?\.id\)/);
+  assert.match(testEngine, /reportLink\.href='\/results\/'/);
+  assert.match(testPage, /id="view-result-report"/);
   assert.match(testEngine, /backspacePresses\+\+|backspacePresses\+=1/);
   assert.match(testEngine, /tabPresses\+\+|tabPresses\+=1/);
 });
 
-test('historical result page exposes authenticated reference-versus-typed analysis', () => {
-  assert.match(resultsPage, /result-analysis-modal/);
-  assert.match(resultsPage, /result-history-analysis/);
-  assert.match(resultsController, /\/api\/results\/.*\/analysis/);
-  assert.match(resultsController, /renderTypingAnalysis/);
-  assert.match(analysisView, /REFERENCE PASSAGE/);
-  assert.match(analysisView, /TYPED CONTENT/);
+test('result history follows the RKC metric columns and opens a dedicated report page', () => {
+  assert.match(resultsPage, /result-history-table/);
+  assert.match(resultsPage, /Total No\. of Strokes Typed/);
+  assert.match(resultsPage, /Words @ 5 Strokes/);
+  assert.match(resultsPage, /Tentative Speed/);
+  assert.match(resultsPage, /No\. of Mistakes Done/);
+  assert.match(resultsPage, /Actual Speed/);
+  assert.match(resultsPage, /View Typing Result/);
+  assert.match(resultsController, /href='\/results\/'/);
+  assert.match(indexSource, /app\.get\('\/results\/:resultId'/);
+  assert.match(resultDetailPage, /Your Report/);
+  assert.match(resultDetailPage, /result-detail-analysis/);
+  assert.match(resultDetailController, /\/api\/results\/.*\/analysis/);
+  assert.match(resultDetailController, /renderTypingAnalysis/);
+  assert.match(analysisView, /QUESTION PARAGRAPH/);
+  assert.match(analysisView, /YOUR RESPONSE WITH EVALUATION/);
   assert.match(analysisView, /Substituted characters/);
   assert.match(analysisView, /Omitted words/);
   assert.match(analysisView, /Spacing errors/);
@@ -282,6 +298,20 @@ test('joined and split reference words use the shared live cursor and map every 
   assert.match(analysisView, /INCOMPLETE WORD · FULL/);
 });
 
+test('the typing report summary uses the aligned score and RKC keystroke metrics', () => {
+  assert.match(analysisView, /Total type keystrokes/);
+  assert.match(analysisView, /Typed word/);
+  assert.match(analysisView, /Correct word/);
+  assert.match(analysisView, /Incorrect word/);
+  assert.match(analysisView, /Tentative speed/);
+  assert.match(analysisView, /Actual speed/);
+  assert.match(analysisView, /Question Paragraph vs Your Response/);
+  assert.match(indexSource, /deriveSavedAttemptMetrics/);
+  assert.match(indexSource, /typed_keystrokes: keystrokes/);
+  assert.match(indexSource, /stored_accuracy: record\.accuracy/);
+  assert.match(testEngine, /typedKeystrokes:result\.typedLength/);
+});
+
 test('typing analysis data migration is additive and preserves historic results', () => {
   assert.match(migration, /ALTER TABLE practice_sessions ADD COLUMN input_metrics TEXT/);
   assert.match(migration, /ALTER TABLE results ADD COLUMN practice_session_id/);
@@ -313,9 +343,9 @@ test('changing the visual mode updates the active panel visibility and selected-
 test('typing test document and engine modules bypass stale service-worker caches', () => {
   assert.match(indexSource, /if \(path === '\/test\.html'\)/);
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r12/);
+  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r13/);
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
-  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r12/);
+  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r13/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v3'/);
   const precacheEntries = serviceWorkerSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] || '';
   assert.doesNotMatch(precacheEntries, /\/test\.html/);
