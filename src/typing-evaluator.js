@@ -395,72 +395,79 @@ function alignWords(expectedTokens, typedTokens) {
  * It adds only newly completed typed words (one DP column each), avoiding a
  * full passage re-analysis on every key press.
  */
+/**
+ * Live RKC-style word-to-word reference mapping.
+ *
+ * The current reference word is determined by the number of completed typed
+ * words, never by searching the entire passage for a repeated token. Each
+ * completed typed word maps to the same ordinal reference word and is marked
+ * correct / partial / wrong. Words beyond the source passage are marked extra.
+ *
+ * The final result report still uses full sequence alignment so omissions and
+ * insertions can be diagnosed separately without changing exam scoring.
+ */
 export function createLiveWordAligner(expectedText) {
   const expectedTokens = tokenizeWithOffsets(expectedText);
   const typedTokens = [];
-  const traceColumns = [new Uint8Array(expectedTokens.length + 1)];
-  let previous = new Uint32Array(expectedTokens.length + 1);
-  for (let index = 0; index <= expectedTokens.length; index++) previous[index] = index * 2;
+  const wordStates = [];
 
   function append(word) {
     const typed = { value: String(word ?? '') };
-    if (!typed.value) return;
-    typedTokens.push(typed);
-    const column = typedTokens.length;
-    const current = new Uint32Array(expectedTokens.length + 1);
-    const trace = new Uint8Array(expectedTokens.length + 1);
-    current[0] = column * 2;
-    trace[0] = 3;
+    if (!typed.value) return null;
 
-    for (let row = 1; row <= expectedTokens.length; row++) {
-      const expected = expectedTokens[row - 1];
-      const difference = wordSubstitutionCost(expected, typed);
-      const substitution = previous[row - 1] + difference;
-      const omission = current[row - 1] + 2;
-      const insertion = previous[row] + 2;
-      const best = Math.min(substitution, omission, insertion);
-      current[row] = best;
-      if (difference === 0 && substitution === best) trace[row] = 1;
-      else if (omission === best) trace[row] = 2;
-      else if (insertion === best) trace[row] = 3;
-      else trace[row] = 1;
+    const typedIndex = typedTokens.length;
+    const expected = expectedTokens[typedIndex] || null;
+    typedTokens.push(typed);
+
+    if (!expected) {
+      const entry = {
+        expectedIndex: -1,
+        typedIndex,
+        expected: '',
+        typed: typed.value,
+        status: 'extra',
+        errorType: 'insertion',
+        characterDiffs: alignWordCharacters('', typed.value)
+      };
+      wordStates.push(entry);
+      return entry;
     }
 
-    traceColumns.push(trace);
-    previous = current;
+    const errorType = classifyWordDifference(expected.value, typed.value);
+    const status = errorType === 'correct' ? 'correct' :
+      ['capitalization', 'punctuation', 'case-and-punctuation'].includes(errorType) ? 'partial' : 'wrong';
+    const entry = {
+      expectedIndex: typedIndex,
+      typedIndex,
+      expected: expected.value,
+      typed: typed.value,
+      status,
+      errorType,
+      characterDiffs: status === 'correct' ? [] : alignWordCharacters(expected.value, typed.value)
+    };
+    wordStates.push(entry);
+    return entry;
   }
 
-  function getLastMatchedExpectedIndex() {
-    let row = expectedTokens.length;
-    let column = typedTokens.length;
-    let lastMatched = -1;
-    while (row > 0 && column > 0) {
-      const operation = traceColumns[column][row];
-      if (operation === 1) {
-        if (lastMatched < 0) {
-          const expectedValue = expectedTokens[row - 1].value;
-          const typedValue = typedTokens[column - 1].value;
-          const distance = countCharacterErrors(expectedValue, typedValue);
-          const maxLength = Math.max(graphemes(expectedValue).length, graphemes(typedValue).length, 1);
-          const clearlyUnrelated = distance >= 3 && distance / maxLength >= 0.7;
-          if (!clearlyUnrelated) lastMatched = row - 1;
-        }
-        row--;
-        column--;
-      } else if (operation === 2) {
-        row--;
-      } else {
-        column--;
-      }
-    }
-    return lastMatched;
+  function getCurrentExpectedIndex() {
+    return Math.min(typedTokens.length, Math.max(0, expectedTokens.length - 1));
   }
 
   return {
     append,
-    getLastMatchedExpectedIndex,
-    get expectedWordCount() { return expectedTokens.length; },
-    get typedWordCount() { return typedTokens.length; }
+    getCurrentExpectedIndex,
+    getLastMatchedExpectedIndex() {
+      return Math.min(typedTokens.length - 1, expectedTokens.length - 1);
+    },
+    getWordStates() {
+      return wordStates;
+    },
+    get expectedWordCount() {
+      return expectedTokens.length;
+    },
+    get typedWordCount() {
+      return typedTokens.length;
+    }
   };
 }
 
