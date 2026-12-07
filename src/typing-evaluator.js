@@ -428,7 +428,14 @@ export function createLiveWordAligner(expectedText) {
     while (row > 0 && column > 0) {
       const operation = traceColumns[column][row];
       if (operation === 1) {
-        if (lastMatched < 0) lastMatched = row - 1;
+        if (lastMatched < 0) {
+          const expectedValue = expectedTokens[row - 1].value;
+          const typedValue = typedTokens[column - 1].value;
+          const distance = countCharacterErrors(expectedValue, typedValue);
+          const maxLength = Math.max(graphemes(expectedValue).length, graphemes(typedValue).length, 1);
+          const clearlyUnrelated = distance >= 3 && distance / maxLength >= 0.7;
+          if (!clearlyUnrelated) lastMatched = row - 1;
+        }
         row--;
         column--;
       } else if (operation === 2) {
