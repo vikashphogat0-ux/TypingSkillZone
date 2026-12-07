@@ -11,6 +11,49 @@ function wordTokens(text) {
   return normalized ? normalized.split(/\s+/u) : [];
 }
 
+/**
+ * Count character edits with grapheme-aware Levenshtein distance.
+ * This prevents one omitted/inserted character from shifting every later
+ * character into a false error while retaining one-error-per-character scoring.
+ */
+export function countCharacterErrors(expectedText, typedText) {
+  let expected = graphemes(expectedText);
+  let typed = graphemes(typedText);
+
+  let prefix = 0;
+  while (prefix < expected.length && prefix < typed.length &&
+         expected[prefix] === typed[prefix]) prefix++;
+  let expectedEnd = expected.length;
+  let typedEnd = typed.length;
+  while (expectedEnd > prefix && typedEnd > prefix &&
+         expected[expectedEnd - 1] === typed[typedEnd - 1]) {
+    expectedEnd--;
+    typedEnd--;
+  }
+  expected = expected.slice(prefix, expectedEnd);
+  typed = typed.slice(prefix, typedEnd);
+
+  if (!expected.length) return typed.length;
+  if (!typed.length) return expected.length;
+  if (typed.length > expected.length) [expected, typed] = [typed, expected];
+
+  let previous = new Uint32Array(typed.length + 1);
+  let current = new Uint32Array(typed.length + 1);
+  for (let column = 0; column <= typed.length; column++) previous[column] = column;
+
+  for (let row = 1; row <= expected.length; row++) {
+    current[0] = row;
+    for (let column = 1; column <= typed.length; column++) {
+      const substitution = previous[column - 1] + (expected[row - 1] === typed[column - 1] ? 0 : 1);
+      const omission = previous[column] + 1;
+      const insertion = current[column - 1] + 1;
+      current[column] = Math.min(substitution, omission, insertion);
+    }
+    [previous, current] = [current, previous];
+  }
+  return previous[typed.length];
+}
+
 export function countWordErrors(expectedText, typedText) {
   let expected = wordTokens(expectedText);
   let actual = wordTokens(typedText);
@@ -53,15 +96,8 @@ export function evaluateTyping({
 }) {
   const expected = graphemes(expectedText);
   const typed = graphemes(typedText);
-  let correctChars = 0;
-
-  for (let index = 0; index < Math.max(expected.length, typed.length); index += 1) {
-    if (index < expected.length && index < typed.length && expected[index] === typed[index]) {
-      correctChars += 1;
-    }
-  }
-
-  const characterErrors = Math.max(expected.length, typed.length) - correctChars;
+  const characterErrors = countCharacterErrors(expectedText, typedText);
+  const correctChars = Math.max(expected.length, typed.length) - characterErrors;
   const errorCount = evaluationMode === 'word'
     ? countWordErrors(expectedText, typedText)
     : characterErrors;
@@ -173,57 +209,47 @@ function alignWordCharacters(expectedWord, typedWord) {
   return operations.reverse();
 }
 
-function alignWords(expectedTokens, typedTokens) {
+function wordSubstitutionCost(expected, typed) {
+  const difference = classifyWordDifference(expected.value, typed.value);
+  if (difference === 'correct') return 0;
+  return ['capitalization', 'punctuation', 'case-and-punctuation'].includes(difference) ? 1 : 2;
+}
+
+function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedOffset = 0) {
   const rows = expectedTokens.length + 1;
   const columns = typedTokens.length + 1;
-  const cellCount = rows * columns;
-  if (cellCount > 4000000) {
-    const fallback = [];
-    const length = Math.max(expectedTokens.length, typedTokens.length);
-    for (let index = 0; index < length; index += 1) {
-      const expected = expectedTokens[index];
-      const typed = typedTokens[index];
-      if (!expected) fallback.push({ expectedIndex: -1, typedIndex: index, expected: '', typed: typed.value, status: 'extra', errorType: 'insertion', characterDiffs: [] });
-      else if (!typed) fallback.push({ expectedIndex: index, typedIndex: -1, expected: expected.value, typed: '', status: 'missing', errorType: 'omission', characterDiffs: [] });
-      else {
-        const errorType = classifyWordDifference(expected.value, typed.value);
-        fallback.push({
-          expectedIndex: index, typedIndex: index, expected: expected.value, typed: typed.value,
-          status: errorType === 'correct' ? 'correct' : ['capitalization', 'punctuation', 'case-and-punctuation'].includes(errorType) ? 'partial' : 'wrong',
-          errorType,
-          characterDiffs: errorType === 'correct' ? [] : alignWordCharacters(expected.value, typed.value)
-        });
-      }
-    }
-    return fallback;
-  }
-
   const costs = Array.from({ length: rows }, () => new Uint32Array(columns));
   const trace = Array.from({ length: rows }, () => new Uint8Array(columns));
-  for (let row = 1; row < rows; row += 1) {
+  for (let row = 1; row < rows; row++) {
     costs[row][0] = row * 2;
     trace[row][0] = 2;
   }
-  for (let column = 1; column < columns; column += 1) {
+  for (let column = 1; column < columns; column++) {
     costs[0][column] = column * 2;
     trace[0][column] = 3;
   }
 
-  for (let row = 1; row < rows; row += 1) {
-    for (let column = 1; column < columns; column += 1) {
-      const difference = classifyWordDifference(
-        expectedTokens[row - 1].value,
-        typedTokens[column - 1].value
-      );
-      const substitution = costs[row - 1][column - 1] + (
-        difference === 'correct' ? 0 :
-        ['capitalization', 'punctuation', 'case-and-punctuation'].includes(difference) ? 1 : 2
-      );
+  for (let row = 1; row < rows; row++) {
+    for (let column = 1; column < columns; column++) {
+      const expected = expectedTokens[row - 1];
+      const typed = typedTokens[column - 1];
+      const substitution = costs[row - 1][column - 1] + wordSubstitutionCost(expected, typed);
       const omission = costs[row - 1][column] + 2;
       const insertion = costs[row][column - 1] + 2;
       const best = Math.min(substitution, omission, insertion);
       costs[row][column] = best;
-      trace[row][column] = best === substitution ? 1 : best === omission ? 2 : 3;
+
+      // Prefer gaps over a non-exact substitution when the costs tie. This
+      // protects later exact matches when passages contain repeated words.
+      if (wordSubstitutionCost(expected, typed) === 0 && substitution === best) {
+        trace[row][column] = 1;
+      } else if (omission === best) {
+        trace[row][column] = 2;
+      } else if (insertion === best) {
+        trace[row][column] = 3;
+      } else {
+        trace[row][column] = 1;
+      }
     }
   }
 
@@ -239,35 +265,120 @@ function alignWords(expectedTokens, typedTokens) {
       const status = errorType === 'correct' ? 'correct' :
         ['capitalization', 'punctuation', 'case-and-punctuation'].includes(errorType) ? 'partial' : 'wrong';
       aligned.push({
-        expectedIndex: row - 1,
-        typedIndex: column - 1,
+        expectedIndex: row - 1 + expectedOffset,
+        typedIndex: column - 1 + typedOffset,
         expected: expected.value,
         typed: typed.value,
         status,
         errorType,
         characterDiffs: status === 'correct' ? [] : alignWordCharacters(expected.value, typed.value)
       });
-      row -= 1;
-      column -= 1;
+      row--;
+      column--;
     } else if (row > 0 && (column === 0 || operation === 2)) {
       aligned.push({
-        expectedIndex: row - 1, typedIndex: -1,
+        expectedIndex: row - 1 + expectedOffset, typedIndex: -1,
         expected: expectedTokens[row - 1].value, typed: '',
         status: 'missing', errorType: 'omission',
         characterDiffs: alignWordCharacters(expectedTokens[row - 1].value, '')
       });
-      row -= 1;
+      row--;
     } else {
       aligned.push({
-        expectedIndex: -1, typedIndex: column - 1,
+        expectedIndex: -1, typedIndex: column - 1 + typedOffset,
         expected: '', typed: typedTokens[column - 1].value,
         status: 'extra', errorType: 'insertion',
         characterDiffs: alignWordCharacters('', typedTokens[column - 1].value)
       });
-      column -= 1;
+      column--;
     }
   }
   return aligned.reverse();
+}
+
+function lastWordAlignmentCosts(expectedTokens, typedTokens) {
+  const columns = typedTokens.length + 1;
+  let previous = new Uint32Array(columns);
+  let current = new Uint32Array(columns);
+  for (let column = 0; column < columns; column++) previous[column] = column * 2;
+
+  for (let row = 1; row <= expectedTokens.length; row++) {
+    current[0] = row * 2;
+    for (let column = 1; column < columns; column++) {
+      const substitution = previous[column - 1] +
+        wordSubstitutionCost(expectedTokens[row - 1], typedTokens[column - 1]);
+      const omission = previous[column] + 2;
+      const insertion = current[column - 1] + 2;
+      current[column] = Math.min(substitution, omission, insertion);
+    }
+    [previous, current] = [current, previous];
+  }
+  return previous;
+}
+
+/**
+ * Hirschberg alignment keeps the full-passage word map correct even when a
+ * very long passage would exceed the memory cap of the ordinary DP matrix.
+ */
+function alignWordsLinearSpace(expectedTokens, typedTokens, expectedOffset = 0, typedOffset = 0) {
+  const expectedLength = expectedTokens.length;
+  const typedLength = typedTokens.length;
+
+  if (!expectedLength) {
+    return typedTokens.map((token, index) => ({
+      expectedIndex: -1, typedIndex: index + typedOffset,
+      expected: '', typed: token.value, status: 'extra', errorType: 'insertion',
+      characterDiffs: alignWordCharacters('', token.value)
+    }));
+  }
+  if (!typedLength) {
+    return expectedTokens.map((token, index) => ({
+      expectedIndex: index + expectedOffset, typedIndex: -1,
+      expected: token.value, typed: '', status: 'missing', errorType: 'omission',
+      characterDiffs: alignWordCharacters(token.value, '')
+    }));
+  }
+  if (expectedLength <= 1 || typedLength <= 1 || expectedLength * typedLength <= 12000) {
+    return alignWordsSmall(expectedTokens, typedTokens, expectedOffset, typedOffset);
+  }
+
+  const middle = Math.floor(expectedLength / 2);
+  const leftExpected = expectedTokens.slice(0, middle);
+  const rightExpected = expectedTokens.slice(middle).reverse();
+  const reverseTyped = typedTokens.slice().reverse();
+
+  const leftCosts = lastWordAlignmentCosts(leftExpected, typedTokens);
+  const rightCosts = lastWordAlignmentCosts(rightExpected, reverseTyped);
+  let split = 0;
+  let bestCost = Number.POSITIVE_INFINITY;
+  for (let column = 0; column <= typedLength; column++) {
+    const cost = leftCosts[column] + rightCosts[typedLength - column];
+    if (cost < bestCost) {
+      bestCost = cost;
+      split = column;
+    }
+  }
+
+  const left = alignWordsLinearSpace(
+    leftExpected,
+    typedTokens.slice(0, split),
+    expectedOffset,
+    typedOffset
+  );
+  const right = alignWordsLinearSpace(
+    expectedTokens.slice(middle),
+    typedTokens.slice(split),
+    expectedOffset + middle,
+    typedOffset + split
+  );
+  return left.concat(right);
+}
+
+function alignWords(expectedTokens, typedTokens) {
+  const cellCount = (expectedTokens.length + 1) * (typedTokens.length + 1);
+  return cellCount > 4000000
+    ? alignWordsLinearSpace(expectedTokens, typedTokens)
+    : alignWordsSmall(expectedTokens, typedTokens);
 }
 
 export function analyzeTyping(expectedText, typedText) {
