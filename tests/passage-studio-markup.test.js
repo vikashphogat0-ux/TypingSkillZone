@@ -76,3 +76,24 @@ test('the actual typing workspace uses the same branded passage paper and record
   assert.match(testEngine, /passageSheetWordCount\.textContent/);
   assert.match(testEngine, /'normal','paragraph','tabbed'/);
 });
+
+
+test('CSV imports expose per-row previews and keep source metadata out of the examination text', () => {
+  assert.match(html, /one data row becomes one passage/i);
+  assert.match(extractor, /function extractCsvPassages/);
+  assert.match(extractor, /csvColumnIndexes/);
+  assert.match(controller, /queue-file-preview/);
+  assert.match(controller, /segment\.sourceRowNumber/);
+  assert.match(controller, /format only the selected passage text/i);
+  assert.match(controller, /currentItem\(\)\?String\(currentItem\(\)\.examContent/);
+});
+
+test('passage typeface selection is saved with the profile and reused by the student typing engine', () => {
+  assert.match(html, /id="format-font-family"/);
+  for (const font of ['auto','ibm-plex-mono','arial','courier-new','noto-sans-devanagari','mangal']) {
+    assert.match(html, new RegExp('value="' + font + '"'));
+  }
+  assert.match(controller, /fontFamily:passageFontStacks/);
+  assert.match(controller, /fontFamily:passageFontStacks\[c\.fontFamily\]/);
+  assert.match(testEngine, /fontStacks\[config\.fontFamily\]/);
+});
