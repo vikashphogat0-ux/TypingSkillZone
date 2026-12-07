@@ -474,29 +474,35 @@ function coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, t
     const current = alignedRows[index];
     const next = alignedRows[index + 1];
 
-    if (current && next &&
-        current.expectedIndex >= 0 && current.typedIndex >= 0 &&
-        next.expectedIndex === current.expectedIndex + 1 && next.typedIndex === -1 &&
-        current.expectedIndex + 1 < expectedTokens.length) {
-      const expectedStart = current.expectedIndex;
-      const expectedPair = expectedTokens[expectedStart].value + expectedTokens[expectedStart + 1].value;
-      const typedWord = typedTokens[current.typedIndex]?.value || '';
-      if (normalizeBoundaryText(expectedPair) === normalizeBoundaryText(typedWord)) {
-        const expectedText = expectedTokens[expectedStart].value + ' ' + expectedTokens[expectedStart + 1].value;
-        rows.push({
-          expectedIndex: expectedStart,
-          expectedIndexEnd: expectedStart + 1,
-          typedIndex: current.typedIndex,
-          typedIndexEnd: current.typedIndex,
-          expected: expectedText,
-          typed: typedWord,
-          status: 'partial',
-          errorType: 'spacing-merge',
-          spacingError: { expected: ' ', typed: '', paragraphBreak: false, tabDifference: false },
-          characterDiffs: alignWordCharacters(expectedText, typedWord)
-        });
-        index += 2;
-        continue;
+    if (current && next) {
+      const mapped = current.typedIndex >= 0 ? current : (next.typedIndex >= 0 ? next : null);
+      const skipped = current.status === 'missing' ? current : (next.status === 'missing' ? next : null);
+      if (mapped && skipped &&
+          mapped.typedIndex >= 0 && skipped.expectedIndex >= 0 &&
+          mapped.expectedIndex >= 0 &&
+          Math.abs(mapped.expectedIndex - skipped.expectedIndex) === 1) {
+        const expectedStart = Math.min(mapped.expectedIndex, skipped.expectedIndex);
+        if (expectedStart + 1 < expectedTokens.length) {
+          const expectedPair = expectedTokens[expectedStart].value + expectedTokens[expectedStart + 1].value;
+          const typedWord = typedTokens[mapped.typedIndex]?.value || '';
+          if (normalizeBoundaryText(expectedPair) === normalizeBoundaryText(typedWord)) {
+            const expectedText = expectedTokens[expectedStart].value + ' ' + expectedTokens[expectedStart + 1].value;
+            rows.push({
+              expectedIndex: expectedStart,
+              expectedIndexEnd: expectedStart + 1,
+              typedIndex: mapped.typedIndex,
+              typedIndexEnd: mapped.typedIndex,
+              expected: expectedText,
+              typed: typedWord,
+              status: 'partial',
+              errorType: 'spacing-merge',
+              spacingError: { expected: ' ', typed: '', paragraphBreak: false, tabDifference: false },
+              characterDiffs: alignWordCharacters(expectedText, typedWord)
+            });
+            index += 2;
+            continue;
+          }
+        }
       }
     }
 
