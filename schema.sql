@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS results (
   qualification TEXT NOT NULL,
   time_taken INTEGER NOT NULL,
   source TEXT DEFAULT 'mock',
-  practice_session_id INTEGER,
+  practice_session_id INTEGER REFERENCES practice_sessions(id),
   created_at TEXT DEFAULT (datetime('now')),
   FOREIGN KEY (student_id) REFERENCES users(id),
   FOREIGN KEY (examination_profile_id) REFERENCES student_profiles(id)
