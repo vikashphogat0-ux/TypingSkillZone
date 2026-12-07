@@ -343,6 +343,34 @@ function lastWordAlignmentCosts(expectedTokens, typedTokens) {
 }
 
 /**
+ * Cost for aligning each expected-prefix length against the complete typed
+ * sequence. Unlike lastWordAlignmentCosts (used by Hirschberg column splits),
+ * this vector is indexed by expected/reference rows.
+ */
+function expectedPrefixAlignmentCosts(expectedTokens, typedTokens) {
+  const columns = typedTokens.length + 1;
+  let previous = new Uint32Array(columns);
+  let current = new Uint32Array(columns);
+  const costsByExpectedPrefix = new Uint32Array(expectedTokens.length + 1);
+  for (let column = 0; column < columns; column++) previous[column] = column * 2;
+  costsByExpectedPrefix[0] = previous[typedTokens.length];
+
+  for (let row = 1; row <= expectedTokens.length; row++) {
+    current[0] = row * 2;
+    for (let column = 1; column < columns; column++) {
+      const substitution = previous[column - 1] +
+        wordSubstitutionCost(expectedTokens[row - 1], typedTokens[column - 1]);
+      const omission = previous[column] + 2;
+      const insertion = current[column - 1] + 2;
+      current[column] = Math.min(substitution, omission, insertion);
+    }
+    [previous, current] = [current, previous];
+    costsByExpectedPrefix[row] = previous[typedTokens.length];
+  }
+  return costsByExpectedPrefix;
+}
+
+/**
  * Hirschberg alignment keeps the full-passage word map correct even when a
  * very long passage would exceed the memory cap of the ordinary DP matrix.
  */
@@ -407,7 +435,7 @@ function alignWords(expectedTokens, typedTokens) {
   // Find the best end of the attempted reference span with a linear-memory
   // pass, then run Hirschberg only over that prefix. This prevents the full
   // untyped passage tail from being reported as omissions on long tests.
-  const costs = lastWordAlignmentCosts(expectedTokens, typedTokens);
+  const costs = expectedPrefixAlignmentCosts(expectedTokens, typedTokens);
   let endRow = 0;
   let bestCost = Number.POSITIVE_INFINITY;
   for (let row = 0; row <= expectedTokens.length; row += 1) {
