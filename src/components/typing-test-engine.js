@@ -228,7 +228,7 @@ async function startTest(){
   state.sessionSaved=false;state.resultSaved=false;state.status='running';
   hideStartModal();elements.typingInput.readOnly=false;elements.typingInput.placeholder='';
   elements.inputWrapper.classList.add('active');elements.header.classList.add('running');elements.typingInput.focus();
-  toast('Test ready. Timer starts with your first keystroke.');
+  toast(mode==='practice'?'Free practice is ready. Click the typing box and begin.':'Timed exam is ready. Click the typing box and begin; the timer starts with your first character.');
  }catch(error){toast(error.message||'Could not start the typing session.');}
  finally{elements.confirmStart.disabled=false;}
 }
