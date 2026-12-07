@@ -153,15 +153,17 @@ function renderPreview(){
  const c=config(),f=format(),source=examText(),body=$('#exam-paper-body');
  body.replaceChildren();
  body.dataset.format=f;
- const segments=['paragraph','custom'].includes(f)?source.split(/\n\s*\n/u):[source];
+ const paragraphMode=['normal','paragraph','tabbed','custom'].includes(f);
+ const segments=paragraphMode?source.split(/\n+/u).filter(segment=>segment.trim()):[source];
  segments.forEach((segment,index)=>{
   const p=document.createElement('p');
   p.className='exam-preview-paragraph';
   p.textContent=segment;
-  p.style.margin='0 0 '+(['paragraph','custom'].includes(f)?c.paragraphSpacing:0)+'px';
+  p.style.margin='0 0 '+(['paragraph','tabbed','custom'].includes(f)?c.paragraphSpacing:0)+'px';
   p.style.textIndent=(['paragraph','custom'].includes(f)?c.indentation:0)+'px';
   body.append(p);
  });
+ body.style.whiteSpace='pre-wrap';
  body.style.fontSize=c.fontSize+'px';
  body.style.lineHeight=String(c.lineSpacing);
  body.style.textAlign=c.textAlign;
@@ -170,6 +172,9 @@ function renderPreview(){
  body.style.fontFamily=/hindi|devanagari/i.test($('#passage-language').value)?'"Noto Sans Devanagari","IBM Plex Mono",monospace':'"IBM Plex Mono",monospace';
  $('#exam-paper').style.maxWidth=c.containerWidth+'px';
  $('#exam-paper-title').textContent=$('#passage-title').value.trim()||'Passage title preview';
+ $('#exam-paper-brand-exam').textContent=(currentExam()?.name||'Select an examination')+' · '+($('#passage-language').value||'Language not set').toUpperCase();
+ $('#exam-paper-record-id').textContent=editing?'PASSAGE RECORD ID · '+editing.id:'PASSAGE NUMBER · '+String(previewPassageNumber()).padStart(2,'0')+' · ID ASSIGNED ON SAVE';
+ const paperMetrics=metrics(source);$('#exam-paper-word-count').textContent=paperMetrics.words;$('#exam-paper-character-count').textContent=paperMetrics.chars;
  $('#preview-exam-name').textContent=currentExam()?.name||'Select an examination';
  $('#preview-format-label').textContent=(names[f]||'Custom')+' format';
  const m=metrics(source);$('#preview-metrics').textContent=m.words+' words · '+m.chars+' characters · '+m.paragraphs+' paragraphs';
@@ -181,8 +186,8 @@ function validate(){
  if(source.trim().length<40)errors.push('Original Source must contain at least 40 characters.');
  if(content.trim().length<40)errors.push('Examination Text must contain at least 40 characters.');
  if(exam&&String($('#passage-language').value).toLowerCase()!==String(exam.language).toLowerCase())errors.push('Passage language must match the examination.');
- if(format()==='tabbed'&&!content.includes('\t'))warnings.push('Tab format selected, but no actual tab characters were detected.');
- if(format()==='paragraph'&&metrics(content).paragraphs<2)warnings.push('Paragraph format selected, but fewer than two paragraphs were detected.');
+ if(format()==='tabbed'&&!/^\t/m.test(content))warnings.push('Tab & Para is selected, but every paragraph must begin with an actual Tab character. Apply the formatter.');
+ if(['normal','paragraph','tabbed'].includes(format())&&metrics(content).paragraphs<2)warnings.push('The selected paragraph format contains fewer than two paragraphs.');
  if(format()==='continuous'&&/[\t\n]/.test(content))warnings.push('Continuous format still contains tabs or line breaks. Apply the formatter to normalize them.');
  const list=$('#validation-list');list.replaceChildren();
  [...errors.map(x=>['!','is-error',x]),...warnings.map(x=>['△','is-warning',x])].forEach(([icon,kind,label])=>{
