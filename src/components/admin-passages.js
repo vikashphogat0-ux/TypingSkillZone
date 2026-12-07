@@ -1,4 +1,4 @@
-import { formatPassageText } from './passage-formatting.js';
+import { formatPassageText, splitSourceParagraphs } from './passage-formatting.js';
 
 (() => {
 'use strict';
@@ -31,7 +31,7 @@ const bytes=n=>n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
 
 function detectFormat(text){
  const raw=String(text||'').replace(/\r\n?/g,'\n').trim();
- const paragraphs=raw.split(/\n\s*\n/u).filter(x=>x.trim());
+ const paragraphs=splitSourceParagraphs(raw);
  const tabs=(raw.match(/\t/g)||[]).length;
  const detected=tabs?'tabbed':paragraphs.length>=5?'paragraph':paragraphs.length>=2?'normal':raw.includes('\n')?'normal':'continuous';
  return {lines:raw?raw.split('\n').length:0,paragraphs:paragraphs.length,tabs,format:detected};
