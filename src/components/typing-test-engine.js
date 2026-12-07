@@ -23,7 +23,10 @@ const elements={
  endModalOverlay:$('end-modal-overlay'),pauseOverlay:$('pause-overlay'),confirmStart:$('confirm-start'),
  cancelStart:$('cancel-start'),resumeBtn:$('resume-btn'),endTestBtn:$('end-test-btn'),retakeTest:$('retake-test'),
  exitToDashboard:$('exit-to-dashboard'),exitBtn:$('exit-btn'),fullscreenBtn:$('fullscreen-btn'),
- inputHints:$('input-hints'),backspaceHint:$('backspace-hint'),pasteHint:$('paste-hint')
+ inputHints:$('input-hints'),backspaceHint:$('backspace-hint'),pasteHint:$('paste-hint'),
+ passageSheetExam:$('passage-sheet-exam'),passageSheetTitle:$('passage-sheet-title'),
+ passageSheetNumber:$('passage-sheet-number'),passageSheetRecordId:$('passage-sheet-record-id'),
+ passageSheetWordCount:$('passage-sheet-word-count'),passageSheetCharacterCount:$('passage-sheet-character-count')
 };
 let splash=null;
 function showSplash(title,description,actionUrl='/passages'){
@@ -48,6 +51,7 @@ const units=text=>segmenter?Array.from(segmenter.segment(text),item=>item.segmen
 function formatTime(seconds){const s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 function setModalConfig(){
  elements.examName.textContent=testConfig.examName;
+ renderPassageSheetInfo();
  elements.passageTitle.textContent='Passage '+testConfig.passageNumber+' · '+testConfig.passageTitle;
  elements.passageSheetExam.textContent=testConfig.examName+' · '+String(testConfig.language||'').toUpperCase();
  elements.passageSheetTitle.textContent=testConfig.passageTitle;
@@ -75,6 +79,19 @@ function setModalConfig(){
   const divider=elements.errors.closest('.stat-item')?.previousElementSibling;if(divider?.classList.contains('stat-divider'))divider.hidden=true;
  }
 }
+
+function renderPassageSheetInfo(){
+ if(!testConfig||!passage)return;
+ const set=(node,value)=>{if(node)node.textContent=String(value??'');};
+ const words=(passageContent.match(/\S+/gu)||[]).length;
+ set(elements.passageSheetExam,(testConfig.examName||'Examination')+' · '+String(testConfig.language||'English').toUpperCase());
+ set(elements.passageSheetTitle,testConfig.passageTitle||('Passage '+testConfig.passageNumber));
+ set(elements.passageSheetNumber,'PASSAGE '+String(testConfig.passageNumber).padStart(2,'0'));
+ set(elements.passageSheetRecordId,'PASSAGE ID · '+testConfig.passageId);
+ set(elements.passageSheetWordCount,words);
+ set(elements.passageSheetCharacterCount,units(passageContent).length);
+}
+
 function showStartModal(){elements.startModalOverlay.hidden=false;elements.startModalOverlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
 function hideStartModal(){elements.startModalOverlay.hidden=true;elements.startModalOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 function toast(text){
