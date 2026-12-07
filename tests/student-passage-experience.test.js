@@ -2,13 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, studentStyles] = await Promise.all([
+const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, studentStyles, analysisView, resultsPage, resultsController, indexSource, migration] = await Promise.all([
   readFile(new URL('../passages.html', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/passages.js', import.meta.url), 'utf8'),
   readFile(new URL('../test.html', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/passage-pdf.js', import.meta.url), 'utf8'),
-  readFile(new URL('../src/styles/student-pages.css', import.meta.url), 'utf8')
+  readFile(new URL('../src/styles/student-pages.css', import.meta.url), 'utf8'),
+  readFile(new URL('../src/components/typing-analysis-view.js', import.meta.url), 'utf8'),
+  readFile(new URL('../results.html', import.meta.url), 'utf8'),
+  readFile(new URL('../src/components/results.js', import.meta.url), 'utf8'),
+  readFile(new URL('../src/index.js', import.meta.url), 'utf8'),
+  readFile(new URL('../migrations/0008_typing_analysis.sql', import.meta.url), 'utf8')
 ]);
 
 test('each published passage offers timed exam, free practice and a separate A4 PDF download', () => {
@@ -76,4 +81,54 @@ test('aria-hidden keeps all inactive dialogs closed if boolean hidden attributes
   for (const id of ['start-modal-overlay', 'end-modal-overlay', 'pause-overlay']) {
     assert.match(testPage, new RegExp('id="' + id + '" hidden aria-hidden="true"'));
   }
+});
+
+
+test('typing launch offers three distinct exam interface modes', () => {
+  for (const mode of ['screen-to-screen', 'highlighted', 'paper-to-screen']) {
+    assert.match(testPage, new RegExp('name="display-mode" value="' + mode + '"'));
+  }
+  assert.match(testPage, /id="download-paper-reference"/);
+  assert.match(testPage, /id="paper-to-screen-notice"/);
+  assert.match(testEngine, /function applyDisplayMode/);
+  assert.match(testEngine, /data-display-mode=displayMode/);
+  assert.match(testEngine, /downloadPassageA4Pdf/);
+});
+
+test('no WPM, accuracy, error or completion metrics are shown during the typing attempt', () => {
+  assert.match(testPage, /#test-stats,\s*\.progress-bar-container\s*\{\s*display:none !important;/);
+  assert.match(testEngine, /function updateStats\(\)\{\s*if\(state\.status!=='finished'\)return;/);
+  assert.match(testEngine, /function renderTyped\(\)[\s\S]*?span\.className='typed-char';\s*span\.textContent=char/);
+});
+
+test('completed attempt records a linked session and detailed keyboard metrics', () => {
+  assert.match(testEngine, /inputMetrics:state\.inputMetrics/);
+  assert.match(testEngine, /sessionId:state\.sessionId/);
+  assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\)/);
+  assert.match(testEngine, /backspacePresses\+\+|backspacePresses\+=1/);
+  assert.match(testEngine, /tabPresses\+\+|tabPresses\+=1/);
+});
+
+test('historical result page exposes authenticated reference-versus-typed analysis', () => {
+  assert.match(resultsPage, /result-analysis-modal/);
+  assert.match(resultsPage, /result-history-analysis/);
+  assert.match(resultsController, /\/api\/results\/.*\/analysis/);
+  assert.match(resultsController, /renderTypingAnalysis/);
+  assert.match(analysisView, /REFERENCE PASSAGE/);
+  assert.match(analysisView, /TYPED CONTENT/);
+  assert.match(analysisView, /Substituted characters/);
+  assert.match(analysisView, /Omitted words/);
+  assert.match(analysisView, /Spacing errors/);
+});
+
+test('result details are scoped to the current student and the exact completed practice session', () => {
+  assert.match(indexSource, /app\.get\('\\/api\\/results\\/:resultId\\/analysis'/);
+  assert.match(indexSource, /WHERE r\.id = \? AND r\.student_id = \?/);
+  assert.match(indexSource, /WHERE id = \? AND student_id = \? AND exam_profile_id = \? AND passage_id = \? AND status = 'completed'/);
+});
+
+test('typing analysis data migration is additive and preserves historic results', () => {
+  assert.match(migration, /ALTER TABLE practice_sessions ADD COLUMN input_metrics TEXT/);
+  assert.match(migration, /ALTER TABLE results ADD COLUMN practice_session_id/);
+  assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE)\b/i);
 });
