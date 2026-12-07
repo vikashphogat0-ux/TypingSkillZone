@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countWordErrors, evaluateTyping } from '../src/typing-evaluator.js';
+import { analyzeTyping, countWordErrors, evaluateTyping } from '../src/typing-evaluator.js';
 
 test('whole-word evaluation counts a single character typo as one word error', () => {
   assert.equal(countWordErrors('typing skill zone', 'typong skill zone'), 1);
@@ -88,4 +88,66 @@ test('maximum errors and minimum accuracy are enforced independently', () => {
   assert.equal(result.requirements.accuracy.met, false);
   assert.equal(result.requirements.errors.met, false);
   assert.equal(result.qualified, false);
+});
+
+
+test('hybrid analysis aligns substitutions, omissions and inserted words without shifting later words', () => {
+  const analysis = analyzeTyping(
+    'the quick brown fox jumps',
+    'the quik brown fast jumps extra'
+  );
+  assert.equal(analysis.wordStats.exactWords, 3);
+  assert.equal(analysis.wordStats.substitutions, 2);
+  assert.equal(analysis.wordStats.extraWords, 1);
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.summary.fullMistakes, 3);
+  assert.deepEqual(analysis.rows.map(row => row.status), [
+    'correct', 'wrong', 'correct', 'wrong', 'correct', 'extra'
+  ]);
+});
+
+test('hybrid analysis separates capitalization and punctuation differences from spelling errors', () => {
+  const analysis = analyzeTyping('Hello, world!', 'hello world');
+  assert.equal(analysis.wordStats.capitalizationErrors, 1);
+  assert.equal(analysis.wordStats.punctuationErrors, 2);
+  assert.equal(analysis.summary.halfMistakes, 2);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.wordStats.substitutions, 0);
+});
+
+test('hybrid analysis detects missing and repeated spaces, paragraph breaks and tabs', () => {
+  const spaces = analyzeTyping('one two three', 'one  two three');
+  assert.equal(spaces.wordStats.spacingErrors, 1);
+  assert.equal(spaces.wordStats.paragraphBreakErrors, 0);
+
+  const paragraph = analyzeTyping('one\ntwo', 'one two');
+  assert.equal(paragraph.wordStats.spacingErrors, 1);
+  assert.equal(paragraph.wordStats.paragraphBreakErrors, 1);
+
+  const tabs = analyzeTyping('one\ttwo', 'one two');
+  assert.equal(tabs.wordStats.tabErrors, 1);
+});
+
+test('hybrid analysis works with Hindi grapheme clusters and reports character differences', () => {
+  const analysis = analyzeTyping('कर्मचारी व्यवस्था', 'कर्मचारी व्यावस्था');
+  assert.equal(analysis.wordStats.exactWords, 1);
+  assert.equal(analysis.wordStats.substitutions, 1);
+  assert.ok(analysis.characterStats.correctCharacters > 0);
+  assert.ok(analysis.characterStats.substitutions + analysis.characterStats.missingCharacters + analysis.characterStats.extraCharacters > 0);
+});
+
+test('hybrid diagnostics do not alter the configured exam scoring formula', () => {
+  const expectedText = 'alpha beta gamma';
+  const typedText = 'alpha betx gamma';
+  const score = evaluateTyping({
+    expectedText,
+    typedText,
+    elapsedSeconds: 60,
+    evaluationMode: 'word',
+    errorPenalty: 2
+  });
+  const analysis = analyzeTyping(expectedText, typedText);
+  assert.equal(score.errorCount, 1);
+  assert.equal(score.netWPM, 1);
+  assert.equal(analysis.summary.fullMistakes, 1);
 });
