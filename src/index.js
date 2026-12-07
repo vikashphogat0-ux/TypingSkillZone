@@ -123,7 +123,9 @@ const sessionUpdateSchema = z.object({
     backspacePresses: z.number().int().min(0).max(200000),
     deletePresses: z.number().int().min(0).max(200000),
     enterPresses: z.number().int().min(0).max(200000),
-    tabPresses: z.number().int().min(0).max(200000)
+    tabPresses: z.number().int().min(0).max(200000),
+    displayMode: z.enum(['screen-to-screen', 'highlighted', 'paper-to-screen']).optional(),
+    attemptMode: z.enum(['exam', 'mock', 'practice']).optional()
   }).strict().optional(),
   status: z.enum(['active', 'completed', 'abandoned']).optional()
 }).strict();
