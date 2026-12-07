@@ -508,7 +508,8 @@ function coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, t
 
     if (current && next &&
         current.expectedIndex >= 0 && current.typedIndex >= 0 &&
-        next.expectedIndex === -1 && next.typedIndex === current.typedIndex + 1) {
+        (next.expectedIndex === -1 || next.expectedIndex === current.expectedIndex + 1) &&
+        next.typedIndex === current.typedIndex + 1) {
       const expectedWord = expectedTokens[current.expectedIndex]?.value || '';
       const typedPair = (typedTokens[current.typedIndex]?.value || '') +
         (typedTokens[next.typedIndex]?.value || '');
@@ -569,8 +570,7 @@ function coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, t
   // classified by their own rules.
   if (!/\s$/u.test(typedSource) && rows.length) {
     const last = rows[rows.length - 1];
-    if (last.expectedIndex >= 0 && last.typedIndex >= 0 &&
-        last.errorType === 'spelling') {
+    if (last.expectedIndex >= 0 && last.typedIndex >= 0) {
       const expected = normalizeBoundaryText(last.expected);
       const typed = normalizeBoundaryText(last.typed);
       if (typed && expected.startsWith(typed) && typed.length < expected.length) {
