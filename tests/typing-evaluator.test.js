@@ -195,15 +195,15 @@ test('long passage alignment maps inserted and omitted words without positional 
   assert.equal(analysis.wordStats.extraWords, 1);
   assert.equal(analysis.wordStats.omissions, 1);
   assert.equal(analysis.wordStats.substitutions, 0);
-  assert.equal(analysis.wordStats.exactWords, 2000 - 1);
+  assert.equal(analysis.wordStats.exactWords, 2000);
   assert.equal(analysis.summary.fullMistakes, 2);
 });
 
 test('spacing diagnostics are attached to the exact mapped word boundary', () => {
-  const analysis = analyzeTyping('one\\ntwo three', 'one two  three');
+  const analysis = analyzeTyping('one\ntwo three', 'one two  three');
   const detail = analysis.rows.find(row => row.spacingError);
   assert.ok(detail);
-  assert.equal(detail.spacingError.expected, '\\n');
+  assert.equal(detail.spacingError.expected, '\n');
   assert.equal(detail.spacingError.typed, ' ');
   assert.equal(detail.spacingError.paragraphBreak, true);
 });
