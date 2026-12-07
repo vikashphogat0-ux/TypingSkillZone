@@ -1,10 +1,13 @@
+import { formatPassageText } from './passage-formatting.js';
+
 (() => {
 'use strict';
 const $=s=>document.querySelector(s);
 const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
 const months=['','January','February','March','April','May','June','July','August','September','October','November','December'];
-const names={continuous:'Continuous',paragraph:'Paragraph',tabbed:'Tab format',linebreak:'Enter / line break',custom:'Custom'};
-const defaults={paragraphSpacing:16,lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180};
+const names={normal:'Normal English',continuous:'Continuous',paragraph:'Para format',tabbed:'Tab & Para',linebreak:'Enter / line break',custom:'Custom'};
+const defaults={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180};
+const MAX_SOURCE_FILES=20,MAX_PASSAGE_CANDIDATES=100,IMPORT_BATCH_SIZE=10;
 let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1;
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
@@ -12,7 +15,7 @@ const textSource=()=>$('#passage-source-content').value||'';
 const examText=()=>$('#passage-content').value||'';
 const format=()=>document.querySelector('input[name="passage-format"]:checked')?.value||'continuous';
 const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const metrics=t=>({words:(String(t||'').match(/\S+/gu)||[]).length,chars:Array.from(String(t||'')).length,paragraphs:String(t||'').split(/\r?\n\s*\r?\n/u).filter(x=>x.trim()).length,tabs:(String(t||'').match(/\t/g)||[]).length});
+const metrics=t=>({words:(String(t||'').match(/\S+/gu)||[]).length,chars:Array.from(String(t||'')).length,paragraphs:String(t||'').split(/\n+/u).filter(x=>x.trim()).length,tabs:(String(t||'').match(/\t/g)||[]).length});
 const msg=(text,kind='info')=>{const n=$('#passage-message');n.textContent=text;n.dataset.kind=kind;n.hidden=!text;};
 const busy=v=>{$('#studio-save-state').textContent=v;};
 const api=async(url,options={})=>{
@@ -27,9 +30,11 @@ const fileHash=async file=>{const digest=await crypto.subtle.digest('SHA-256',aw
 const bytes=n=>n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
 
 function detectFormat(text){
- const raw=String(text||'').replace(/\r\n?/g,'\n');
+ const raw=String(text||'').replace(/\r\n?/g,'\n').trim();
  const paragraphs=raw.split(/\n\s*\n/u).filter(x=>x.trim());
- return {lines:raw.split('\n').length,paragraphs:paragraphs.length,tabs:(raw.match(/\t/g)||[]).length,format:(raw.match(/\t/g)||[]).length?'tabbed':paragraphs.length>1?'paragraph':raw.includes('\n')?'linebreak':'continuous'};
+ const tabs=(raw.match(/\t/g)||[]).length;
+ const detected=tabs?'tabbed':paragraphs.length>=5?'paragraph':paragraphs.length>=2?'normal':raw.includes('\n')?'normal':'continuous';
+ return {lines:raw?raw.split('\n').length:0,paragraphs:paragraphs.length,tabs,format:detected};
 }
 function nextPassageNumber(){
  if(Number.isSafeInteger(nextNumberHint)&&nextNumberHint>0)return nextNumberHint;
@@ -103,6 +108,7 @@ function renderStructuredReview(item){
 function config(){
  return {
   paragraphSpacing:Math.min(48,Math.max(0,Number($('#format-paragraph-spacing').value||16))),
+  paragraphSeparator:$('#format-paragraph-separator').value==='single'?'single':'double',
   lineSpacing:Math.min(3,Math.max(1,Number($('#format-line-spacing').value||1.7))),
   tabWidth:Math.min(16,Math.max(2,Number($('#format-tab-width').value||8))),
   textAlign:$('#format-alignment').value,
@@ -113,16 +119,13 @@ function config(){
 }
 function setConfig(value={}){
  const c={...defaults,...value};
- $('#format-paragraph-spacing').value=c.paragraphSpacing;$('#format-line-spacing').value=c.lineSpacing;
+ $('#format-paragraph-spacing').value=c.paragraphSpacing;$('#format-paragraph-separator').value=c.paragraphSeparator||'double';$('#format-line-spacing').value=c.lineSpacing;
  $('#format-tab-width').value=c.tabWidth;$('#format-alignment').value=c.textAlign;
  $('#format-indentation').value=c.indentation;$('#format-font-size').value=c.fontSize;
  $('#format-container-width').value=c.containerWidth;
 }
-function applyFormatToText(source,selectedFormat){
- const s=String(source||'').replace(/\r\n?/g,'\n');
- if(selectedFormat==='continuous')return s.replace(/[\t\n\s]+/gu,' ').trim();
- if(selectedFormat==='paragraph')return s.split(/\n\s*\n/u).map(p=>p.replace(/[\t ]*\n[\t ]*/gu,' ').trim()).filter(Boolean).join('\n\n');
- return s; // tabbed, line-break and custom retain literal tabs/newlines
+function applyFormatToText(source,selectedFormat,selectedConfig=config()){
+ return formatPassageText(source,selectedFormat,selectedConfig);
 }
 function radio(v){const node=document.querySelector('input[name="passage-format"][value="'+v+'"]');if(node)node.checked=true;}
 function updateSourceLock(){
