@@ -78,7 +78,7 @@
         <header class="passage-document-brand">
           <span class="passage-document-brand-mark">TSZ</span>
           <div><strong>TypingSkillZone</strong><small>GOVERNMENT EXAM TYPING PRACTICE</small></div>
-          <span class="passage-document-paper-tag">PAPER TO SCREEN</span>
+          <span class="passage-document-paper-tag" id="passage-display-mode-badge" data-mode="screen-to-screen">SCREEN TO SCREEN</span>
         </header>
         <section class="passage-document-heading">
           <p id="passage-sheet-exam">EXAMINATION · ENGLISH</p>
@@ -126,6 +126,7 @@
           </div>
           <span class="progress-text" id="progress-text">0% complete</span>
         </div>
+        <span class="typing-position" id="word-progress" role="status" aria-live="polite">Word 1 of 1</span>
         <button type="button" class="btn btn-secondary btn-sm" id="finish-practice-btn" hidden>Finish practice</button>
       </div>
     </section>
@@ -1222,6 +1223,87 @@
       .analysis-breakdown-grid { grid-template-columns:1fr; }
       .paper-reference-download-row { align-items:flex-start; flex-direction:column; }
       .test-passage-area { max-height:42vh; }
+    }
+  </style>
+
+  <style id="simulator-layout-and-input-fixes">
+    /* The launch dialog must keep its action footer visible on short laptop screens. */
+    .modal-overlay[hidden],
+    .modal-overlay[aria-hidden="true"] { display:none !important; }
+    .modal-overlay:not([hidden]) {
+      display:flex !important;
+      align-items:center;
+      justify-content:center;
+      overflow-y:auto;
+      overscroll-behavior:contain;
+      box-sizing:border-box;
+      padding:clamp(12px, 2.5vh, 24px);
+    }
+    .modal.modal-lg {
+      display:flex;
+      flex-direction:column;
+      box-sizing:border-box;
+      width:min(1040px, 96vw);
+      max-width:min(1040px, 96vw);
+      min-height:0;
+      max-height:calc(100vh - 32px);
+      max-height:calc(100dvh - 32px);
+      overflow:hidden;
+    }
+    .modal.modal-lg > .modal-header,
+    .modal.modal-lg > .modal-footer {
+      flex:0 0 auto;
+      position:relative;
+      z-index:2;
+      background:#FBFCFE;
+    }
+    .modal.modal-lg > .modal-body {
+      flex:1 1 auto;
+      min-height:0;
+      max-height:none;
+      overflow-x:hidden;
+      overflow-y:auto;
+      overscroll-behavior:contain;
+      scrollbar-gutter:stable;
+    }
+    .modal.modal-lg > .modal-footer {
+      border-top:1px solid #E3E9F2;
+    }
+    #finish-practice-btn[hidden] { display:none !important; }
+    #finish-practice-btn:not([hidden]) { display:inline-flex !important; align-items:center; justify-content:center; }
+    .typing-position {
+      flex:0 0 auto;
+      color:#66758B;
+      font:600 11px/1.4 "IBM Plex Sans",Arial,sans-serif;
+      white-space:nowrap;
+      font-variant-numeric:tabular-nums;
+    }
+    .input-wrapper { overflow:hidden; }
+    .typed-display,
+    .typing-input {
+      overscroll-behavior:contain;
+      scrollbar-gutter:stable;
+    }
+    .typing-input {
+      overflow-x:hidden;
+      overflow-y:auto;
+      white-space:pre-wrap;
+      overflow-wrap:anywhere;
+    }
+    @media (max-height:760px) {
+      .modal-overlay:not([hidden]) { align-items:flex-start; }
+      .modal.modal-lg { max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); }
+      #start-modal > .modal-header { padding:12px 18px; }
+      #start-modal > .modal-body { padding:14px 18px; }
+      #start-modal > .modal-footer { padding:12px 18px; }
+    }
+    @media (max-width:640px) {
+      .modal-overlay:not([hidden]) { align-items:flex-start; padding:10px; }
+      .modal.modal-lg { width:100%; max-width:100%; max-height:calc(100dvh - 20px); }
+      .typing-position { font-size:10px; }
+      .input-footer { align-items:center; flex-wrap:wrap; gap:9px; }
+      .progress-bar-container { flex:1 1 100%; min-width:0; }
+      #finish-practice-btn { margin-left:0; }
     }
   </style>
 
