@@ -40,15 +40,15 @@
 <div class="studio-notice" id="passage-message" role="status" aria-live="polite" hidden></div>
 
 <section class="studio-editor" id="studio-editor">
-<div class="studio-section-heading"><div><p class="studio-kicker">01 / SOURCE INGESTION</p><h3>Import and detect</h3><p>Upload up to 10 files in one batch. Extraction runs locally in this browser; review each file before saving it as a draft.</p></div><span class="studio-step-tag">Step 1 of 4</span></div>
+<div class="studio-section-heading"><div><p class="studio-kicker">01 / SOURCE INGESTION</p><h3>Import and detect</h3><p>Upload up to 20 files per batch. The detector separates individual passages, captures their titles and assigns a sequence number to each one. Review candidates before saving drafts.</p></div><span class="studio-step-tag">Step 1 of 4</span></div>
 <div class="studio-ingest-grid">
 <div class="studio-panel upload-panel">
-<div class="panel-title"><div><span class="panel-icon">↑</span><strong>Upload source files</strong></div><span class="soft-tag">10 files · 8 MB each</span></div>
+<div class="panel-title"><div><span class="panel-icon">↑</span><strong>Upload source files</strong></div><span class="soft-tag">20 files · 100 passages · 8 MB each</span></div>
 <label class="upload-dropzone" id="passage-dropzone" for="passage-files">
 <input id="passage-files" type="file" multiple accept=".txt,.docx,.doc,.pdf,.html,.htm,.rtf,.md,.csv,text/plain,text/html,application/pdf,application/rtf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword">
 <span class="upload-cloud">⇧</span><strong>Drop files here or browse</strong><span>TXT · DOCX · DOC · PDF · HTML · RTF · MD · CSV</span><small>Scanned PDFs without selectable text are rejected with a clear message; OCR is not silently assumed.</small>
 </label>
-<div class="queue-header"><strong>Import queue</strong><span id="queue-count">0 files</span></div><div class="upload-queue" id="upload-queue"><div class="queue-empty"><span>▤</span><strong>No source files yet</strong><small>Choose one or more files to begin.</small></div></div>
+<div class="queue-header"><strong>Import queue</strong><span id="queue-count">0 candidates</span></div><div class="upload-queue" id="upload-queue"><div class="queue-empty"><span>▤</span><strong>No source files yet</strong><small>Choose one or more files to begin.</small></div></div>
 </div>
 <div class="studio-panel metadata-panel">
 <div class="panel-title"><div><span class="panel-icon">◎</span><strong>Passage metadata</strong></div><span class="soft-tag">Required before save</span></div>
@@ -91,14 +91,14 @@
 <div class="studio-section-heading studio-section-heading--compact"><div><p class="studio-kicker">03 / FORMATTER ENGINE</p><h3>Choose the examination layout</h3><p>Formatting instructions are stored separately. Reapplying a format generates examination content from the original source.</p></div><span class="studio-step-tag">Live formatter</span></div>
 <section class="studio-panel formatter-panel">
 <div class="format-choice-grid" role="group" aria-label="Passage format">
-<label class="format-choice"><input type="radio" name="passage-format" value="continuous" checked><span class="format-choice-icon">—</span><strong>A · Continuous</strong><small>One flowing passage, no paragraph gaps.</small></label>
-<label class="format-choice"><input type="radio" name="passage-format" value="paragraph"><span class="format-choice-icon">¶</span><strong>B · Paragraph</strong><small>Distinct paragraphs with controlled spacing.</small></label>
-<label class="format-choice"><input type="radio" name="passage-format" value="tabbed"><span class="format-choice-icon">⇥</span><strong>C · Tab format</strong><small>Retain actual tab characters and alignment.</small></label>
-<label class="format-choice"><input type="radio" name="passage-format" value="linebreak"><span class="format-choice-icon">↵</span><strong>D · Enter / line break</strong><small>Preserve line sequence and breaks.</small></label>
-<label class="format-choice"><input type="radio" name="passage-format" value="custom"><span class="format-choice-icon">⚙</span><strong>E · Custom</strong><small>Configure every visual parameter.</small></label>
+<label class="format-choice"><input type="radio" name="passage-format" value="normal"><span class="format-choice-icon">¶</span><strong>A · Normal English</strong><small>3–4 paragraphs, single Enter, no first-line indent.</small></label>
+<label class="format-choice"><input type="radio" name="passage-format" value="continuous" checked><span class="format-choice-icon">—</span><strong>B · Continuous</strong><small>One unbroken block, with no paragraph breaks.</small></label>
+<label class="format-choice"><input type="radio" name="passage-format" value="paragraph"><span class="format-choice-icon">¶¶</span><strong>C · Para format</strong><small>5–8 paragraphs with single or double Enter.</small></label>
+<label class="format-choice"><input type="radio" name="passage-format" value="tabbed"><span class="format-choice-icon">⇥</span><strong>D · Tab &amp; Para</strong><small>Every paragraph begins with a real Tab character.</small></label>
 </div>
 <div class="formatter-settings" id="formatter-settings">
 <div class="form-field"><label for="format-paragraph-spacing">Paragraph spacing (px)</label><input id="format-paragraph-spacing" type="number" min="0" max="48" value="16"></div>
+<div class="form-field"><label for="format-paragraph-separator">Paragraph separator</label><select id="format-paragraph-separator"><option value="single">Single Enter</option><option value="double" selected>Double Enter</option></select></div>
 <div class="form-field"><label for="format-line-spacing">Line spacing</label><input id="format-line-spacing" type="number" min="1" max="3" step="0.1" value="1.9"></div>
 <div class="form-field"><label for="format-tab-width">Tab width (spaces)</label><input id="format-tab-width" type="number" min="2" max="16" value="8"></div>
 <div class="form-field"><label for="format-alignment">Text alignment</label><select id="format-alignment"><option value="left">Left</option><option value="justify">Justify</option><option value="center">Center</option><option value="right">Right</option></select></div>
@@ -110,7 +110,12 @@
 
 <div class="studio-section-heading studio-section-heading--compact"><div><p class="studio-kicker">04 / STUDENT VIEW</p><h3>Live examination preview</h3><p>Preview uses the actual typing-workspace typography, line spacing, width, alignment, tab size and passage structure.</p></div><span class="preview-live"><i></i> Live preview</span></div>
 <section class="studio-panel preview-panel"><div class="preview-toolbar"><div><strong id="preview-exam-name">Select an examination</strong><span id="preview-format-label">Continuous format</span></div><div class="preview-zoom"><span>Student view</span><span class="preview-paper-tag">PAPER-TO-SCREEN</span></div></div>
-<div class="exam-preview-viewport" id="exam-preview-viewport"><article class="exam-paper" id="exam-paper"><div class="exam-paper-title" id="exam-paper-title">Passage title preview</div><div class="exam-paper-body" id="exam-paper-body">Upload or enter source text, then apply a format to preview the student-facing examination layout.</div></article></div>
+<div class="exam-preview-viewport" id="exam-preview-viewport"><article class="exam-paper" id="exam-paper">
+<header class="exam-paper-brand"><span class="exam-paper-brand-mark">TSZ</span><div><strong>TypingSkillZone</strong><small>GOVERNMENT EXAM TYPING PRACTICE</small></div><span class="exam-paper-brand-tag">PAPER TO SCREEN</span></header>
+<div class="exam-paper-heading"><p id="exam-paper-brand-exam">Examination · ENGLISH</p><h3 id="exam-paper-title">Passage title preview</h3><span id="exam-paper-record-id">PASSAGE NUMBER · ID ASSIGNED ON SAVE</span></div>
+<div class="exam-paper-body" id="exam-paper-body">Upload or enter source text, then apply a format to preview the student-facing examination layout.</div>
+<footer class="exam-paper-metrics"><span>Word Count <strong id="exam-paper-word-count">0</strong></span><span>Character Length <strong id="exam-paper-character-count">0</strong> characters</span></footer>
+</article></div>
 <div class="preview-footer"><span id="preview-metrics">0 words · 0 characters</span><span>Preview only · No student attempt is created</span></div></section>
 
 <div class="studio-section-heading studio-section-heading--compact"><div><p class="studio-kicker">05 / VALIDATION & RELEASE</p><h3>Validate, save and distribute</h3><p>Imports are drafts by default. Publishing and distribution are separate controls.</p></div></div>
