@@ -6,7 +6,8 @@ const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{retur
 const params=new URLSearchParams(location.search);
 const profileId=Number(params.get('profileId'));
 const passageId=Number(params.get('passageId'));
-const mode=params.get('mode')==='mock'?'mock':'practice';
+const requestedMock=params.get('mode')==='mock';
+let mode=requestedMock?'mock':(params.get('mode')==='practice'?'practice':'exam');
 const layout=$('test-layout');
 const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',keystrokes:[],isComposing:false,sessionId:null,sessionSaved:false,resultSaved:false,finishedResults:null};
 let passageContent='';
@@ -15,7 +16,8 @@ let passage=null;
 let passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180};
 const elements={
  layout,header:$('test-header'),examName:$('test-exam-name'),passageTitle:$('test-passage-title'),
- timerValue:$('timer-value'),grossWpm:$('gross-wpm'),netWpm:$('net-wpm'),accuracy:$('accuracy'),errors:$('errors'),
+ timerValue:$('timer-value'),timerLabel:$('timer-label'),grossWpm:$('gross-wpm'),netWpm:$('net-wpm'),accuracy:$('accuracy'),errors:$('errors'),
+ finishPractice:$('finish-practice-btn'),
  passageContainer:$('passage-container'),passageSheetExam:$('passage-sheet-exam'),passageSheetTitle:$('passage-sheet-title'),
  passageSheetNumber:$('passage-sheet-number'),passageSheetRecordId:$('passage-sheet-record-id'),passageSheetWordCount:$('passage-sheet-word-count'),passageSheetCharacterCount:$('passage-sheet-character-count'),
  typingInput:$('typing-input'),typedDisplay:$('typed-display'),inputWrapper:$('input-wrapper'),
@@ -71,6 +73,25 @@ function setModalConfig(){
   const item=elements.errors.closest('.stat-item');if(item)item.hidden=true;
   const divider=elements.errors.closest('.stat-item')?.previousElementSibling;if(divider?.classList.contains('stat-divider'))divider.hidden=true;
  }
+}
+
+function applyTypingMode(value){
+ const selected=value==='practice'?'practice':'exam';
+ mode=selected==='practice'?'practice':(requestedMock?'mock':'exam');
+ const practice=selected==='practice';
+ const radio=document.querySelector('input[name="typing-mode"][value="'+selected+'"]');
+ if(radio)radio.checked=true;
+ if(elements.timerLabel)elements.timerLabel.textContent=practice?'Elapsed time':'Time remaining';
+ elements.timerValue.textContent=formatTime(practice?0:testConfig.duration);
+ const values=document.querySelectorAll('.config-list dd');
+ if(values[0])values[0].textContent=practice?'No time limit':formatTime(testConfig.duration);
+ if(values[4])values[4].textContent=practice?'Practice target · '+testConfig.requiredNetWPM+' WPM':testConfig.requiredNetWPM+' WPM';
+ elements.confirmStart.textContent=practice?'Start free practice':'Start timed exam';
+ $('start-modal-title').textContent=practice?'Start Free Practice':'Start Timed Exam';
+ $('typing-mode-description').textContent=practice
+  ? 'Free practice has no countdown. Your elapsed time is recorded, and you finish when you are ready.'
+  : 'Timed exam uses the examination duration and qualification rules. The countdown begins with your first keystroke.';
+ if(elements.finishPractice)elements.finishPractice.hidden=!practice;
 }
 
 function renderPassageSheetInfo(){
@@ -185,11 +206,16 @@ function startTimer(){
  state.startTime=Date.now()-state.elapsedTime*1000;
  state.timerInterval=setInterval(()=>{
   state.elapsedTime=Math.floor((Date.now()-state.startTime)/1000);
-  const remaining=Math.max(0,testConfig.duration-state.elapsedTime);
-  elements.timerValue.textContent=formatTime(remaining);
-  elements.timerValue.className='timer-value'+(remaining<=60?' danger':remaining<=180?' warning':'');
+  if(mode==='practice'){
+   elements.timerValue.textContent=formatTime(state.elapsedTime);
+   elements.timerValue.className='timer-value';
+  }else{
+   const remaining=Math.max(0,testConfig.duration-state.elapsedTime);
+   elements.timerValue.textContent=formatTime(remaining);
+   elements.timerValue.className='timer-value'+(remaining<=60?' danger':remaining<=180?' warning':'');
+   if(remaining<=0){updateStats();finishTest();return;}
+  }
   updateStats();
-  if(remaining<=0)finishTest();
  },250);
 }
 function pauseTimer(){if(state.timerInterval){clearInterval(state.timerInterval);state.timerInterval=null;}}
@@ -207,9 +233,11 @@ async function startTest(){
  finally{elements.confirmStart.disabled=false;}
 }
 function pauseTest(){
- if(state.status!=='running')return;state.status='paused';pauseTimer();
+ if(state.status!=='running'||!state.startTime)return;
+ state.status='paused';pauseTimer();
  elements.pauseOverlay.hidden=false;elements.pauseOverlay.setAttribute('aria-hidden','false');
- $('pause-timer').textContent='Time remaining: '+formatTime(Math.max(0,testConfig.duration-state.elapsedTime));document.body.style.overflow='hidden';
+ $('pause-timer').textContent=(mode==='practice'?'Elapsed: ':'Time remaining: ')+formatTime(mode==='practice'?state.elapsedTime:Math.max(0,testConfig.duration-state.elapsedTime));
+ document.body.style.overflow='hidden';
 }
 function resumeTest(){
  if(state.status!=='paused')return;state.status='running';elements.pauseOverlay.hidden=true;elements.pauseOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';
@@ -234,7 +262,8 @@ async function saveResult(result){
 async function finishTest(){
  if(state.status==='finished'||state.status==='loading')return;
  if(!state.startTime){state.elapsedTime=Math.max(1,state.elapsedTime);state.startTime=Date.now()-state.elapsedTime*1000;}
- else if(state.status!=='paused')state.elapsedTime=Math.min(testConfig.duration,Math.max(1,Math.floor((Date.now()-state.startTime)/1000)));
+ else if(state.status!=='paused')state.elapsedTime=Math.max(1,Math.floor((Date.now()-state.startTime)/1000));
+ if(mode!=='practice')state.elapsedTime=Math.min(testConfig.duration,state.elapsedTime);
  state.status='finished';state.endTime=Date.now();pauseTimer();
  const result=calculateResults();state.finishedResults=result;
  showEndModal(result);
@@ -340,12 +369,14 @@ async function loadTest(){
    showErrorsLive:Number(passage.show_errors_live)!==0,evaluationMode:passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
-  setModalConfig();state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
+  setModalConfig();applyTypingMode(mode==='practice'?'practice':'exam');state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
   $('result-save-status').textContent='';$('retry-result-save').hidden=true;
   showStartModal();
  }catch(error){showSplash('Unable to load this typing test',error.message||'The passage could not be loaded for this examination profile.');}
 }
 elements.confirmStart.addEventListener('click',startTest);
+document.querySelectorAll('input[name="typing-mode"]').forEach(input=>input.addEventListener('change',()=>applyTypingMode(input.value)));
+if(elements.finishPractice)elements.finishPractice.addEventListener('click',()=>{if(mode==='practice')finishTest();});
 elements.cancelStart.addEventListener('click',()=>{hideStartModal();location.assign('/passages?profileId='+profileId);});
 elements.resumeBtn.addEventListener('click',resumeTest);elements.endTestBtn.addEventListener('click',finishTest);
 elements.retakeTest.addEventListener('click',()=>{hideEndModal();resetTest();showStartModal();});
@@ -361,7 +392,7 @@ elements.typingInput.addEventListener('copy',event=>{if(testConfig?.pasteDisable
 elements.typingInput.addEventListener('cut',event=>{if(testConfig?.pasteDisabled)event.preventDefault();});
 elements.typingInput.addEventListener('contextmenu',event=>event.preventDefault());
 elements.inputWrapper.addEventListener('click',()=>{if(state.status==='running')elements.typingInput.focus();});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(state.status==='running')pauseTest();else if(state.status==='paused')resumeTest();}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(state.status==='running'&&state.startTime)pauseTest();else if(state.status==='paused')resumeTest();}});
 window.addEventListener('beforeunload',event=>{if(state.status==='running'||state.status==='paused'){event.preventDefault();event.returnValue='';}});
 $('retry-result-save').addEventListener('click',retrySave);
 const style=document.createElement('style');style.textContent='.test-boot-screen{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:24px;background:#f4f7fc}.test-boot-card{width:min(520px,100%);padding:30px;border:1px solid #e1e8f2;border-radius:18px;background:#fff;box-shadow:0 20px 60px rgba(16,35,68,.12)}.test-boot-card h1{margin:8px 0;color:#102344;font:600 30px "IBM Plex Sans Condensed",sans-serif}.test-boot-card p{color:#61728a;line-height:1.7}.test-boot-eyebrow{color:#2563eb;font-size:10px;font-weight:700;letter-spacing:1.2px}.test-save-status{margin-top:14px;padding:10px 12px;border-radius:8px;background:#f5f8fd;color:#5b6d84;font-size:12px}.test-save-status[data-kind=success]{background:#edf8f1;color:#176b45}.test-save-status[data-kind=error]{background:#fff2f1;color:#a22c28}';
