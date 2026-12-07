@@ -279,7 +279,9 @@ function updatePassageWordStates(){
 }
 function renderPassage(){
  syncLiveWordAligner();
- const paragraphFormat=['normal','paragraph','tabbed','custom'].includes(passage?.format);
+ const paragraphMode=['normal','paragraph','tabbed','custom'].includes(passage?.format);
+ const paragraphFormat=['paragraph','tabbed','custom'].includes(passage?.format);
+ elements.passageContainer.classList.toggle('passage-paragraph-mode',paragraphMode);
  elements.passageContainer.classList.toggle('passage-paragraph-format',paragraphFormat);
  if(renderedPassageContent!==passageContent){
   const fragment=document.createDocumentFragment();
