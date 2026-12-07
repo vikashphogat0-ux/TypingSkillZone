@@ -74,7 +74,7 @@ test('the actual typing workspace uses the same branded passage paper and record
   }
   assert.match(testEngine, /passageSheetRecordId\.textContent/);
   assert.match(testEngine, /passageSheetWordCount\.textContent/);
-  assert.match(testEngine, /'normal','paragraph','tabbed'/);
+  assert.match(testEngine, /paragraphMode=\['normal','paragraph','tabbed','custom'\]/);
 });
 
 

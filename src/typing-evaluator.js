@@ -95,3 +95,277 @@ export function evaluateTyping({
     }
   };
 }
+
+
+function tokenizeWithOffsets(text) {
+  const source = String(text ?? '');
+  const tokens = [];
+  const matcher = /\S+/gu;
+  let match;
+  while ((match = matcher.exec(source))) {
+    tokens.push({ value: match[0], start: match.index, end: matcher.lastIndex });
+  }
+  return tokens;
+}
+
+function stripPunctuation(value) {
+  return String(value ?? '').replace(/[\p{P}\p{S}]/gu, '');
+}
+
+function classifyWordDifference(expected, typed) {
+  if (expected === typed) return 'correct';
+  const expectedLower = expected.toLocaleLowerCase();
+  const typedLower = typed.toLocaleLowerCase();
+  const expectedPlain = stripPunctuation(expected);
+  const typedPlain = stripPunctuation(typed);
+  if (expectedLower === typedLower && expected !== typed) return 'capitalization';
+  if (expectedPlain === typedPlain && expected !== typed) return 'punctuation';
+  if (expectedPlain.toLocaleLowerCase() === typedPlain.toLocaleLowerCase()) return 'case-and-punctuation';
+  return 'spelling';
+}
+
+function alignWordCharacters(expectedWord, typedWord) {
+  const expected = graphemes(expectedWord);
+  const typed = graphemes(typedWord);
+  const rows = expected.length + 1;
+  const columns = typed.length + 1;
+  const costs = Array.from({ length: rows }, () => new Uint16Array(columns));
+  const trace = Array.from({ length: rows }, () => new Uint8Array(columns));
+  for (let row = 1; row < rows; row += 1) {
+    costs[row][0] = row;
+    trace[row][0] = 2;
+  }
+  for (let column = 1; column < columns; column += 1) {
+    costs[0][column] = column;
+    trace[0][column] = 3;
+  }
+  for (let row = 1; row < rows; row += 1) {
+    for (let column = 1; column < columns; column += 1) {
+      const substitution = costs[row - 1][column - 1] + (expected[row - 1] === typed[column - 1] ? 0 : 1);
+      const omission = costs[row - 1][column] + 1;
+      const insertion = costs[row][column - 1] + 1;
+      const best = Math.min(substitution, omission, insertion);
+      costs[row][column] = best;
+      trace[row][column] = best === substitution ? 1 : best === omission ? 2 : 3;
+    }
+  }
+  const operations = [];
+  let row = expected.length;
+  let column = typed.length;
+  while (row > 0 || column > 0) {
+    const operation = trace[row][column];
+    if (row > 0 && column > 0 && operation === 1) {
+      operations.push({
+        type: expected[row - 1] === typed[column - 1] ? 'equal' : 'substitution',
+        expected: expected[row - 1],
+        typed: typed[column - 1]
+      });
+      row -= 1;
+      column -= 1;
+    } else if (row > 0 && (column === 0 || operation === 2)) {
+      operations.push({ type: 'missing', expected: expected[row - 1], typed: '' });
+      row -= 1;
+    } else {
+      operations.push({ type: 'extra', expected: '', typed: typed[column - 1] });
+      column -= 1;
+    }
+  }
+  return operations.reverse();
+}
+
+function alignWords(expectedTokens, typedTokens) {
+  const rows = expectedTokens.length + 1;
+  const columns = typedTokens.length + 1;
+  const cellCount = rows * columns;
+  if (cellCount > 4000000) {
+    const fallback = [];
+    const length = Math.max(expectedTokens.length, typedTokens.length);
+    for (let index = 0; index < length; index += 1) {
+      const expected = expectedTokens[index];
+      const typed = typedTokens[index];
+      if (!expected) fallback.push({ expectedIndex: -1, typedIndex: index, expected: '', typed: typed.value, status: 'extra', errorType: 'insertion', characterDiffs: [] });
+      else if (!typed) fallback.push({ expectedIndex: index, typedIndex: -1, expected: expected.value, typed: '', status: 'missing', errorType: 'omission', characterDiffs: [] });
+      else {
+        const errorType = classifyWordDifference(expected.value, typed.value);
+        fallback.push({
+          expectedIndex: index, typedIndex: index, expected: expected.value, typed: typed.value,
+          status: errorType === 'correct' ? 'correct' : ['capitalization', 'punctuation', 'case-and-punctuation'].includes(errorType) ? 'partial' : 'wrong',
+          errorType,
+          characterDiffs: errorType === 'correct' ? [] : alignWordCharacters(expected.value, typed.value)
+        });
+      }
+    }
+    return fallback;
+  }
+
+  const costs = Array.from({ length: rows }, () => new Uint32Array(columns));
+  const trace = Array.from({ length: rows }, () => new Uint8Array(columns));
+  for (let row = 1; row < rows; row += 1) {
+    costs[row][0] = row * 2;
+    trace[row][0] = 2;
+  }
+  for (let column = 1; column < columns; column += 1) {
+    costs[0][column] = column * 2;
+    trace[0][column] = 3;
+  }
+
+  for (let row = 1; row < rows; row += 1) {
+    for (let column = 1; column < columns; column += 1) {
+      const difference = classifyWordDifference(
+        expectedTokens[row - 1].value,
+        typedTokens[column - 1].value
+      );
+      const substitution = costs[row - 1][column - 1] + (
+        difference === 'correct' ? 0 :
+        ['capitalization', 'punctuation', 'case-and-punctuation'].includes(difference) ? 1 : 2
+      );
+      const omission = costs[row - 1][column] + 2;
+      const insertion = costs[row][column - 1] + 2;
+      const best = Math.min(substitution, omission, insertion);
+      costs[row][column] = best;
+      trace[row][column] = best === substitution ? 1 : best === omission ? 2 : 3;
+    }
+  }
+
+  const aligned = [];
+  let row = expectedTokens.length;
+  let column = typedTokens.length;
+  while (row > 0 || column > 0) {
+    const operation = trace[row][column];
+    if (row > 0 && column > 0 && operation === 1) {
+      const expected = expectedTokens[row - 1];
+      const typed = typedTokens[column - 1];
+      const errorType = classifyWordDifference(expected.value, typed.value);
+      const status = errorType === 'correct' ? 'correct' :
+        ['capitalization', 'punctuation', 'case-and-punctuation'].includes(errorType) ? 'partial' : 'wrong';
+      aligned.push({
+        expectedIndex: row - 1,
+        typedIndex: column - 1,
+        expected: expected.value,
+        typed: typed.value,
+        status,
+        errorType,
+        characterDiffs: status === 'correct' ? [] : alignWordCharacters(expected.value, typed.value)
+      });
+      row -= 1;
+      column -= 1;
+    } else if (row > 0 && (column === 0 || operation === 2)) {
+      aligned.push({
+        expectedIndex: row - 1, typedIndex: -1,
+        expected: expectedTokens[row - 1].value, typed: '',
+        status: 'missing', errorType: 'omission',
+        characterDiffs: alignWordCharacters(expectedTokens[row - 1].value, '')
+      });
+      row -= 1;
+    } else {
+      aligned.push({
+        expectedIndex: -1, typedIndex: column - 1,
+        expected: '', typed: typedTokens[column - 1].value,
+        status: 'extra', errorType: 'insertion',
+        characterDiffs: alignWordCharacters('', typedTokens[column - 1].value)
+      });
+      column -= 1;
+    }
+  }
+  return aligned.reverse();
+}
+
+export function analyzeTyping(expectedText, typedText) {
+  const expectedSource = String(expectedText ?? '');
+  const typedSource = String(typedText ?? '');
+  const expectedTokens = tokenizeWithOffsets(expectedSource);
+  const typedTokens = tokenizeWithOffsets(typedSource);
+  const rows = alignWords(expectedTokens, typedTokens);
+  const wordStats = {
+    referenceWords: expectedTokens.length,
+    typedWords: typedTokens.length,
+    exactWords: 0,
+    substitutions: 0,
+    omissions: 0,
+    extraWords: 0,
+    capitalizationErrors: 0,
+    punctuationErrors: 0,
+    spacingErrors: 0,
+    paragraphBreakErrors: 0,
+    tabErrors: 0
+  };
+  const characterStats = {
+    correctCharacters: 0,
+    substitutions: 0,
+    missingCharacters: 0,
+    extraCharacters: 0
+  };
+  let fullMistakes = 0;
+  let halfMistakes = 0;
+
+  for (const entry of rows) {
+    if (entry.status === 'correct') {
+      wordStats.exactWords += 1;
+      characterStats.correctCharacters += graphemes(entry.expected).length;
+    } else if (entry.status === 'missing') {
+      wordStats.omissions += 1;
+      fullMistakes += 1;
+      characterStats.missingCharacters += graphemes(entry.expected).length;
+    } else if (entry.status === 'extra') {
+      wordStats.extraWords += 1;
+      fullMistakes += 1;
+      characterStats.extraCharacters += graphemes(entry.typed).length;
+    } else {
+      if (entry.status === 'wrong') {
+        wordStats.substitutions += 1;
+        fullMistakes += 1;
+      } else {
+        halfMistakes += 1;
+        if (entry.errorType === 'capitalization' || entry.errorType === 'case-and-punctuation') wordStats.capitalizationErrors += 1;
+        if (entry.errorType === 'punctuation' || entry.errorType === 'case-and-punctuation') wordStats.punctuationErrors += 1;
+      }
+      for (const diff of entry.characterDiffs) {
+        if (diff.type === 'equal') characterStats.correctCharacters += 1;
+        else if (diff.type === 'substitution') characterStats.substitutions += 1;
+        else if (diff.type === 'missing') characterStats.missingCharacters += 1;
+        else if (diff.type === 'extra') characterStats.extraCharacters += 1;
+      }
+    }
+  }
+
+  for (let index = 1; index < rows.length; index += 1) {
+    const previous = rows[index - 1];
+    const current = rows[index];
+    if (previous.expectedIndex < 0 || current.expectedIndex < 0 ||
+        previous.typedIndex < 0 || current.typedIndex < 0 ||
+        current.expectedIndex !== previous.expectedIndex + 1 ||
+        current.typedIndex !== previous.typedIndex + 1) continue;
+    const expectedGap = expectedSource.slice(
+      expectedTokens[previous.expectedIndex].end,
+      expectedTokens[current.expectedIndex].start
+    );
+    const typedGap = typedSource.slice(
+      typedTokens[previous.typedIndex].end,
+      typedTokens[current.typedIndex].start
+    );
+    if (expectedGap !== typedGap) {
+      wordStats.spacingErrors += 1;
+      halfMistakes += 1;
+      if (expectedGap.includes('\n') !== typedGap.includes('\n')) wordStats.paragraphBreakErrors += 1;
+      if (expectedGap.includes('\t') !== typedGap.includes('\t')) wordStats.tabErrors += 1;
+    }
+  }
+
+  const characterErrors = characterStats.substitutions + characterStats.missingCharacters + characterStats.extraCharacters;
+  const totalMistakes = fullMistakes + halfMistakes / 2;
+  return {
+    summary: {
+      fullMistakes,
+      halfMistakes,
+      totalMistakes,
+      wordErrorCount: wordStats.substitutions + wordStats.omissions + wordStats.extraWords,
+      characterErrors,
+      exactWords: wordStats.exactWords,
+      referenceWords: wordStats.referenceWords,
+      typedWords: wordStats.typedWords
+    },
+    wordStats,
+    characterStats,
+    rows
+  };
+}

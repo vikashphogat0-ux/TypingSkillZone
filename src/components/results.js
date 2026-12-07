@@ -1,3 +1,5 @@
+import { renderTypingAnalysis } from './typing-analysis-view.js';
+
 (() => {
 'use strict';
 const $=s=>document.querySelector(s);
@@ -25,7 +27,7 @@ function render(){
  const speeds=records.map(x=>Number(x.net_wpm)).filter(x=>Number.isFinite(x));
  $('#result-best-speed').textContent=(speeds.length?Math.max(...speeds):0)+' WPM';
  $('#result-empty').hidden=records.length>0;
- if(!list.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.className='empty-row';td.textContent=records.length?'No attempts match the current filters.':'No stored results yet.';tr.append(td);body.append(tr);return;}
+ if(!list.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=9;td.className='empty-row';td.textContent=records.length?'No attempts match the current filters.':'No stored results yet.';tr.append(td);body.append(tr);return;}
  list.forEach(result=>{
   const tr=document.createElement('tr');
   const cells=[
@@ -39,8 +41,40 @@ function render(){
    if(index===7){const pill=document.createElement('span');pill.className='student-status';pill.textContent=value;td.replaceChildren(pill);}
    tr.append(td);
   });
+  const analysisCell=document.createElement('td');
+  const analysisButton=document.createElement('button');
+  analysisButton.type='button';analysisButton.className='btn btn-secondary btn-sm';
+  analysisButton.textContent=result.practice_session_id?'View analysis':'Legacy result';
+  analysisButton.disabled=!result.practice_session_id;
+  analysisButton.addEventListener('click',()=>openAnalysis(result));
+  analysisCell.append(analysisButton);tr.append(analysisCell);
   body.append(tr);
  });
+}
+async function openAnalysis(result){
+ const modal=$('#result-analysis-modal'),root=$('#result-history-analysis');
+ modal.hidden=false;modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+ $('#result-analysis-meta').textContent=result.examName+' · Passage '+result.passage_number+' · '+fmtDate(result.created_at);
+ root.replaceChildren();
+ const loading=document.createElement('p');loading.className='result-analysis-unavailable';loading.textContent='Loading the saved reference and typed transcript…';root.append(loading);
+ try{
+  const data=await api('/api/results/'+encodeURIComponent(result.id)+'/analysis');
+  root.replaceChildren();
+  if(!data.analysis||data.typedText===null){
+   const note=document.createElement('p');note.className='result-analysis-unavailable';
+   note.textContent='This is a historical result recorded before detailed session linking was introduced. Its score is preserved, but the original typed transcript is not available for side-by-side analysis.';
+   root.append(note);return;
+  }
+  renderTypingAnalysis(root,data.analysis,data.referenceText,data.typedText,data.inputMetrics||{});
+ }catch(error){
+  root.replaceChildren();
+  const note=document.createElement('p');note.className='result-analysis-unavailable';note.textContent=error.message||'Unable to load this result analysis.';
+  root.append(note);
+ }
+}
+function closeAnalysis(){
+ const modal=$('#result-analysis-modal');
+ modal.hidden=true;modal.setAttribute('aria-hidden','true');document.body.style.overflow='';
 }
 function csv(){
  const rows=[['Date','Exam code','Exam name','Passage number','Gross WPM','Net WPM','Accuracy','Errors','Time seconds','Qualification','Source']];
@@ -62,5 +96,8 @@ async function init(){
 }
 ['result-search','result-status','result-type'].forEach(id=>$('#'+id).addEventListener(id==='result-search'?'input':'change',render));
 $('#result-export').addEventListener('click',csv);
-init().catch(error=>{const notice=$('#student-notice');notice.hidden=false;notice.dataset.kind='error';notice.textContent=error.message;$('#result-table').innerHTML='<tr><td class="empty-row" colspan="8">Result history is unavailable.</td></tr>';});
+$('#close-result-analysis').addEventListener('click',closeAnalysis);
+$('#result-analysis-modal').addEventListener('click',event=>{if(event.target.id==='result-analysis-modal')closeAnalysis();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#result-analysis-modal').hidden)closeAnalysis();});
+init().catch(error=>{const notice=$('#student-notice');notice.hidden=false;notice.dataset.kind='error';notice.textContent=error.message;$('#result-table').innerHTML='<tr><td class="empty-row" colspan="9">Result history is unavailable.</td></tr>';});
 })();

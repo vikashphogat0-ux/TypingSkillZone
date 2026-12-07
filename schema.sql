@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS practice_sessions (
   accuracy REAL DEFAULT 0,
   total_errors INTEGER DEFAULT 0,
   typed_text TEXT,
+  input_metrics TEXT,
   started_at TEXT NOT NULL,
   last_activity_at TEXT,
   ended_at TEXT,
@@ -92,6 +93,7 @@ CREATE TABLE IF NOT EXISTS results (
   qualification TEXT NOT NULL,
   time_taken INTEGER NOT NULL,
   source TEXT DEFAULT 'mock',
+  practice_session_id INTEGER REFERENCES practice_sessions(id),
   created_at TEXT DEFAULT (datetime('now')),
   FOREIGN KEY (student_id) REFERENCES users(id),
   FOREIGN KEY (examination_profile_id) REFERENCES student_profiles(id)
