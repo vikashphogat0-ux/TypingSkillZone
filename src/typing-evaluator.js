@@ -467,7 +467,7 @@ function normalizeBoundaryText(value) {
  */
 function coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, typedSource) {
   const rows = [];
-  const attemptedExpectedCount = Number(alignedRows.attemptedExpectedCount ?? expectedTokens.length);
+  let attemptedExpectedCount = Number(alignedRows.attemptedExpectedCount ?? expectedTokens.length);
   let index = 0;
 
   while (index < alignedRows.length) {
@@ -503,6 +503,37 @@ function coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, t
             continue;
           }
         }
+      }
+    }
+
+    // Some DP paths express a split word as: missing reference word,
+    // extra fragment, extra fragment. Coalesce that exact three-row shape.
+    const third = alignedRows[index + 2];
+    if (current && next && third &&
+        current.status === 'missing' &&
+        next.status === 'extra' &&
+        third.status === 'extra' &&
+        next.typedIndex >= 0 &&
+        third.typedIndex === next.typedIndex + 1) {
+      const expectedWord = expectedTokens[current.expectedIndex]?.value || '';
+      const typedPair = (typedTokens[next.typedIndex]?.value || '') +
+        (typedTokens[third.typedIndex]?.value || '');
+      if (normalizeBoundaryText(expectedWord) === normalizeBoundaryText(typedPair)) {
+        const typedText = typedTokens[next.typedIndex].value + ' ' + typedTokens[third.typedIndex].value;
+        rows.push({
+          expectedIndex: current.expectedIndex,
+          expectedIndexEnd: current.expectedIndex,
+          typedIndex: next.typedIndex,
+          typedIndexEnd: third.typedIndex,
+          expected: expectedWord,
+          typed: typedText,
+          status: 'partial',
+          errorType: 'spacing-split',
+          spacingError: { expected: '', typed: ' ', paragraphBreak: false, tabDifference: false },
+          characterDiffs: alignWordCharacters(expectedWord, typedText)
+        });
+        index += 3;
+        continue;
       }
     }
 
@@ -565,17 +596,26 @@ function coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, t
     index += 1;
   }
 
-  // A final prefix that was never completed is a full incomplete-word error.
-  // Exact words, completed spelling errors and punctuation differences remain
-  // classified by their own rules.
-  if (!/\s$/u.test(typedSource) && rows.length) {
-    const last = rows[rows.length - 1];
-    if (last.expectedIndex >= 0 && last.typedIndex >= 0) {
-      const expected = normalizeBoundaryText(last.expected);
-      const typed = normalizeBoundaryText(last.typed);
+  // A final partial token is an incomplete-word full mistake even when the
+  // DP alignment appended trailing omissions after its best token match.
+  if (typedTokens.length) {
+    const finalTypedIndex = typedTokens.length - 1;
+    const finalToken = typedTokens[finalTypedIndex].value;
+    const mapped = rows.find(entry => entry.typedIndex === finalTypedIndex && entry.expectedIndex >= 0);
+    if (mapped) {
+      const expected = normalizeBoundaryText(mapped.expected);
+      const typed = normalizeBoundaryText(finalToken);
       if (typed && expected.startsWith(typed) && typed.length < expected.length) {
-        last.status = 'wrong';
-        last.errorType = 'incomplete-word';
+        mapped.status = 'wrong';
+        mapped.errorType = 'incomplete-word';
+        const finalExpectedIndex = mapped.expectedIndexEnd ?? mapped.expectedIndex;
+        // Trailing reference omissions after the incomplete final token are
+        // unattempted, while omissions before that token remain real errors.
+        for (let rowIndex = rows.length - 1; rowIndex >= 0; rowIndex -= 1) {
+          const row = rows[rowIndex];
+          if (row.status === 'missing' && row.expectedIndex > finalExpectedIndex) rows.splice(rowIndex, 1);
+        }
+        attemptedExpectedCount = Math.min(attemptedExpectedCount, finalExpectedIndex + 1);
       }
     }
   }
