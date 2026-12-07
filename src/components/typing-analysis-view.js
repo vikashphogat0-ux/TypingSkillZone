@@ -12,6 +12,9 @@ function formatCount(value) {
 function errorLabel(entry) {
   if (entry.status === 'missing') return 'OMITTED WORD · FULL';
   if (entry.status === 'extra') return 'EXTRA WORD · FULL';
+  if (entry.errorType === 'incomplete-word') return 'INCOMPLETE WORD · FULL';
+  if (entry.errorType === 'spacing-merge' || entry.errorType === 'spacing-split') return 'SPACING ERROR · HALF';
+  if (entry.errorType === 'transposition') return 'WORD TRANSPOSITION · HALF';
   if (entry.errorType === 'capitalization') return 'CAPITALIZATION · HALF';
   if (entry.errorType === 'punctuation') return 'PUNCTUATION · HALF';
   if (entry.errorType === 'case-and-punctuation') return 'CASE + PUNCTUATION · HALF';
@@ -93,7 +96,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const cards = makeElement('div', 'analysis-stat-grid');
   cards.append(
     summaryCard('Correct words', formatCount(summary.exactWords), 'Exact word matches', 'success'),
-    summaryCard('Wrong words', formatCount(summary.wordErrorCount), 'Substitution, omission or insertion', summary.wordErrorCount ? 'danger' : 'success'),
+    summaryCard('Words with differences', formatCount(summary.wordErrorCount), 'Affected word positions, including partial errors', summary.wordErrorCount ? 'danger' : 'success'),
     summaryCard('Full mistakes', formatCount(summary.fullMistakes), 'Word-level diagnostic category', summary.fullMistakes ? 'danger' : 'success'),
     summaryCard('Half mistakes', formatCount(summary.halfMistakes), 'Case, punctuation or spacing', summary.halfMistakes ? 'warning' : 'success'),
     summaryCard('Character errors', formatCount(summary.characterErrors), 'Only within the attempted reference span'),
@@ -114,6 +117,8 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     ['Exact words', words.exactWords],
     ['Wrong-word substitutions', words.substitutions],
     ['Spelling errors (half)', words.spellingErrors],
+    ['Word transpositions (half)', words.transpositionErrors],
+    ['Spacing joins / splits (half)', words.spacingErrors],
     ['Omitted words inside attempted span', words.omissions],
     ['Extra words', words.extraWords],
     ['Capitalization differences', words.capitalizationErrors],
