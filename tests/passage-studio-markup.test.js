@@ -93,6 +93,6 @@ test('passage typeface selection is saved with the profile and reused by the stu
     assert.match(html, new RegExp('value="' + font + '"'));
   }
   assert.match(controller, /fontFamily:passageFontStacks/);
-  assert.match(controller, /fontFamily:passageFontStacks\[c\.fontFamily\]/);
+  assert.match(controller, /fontFamily:passageFontStacks\[\$\('#format-font-family'\)\.value\]/);
   assert.match(testEngine, /fontStacks\[config\.fontFamily\]/);
 });
