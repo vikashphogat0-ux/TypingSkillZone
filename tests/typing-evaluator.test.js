@@ -295,6 +295,22 @@ test('RKC-style letter-level spelling errors count as half mistakes and wrong-wo
   assert.equal(full.summary.fullMistakes, 1);
 });
 
+test('long-passage alignment preserves an internal omission and excludes the untouched tail', () => {
+  const expectedWords = Array.from({length:2002}, (_, index) => 'word' + index);
+  const typedWords = expectedWords.slice(0, 2000);
+  typedWords.splice(100, 1);
+  const analysis = analyzeTyping(expectedWords.join(' '), typedWords.join(' '));
+
+  assert.equal(analysis.wordStats.referenceWords, 2002);
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 2000);
+  assert.equal(analysis.wordStats.unattemptedWords, 2);
+  assert.equal(analysis.wordStats.typedWords, 1999);
+  assert.equal(analysis.wordStats.omissions, 1);
+  assert.equal(analysis.wordStats.extraWords, 0);
+  assert.equal(analysis.wordStats.exactWords, 1999);
+  assert.equal(analysis.summary.fullMistakes, 1);
+});
+
 test('spacing diagnostics are attached to the exact mapped word boundary', () => {
   const analysis = analyzeTyping('one\ntwo three', 'one two  three');
   const detail = analysis.rows.find(row => row.spacingError);
