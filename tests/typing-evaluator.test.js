@@ -328,6 +328,97 @@ test('long passage maps an internal omission and leaves the remaining tail unatt
   assert.equal(analysis.summary.wordErrorCount, 1);
 });
 
+test('joined adjacent words are one half spacing mistake, not a spelling error plus omission', () => {
+  const analysis = analyzeTyping(
+    'conservation can become a powerful instrument',
+    'conservationcan become a powerful instrument'
+  );
+  assert.equal(analysis.wordStats.typedWords, 4);
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 5);
+  assert.equal(analysis.wordStats.unattemptedWords, 0);
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.wordStats.extraWords, 0);
+  assert.equal(analysis.wordStats.substitutions, 0);
+  assert.equal(analysis.wordStats.spellingErrors, 0);
+  assert.equal(analysis.wordStats.spacingErrors, 1);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.summary.halfMistakes, 1);
+  assert.equal(analysis.rows[0].errorType, 'spacing-merge');
+  assert.deepEqual(analysis.rows.map(row => row.status), ['partial','correct','correct','correct']);
+});
+
+test('split reference word fragments form one half spacing mistake without shifting next words', () => {
+  const analysis = analyzeTyping(
+    'conservation can become',
+    'conserv ation can become'
+  );
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.wordStats.extraWords, 0);
+  assert.equal(analysis.wordStats.substitutions, 0);
+  assert.equal(analysis.wordStats.spacingErrors, 1);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.summary.halfMistakes, 1);
+  assert.equal(analysis.rows[0].errorType, 'spacing-split');
+  assert.equal(analysis.wordStats.exactWords, 2);
+});
+
+test('adjacent transposed words form one half mistake instead of two substitutions', () => {
+  const analysis = analyzeTyping('I hope you agree', 'hope I you agree');
+  assert.equal(analysis.wordStats.transpositionErrors, 1);
+  assert.equal(analysis.wordStats.substitutions, 0);
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.wordStats.extraWords, 0);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.summary.halfMistakes, 1);
+  assert.equal(analysis.rows[0].errorType, 'transposition');
+});
+
+test('an incomplete final word is full mistake and the untyped tail remains not attempted', () => {
+  const analysis = analyzeTyping('conservation can become', 'conserv');
+  assert.equal(analysis.wordStats.substitutions, 1);
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.wordStats.unattemptedWords, 2);
+  assert.equal(analysis.summary.fullMistakes, 1);
+  assert.equal(analysis.rows[0].errorType, 'incomplete-word');
+  assert.equal(analysis.rows[0].status, 'wrong');
+});
+
+test('live joined word advances reference cursor by two words', () => {
+  const aligner = createLiveWordAligner('conservation can become');
+  const state = aligner.append('conservationcan');
+  assert.equal(state.errorType, 'spacing-merge');
+  assert.equal(state.expectedIndex, 0);
+  assert.equal(state.expectedIndexEnd, 1);
+  assert.equal(aligner.getCurrentExpectedIndex(), 2);
+  aligner.append('become');
+  assert.equal(aligner.getWordStates()[1].expected, 'become');
+  assert.equal(aligner.getWordStates()[1].status, 'correct');
+  assert.equal(aligner.getCurrentExpectedIndex(), 3);
+});
+
+test('live split fragments keep the current reference cursor on the following word', () => {
+  const aligner = createLiveWordAligner('conservation can');
+  aligner.append('conserv');
+  assert.equal(aligner.getCurrentExpectedIndex(), 1);
+  const split = aligner.append('ation');
+  assert.equal(split.errorType, 'spacing-split');
+  assert.equal(aligner.getCurrentExpectedIndex(), 1);
+  aligner.append('can');
+  assert.equal(aligner.getCurrentExpectedIndex(), 2);
+  assert.equal(aligner.getWordStates()[1].status, 'correct');
+});
+
+test('live word transposition consumes both reference positions once', () => {
+  const aligner = createLiveWordAligner('I hope you');
+  aligner.append('hope');
+  aligner.append('I');
+  assert.equal(aligner.getWordStates().length, 1);
+  assert.equal(aligner.getWordStates()[0].errorType, 'transposition');
+  assert.equal(aligner.getCurrentExpectedIndex(), 2);
+  aligner.append('you');
+  assert.equal(aligner.getWordStates()[1].status, 'correct');
+});
+
 test('spacing diagnostics are attached to the exact mapped word boundary', () => {
   const analysis = analyzeTyping('one\ntwo three', 'one two  three');
   const detail = analysis.rows.find(row => row.spacingError);
