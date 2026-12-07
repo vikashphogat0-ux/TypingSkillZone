@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/styles/global.css">
-  <link rel="stylesheet" href="/src/styles/site-system.css?v=tsz-simulator-20261207-r5">
+  <link rel="stylesheet" href="/src/styles/site-system.css?v=tsz-simulator-20261207-r6">
 </head>
 <body>
   <!-- Typing Test Layout - Full Screen -->
@@ -288,7 +288,7 @@
       }).catch(() => {});
     }
   </script>
-  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261207-r5"></script>
+  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261207-r6"></script>
 
   <style>
   /* ========================================
@@ -1317,6 +1317,51 @@
       .test-header-right { gap:6px !important; }
       .submit-test-action { padding:7px 9px !important; font-size:10px !important; }
     }
+  <style id="typing-text-visibility-r6">
+    /* Do not depend on a transparent textarea plus a mirrored text layer.
+       The native textarea is the single visible source of truth. */
+    #typed-display { display:none !important; }
+    #input-wrapper {
+      min-height:190px !important;
+      height:190px !important;
+      overflow:hidden;
+      background:#FBFDFF !important;
+    }
+    #typing-input {
+      position:relative !important;
+      inset:auto !important;
+      display:block !important;
+      box-sizing:border-box !important;
+      width:100% !important;
+      height:100% !important;
+      min-height:190px !important;
+      padding:18px 20px !important;
+      overflow:auto !important;
+      resize:none !important;
+      background:transparent !important;
+      color:#25364D !important;
+      -webkit-text-fill-color:#25364D !important;
+      opacity:1 !important;
+      caret-color:#1769FF !important;
+      font-family:"IBM Plex Mono","Noto Sans Devanagari",monospace !important;
+      font-size:15px !important;
+      line-height:1.85 !important;
+      white-space:pre-wrap !important;
+      overflow-wrap:anywhere !important;
+      z-index:2 !important;
+    }
+    #typing-input:read-only {
+      color:#25364D !important;
+      -webkit-text-fill-color:#25364D !important;
+      caret-color:transparent !important;
+    }
+    #typing-input::selection { background:rgba(23,105,255,.22) !important; color:#17243B !important; }
+    @media(max-width:640px) {
+      #input-wrapper { min-height:155px !important; height:155px !important; }
+      #typing-input { min-height:155px !important; padding:13px 14px !important; font-size:13px !important; }
+    }
+  </style>
+
   </style>
 
   </style>
