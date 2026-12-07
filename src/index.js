@@ -1789,7 +1789,11 @@ app.get('/api/practice/sessions', async (c) => {
 
 function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   if (typedText === null || typedText === undefined || referenceText === null || referenceText === undefined) {
-    return { result: { ...record }, analysis: null, score: null, metrics: null };
+    const result = { ...record, typed_text_available: false };
+    delete result.typed_text;
+    delete result.reference_text;
+    delete result.input_metrics;
+    return { result, analysis: null, score: null, metrics: null };
   }
   const source = String(referenceText);
   const transcript = String(typedText);
@@ -1823,7 +1827,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     typed_words: analysis.wordStats.typedWords,
     correct_words: analysis.wordStats.exactWords,
     word_mistakes: analysis.summary.wordErrorCount,
-    unattempted_words: analysis.wordStats.unattemptedWords
+    unattempted_words: analysis.wordStats.unattemptedWords,
+    typed_text_available: true
   };
   delete result.typed_text;
   delete result.reference_text;
