@@ -22,7 +22,7 @@ function errorLabel(entry) {
 function displayGap(value) {
   const text = String(value ?? '');
   if (!text) return '∅';
-  return text.replace(/ /g, '·').replace(/\\t/g, '⇥').replace(/\\r/g, '␍').replace(/\\n/g, '↵\\n');
+  return text.replace(/ /g, '·').replace(/\t/g, '⇥').replace(/\r/g, '␍').replace(/\n/g, '↵\n');
 }
 
 function appendDiagnostics(element, entry, side) {
