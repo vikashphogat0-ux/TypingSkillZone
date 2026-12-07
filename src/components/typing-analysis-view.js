@@ -164,7 +164,8 @@ function reportTextPane(title, sourceText, rows, side, unattemptedWords) {
     if (!first || !last || first.start < cursor) continue;
     if (first.start > cursor) content.append(document.createTextNode(source.slice(cursor, first.start)));
     const segment = source.slice(first.start, last.end);
-    const statusClass = entry.status === 'correct' ? 'correct' :
+    const statusClass = entry.spacingError ? 'partial' :
+      entry.status === 'correct' ? 'correct' :
       entry.status === 'partial' ? 'partial' : 'wrong';
     content.append(makeElement('span', 'analysis-report-token ' + statusClass, segment));
     cursor = last.end;
@@ -196,7 +197,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     summaryCard('Correct words', formatCount(summary.exactWords), 'Exact word matches', 'success'),
     summaryCard('Words with differences', formatCount(summary.wordErrorCount), 'Affected word positions, including partial errors', summary.wordErrorCount ? 'danger' : 'success'),
     summaryCard('Full mistakes', formatCount(summary.fullMistakes), 'Word-level diagnostic category', summary.fullMistakes ? 'danger' : 'success'),
-    summaryCard('Half mistakes', formatCount(summary.halfMistakes), 'Case, punctuation or spacing', summary.halfMistakes ? 'warning' : 'success'),
+    summaryCard('Half mistakes', formatCount(summary.halfMistakes), 'Spelling, case, punctuation, spacing or transposition', summary.halfMistakes ? 'warning' : 'success'),
     summaryCard('Character errors', formatCount(summary.characterErrors), 'Only within the attempted reference span'),
     summaryCard('Spacing errors', formatCount(words.spacingErrors), 'Spaces and paragraph separators'),
     summaryCard('Not attempted', formatCount(words.unattemptedWords), 'Remaining passage · not counted as mistakes', 'neutral')
