@@ -59,8 +59,8 @@ test('the four passage format controls expose paragraph separator and actual pap
   for (const id of ['format-paragraph-separator','exam-paper-brand-exam','exam-paper-title','exam-paper-record-id','exam-paper-word-count','exam-paper-character-count']) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
-  assert.match(html, /MAX_PASSAGE_CANDIDATES=100/);
-  assert.match(html, /IMPORT_BATCH_SIZE=10/);
+  assert.match(controller, /MAX_PASSAGE_CANDIDATES=100/);
+  assert.match(controller, /IMPORT_BATCH_SIZE=10/);
   assert.match(controller, /formatPassageText/);
   assert.match(formatter, /format === 'normal'/);
   assert.match(formatter, /format === 'continuous'/);
