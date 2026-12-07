@@ -258,6 +258,22 @@ test('unfinished passage tail is recorded as not attempted, not omitted words or
   assert.equal(score.errorCount, 0);
 });
 
+test('a trailing completed-word separator matches the reference instead of becoming an extra character', () => {
+  const expected = 'one two three';
+  const typed = 'one two ';
+  const analysis = analyzeTyping(expected, typed);
+  assert.equal(analysis.attemptedReferenceWords, 2);
+  assert.equal(analysis.attemptedReferenceEnd, typed.length);
+  const score = evaluateTyping({
+    expectedText: expected,
+    typedText: typed,
+    elapsedSeconds: 60,
+    evaluationMode: 'character'
+  });
+  assert.equal(score.accuracy, 100);
+  assert.equal(score.errorCount, 0);
+});
+
 test('an omitted word inside the attempted span remains a full mistake while the later tail is unattempted', () => {
   const analysis = analyzeTyping('one two three four five', 'one three');
   assert.equal(analysis.wordStats.attemptedReferenceWords, 3);
