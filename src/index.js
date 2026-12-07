@@ -1898,10 +1898,22 @@ async function serveStaticPage(c, path, query = {}) {
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== null) assetUrl.searchParams.set(key, String(value));
   }
-  return c.env.ASSETS.fetch(new Request(assetUrl.toString(), {
+  const response = await c.env.ASSETS.fetch(new Request(assetUrl.toString(), {
     method: 'GET',
     headers: c.req.raw.headers
   }));
+  if (path === '/test.html') {
+    const headers = new Headers(response.headers);
+    headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    headers.set('Pragma', 'no-cache');
+    headers.set('Expires', '0');
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers
+    });
+  }
+  return response;
 }
 
 const pageAliases = {
