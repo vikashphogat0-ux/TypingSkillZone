@@ -132,3 +132,24 @@ test('typing analysis data migration is additive and preserves historic results'
   assert.match(migration, /ALTER TABLE results ADD COLUMN practice_session_id/);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE)\b/i);
 });
+
+
+test('the three visual interfaces appear first in the launch dialog and use one ES-module engine loader', () => {
+  const modePosition = testPage.indexOf('id="display-mode-heading"');
+  const configPosition = testPage.indexOf('class="test-config-summary"');
+  assert.ok(modePosition > 0 && configPosition > 0 && modePosition < configPosition);
+  const engineScripts = testPage.match(/<script[^>]+src="\/src\/components\/typing-test-engine\.js"[^>]*>/g) || [];
+  assert.equal(engineScripts.length, 1);
+  assert.match(engineScripts[0], /type="module"/);
+  assert.doesNotMatch(engineScripts[0], /\bdefer\b/);
+  assert.match(testPage, /Choose Your Typing Interface/);
+  assert.match(testPage, /Choose test timing/);
+  assert.match(testPage, /:has\(input:checked\)/);
+});
+
+test('changing the visual mode updates the active panel visibility and selected-mode start action', () => {
+  assert.match(testEngine, /elements\.passageArea\.hidden=paperMode/);
+  assert.match(testEngine, /elements\.paperNotice\.hidden=!paperMode/);
+  assert.match(testEngine, /elements\.layout\.dataset\.displayMode=displayMode/);
+  assert.match(testEngine, /Start '\+\(\{ 'screen-to-screen':'Screen-to-Screen','highlighted':'Highlighted','paper-to-screen':'Paper-to-Screen' \}/);
+});
