@@ -1,5 +1,5 @@
-import { evaluateTyping, analyzeTyping, createLiveWordAligner } from '../typing-evaluator.js?v=tsz-simulator-20261207-r10';
-import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-simulator-20261207-r10';
+import { evaluateTyping, analyzeTyping, createLiveWordAligner } from '../typing-evaluator.js?v=tsz-simulator-20261207-r11';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-simulator-20261207-r11';
 import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r5';
 (() => {
 'use strict';
