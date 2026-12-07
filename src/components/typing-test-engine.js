@@ -90,8 +90,8 @@ function applyTypingMode(value){
  const values=document.querySelectorAll('.config-list dd');
  if(values[0])values[0].textContent=practice?'No time limit':formatTime(testConfig.duration);
  if(values[4])values[4].textContent=practice?'Practice target · '+testConfig.requiredNetWPM+' WPM':testConfig.requiredNetWPM+' WPM';
- elements.confirmStart.textContent=practice?'Start free practice':'Start timed exam';
- $('start-modal-title').textContent=practice?'Start Free Practice':'Start Timed Exam';
+ elements.confirmStart.textContent=practice?'Start free practice':'Start selected interface';
+ $('start-modal-title').textContent='Choose Your Typing Interface';
  $('typing-mode-description').textContent=practice
   ? 'Free practice has no countdown. Your elapsed time is recorded, and you finish when you are ready.'
   : 'Timed exam uses the examination duration and qualification rules. The countdown begins with your first keystroke.';
@@ -114,6 +114,8 @@ function applyDisplayMode(value){
  };
  const description=$('display-mode-description');
  if(description)description.textContent=descriptions[displayMode];
+ const confirm=$('confirm-start');
+ if(confirm&&mode!=='practice')confirm.textContent='Start '+({ 'screen-to-screen':'Screen-to-Screen','highlighted':'Highlighted','paper-to-screen':'Paper-to-Screen' }[displayMode]||'selected interface');
  renderPassage();
 }
 
