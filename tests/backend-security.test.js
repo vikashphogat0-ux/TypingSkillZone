@@ -201,3 +201,22 @@ test('invalid calendar dates are rejected by the student profile API', async () 
   }, db);
   assert.equal(response.status, 400);
 });
+
+
+test('detailed typing analysis is scoped to the authenticated student and exact result ID', async () => {
+  const db = fakeDb();
+  const response = await authorizedRequest('/api/results/123/analysis', { method: 'GET' }, db);
+  assert.equal(response.status, 404);
+  const query = db.state.statements.find(statement => statement.sql.includes('FROM results r'));
+  assert.ok(query, 'analysis query must be executed');
+  assert.match(query.sql, /WHERE r\.id = \? AND r\.student_id = \?/);
+  assert.deepEqual(query.values, [123, 7]);
+  assert.match(query.sql, /ps\.id = r\.practice_session_id AND ps\.student_id = r\.student_id/);
+});
+
+test('invalid result IDs cannot trigger a transcript lookup', async () => {
+  const db = fakeDb();
+  const response = await authorizedRequest('/api/results/0/analysis', { method: 'GET' }, db);
+  assert.equal(response.status, 400);
+  assert.equal(db.state.statements.some(statement => statement.sql.includes('FROM results r')), false);
+});
