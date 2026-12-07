@@ -111,7 +111,7 @@ test('live progress updates during typing while performance metrics remain hidde
 });
 
 test('completed attempt records a linked session and detailed keyboard metrics', () => {
-  assert.match(testEngine, /inputMetrics:state\.inputMetrics/);
+  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode\}/);
   assert.match(testEngine, /sessionId:state\.sessionId/);
   assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\)/);
   assert.match(testEngine, /backspacePresses\+\+|backspacePresses\+=1/);
