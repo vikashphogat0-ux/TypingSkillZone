@@ -1,7 +1,7 @@
-// Service Worker for Typing Skill Zone
-// Auto-generated: 2026-12-04
+// TypingSkillZone service worker
+// Versioned cache strategy: never serve a cached typing test or simulator module.
 
-const CACHE_NAME = 'typing-skill-zone-v2';
+const CACHE_NAME = 'typing-skill-zone-v3';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -10,11 +10,20 @@ const PRECACHE_URLS = [
   '/src/homepage.js',
   '/login.html',
   '/register.html',
-  '/dashboard.html',
-  '/test.html'
+  '/dashboard.html'
 ];
 
-// Install event - cache precached files
+function isNetworkOnly(url) {
+  const path = url.pathname;
+  return path === '/test' ||
+    path.startsWith('/test/') ||
+    path === '/test.html' ||
+    path.startsWith('/api/') ||
+    path === '/src/components/typing-test-engine.js' ||
+    path === '/src/typing-evaluator.js' ||
+    path === '/src/components/typing-analysis-view.js';
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -23,82 +32,57 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate event - remove old caches
 self.addEventListener('activate', (event) => {
-  const cacheWhitelist = [CACHE_NAME];
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheWhitelist.indexOf(cacheName) === -1) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
+    caches.keys()
+      .then((names) => Promise.all(
+        names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))
+      ))
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch event - network first with fallback
 self.addEventListener('fetch', (event) => {
-  const requestUrl = new URL(event.request.url);
+  const request = event.request;
+  if (request.method !== 'GET') return;
 
-  // Don't cache API routes or static assets with query strings
-  if (requestUrl.pathname.startsWith('/api/') || requestUrl.searchParams.toString()) {
-    event.respondWith(fetch(event.request));
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (isNetworkOnly(url)) {
+    event.respondWith(fetch(request));
     return;
   }
 
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    try {
+      const response = await fetch(request);
+      // Cache only unversioned, successful non-HTML assets. Navigations always use network.
+      const isHtml = (response.headers.get('content-type') || '').includes('text/html');
+      if (response.ok && !isHtml && request.mode !== 'navigate' && !url.search) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, response.clone());
       }
-
-      return fetch(event.request).then((fetchResponse) => {
-        // Cache successful responses
-        if (fetchResponse && fetchResponse.status === 200) {
-          const responseToCache = fetchResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
-        }
-
-        return fetchResponse;
-      }).catch(() => {
-        // Fallback to offline page for navigation requests
-        if (event.request.mode === 'navigate') {
-          return caches.match('/index.html');
-        }
-      });
-    })
-  );
+      return response;
+    } catch (error) {
+      if (cached) return cached;
+      if (request.mode === 'navigate') {
+        const fallback = await caches.match('/index.html');
+        if (fallback) return fallback;
+      }
+      throw error;
+    }
+  })());
 });
 
-// Background sync for practice sessions
-self.addEventListener('sync', (event) => {
-  if (event.tag === 'sync-practice-data') {
-    event.waitUntil(
-      // retry failed practice sessions
-      console.log('Syncing practice data...')
-    )
-  }
-});
-
-// Push notification handling
 self.addEventListener('push', (event) => {
-  const data = event.data.json();
+  const data = event.data ? event.data.json() : {};
   const title = data.title || 'Typing Skill Zone';
-  const options = {
+  event.waitUntil(self.registration.showNotification(title, {
     body: data.body || '',
     icon: '/icons/icon-192x192.png',
     badge: '/icons/badge-72x72.png',
-    vibrate: [100, 50, 100],
-    data: {
-      dateOfArrival: Date.now(),
-      primaryKey: 'typing-skill-zone-notification'
-    }
-  };
-
-  self.registration.showNotification(title, options);
+    data: { dateOfArrival: Date.now(), primaryKey: 'typing-skill-zone-notification' }
+  }));
 });
