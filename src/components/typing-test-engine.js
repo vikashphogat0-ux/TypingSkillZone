@@ -458,8 +458,8 @@ function handleKeydown(event){
   return;
  }
  if(event.key.startsWith('Arrow')){if(!testConfig.arrowKeysAllowed)event.preventDefault();return;}
- if(event.key==='Tab'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.tabPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\t';renderPassage();renderTyped();updateStats();return;}
- if(event.key==='Enter'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.enterPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\n';renderPassage();renderTyped();updateStats();return;}
+ if(event.key==='Tab'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.tabPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\t';liveAlignmentDirty=true;renderPassage();renderTyped();updateStats();return;}
+ if(event.key==='Enter'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.enterPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\n';liveAlignmentDirty=true;renderPassage();renderTyped();updateStats();return;}
  if(event.key.length===1&&!event.altKey&&!event.ctrlKey&&!event.metaKey){
   if(testConfig.arrowKeysAllowed)return;
   event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.textInputEvents+=1;state.typedText+=event.key;renderPassage();renderTyped();updateStats();
