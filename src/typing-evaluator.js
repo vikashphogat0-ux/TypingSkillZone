@@ -164,8 +164,8 @@ function classifyWordMapping(expected, typed) {
   const typedLength = graphemes(typed).length;
   const longest = Math.max(expectedLength, typedLength, 1);
   const nearMiss = distance > 0 &&
-    distance <= Math.max(1, Math.floor(longest * 0.25)) &&
-    Math.abs(expectedLength - typedLength) <= 2;
+    distance <= Math.max(1, Math.ceil(longest * 0.4)) &&
+    Math.abs(expectedLength - typedLength) <= 3;
   return nearMiss
     ? { status: 'partial', errorType: 'spelling' }
     : { status: 'wrong', errorType: 'wrong-word' };
@@ -454,6 +454,133 @@ function alignWords(expectedTokens, typedTokens) {
   return aligned;
 }
 
+function normalizeBoundaryText(value) {
+  return stripPunctuation(String(value ?? ''))
+    .replace(/\s+/gu, '')
+    .toLocaleLowerCase();
+}
+
+/**
+ * Collapse word-boundary mistakes into one RKC-style spacing/transposition
+ * diagnostic. A missing space between two words must not become an omitted
+ * word plus a wrong-word substitution in the final report.
+ */
+function coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, typedSource) {
+  const rows = [];
+  const attemptedExpectedCount = Number(alignedRows.attemptedExpectedCount ?? expectedTokens.length);
+  let index = 0;
+
+  while (index < alignedRows.length) {
+    const current = alignedRows[index];
+    const next = alignedRows[index + 1];
+
+    if (current && next &&
+        current.expectedIndex >= 0 && current.typedIndex >= 0 &&
+        next.expectedIndex === current.expectedIndex + 1 && next.typedIndex === -1 &&
+        current.expectedIndex + 1 < expectedTokens.length) {
+      const expectedStart = current.expectedIndex;
+      const expectedPair = expectedTokens[expectedStart].value + expectedTokens[expectedStart + 1].value;
+      const typedWord = typedTokens[current.typedIndex]?.value || '';
+      if (normalizeBoundaryText(expectedPair) === normalizeBoundaryText(typedWord)) {
+        const expectedText = expectedTokens[expectedStart].value + ' ' + expectedTokens[expectedStart + 1].value;
+        rows.push({
+          expectedIndex: expectedStart,
+          expectedIndexEnd: expectedStart + 1,
+          typedIndex: current.typedIndex,
+          typedIndexEnd: current.typedIndex,
+          expected: expectedText,
+          typed: typedWord,
+          status: 'partial',
+          errorType: 'spacing-merge',
+          spacingError: { expected: ' ', typed: '', paragraphBreak: false, tabDifference: false },
+          characterDiffs: alignWordCharacters(expectedText, typedWord)
+        });
+        index += 2;
+        continue;
+      }
+    }
+
+    if (current && next &&
+        current.expectedIndex >= 0 && current.typedIndex >= 0 &&
+        next.expectedIndex === -1 && next.typedIndex === current.typedIndex + 1) {
+      const expectedWord = expectedTokens[current.expectedIndex]?.value || '';
+      const typedPair = (typedTokens[current.typedIndex]?.value || '') +
+        (typedTokens[next.typedIndex]?.value || '');
+      if (normalizeBoundaryText(expectedWord) === normalizeBoundaryText(typedPair)) {
+        const typedText = typedTokens[current.typedIndex].value + ' ' + typedTokens[next.typedIndex].value;
+        rows.push({
+          expectedIndex: current.expectedIndex,
+          expectedIndexEnd: current.expectedIndex,
+          typedIndex: current.typedIndex,
+          typedIndexEnd: next.typedIndex,
+          expected: expectedWord,
+          typed: typedText,
+          status: 'partial',
+          errorType: 'spacing-split',
+          spacingError: { expected: '', typed: ' ', paragraphBreak: false, tabDifference: false },
+          characterDiffs: alignWordCharacters(expectedWord, typedText)
+        });
+        index += 2;
+        continue;
+      }
+    }
+
+    if (current && next &&
+        current.expectedIndex >= 0 && current.typedIndex >= 0 &&
+        next.expectedIndex === current.expectedIndex + 1 &&
+        next.typedIndex === current.typedIndex + 1 &&
+        current.status !== 'correct' && next.status !== 'correct') {
+      const firstExpected = expectedTokens[current.expectedIndex]?.value || '';
+      const secondExpected = expectedTokens[next.expectedIndex]?.value || '';
+      const firstTyped = typedTokens[current.typedIndex]?.value || '';
+      const secondTyped = typedTokens[next.typedIndex]?.value || '';
+      if (normalizeBoundaryText(firstExpected) === normalizeBoundaryText(secondTyped) &&
+          normalizeBoundaryText(secondExpected) === normalizeBoundaryText(firstTyped)) {
+        const expectedText = firstExpected + ' ' + secondExpected;
+        const typedText = firstTyped + ' ' + secondTyped;
+        rows.push({
+          expectedIndex: current.expectedIndex,
+          expectedIndexEnd: next.expectedIndex,
+          typedIndex: current.typedIndex,
+          typedIndexEnd: next.typedIndex,
+          expected: expectedText,
+          typed: typedText,
+          status: 'partial',
+          errorType: 'transposition',
+          characterDiffs: alignWordCharacters(expectedText, typedText)
+        });
+        index += 2;
+        continue;
+      }
+    }
+
+    rows.push(current);
+    index += 1;
+  }
+
+  // A final prefix that was never completed is a full incomplete-word error.
+  // Exact words, completed spelling errors and punctuation differences remain
+  // classified by their own rules.
+  if (!/\s$/u.test(typedSource) && rows.length) {
+    const last = rows[rows.length - 1];
+    if (last.expectedIndex >= 0 && last.typedIndex >= 0 &&
+        last.errorType === 'spelling') {
+      const expected = normalizeBoundaryText(last.expected);
+      const typed = normalizeBoundaryText(last.typed);
+      if (typed && expected.startsWith(typed) && typed.length < expected.length) {
+        last.status = 'wrong';
+        last.errorType = 'incomplete-word';
+      }
+    }
+  }
+
+  Object.defineProperty(rows, 'attemptedExpectedCount', {
+    value: attemptedExpectedCount,
+    enumerable: false
+  });
+  return rows;
+}
+
 /**
  * Incremental passage-to-typing word aligner for the live cursor.
  * It adds only newly completed typed words (one DP column each), avoiding a
@@ -474,19 +601,61 @@ export function createLiveWordAligner(expectedText) {
   const expectedTokens = tokenizeWithOffsets(expectedText);
   const typedTokens = [];
   const wordStates = [];
+  let expectedCursor = 0;
 
   function append(word) {
     const typed = { value: String(word ?? '') };
     if (!typed.value) return null;
 
     const typedIndex = typedTokens.length;
-    const expected = expectedTokens[typedIndex] || null;
     typedTokens.push(typed);
 
+    const previous = wordStates[wordStates.length - 1];
+    if (previous && previous.expectedIndex >= 0) {
+      const previousExpectedIndex = previous.expectedIndex;
+      const previousExpected = expectedTokens[previousExpectedIndex]?.value || '';
+
+      // A space inserted inside a reference word: keep the fragments attached
+      // to the same reference word and do not advance the reference cursor.
+      if (previous.typedIndexEnd === typedIndex - 1 &&
+          normalizeBoundaryText(previousExpected) ===
+            normalizeBoundaryText(previous.typed + typed.value)) {
+        previous.typed += ' ' + typed.value;
+        previous.typedIndexEnd = typedIndex;
+        previous.status = 'partial';
+        previous.errorType = 'spacing-split';
+        previous.spacingError = { expected: '', typed: ' ' };
+        previous.characterDiffs = alignWordCharacters(previousExpected, previous.typed);
+        return previous;
+      }
+
+      // Adjacent reference words typed in reverse order count as one half
+      // transposition and consume both reference words.
+      if (expectedCursor < expectedTokens.length &&
+          expectedCursor === previousExpectedIndex + 1 &&
+          normalizeBoundaryText(previous.typed) ===
+            normalizeBoundaryText(expectedTokens[expectedCursor]?.value) &&
+          normalizeBoundaryText(typed.value) === normalizeBoundaryText(previousExpected)) {
+        const secondExpected = expectedTokens[expectedCursor].value;
+        previous.expected = previousExpected + ' ' + secondExpected;
+        previous.expectedIndexEnd = expectedCursor;
+        previous.typed += ' ' + typed.value;
+        previous.typedIndexEnd = typedIndex;
+        previous.status = 'partial';
+        previous.errorType = 'transposition';
+        previous.characterDiffs = alignWordCharacters(previous.expected, previous.typed);
+        expectedCursor += 1;
+        return previous;
+      }
+    }
+
+    const expected = expectedTokens[expectedCursor] || null;
     if (!expected) {
       const entry = {
         expectedIndex: -1,
+        expectedIndexEnd: -1,
         typedIndex,
+        typedIndexEnd: typedIndex,
         expected: '',
         typed: typed.value,
         status: 'extra',
@@ -497,10 +666,35 @@ export function createLiveWordAligner(expectedText) {
       return entry;
     }
 
+    // One typed token can cover two reference words when the student omits
+    // the space between them. Mark both passage words and advance by two.
+    const nextExpected = expectedTokens[expectedCursor + 1];
+    if (nextExpected &&
+        normalizeBoundaryText(expected.value + nextExpected.value) === normalizeBoundaryText(typed.value)) {
+      const expectedText = expected.value + ' ' + nextExpected.value;
+      const entry = {
+        expectedIndex: expectedCursor,
+        expectedIndexEnd: expectedCursor + 1,
+        typedIndex,
+        typedIndexEnd: typedIndex,
+        expected: expectedText,
+        typed: typed.value,
+        status: 'partial',
+        errorType: 'spacing-merge',
+        spacingError: { expected: ' ', typed: '' },
+        characterDiffs: alignWordCharacters(expectedText, typed.value)
+      };
+      wordStates.push(entry);
+      expectedCursor += 2;
+      return entry;
+    }
+
     const { errorType, status } = classifyWordMapping(expected.value, typed.value);
     const entry = {
-      expectedIndex: typedIndex,
+      expectedIndex: expectedCursor,
+      expectedIndexEnd: expectedCursor,
       typedIndex,
+      typedIndexEnd: typedIndex,
       expected: expected.value,
       typed: typed.value,
       status,
@@ -508,18 +702,17 @@ export function createLiveWordAligner(expectedText) {
       characterDiffs: status === 'correct' ? [] : alignWordCharacters(expected.value, typed.value)
     };
     wordStates.push(entry);
+    expectedCursor += 1;
     return entry;
-  }
-
-  function getCurrentExpectedIndex() {
-    return Math.min(typedTokens.length, expectedTokens.length);
   }
 
   return {
     append,
-    getCurrentExpectedIndex,
+    getCurrentExpectedIndex() {
+      return Math.min(expectedCursor, expectedTokens.length);
+    },
     getLastMatchedExpectedIndex() {
-      return Math.min(typedTokens.length - 1, expectedTokens.length - 1);
+      return Math.min(expectedCursor - 1, expectedTokens.length - 1);
     },
     getWordStates() {
       return wordStates;
@@ -538,7 +731,8 @@ export function analyzeTyping(expectedText, typedText) {
   const typedSource = String(typedText ?? '');
   const expectedTokens = tokenizeWithOffsets(expectedSource);
   const typedTokens = tokenizeWithOffsets(typedSource);
-  const rows = alignWords(expectedTokens, typedTokens);
+  const alignedRows = alignWords(expectedTokens, typedTokens);
+  const rows = coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, typedSource);
   const attemptedReferenceWords = Math.min(expectedTokens.length, Number(rows.attemptedExpectedCount ?? expectedTokens.length));
   const typedEndsWithSeparator = /\s$/u.test(typedSource);
   const attemptedReferenceEnd = attemptedReferenceWords
@@ -560,6 +754,7 @@ export function analyzeTyping(expectedText, typedText) {
     extraWords: 0,
     capitalizationErrors: 0,
     punctuationErrors: 0,
+    transpositionErrors: 0,
     spacingErrors: 0,
     paragraphBreakErrors: 0,
     tabErrors: 0
@@ -594,6 +789,8 @@ export function analyzeTyping(expectedText, typedText) {
         if (entry.errorType === 'spelling') wordStats.spellingErrors += 1;
         if (entry.errorType === 'capitalization' || entry.errorType === 'case-and-punctuation') wordStats.capitalizationErrors += 1;
         if (entry.errorType === 'punctuation' || entry.errorType === 'case-and-punctuation') wordStats.punctuationErrors += 1;
+        if (entry.errorType === 'spacing-merge' || entry.errorType === 'spacing-split') wordStats.spacingErrors += 1;
+        if (entry.errorType === 'transposition') wordStats.transpositionErrors += 1;
       }
       for (const diff of entry.characterDiffs) {
         if (diff.type === 'equal') characterStats.correctCharacters += 1;
@@ -607,16 +804,18 @@ export function analyzeTyping(expectedText, typedText) {
   for (let index = 1; index < rows.length; index += 1) {
     const previous = rows[index - 1];
     const current = rows[index];
+    const previousExpectedEnd = previous.expectedIndexEnd ?? previous.expectedIndex;
+    const previousTypedEnd = previous.typedIndexEnd ?? previous.typedIndex;
     if (previous.expectedIndex < 0 || current.expectedIndex < 0 ||
         previous.typedIndex < 0 || current.typedIndex < 0 ||
-        current.expectedIndex !== previous.expectedIndex + 1 ||
-        current.typedIndex !== previous.typedIndex + 1) continue;
+        current.expectedIndex !== previousExpectedEnd + 1 ||
+        current.typedIndex !== previousTypedEnd + 1) continue;
     const expectedGap = expectedSource.slice(
-      expectedTokens[previous.expectedIndex].end,
+      expectedTokens[previousExpectedEnd].end,
       expectedTokens[current.expectedIndex].start
     );
     const typedGap = typedSource.slice(
-      typedTokens[previous.typedIndex].end,
+      typedTokens[previousTypedEnd].end,
       typedTokens[current.typedIndex].start
     );
     if (expectedGap !== typedGap) {
@@ -644,7 +843,7 @@ export function analyzeTyping(expectedText, typedText) {
       totalMistakes,
       // Count affected word rows, not error labels: a word with both case
       // and punctuation differences is still one affected word.
-      wordErrorCount: rows.filter(entry => entry.status !== 'correct').length + wordStats.spacingErrors,
+      wordErrorCount: rows.filter(entry => entry.status !== 'correct').length,
       characterErrors,
       exactWords: wordStats.exactWords,
       referenceWords: wordStats.referenceWords,
