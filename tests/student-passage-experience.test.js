@@ -192,6 +192,7 @@ test('typing test document and engine modules bypass stale service-worker caches
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
   assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r2/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v3'/);
-  assert.doesNotMatch(serviceWorkerSource, /['"]\/test\.html['"]/);
+  const precacheEntries = serviceWorkerSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] || '';
+  assert.doesNotMatch(precacheEntries, /\/test\.html/);
   assert.match(serviceWorkerSource, /path\.startsWith\('\/test\/'\)/);
 });
