@@ -6,7 +6,12 @@ const $=s=>document.querySelector(s);
 const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
 const months=['','January','February','March','April','May','June','July','August','September','October','November','December'];
 const names={normal:'Normal English',continuous:'Continuous',paragraph:'Para format',tabbed:'Tab & Para',linebreak:'Enter / line break',custom:'Custom'};
-const defaults={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180};
+const defaults={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180};
+const passageFontStacks={auto:'auto','ibm-plex-mono':'"IBM Plex Mono",monospace',arial:'Arial,sans-serif','courier-new':'"Courier New",monospace','noto-sans-devanagari':'"Noto Sans Devanagari",Mangal,sans-serif',mangal:'Mangal,"Noto Sans Devanagari",sans-serif'};
+function resolvePassageFont(language,choice='auto'){
+ if(choice&&choice!=='auto'&&passageFontStacks[choice])return passageFontStacks[choice];
+ return /hindi|devanagari/i.test(String(language||''))?passageFontStacks['noto-sans-devanagari']:passageFontStacks['ibm-plex-mono'];
+}
 const MAX_SOURCE_FILES=20,MAX_PASSAGE_CANDIDATES=100,IMPORT_BATCH_SIZE=10;
 let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1;
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
@@ -114,6 +119,7 @@ function config(){
   textAlign:$('#format-alignment').value,
   indentation:Math.min(80,Math.max(0,Number($('#format-indentation').value||0))),
   fontSize:Math.min(24,Math.max(10,Number($('#format-font-size').value||16))),
+  fontFamily:passageFontStacks[$('#format-font-family').value]?$('#format-font-family').value:'auto',
   containerWidth:Math.min(1200,Math.max(480,Number($('#format-container-width').value||920)))
  };
 }
@@ -121,7 +127,7 @@ function setConfig(value={}){
  const c={...defaults,...value};
  $('#format-paragraph-spacing').value=c.paragraphSpacing;$('#format-paragraph-separator').value=c.paragraphSeparator||'double';$('#format-line-spacing').value=c.lineSpacing;
  $('#format-tab-width').value=c.tabWidth;$('#format-alignment').value=c.textAlign;
- $('#format-indentation').value=c.indentation;$('#format-font-size').value=c.fontSize;
+ $('#format-indentation').value=c.indentation;$('#format-font-size').value=c.fontSize;$('#format-font-family').value=passageFontStacks[c.fontFamily]?c.fontFamily:'auto';
  $('#format-container-width').value=c.containerWidth;
 }
 function applyFormatToText(source,selectedFormat,selectedConfig=config()){
@@ -169,7 +175,7 @@ function renderPreview(){
  body.style.textAlign=c.textAlign;
  body.style.tabSize=String(c.tabWidth);
  body.style.maxWidth=c.containerWidth+'px';
- body.style.fontFamily=/hindi|devanagari/i.test($('#passage-language').value)?'"Noto Sans Devanagari","IBM Plex Mono",monospace':'"IBM Plex Mono",monospace';
+ body.style.fontFamily=resolvePassageFont($('#passage-language').value,c.fontFamily);
  $('#exam-paper').style.maxWidth=c.containerWidth+'px';
  $('#exam-paper-title').textContent=$('#passage-title').value.trim()||'Passage title preview';
  $('#exam-paper-brand-exam').textContent=(currentExam()?.name||'Select an examination')+' · '+($('#passage-language').value||'Language not set').toUpperCase();
@@ -222,8 +228,12 @@ function updateQueue(){
   const info=document.createElement('small');
   const number=previewPassageNumber(i);
   const title=f.titleMode==='manual'?(f.title||f.segmentLabel):generatedPassageTitle(number);
-  info.textContent=f.error||f.serverError||(['Passage #'+number,title,metrics(f.sourceContent).words+' words',f.structuredBlocks?.length?f.structuredBlocks.length+' blocks':'',f.status].filter(Boolean).join(' · '));
-  main.append(name,info);
+  const sourceMeta=f.csvMetadata||{};
+  info.textContent=f.error||f.serverError||(['Assigned #'+number,title,sourceMeta.sourcePassageNumber?'CSV no. '+sourceMeta.sourcePassageNumber:'',sourceMeta.language||'',metrics(f.examContent||'').words+' words',f.status].filter(Boolean).join(' · '));
+  const preview=document.createElement('span');preview.className='queue-file-preview';
+  const excerpt=String(f.examContent||'').replace(/\s+/gu,' ').trim();
+  preview.textContent=excerpt?(excerpt.length>190?excerpt.slice(0,190)+'…':excerpt):'No passage preview available';
+  main.append(name,info,preview);
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
   const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>selectQueue(i));
   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove file');
@@ -261,7 +271,7 @@ async function queueFiles(fileList){
     }
     const detected=detectFormat(itemText);
     const detectedTitle=String(segment.title||'').trim();
-    const item={filename:file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults},examContent:applyFormatToText(itemText,detected.format,defaults),difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
+    const item={filename:file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
     queue.push(item);
     if(activeIndex<0)selectQueue(queue.length-1);
    }
@@ -585,14 +595,15 @@ function bind(){
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));
  $('#studio-open-upload').addEventListener('click',()=>input.click());
  $('#studio-new').addEventListener('click',()=>{queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
- $('#passage-exam').addEventListener('change',async()=>{$('#passage-language').value=currentExam()?.language||'';$('#passage-number').value='';try{await refreshNextNumber();}catch(error){refreshTitle();msg('Could not refresh the next passage number: '+error.message,'warning');}});
+ $('#passage-exam').addEventListener('change',async()=>{$('#passage-language').value=currentExam()?.language||'';$('#passage-number').value='';if($('#format-font-family').value==='auto')renderPreview();try{await refreshNextNumber();}catch(error){refreshTitle();msg('Could not refresh the next passage number: '+error.message,'warning');}});
  $('#passage-title-auto').addEventListener('change',refreshTitle);
  $('#passage-number').addEventListener('input',()=>{if($('#passage-title-auto').checked)refreshTitle();});
  $('#passage-title').addEventListener('input',()=>{if(currentItem()){currentItem().title=$('#passage-title').value;currentItem().titleMode=$('#passage-title-auto').checked?'auto':'manual';}renderPreview();validate();});
  $('#passage-source-content').addEventListener('input',()=>{renderMetrics();renderPreview();});
  $('#passage-content').addEventListener('input',()=>{renderMetrics();renderPreview();});
  document.querySelectorAll('input[name="passage-format"]').forEach(x=>x.addEventListener('change',()=>{const formatter=$('#formatter-apply');formatter.textContent='Apply '+(names[format()]||'Custom')+' format';renderPreview();validate();setStep(2);}));
- document.querySelectorAll('#formatter-settings input,#formatter-settings select').forEach(x=>x.addEventListener('input',renderPreview));
+ document.querySelectorAll('#formatter-settings input,#formatter-settings select').forEach(x=>x.addEventListener('input',()=>{renderPreview();if(currentItem())currentItem().config=config();}));
+ $('#format-font-family').addEventListener('change',()=>{renderPreview();if(currentItem())currentItem().config=config();});
  $('#formatter-apply').addEventListener('click',formatNow);
  $('#formatter-reset').addEventListener('click',()=>{setConfig(defaults);renderPreview();});
  $('#source-edit-toggle').addEventListener('click',()=>{if(!textSource().trim())manualSourceReady();else{$('#source-edit-approval').hidden=false;$('#source-change-reason').focus();}});
