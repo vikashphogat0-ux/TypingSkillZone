@@ -1,6 +1,6 @@
-import { evaluateTyping, analyzeTyping, countCharacterErrors, createLiveWordAligner } from '../typing-evaluator.js?v=tsz-simulator-20261207-r4';
-import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-simulator-20261207-r4';
-import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r4';
+import { evaluateTyping, analyzeTyping, createLiveWordAligner } from '../typing-evaluator.js?v=tsz-simulator-20261207-r5';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-simulator-20261207-r5';
+import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r5';
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
@@ -18,10 +18,14 @@ let testConfig=null;
 let passage=null;
 let passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180};
 let passageWordRanges=[];
+let passageWordElements=[];
 let liveWordAligner=null;
 let liveCompletedWords=[];
 let lastMappedExpectedIndex=-1;
-let liveAlignmentDirty=true;
+let liveAlignmentRevision=0;
+let displayedAlignmentRevision=-1;
+let renderedPassageContent=null;
+let lastActivePassageWordIndex=-1;
 const elements={
  layout,header:$('test-header'),examName:$('test-exam-name'),passageTitle:$('test-passage-title'),
  passageArea:$('passage-area'),paperNotice:$('paper-to-screen-notice'),
@@ -101,7 +105,7 @@ function applyTypingMode(value){
  $('typing-mode-description').textContent=practice
   ? 'Free practice has no countdown. Your elapsed time is recorded, and you finish when you are ready.'
   : 'Timed exam uses the examination duration and qualification rules. The countdown begins with your first keystroke.';
- if(elements.finishPractice)elements.finishPractice.hidden=!practice;
+ if(elements.submitTest)elements.submitTest.textContent=practice?'Finish Practice':'Submit Test';
 }
 function applyDisplayMode(value){
  displayMode=['screen-to-screen','highlighted','paper-to-screen'].includes(value)?value:'screen-to-screen';
@@ -177,12 +181,15 @@ function applyPassageFormatter(){
 function buildPassageWordRanges(source){
  const words=[];
  const matcher=/\S+/gu;
- let match,sourceCursor=0,graphemeCursor=0;
+ let match,graphemeCursor=0,sourceCursor=0;
  while((match=matcher.exec(source))){
   graphemeCursor+=units(source.slice(sourceCursor,match.index)).length;
   const start=graphemeCursor;
   graphemeCursor+=units(match[0]).length;
-  words.push({index:words.length,start,end:graphemeCursor,text:match[0]});
+  words.push({
+   index:words.length,start,end:graphemeCursor,text:match[0],
+   sourceStart:match.index,sourceEnd:matcher.lastIndex
+  });
   sourceCursor=matcher.lastIndex;
  }
  return words;
@@ -191,12 +198,13 @@ function resetLiveWordAligner(){
  liveWordAligner=createLiveWordAligner(passageContent);
  liveCompletedWords=[];
  lastMappedExpectedIndex=-1;
+ liveAlignmentRevision+=1;
+ displayedAlignmentRevision=-1;
+ lastActivePassageWordIndex=-1;
  passageWordRanges=buildPassageWordRanges(passageContent);
 }
 function syncLiveWordAligner(){
- const currentText=String(state.typedText||'');
- if(!liveAlignmentDirty&&!/\s$/u.test(currentText))return;
- const completed=currentText.match(/\S+(?=\s)/gu)||[];
+ const completed=String(state.typedText||'').match(/\S+(?=\s)/gu)||[];
  let samePrefix=completed.length>=liveCompletedWords.length;
  if(samePrefix){
   for(let index=0;index<liveCompletedWords.length;index++){
@@ -206,65 +214,92 @@ function syncLiveWordAligner(){
  if(!samePrefix){
   liveWordAligner=createLiveWordAligner(passageContent);
   liveCompletedWords=[];
+  liveAlignmentRevision+=1;
+  displayedAlignmentRevision=-1;
  }
- for(let index=liveCompletedWords.length;index<completed.length;index++){
-  liveWordAligner.append(completed[index]);
+ if(completed.length>liveCompletedWords.length){
+  for(let index=liveCompletedWords.length;index<completed.length;index++){
+   liveWordAligner.append(completed[index]);
+  }
+  liveAlignmentRevision+=1;
  }
  liveCompletedWords=completed;
  lastMappedExpectedIndex=liveWordAligner.getLastMatchedExpectedIndex();
 }
 function activeReferenceWordRange(){
  if(!passageWordRanges.length)return null;
- syncLiveWordAligner();
- const typedTail=String(state.typedText||'').match(/\S+$/u)?.[0]||'';
- const nextIndex=Math.max(0,Math.min(passageWordRanges.length-1,lastMappedExpectedIndex+1));
- if(!typedTail)return passageWordRanges[nextIndex]||passageWordRanges[passageWordRanges.length-1];
- if(typedTail.length<=2)return passageWordRanges[nextIndex];
-
- // Search a short window after the last aligned reference word, but penalise
- // forward jumps. An inserted word remains unaligned instead of shifting the
- // reference pointer for every subsequent word.
- const normalized=typedTail.toLocaleLowerCase();
- let best=passageWordRanges[nextIndex],bestScore=Number.POSITIVE_INFINITY;
- const end=Math.min(passageWordRanges.length,nextIndex+9);
- for(let index=nextIndex;index<end;index++){
-  const candidate=passageWordRanges[index];
-  const distance=countCharacterErrors(normalized,candidate.text.toLocaleLowerCase());
-  const score=distance+(index-nextIndex)*1.5;
-  if(score<bestScore){bestScore=score;best=candidate;}
+ const index=Math.min(liveCompletedWords.length,passageWordRanges.length-1);
+ return passageWordRanges[index]||null;
+}
+function updatePassageWordStates(){
+ if(!passageWordElements.length)return;
+ const states=liveWordAligner?.getWordStates?.()||[];
+ if(displayedAlignmentRevision!==liveAlignmentRevision){
+  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error'));
+  states.forEach(entry=>{
+   if(entry.expectedIndex<0||!passageWordElements[entry.expectedIndex])return;
+   passageWordElements[entry.expectedIndex].classList.add(
+    entry.status==='correct'?'correct':entry.status==='partial'?'partial':'error'
+   );
+  });
+  displayedAlignmentRevision=liveAlignmentRevision;
  }
- return best;
+ const activeIndex=liveCompletedWords.length<passageWordElements.length?liveCompletedWords.length:-1;
+ if(lastActivePassageWordIndex!==activeIndex){
+  if(lastActivePassageWordIndex>=0&&passageWordElements[lastActivePassageWordIndex]){
+   passageWordElements[lastActivePassageWordIndex].classList.remove('current','current-word','typing-error');
+  }
+  if(activeIndex>=0){
+   const active=passageWordElements[activeIndex];
+   active.classList.add('current','current-word');
+   if(displayMode!=='paper-to-screen')active.scrollIntoView({block:'center',behavior:'smooth'});
+  }
+  lastActivePassageWordIndex=activeIndex;
+ }
+ if(activeIndex>=0){
+  const active=passageWordElements[activeIndex];
+  const typedTail=String(state.typedText||'').match(/\S+$/u)?.[0]||'';
+  const expected=passageWordRanges[activeIndex]?.text||'';
+  const prefixMatches=!typedTail||expected.toLocaleLowerCase().startsWith(typedTail.toLocaleLowerCase());
+  active.classList.toggle('typing-error',!prefixMatches);
+ }
+ const correct=states.filter(entry=>entry.status==='correct').length;
+ const partial=states.filter(entry=>entry.status==='partial').length;
+ const wrong=states.filter(entry=>entry.status==='wrong'||entry.status==='extra').length;
+ if(elements.typedWordCount)elements.typedWordCount.textContent=liveCompletedWords.length+' words typed';
+ if(elements.liveWordStatus){
+  elements.liveWordStatus.textContent=correct+' correct · '+partial+' partial · '+wrong+' flagged';
+  elements.liveWordStatus.dataset.errors=String(wrong+partial);
+ }
+ if(elements.wordProgress){
+  const position=activeIndex>=0?activeIndex+1:passageWordElements.length;
+  elements.wordProgress.textContent='Word '+Math.max(1,position)+' of '+Math.max(1,passageWordElements.length);
+ }
 }
 function renderPassage(){
- const expected=units(passageContent);
  syncLiveWordAligner();
- const activeRange=displayMode==='paper-to-screen'?null:activeReferenceWordRange();
- const fragment=document.createDocumentFragment();
- const paragraphFormat=['paragraph','tabbed','custom'].includes(passage?.format);
- const singleEnter=passageFormatter.paragraphSeparator==='single';
- expected.forEach((char,index)=>{
-  const span=document.createElement('span');span.className='passage-char';
-  if(activeRange&&index>=activeRange.start&&index<activeRange.end)span.classList.add('current-word');
-  if(activeRange&&index===activeRange.start)span.classList.add('current');
-  if(paragraphFormat&&char==='\n'&&(singleEnter||expected[index-1]==='\n')){
-   span.classList.add('paragraph-break');
-   span.style.display='block';
-   span.style.height=(Number(passageFormatter.paragraphSpacing)||0)+'px';
-   span.style.lineHeight='0';
-   span.style.whiteSpace='normal';
-  }
-  if(['paragraph','custom'].includes(passage?.format)&&Number(passageFormatter.indentation)>0&&(index===0||(expected[index-1]==='\n'&&expected[index-2]==='\n'))){
-   span.style.display='inline-block';
-   span.style.marginInlineStart=Number(passageFormatter.indentation)+'px';
-  }
-  span.textContent=char;fragment.append(span);
- });
- elements.passageContainer.replaceChildren(fragment);
- applyPassageFormatter();
- if(activeRange&&(displayMode==='highlighted'||displayMode==='screen-to-screen')){
-  const active=elements.passageContainer.querySelector('.passage-char.current');
-  if(active)active.scrollIntoView({block:'nearest',behavior:'auto'});
+ if(renderedPassageContent!==passageContent){
+  const fragment=document.createDocumentFragment();
+  const nodes=[];
+  let cursor=0;
+  passageWordRanges.forEach(word=>{
+   if(word.sourceStart>cursor)fragment.append(document.createTextNode(passageContent.slice(cursor,word.sourceStart)));
+   const span=document.createElement('span');
+   span.className='passage-word';
+   span.dataset.wordIndex=String(word.index);
+   span.textContent=word.text;
+   nodes.push(span);
+   fragment.append(span);
+   cursor=word.sourceEnd;
+  });
+  if(cursor<passageContent.length)fragment.append(document.createTextNode(passageContent.slice(cursor)));
+  elements.passageContainer.replaceChildren(fragment);
+  passageWordElements=nodes;
+  renderedPassageContent=passageContent;
+  applyPassageFormatter();
+  displayedAlignmentRevision=-1;
  }
+ updatePassageWordStates();
 }
 
 function renderTyped(){
@@ -272,14 +307,8 @@ function renderTyped(){
  const hadFocus=document.activeElement===input;
  const selectionStart=input.selectionStart??state.typedText.length;
  const selectionEnd=input.selectionEnd??selectionStart;
- const typed=units(state.typedText);
- const fragment=document.createDocumentFragment();
- typed.forEach(char=>{
-  const span=document.createElement('span');span.className='typed-char';
-  span.textContent=char;fragment.append(span);
- });
- elements.typedDisplay.replaceChildren(fragment);
- input.value=state.typedText;
+ if(input.value!==state.typedText)input.value=state.typedText;
+ if(elements.typedDisplay.textContent!==state.typedText)elements.typedDisplay.textContent=state.typedText;
  if(hadFocus){
   const start=testConfig?.arrowKeysAllowed
    ?Math.min(selectionStart,state.typedText.length)
@@ -311,11 +340,7 @@ function updateStats(){
  const progress=Math.min(100,(typedLength/Math.max(1,units(passageContent).length))*100);
  elements.progressFill.style.width=progress+'%';
  elements.progressText.textContent=Math.round(progress)+'% complete';
- const active=displayMode==='paper-to-screen'?null:activeReferenceWordRange();
- if(elements.wordProgress){
-  const current=active?active.index+1:Math.min(passageWordRanges.length,lastMappedExpectedIndex+2);
-  elements.wordProgress.textContent='Word '+Math.max(1,current)+' of '+Math.max(1,passageWordRanges.length);
- }
+ updatePassageWordStates();
  // During the attempt, keep the configured live-feedback policy. Always show
  // the final metrics once the attempt has been submitted.
  if(state.status!=='finished')return;
@@ -353,6 +378,7 @@ async function startTest(){
   state.sessionSaved=false;state.resultSaved=false;state.status='running';
   hideStartModal();elements.typingInput.readOnly=false;elements.typingInput.placeholder='';
   elements.inputWrapper.classList.add('active');elements.header.classList.add('running');
+  if(elements.submitTest){elements.submitTest.hidden=false;elements.submitTest.textContent=mode==='practice'?'Finish Practice':'Submit Test';}
   elements.typingInput.focus({preventScroll:true});renderTyped();
   toast(mode==='practice'?'Free practice is ready. Click the typing box and begin.':'Timed exam is ready. Click the typing box and begin; the timer starts with your first character.');
  }catch(error){toast(error.message||'Could not start the typing session.');}
@@ -391,6 +417,7 @@ async function finishTest(){
  else if(state.status!=='paused')state.elapsedTime=Math.max(1,Math.floor((Date.now()-state.startTime)/1000));
  if(mode!=='practice')state.elapsedTime=Math.min(testConfig.duration,state.elapsedTime);
  state.status='finished';state.endTime=Date.now();pauseTimer();
+ if(elements.submitTest)elements.submitTest.hidden=true;
  const result=calculateResults();
  const analysis=analyzeTyping(passageContent,state.typedText);
  state.finishedAnalysis=analysis;state.finishedResults=result;
@@ -419,9 +446,9 @@ async function retrySave(){
 }
 function hideEndModal(){elements.endModalOverlay.hidden=true;elements.endModalOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 function resetTest(){
- pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.typedText='';state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0};liveAlignmentDirty=true;
+ pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.typedText='';state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0};
  elements.timerValue.textContent=formatTime(testConfig.duration);elements.timerValue.className='timer-value';elements.grossWpm.textContent='—';elements.netWpm.textContent='—';elements.accuracy.textContent='—';elements.errors.textContent='—';
- elements.progressFill.style.width='0%';elements.progressText.textContent='0% complete';elements.typingInput.readOnly=true;elements.inputWrapper.classList.remove('active');elements.header.classList.remove('running');
+ elements.progressFill.style.width='0%';elements.progressText.textContent='0% complete';elements.typingInput.readOnly=true;elements.inputWrapper.classList.remove('active');elements.header.classList.remove('running');if(elements.submitTest)elements.submitTest.hidden=true;resetLiveWordAligner();
  $('result-save-status').textContent='';$('retry-result-save').hidden=true;renderPassage();renderTyped();updateStats();
 }
 async function abandonSession(){
@@ -527,18 +554,15 @@ async function downloadReferenceSheet(button){
 }
 if(elements.downloadPaper)elements.downloadPaper.addEventListener('click',()=>downloadReferenceSheet(elements.downloadPaper));
 if(elements.downloadPaperActive)elements.downloadPaperActive.addEventListener('click',()=>downloadReferenceSheet(elements.downloadPaperActive));
-if(elements.finishPractice)elements.finishPractice.addEventListener('click',()=>{
- const selected=document.querySelector('input[name="typing-mode"]:checked')?.value;
- if(mode!=='practice'||selected!=='practice'){
-  toast('Finish Practice is available only in Free Practice mode.');
-  return;
- }
- if(!['running','paused'].includes(state.status)){
-  toast('Start free practice before finishing the session.');
-  return;
- }
+function requestSubmitTest(){
+ if(!['running','paused'].includes(state.status))return;
+ const message=mode==='practice'
+  ?'Finish this practice session and view your typing analysis?'
+  :'Submit this typing test now? Your current text will be evaluated.';
+ if(mode!=='practice'&&!confirm(message))return;
  finishTest();
-});
+}
+if(elements.submitTest)elements.submitTest.addEventListener('click',requestSubmitTest);
 elements.cancelStart.addEventListener('click',()=>{hideStartModal();location.assign('/passages?profileId='+profileId);});
 elements.resumeBtn.addEventListener('click',resumeTest);elements.endTestBtn.addEventListener('click',finishTest);
 elements.retakeTest.addEventListener('click',()=>{hideEndModal();resetTest();showStartModal();});
