@@ -509,7 +509,9 @@ export function analyzeTyping(expectedText, typedText) {
   const rows = alignWords(expectedTokens, typedTokens);
   const attemptedReferenceWords = Math.min(expectedTokens.length, Number(rows.attemptedExpectedCount ?? expectedTokens.length));
   const attemptedReferenceEnd = attemptedReferenceWords
-    ? expectedTokens[attemptedReferenceWords - 1].end
+    ? (attemptedReferenceWords < expectedTokens.length
+      ? expectedTokens[attemptedReferenceWords].start
+      : expectedSource.length)
     : 0;
   const wordStats = {
     referenceWords: expectedTokens.length,
