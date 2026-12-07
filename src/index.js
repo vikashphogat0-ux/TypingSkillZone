@@ -4,7 +4,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { createDb } from './db.js';
 import { authMiddleware, adminMiddleware, signJWT } from './middleware/auth.js';
-import { analyzeTyping } from './typing-evaluator.js';
+import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluator.js';
 
 const app = new Hono();
 
@@ -1744,10 +1744,39 @@ app.get('/api/results', async (c) => {
   const userId = c.get('user').userId;
   const limitValue = Number(c.req.query('limit') || 100);
   const limit = Number.isSafeInteger(limitValue) ? Math.min(Math.max(limitValue, 1), 250) : 100;
-  const results = await c.get('db').prepare(
-    'SELECT * FROM results WHERE student_id = ? ORDER BY created_at DESC LIMIT ?'
+  const rows = await c.get('db').prepare(
+    `SELECT r.*,
+            ps.typed_text,
+            p.content AS reference_text,
+            p.title AS passage_title,
+            e.name AS exam_name,
+            e.language AS exam_language,
+            e.evaluation_mode,
+            e.error_penalty,
+            e.max_errors,
+            e.passing_wpm,
+            e.passing_accuracy
+       FROM results r
+       LEFT JOIN practice_sessions ps
+         ON ps.id = r.practice_session_id
+        AND ps.student_id = r.student_id
+       LEFT JOIN passages p ON p.id = r.passage_id
+       LEFT JOIN examinations e ON e.code = r.examination_code
+      WHERE r.student_id = ?
+      ORDER BY r.created_at DESC
+      LIMIT ?`
   ).bind(userId, limit).all();
-  return c.json({ success: true, results: results.results || [] });
+  const results = (rows.results || []).map((row) => {
+    const typedText = row.typed_text === null || row.typed_text === undefined
+      ? null
+      : String(row.typed_text);
+    const referenceText = row.reference_text === null || row.reference_text === undefined
+      ? null
+      : String(row.reference_text);
+    const derived = deriveSavedAttemptMetrics(row, referenceText, typedText);
+    return derived.result;
+  });
+  return c.json({ success: true, results });
 });
 
 app.get('/api/practice/sessions', async (c) => {
@@ -1757,6 +1786,69 @@ app.get('/api/practice/sessions', async (c) => {
   ).bind(userId).all();
   return c.json({ success: true, sessions: sessions.results || [] });
 });
+
+function deriveSavedAttemptMetrics(record, referenceText, typedText) {
+  if (typedText === null || typedText === undefined || referenceText === null || referenceText === undefined) {
+    return { result: { ...record }, analysis: null, score: null, metrics: null };
+  }
+  const source = String(referenceText);
+  const transcript = String(typedText);
+  const analysis = analyzeTyping(source, transcript);
+  const score = evaluateTyping({
+    expectedText: source,
+    typedText: transcript,
+    elapsedSeconds: Number(record.time_taken) || 1,
+    evaluationMode: record.evaluation_mode || 'character',
+    errorPenalty: record.error_penalty ?? 1,
+    maxErrors: record.max_errors ?? null,
+    requiredNetWPM: Number(record.passing_wpm) || 0,
+    minAccuracy: Number(record.passing_accuracy) || 0
+  });
+  const keystrokes = countKeystrokes(transcript);
+  const result = {
+    ...record,
+    stored_gross_wpm: record.gross_wpm,
+    stored_net_wpm: record.net_wpm,
+    stored_accuracy: record.accuracy,
+    stored_total_errors: record.total_errors,
+    stored_qualification: record.qualification,
+    gross_wpm: score.grossWPM,
+    net_wpm: score.netWPM,
+    accuracy: score.accuracy,
+    total_errors: score.errorCount,
+    qualification: score.qualified ? 'Qualified' : 'Not Qualified',
+    typed_keystrokes: keystrokes,
+    words_at_keystrokes: Math.round(keystrokes / 5),
+    tentative_wpm: score.grossWPM,
+    typed_words: analysis.wordStats.typedWords,
+    correct_words: analysis.wordStats.exactWords,
+    word_mistakes: analysis.summary.wordErrorCount,
+    unattempted_words: analysis.wordStats.unattemptedWords
+  };
+  delete result.typed_text;
+  delete result.reference_text;
+  delete result.input_metrics;
+  return {
+    result,
+    analysis,
+    score,
+    metrics: {
+      typedKeystrokes: keystrokes,
+      typedWords: analysis.wordStats.typedWords,
+      correctWords: analysis.wordStats.exactWords,
+      incorrectWords: analysis.summary.wordErrorCount,
+      tentativeWPM: score.grossWPM,
+      actualWPM: score.netWPM,
+      accuracy: score.accuracy,
+      errors: score.errorCount,
+      durationSeconds: score.elapsed,
+      language: record.passage_language || record.exam_language || '—',
+      evaluationMode: record.evaluation_mode || 'character',
+      errorPenalty: Number(record.error_penalty ?? 1),
+      qualified: score.qualified
+    }
+  };
+}
 
 app.get('/api/results/:resultId/analysis', async (c) => {
   const userId = c.get('user').userId;
@@ -1771,12 +1863,20 @@ app.get('/api/results/:resultId/analysis', async (c) => {
             ps.input_metrics,
             p.title AS passage_title,
             p.content AS reference_text,
-            p.language AS passage_language
+            p.language AS passage_language,
+            e.name AS exam_name,
+            e.language AS exam_language,
+            e.evaluation_mode,
+            e.error_penalty,
+            e.max_errors,
+            e.passing_wpm,
+            e.passing_accuracy
        FROM results r
        LEFT JOIN practice_sessions ps
          ON ps.id = r.practice_session_id
         AND ps.student_id = r.student_id
        LEFT JOIN passages p ON p.id = r.passage_id
+       LEFT JOIN examinations e ON e.code = r.examination_code
       WHERE r.id = ? AND r.student_id = ?`
   ).bind(resultId, userId).first();
 
@@ -1791,15 +1891,17 @@ app.get('/api/results/:resultId/analysis', async (c) => {
   const typedText = record.typed_text === null || record.typed_text === undefined
     ? null
     : String(record.typed_text);
-  const analysis = typedText === null ? null : analyzeTyping(referenceText, typedText);
+  const derived = deriveSavedAttemptMetrics(record, referenceText, typedText);
+  const combinedMetrics = { ...inputMetrics, ...(derived.metrics || {}) };
 
   return c.json({
     success: true,
-    result: record,
+    result: derived.result,
     referenceText,
     typedText,
-    inputMetrics,
-    analysis
+    inputMetrics: combinedMetrics,
+    metrics: derived.score,
+    analysis: derived.analysis
   });
 });
 
@@ -1961,6 +2063,12 @@ const pageAliases = {
 for (const [route, asset] of Object.entries(pageAliases)) {
   app.get(route, (c) => serveStaticPage(c, asset));
 }
+
+app.get('/results/:resultId', (c) => {
+  const resultId = Number(c.req.param('resultId'));
+  if (!Number.isSafeInteger(resultId) || resultId <= 0) return c.redirect('/results', 302);
+  return serveStaticPage(c, '/result-detail.html');
+});
 
 app.get('/admin/content/:section', (c) => serveStaticPage(c, '/admin-content.html', { section: c.req.param('section') }));
 app.get('/faq', (c) => c.redirect('/#home-faq-title', 302));
