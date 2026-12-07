@@ -41,8 +41,8 @@
   function renderCards() {
     const term = String(searchNode.value || '').trim().toLocaleLowerCase();
     const visible = profiles.filter(profile => {
-      const groupMatch = selectedGroup === 'all' || profile.groupSlug === selectedGroup;
-      const searchMatch = !term || [profile.title, profile.language, profile.slug, profile.groupName].some(value => String(value || '').toLocaleLowerCase().includes(term));
+      const groupMatch = selectedGroup === 'all' || (profile.groups || []).some(group => group.slug === selectedGroup);
+      const searchMatch = !term || [profile.title, profile.language, profile.slug, ...(profile.groups || []).map(group => group.name)].some(value => String(value || '').toLocaleLowerCase().includes(term));
       return groupMatch && searchMatch;
     });
     countNode.textContent = visible.length + ' source profiles · ' + groups.length + ' groups';
@@ -54,7 +54,7 @@
     visible.forEach(profile => {
       const card = element('article', 'ar-exam-card');
       const top = element('div', 'ar-exam-card__top');
-      top.append(element('span', 'ar-exam-card__group', profile.groupName || 'Popular exam'));
+      top.append(element('span', 'ar-exam-card__group', (profile.groups || []).length > 1 ? (profile.groups.length + ' popular groups') : ((profile.groups || [])[0]?.name || 'Popular exam')));
       top.append(element('span', 'ar-exam-review', profile.verificationStatus === 'verified' ? 'Verified' : 'Review required'));
       const title = element('h3', '', profile.title);
       const language = element('p', 'ar-exam-card__language', profile.language || 'Language not stated');

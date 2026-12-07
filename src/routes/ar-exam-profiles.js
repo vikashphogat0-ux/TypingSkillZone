@@ -45,24 +45,32 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       WHERE \${activeGroupFilter}
       ORDER BY g.display_order, gp.display_order, p.title\`;
     const profileRows = await db.prepare(profileSql).all();
-    const profiles = (profileRows.results || []).map(row => {
-      const normalized = normalizeArSourceProfile(row);
-      return {
-        id: normalized.id,
-        slug: normalized.source_profile_slug,
-        title: normalized.title,
-        language: normalized.language,
-        sourceUrl: normalized.source_profile_url,
-        groupSlug: normalized.group_slug,
-        groupName: normalized.group_name,
-        durationSec: normalized.practiceCompatibility.durationSec,
-        passageQuantity: normalized.practiceCompatibility.passageQuantity,
-        passageUnit: normalized.practiceCompatibility.passageUnit,
-        verificationStatus: normalized.verification_status,
-        canActivate: normalized.practiceCompatibility.canActivate
-      };
-    });
-    const selected = group ? profiles.filter(item => item.groupSlug === group) : profiles;
+    const uniqueProfiles = new Map();
+    for (const row of profileRows.results || []) {
+      let item = uniqueProfiles.get(row.id);
+      if (!item) {
+        const normalized = normalizeArSourceProfile(row);
+        item = {
+          id: normalized.id,
+          slug: normalized.source_profile_slug,
+          title: normalized.title,
+          language: normalized.language,
+          sourceUrl: normalized.source_profile_url,
+          groups: [],
+          durationSec: normalized.practiceCompatibility.durationSec,
+          passageQuantity: normalized.practiceCompatibility.passageQuantity,
+          passageUnit: normalized.practiceCompatibility.passageUnit,
+          verificationStatus: normalized.verification_status,
+          canActivate: normalized.practiceCompatibility.canActivate
+        };
+        uniqueProfiles.set(row.id, item);
+      }
+      if (!item.groups.some(entry => entry.slug === row.group_slug)) {
+        item.groups.push({ slug: row.group_slug, name: row.group_name });
+      }
+    }
+    const profiles = Array.from(uniqueProfiles.values());
+    const selected = group ? profiles.filter(item => item.groups.some(entry => entry.slug === group)) : profiles;
     return c.json({
       success: true,
       source: 'AR Typing Platform',
