@@ -99,9 +99,14 @@ test('AR catalogue route and page aliases are registered without replacing exist
   assert.match(route, /app\.get\('\/api\/popular-exams'/);
   assert.match(route, /app\.patch\('\/api\/admin\/ar-exam-profiles\/:slug'/);
   assert.match(route, /review_ar_exam_source_profile/);
+  assert.match(route, /templateIsActive/);
+  assert.match(route, /requiredLanguage/);
+  assert.match(route, /canonical template is inactive/);
+  assert.match(route, /language does not match the source profile language/);
   assert.match(html, /id="ar-exam-catalogue"/);
   assert.match(html, /id="exam-grid"/);
   assert.match(admin, /id="ar-admin-config"/);
+  assert.match(await read('src/components/admin-ar-exam-profiles.js'), /option\.disabled = !template\.is_active/);
   assert.match(auth, /path\.startsWith\('\/api\/admin\/ar-exam-profiles'\).*'exams\.read'.*'exams\.write'/);
   assert.match(auth, /AR source-profile review writes their own before\/after audit record/);
 });
