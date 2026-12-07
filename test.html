@@ -137,6 +137,29 @@
           <h2 id="start-modal-title">Start Typing Test</h2>
         </div>
         <div class="modal-body">
+          <section class="typing-mode-picker display-mode-picker" aria-labelledby="display-mode-heading">
+            <h3 id="display-mode-heading">Choose Your Typing Interface</h3>
+            <p class="display-mode-intro">Select the screen layout you want to use for this attempt. This controls what you see while typing, not the examination scoring rules.</p>
+            <div class="typing-mode-options display-mode-options">
+              <label class="typing-mode-option">
+                <input type="radio" name="display-mode" value="screen-to-screen" checked>
+                <span><strong>Screen-to-Screen</strong><small>Reference passage in the upper panel and your typing area directly below it. No live error or speed feedback.</small></span>
+              </label>
+              <label class="typing-mode-option">
+                <input type="radio" name="display-mode" value="highlighted">
+                <span><strong>Highlighted Mode</strong><small>The active reference word is highlighted and follows your typing position. Error analysis appears after submission.</small></span>
+              </label>
+              <label class="typing-mode-option">
+                <input type="radio" name="display-mode" value="paper-to-screen">
+                <span><strong>Paper-to-Screen</strong><small>Reference text stays off-screen while you type. Download or print the A4 passage sheet before starting.</small></span>
+              </label>
+            </div>
+            <div class="paper-reference-download-row" id="paper-reference-download-row" hidden>
+              <span>Paper-to-Screen requires a separate reference sheet.</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="download-paper-reference">Download A4 reference</button>
+            </div>
+            <p id="display-mode-description" class="typing-mode-description">Reference passage above; typing area below.</p>
+          </section>
           <div class="test-config-summary">
             <h3 id="modal-exam-name">SSC CGL English Typing Test</h3>
             <p id="modal-passage-title">Passage 12</p>
@@ -162,28 +185,6 @@
               </label>
             </div>
             <p id="typing-mode-description" class="typing-mode-description">Timed examination mode is selected.</p>
-          </section>
-          <section class="typing-mode-picker display-mode-picker" aria-labelledby="display-mode-heading">
-            <h3 id="display-mode-heading">Choose examination interface</h3>
-            <div class="typing-mode-options display-mode-options">
-              <label class="typing-mode-option">
-                <input type="radio" name="display-mode" value="screen-to-screen" checked>
-                <span><strong>Screen-to-Screen</strong><small>Reference passage in the upper panel and your typing area directly below it. No live error or speed feedback.</small></span>
-              </label>
-              <label class="typing-mode-option">
-                <input type="radio" name="display-mode" value="highlighted">
-                <span><strong>Highlighted Mode</strong><small>The active reference word is highlighted and follows your typing position. Error analysis appears after submission.</small></span>
-              </label>
-              <label class="typing-mode-option">
-                <input type="radio" name="display-mode" value="paper-to-screen">
-                <span><strong>Paper-to-Screen</strong><small>Reference text stays off-screen while you type. Download or print the A4 passage sheet before starting.</small></span>
-              </label>
-            </div>
-            <div class="paper-reference-download-row" id="paper-reference-download-row" hidden>
-              <span>Paper-to-Screen requires a separate reference sheet.</span>
-              <button type="button" class="btn btn-secondary btn-sm" id="download-paper-reference">Download A4 reference</button>
-            </div>
-            <p id="display-mode-description" class="typing-mode-description">Reference passage above; typing area below.</p>
           </section>
           <div class="start-instructions">
             <h4>Instructions</h4>
@@ -907,7 +908,7 @@
     .timer-value.danger { animation: none; }
   }
   </style>
-  <script src="/src/components/typing-test-engine.js" defer></script>
+
 
   <style id="premium-typing-workspace">
     body:has(.test-layout) { margin:0; overflow:hidden; background:#F5F7FB; }
@@ -1150,6 +1151,25 @@
     .paper-reference-download-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding:12px; border:1px solid #E3E9F2; border-radius:10px; background:#F4F7FC; color:#66758B; font-size:11px; }
     .display-mode-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
     .display-mode-picker .typing-mode-option { min-height:120px; }
+
+    /* Make interface selection the first, unavoidable step in the launch dialog. */
+    .display-mode-picker { margin:0 0 20px; padding:18px; border:1px solid #C9D9F2; border-radius:16px; background:linear-gradient(180deg,#F6F9FF 0%,#FFFFFF 100%); }
+    .display-mode-picker h3 { margin:0 0 5px; color:#17243B; font:700 22px "IBM Plex Sans Condensed",sans-serif; }
+    .display-mode-intro { margin:0 0 14px; color:#66758B; font-size:12px; line-height:1.5; }
+    .display-mode-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .display-mode-picker .typing-mode-option { position:relative; display:flex; align-items:flex-start; gap:11px; min-height:142px; padding:16px; border:1px solid #D9E3F1; border-radius:13px; background:#fff; cursor:pointer; transition:border-color .15s ease,background .15s ease,box-shadow .15s ease; }
+    .display-mode-picker .typing-mode-option:has(input:checked) { border:2px solid #1769FF; padding:15px; background:#EEF4FF; box-shadow:0 0 0 3px rgba(23,105,255,.10); }
+    .display-mode-picker .typing-mode-option input { flex:0 0 auto; width:18px; height:18px; margin:2px 0 0; accent-color:#1769FF; }
+    .display-mode-picker .typing-mode-option strong { display:block; margin:0 0 7px; color:#17243B; font-size:14px; font-weight:800; }
+    .display-mode-picker .typing-mode-option small { display:block; color:#66758B; font-size:11px; line-height:1.55; }
+    .display-mode-picker .typing-mode-option:has(input:checked)::after { content:"SELECTED"; position:absolute; top:9px; right:10px; padding:3px 6px; border-radius:20px; background:#1769FF; color:white; font-size:8px; font-weight:800; letter-spacing:.08em; }
+    .display-mode-picker .paper-reference-download-row { display:flex; }
+    @media(max-width:760px) {
+      .display-mode-options { grid-template-columns:1fr; }
+      .display-mode-picker .typing-mode-option { min-height:0; padding:13px; }
+      .display-mode-picker .typing-mode-option:has(input:checked) { padding:12px; }
+    }
+
     .result-analysis-section { margin-top:22px; padding-top:18px; border-top:1px solid #E3E9F2; }
     .result-analysis-heading h3 { margin:0; color:#17243B; font:700 19px "IBM Plex Sans Condensed",sans-serif; }
     .result-analysis-heading p { margin:5px 0 14px; color:#66758B; font-size:12px; }
