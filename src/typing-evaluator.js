@@ -605,7 +605,9 @@ export function analyzeTyping(expectedText, typedText) {
       fullMistakes,
       halfMistakes,
       totalMistakes,
-      wordErrorCount: wordStats.substitutions + wordStats.spellingErrors + wordStats.omissions + wordStats.extraWords + wordStats.capitalizationErrors + wordStats.punctuationErrors,
+      // Count affected word rows, not error labels: a word with both case
+      // and punctuation differences is still one affected word.
+      wordErrorCount: rows.filter(entry => entry.status !== 'correct').length + wordStats.spacingErrors,
       characterErrors,
       exactWords: wordStats.exactWords,
       referenceWords: wordStats.referenceWords,
