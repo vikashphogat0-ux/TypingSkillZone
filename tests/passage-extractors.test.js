@@ -121,10 +121,12 @@ test('explicit passage markers split a combined source into separate candidates 
   ];
   const candidates = splitPassageBlocks(blocks);
   assert.equal(candidates.length, 2);
-  assert.match(composePassageBlocks(candidates[0].blocks), /Importance of Education/);
-  assert.doesNotMatch(composePassageBlocks(candidates[0].blocks), /PASSAGE 1/);
-  assert.match(composePassageBlocks(candidates[1].blocks), /Modern Technology/);
-  assert.doesNotMatch(composePassageBlocks(candidates[1].blocks), /PASSAGE 2/);
+  assert.equal(candidates[0].title, 'Importance of Education');
+  assert.equal(candidates[1].title, 'Modern Technology');
+  assert.doesNotMatch(composePassageBlocks(candidates[0].blocks), /Importance of Education|PASSAGE 1/);
+  assert.doesNotMatch(composePassageBlocks(candidates[1].blocks), /Modern Technology|PASSAGE 2/);
+  assert.match(composePassageBlocks(candidates[0].blocks), /Education helps people acquire/);
+  assert.match(composePassageBlocks(candidates[1].blocks), /Technology changes how people communicate/);
 });
 
 test('repeated document headers and footers can be retained in source but excluded from typing text', () => {
