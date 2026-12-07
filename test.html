@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/styles/global.css">
-  <link rel="stylesheet" href="/src/styles/site-system.css?v=tsz-simulator-20261207-r12">
+  <link rel="stylesheet" href="/src/styles/site-system.css?v=tsz-simulator-20261207-r13">
 </head>
 <body>
   <!-- Typing Test Layout - Full Screen -->
@@ -260,7 +260,7 @@
           </div>
         </div>
         <div class="modal-footer">
-          <a href="/dashboard/results" class="btn btn-primary btn-lg">View Detailed Results</a>
+          <a href="/results" id="view-result-report" class="btn btn-primary btn-lg">View Detailed Results</a>
           <button type="button" class="btn btn-outline" id="retake-test">Retake Test</button>
           <button type="button" class="btn btn-ghost" id="exit-to-dashboard">Exit to Dashboard</button>
         </div>
@@ -288,7 +288,7 @@
       }).catch(() => {});
     }
   </script>
-  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261207-r12"></script>
+  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261207-r13"></script>
 
   <style>
   /* ========================================
