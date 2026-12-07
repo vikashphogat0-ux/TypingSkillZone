@@ -447,7 +447,7 @@ async function retrySave(){
 }
 function hideEndModal(){elements.endModalOverlay.hidden=true;elements.endModalOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 function resetTest(){
- pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.typedText='';state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0};resetLiveWordAligner();
+ pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.typedText='';state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0};
  elements.timerValue.textContent=formatTime(testConfig.duration);elements.timerValue.className='timer-value';elements.grossWpm.textContent='—';elements.netWpm.textContent='—';elements.accuracy.textContent='—';elements.errors.textContent='—';
  elements.progressFill.style.width='0%';elements.progressText.textContent='0% complete';elements.typingInput.readOnly=true;elements.inputWrapper.classList.remove('active');elements.header.classList.remove('running');if(elements.submitTest)elements.submitTest.hidden=true;resetLiveWordAligner();
  $('result-save-status').textContent='';$('retry-result-save').hidden=true;renderPassage();renderTyped();updateStats();
@@ -496,24 +496,39 @@ function handleKeydown(event){
 function handleCompositionStart(){state.isComposing=true;}
 function handleCompositionEnd(event){
  state.isComposing=false;
- 
- if(testConfig?.arrowKeysAllowed){if(!state.startTime)startTimer();state.typedText=elements.typingInput.value;renderPassage();renderTyped();updateStats();return;}
- if(event.data){if(!state.startTime)startTimer();state.inputMetrics.textInputEvents+=1;state.typedText+=event.data;renderPassage();renderTyped();updateStats();}
+ if(testConfig?.arrowKeysAllowed){
+  if(!state.startTime)startTimer();
+  state.typedText=elements.typingInput.value;
+  renderPassage();renderTyped();updateStats();
+  return;
+ }
+ if(event.data){
+  if(!state.startTime)startTimer();
+  state.inputMetrics.textInputEvents+=1;
+  state.typedText+=event.data;
+  renderPassage();renderTyped();updateStats();
+ }
 }
 function handleInput(event){
  if(state.status!=='running'||state.isComposing)return;
  const value=event.target.value;
  if(testConfig.arrowKeysAllowed){
   if(value!==state.typedText){
-   if(!value.startsWith(state.typedText)||/\s/u.test(value.slice(state.typedText.length)))
-   if(!state.startTime)startTimer();recordTextInput(state.typedText,value);state.typedText=value;renderPassage();renderTyped();updateStats();
+   if(!state.startTime)startTimer();
+   recordTextInput(state.typedText,value);
+   state.typedText=value;
+   renderPassage();renderTyped();updateStats();
   }
   return;
  }
  if(value.startsWith(state.typedText)&&value.length>state.typedText.length){
-  if(/\s/u.test(value.slice(state.typedText.length)))
-  if(!state.startTime)startTimer();recordTextInput(state.typedText,value);state.typedText=value;renderPassage();renderTyped();updateStats();
- }else if(value!==state.typedText){event.target.value=state.typedText;}
+  if(!state.startTime)startTimer();
+  recordTextInput(state.typedText,value);
+  state.typedText=value;
+  renderPassage();renderTyped();updateStats();
+ }else if(value!==state.typedText){
+  event.target.value=state.typedText;
+ }
 }
 async function loadTest(){
  if(!token){location.replace('/login?redirect='+encodeURIComponent(location.pathname+location.search));return;}
