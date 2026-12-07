@@ -51,15 +51,8 @@ const units=text=>segmenter?Array.from(segmenter.segment(text),item=>item.segmen
 function formatTime(seconds){const s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 function setModalConfig(){
  elements.examName.textContent=testConfig.examName;
- renderPassageSheetInfo();
  elements.passageTitle.textContent='Passage '+testConfig.passageNumber+' · '+testConfig.passageTitle;
- elements.passageSheetExam.textContent=testConfig.examName+' · '+String(testConfig.language||'').toUpperCase();
- elements.passageSheetTitle.textContent=testConfig.passageTitle;
- elements.passageSheetNumber.textContent='PASSAGE '+String(testConfig.passageNumber).padStart(2,'0');
- elements.passageSheetRecordId.textContent='PASSAGE ID · '+testConfig.passageId;
- const passageWords=(passageContent.match(/\S+/gu)||[]).length;
- elements.passageSheetWordCount.textContent=String(passageWords);
- elements.passageSheetCharacterCount.textContent=String(Array.from(passageContent).length);
+ renderPassageSheetInfo();
  $('modal-exam-name').textContent=testConfig.examName;
  $('modal-passage-title').textContent='Passage '+testConfig.passageNumber+' · '+testConfig.passageTitle;
  $('timer-value').textContent=formatTime(testConfig.duration);
