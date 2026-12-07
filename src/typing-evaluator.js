@@ -506,6 +506,35 @@ function coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, t
       }
     }
 
+    // A split word may align as a partial match followed by an inserted
+    // fragment (for example "conserv" + "ation"). Coalesce it as one spacing
+    // error, irrespective of whether the DP chose substitution or insertion.
+    if (current && next &&
+        current.expectedIndex >= 0 && current.typedIndex >= 0 &&
+        next.expectedIndex === -1 &&
+        next.typedIndex === current.typedIndex + 1) {
+      const expectedWord = expectedTokens[current.expectedIndex]?.value || '';
+      const typedPair = (typedTokens[current.typedIndex]?.value || '') +
+        (typedTokens[next.typedIndex]?.value || '');
+      if (normalizeBoundaryText(expectedWord) === normalizeBoundaryText(typedPair)) {
+        const typedText = typedTokens[current.typedIndex].value + ' ' + typedTokens[next.typedIndex].value;
+        rows.push({
+          expectedIndex: current.expectedIndex,
+          expectedIndexEnd: current.expectedIndex,
+          typedIndex: current.typedIndex,
+          typedIndexEnd: next.typedIndex,
+          expected: expectedWord,
+          typed: typedText,
+          status: 'partial',
+          errorType: 'spacing-split',
+          spacingError: { expected: '', typed: ' ', paragraphBreak: false, tabDifference: false },
+          characterDiffs: alignWordCharacters(expectedWord, typedText)
+        });
+        index += 2;
+        continue;
+      }
+    }
+
     // Some DP paths express a split word as: missing reference word,
     // extra fragment, extra fragment. Coalesce that exact three-row shape.
     const third = alignedRows[index + 2];
