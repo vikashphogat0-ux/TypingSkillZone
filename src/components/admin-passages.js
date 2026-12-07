@@ -186,7 +186,10 @@ function validate(){
  if(source.trim().length<40)errors.push('Original Source must contain at least 40 characters.');
  if(content.trim().length<40)errors.push('Examination Text must contain at least 40 characters.');
  if(exam&&String($('#passage-language').value).toLowerCase()!==String(exam.language).toLowerCase())errors.push('Passage language must match the examination.');
- if(format()==='tabbed'&&!/^\t/m.test(content))warnings.push('Tab & Para is selected, but every paragraph must begin with an actual Tab character. Apply the formatter.');
+ if(format()==='tabbed'){
+  const paragraphs=content.split(/\n+/u).filter(paragraph=>paragraph.trim());
+  if(!paragraphs.length||!paragraphs.every(paragraph=>paragraph.startsWith('\t')))warnings.push('Tab & Para is selected, but every paragraph must begin with an actual Tab character. Apply the formatter.');
+ }
  if(['normal','paragraph','tabbed'].includes(format())&&metrics(content).paragraphs<2)warnings.push('The selected paragraph format contains fewer than two paragraphs.');
  if(format()==='continuous'&&/[\t\n]/.test(content))warnings.push('Continuous format still contains tabs or line breaks. Apply the formatter to normalize them.');
  const list=$('#validation-list');list.replaceChildren();
