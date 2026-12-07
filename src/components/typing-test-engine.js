@@ -82,14 +82,13 @@ function setModalConfig(){
 
 function renderPassageSheetInfo(){
  if(!testConfig||!passage)return;
- const set=(node,value)=>{if(node)node.textContent=String(value??'');};
  const words=(passageContent.match(/\S+/gu)||[]).length;
- set(elements.passageSheetExam,(testConfig.examName||'Examination')+' · '+String(testConfig.language||'English').toUpperCase());
- set(elements.passageSheetTitle,testConfig.passageTitle||('Passage '+testConfig.passageNumber));
- set(elements.passageSheetNumber,'PASSAGE '+String(testConfig.passageNumber).padStart(2,'0'));
- set(elements.passageSheetRecordId,'PASSAGE ID · '+testConfig.passageId);
- set(elements.passageSheetWordCount,words);
- set(elements.passageSheetCharacterCount,units(passageContent).length);
+ elements.passageSheetExam.textContent=(testConfig.examName||'Examination')+' · '+String(testConfig.language||'English').toUpperCase();
+ elements.passageSheetTitle.textContent=testConfig.passageTitle||('Passage '+testConfig.passageNumber);
+ elements.passageSheetNumber.textContent='PASSAGE '+String(testConfig.passageNumber).padStart(2,'0');
+ elements.passageSheetRecordId.textContent='PASSAGE ID · '+testConfig.passageId;
+ elements.passageSheetWordCount.textContent=String(words);
+ elements.passageSheetCharacterCount.textContent=String(units(passageContent).length);
 }
 
 function showStartModal(){elements.startModalOverlay.hidden=false;elements.startModalOverlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
