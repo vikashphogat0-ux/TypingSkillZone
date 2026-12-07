@@ -9,19 +9,56 @@ function formatCount(value) {
   return Number(value || 0).toLocaleString('en-IN');
 }
 
+function errorLabel(entry) {
+  if (entry.status === 'missing') return 'OMITTED WORD';
+  if (entry.status === 'extra') return 'EXTRA WORD';
+  if (entry.errorType === 'capitalization') return 'CAPITALIZATION';
+  if (entry.errorType === 'punctuation') return 'PUNCTUATION';
+  if (entry.errorType === 'case-and-punctuation') return 'CASE + PUNCTUATION';
+  if (entry.status === 'wrong') return 'SPELLING MISMATCH';
+  return '';
+}
+
+function displayGap(value) {
+  const text = String(value ?? '');
+  if (!text) return '∅';
+  return text.replace(/ /g, '·').replace(/\\t/g, '⇥').replace(/\\r/g, '␍').replace(/\\n/g, '↵\\n');
+}
+
+function appendDiagnostics(element, entry, side) {
+  if (side !== 'typed') return;
+  const label = errorLabel(entry);
+  if (label) {
+    const badge = makeElement('span', 'analysis-error-tag ' + entry.status, label);
+    element.append(badge);
+  }
+  if (entry.spacingError) {
+    const detail = makeElement('span', 'analysis-spacing-detail');
+    detail.append(
+      makeElement('strong', '', 'SPACE / LINE BREAK'),
+      makeElement('span', 'analysis-spacing-pair', 'Expected: ' + displayGap(entry.spacingError.expected)),
+      makeElement('span', 'analysis-spacing-pair', 'Typed: ' + displayGap(entry.spacingError.typed))
+    );
+    element.append(detail);
+  }
+}
+
 function wordCell(entry, side) {
   const element = makeElement('div', 'analysis-word-cell ' + entry.status);
   const value = side === 'reference' ? entry.expected : entry.typed;
   if (!value) {
     element.append(makeElement('span', 'analysis-placeholder', side === 'reference' ? '— no source word —' : '— omitted —'));
+    appendDiagnostics(element, entry, side);
     return element;
   }
   if (entry.status === 'correct') {
     element.append(makeElement('span', 'analysis-char correct', value));
+    appendDiagnostics(element, entry, side);
     return element;
   }
   if (entry.status === 'missing' || entry.status === 'extra') {
     element.append(makeElement('mark', 'analysis-char error', value));
+    appendDiagnostics(element, entry, side);
     return element;
   }
   const diffs = entry.characterDiffs || [];
@@ -34,6 +71,7 @@ function wordCell(entry, side) {
       : makeElement('span', 'analysis-char correct', visible);
     element.append(span);
   }
+  appendDiagnostics(element, entry, side);
   return element;
 }
 
@@ -104,10 +142,18 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   detail.append(wordBreakdown, characterBreakdown);
   root.append(detail);
 
+  const displayLabels = {
+    'screen-to-screen': 'Screen-to-Screen',
+    highlighted: 'Highlighted Mode',
+    'paper-to-screen': 'Paper-to-Screen'
+  };
+  const selectedInterface = displayLabels[inputMetrics.displayMode] || 'Interface not recorded';
+  const attemptMode = inputMetrics.attemptMode === 'practice' ? 'Free Practice' :
+    inputMetrics.attemptMode === 'mock' ? 'Mock Test' : 'Timed Exam';
   const note = makeElement(
     'p',
     'analysis-scoring-note',
-    'Full and half mistakes are diagnostic classifications to help you understand the errors. Your final exam score and net speed continue to use this examination profile’s configured evaluation rules.'
+    attemptMode + ' · ' + selectedInterface + '. Full/half and word-level categories explain the mapped differences. Your final exam score and net speed continue to use this examination profile’s configured evaluation rules.'
   );
   root.append(note);
 
