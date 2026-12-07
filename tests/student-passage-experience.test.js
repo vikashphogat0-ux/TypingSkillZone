@@ -110,7 +110,7 @@ test('live progress updates during typing while performance metrics remain hidde
   assert.match(updateStatsBody, /elements\.progressText\.textContent=Math\.round\(progress\)\+'% complete'/);
   assert.match(updateStatsBody, /if\(state\.status!=='finished'\)return;/);
   assert.ok(updateStatsBody.indexOf('progressFill') < updateStatsBody.indexOf("if(state.status!=='finished')return;"));
-  assert.match(testEngine, /function renderTyped\(\)[\s\S]*?elements\.typedDisplay\.textContent!==state\.typedText/);
+  assert.match(testEngine, /function renderTyped\(\)[\s\S]*?if\(input\.value!==state\.typedText\)input\.value=state\.typedText/);
 });
 
 test('completed attempt records a linked session and detailed keyboard metrics', () => {
@@ -212,7 +212,7 @@ test('typing input preserves caret and scrolls the active text into view', () =>
 });
 
 test('saved analysis identifies specific word errors and whitespace mapping', () => {
-  for (const label of ['OMITTED WORD','EXTRA WORD','CAPITALIZATION','PUNCTUATION','SPELLING MISMATCH']) {
+  for (const label of ['OMITTED WORD','EXTRA WORD','CAPITALIZATION','PUNCTUATION','SPELLING ERROR','WRONG WORD']) {
     assert.match(analysisView, new RegExp(label));
   }
   assert.match(analysisView, /Expected: /);
