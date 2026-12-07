@@ -228,7 +228,7 @@ function wordSubstitutionCost(expected, typed) {
   return ['capitalization', 'punctuation', 'case-and-punctuation'].includes(difference) ? 1 : 2;
 }
 
-function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedOffset = 0) {
+function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedOffset = 0, allowUnattemptedTail = true) {
   const rows = expectedTokens.length + 1;
   const columns = typedTokens.length + 1;
   const costs = Array.from({ length: rows }, () => new Uint32Array(columns));
@@ -267,15 +267,19 @@ function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedO
     }
   }
 
-  // Semi-global alignment: trailing reference words are unattempted and have
-  // zero deletion cost. Missing words inside the typed span remain omissions.
-  let endRow = 0;
-  let bestEndCost = Number.POSITIVE_INFINITY;
-  for (let candidateRow = 0; candidateRow <= expectedTokens.length; candidateRow += 1) {
-    const candidateCost = costs[candidateRow][typedTokens.length];
-    if (candidateCost < bestEndCost || (candidateCost === bestEndCost && candidateRow > endRow)) {
-      bestEndCost = candidateCost;
-      endRow = candidateRow;
+  // Only the outermost attempt may leave the trailing reference tail
+  // unattempted. Hirschberg's recursive chunks must align strictly so omitted
+  // words in the middle of a long passage remain diagnosed as omissions.
+  let endRow = expectedTokens.length;
+  if (allowUnattemptedTail) {
+    endRow = 0;
+    let bestEndCost = Number.POSITIVE_INFINITY;
+    for (let candidateRow = 0; candidateRow <= expectedTokens.length; candidateRow += 1) {
+      const candidateCost = costs[candidateRow][typedTokens.length];
+      if (candidateCost < bestEndCost || (candidateCost === bestEndCost && candidateRow > endRow)) {
+        bestEndCost = candidateCost;
+        endRow = candidateRow;
+      }
     }
   }
 
@@ -393,7 +397,7 @@ function alignWordsLinearSpace(expectedTokens, typedTokens, expectedOffset = 0, 
     }));
   }
   if (expectedLength <= 1 || typedLength <= 1 || expectedLength * typedLength <= 12000) {
-    return alignWordsSmall(expectedTokens, typedTokens, expectedOffset, typedOffset);
+    return alignWordsSmall(expectedTokens, typedTokens, expectedOffset, typedOffset, false);
   }
 
   const middle = Math.floor(expectedLength / 2);
