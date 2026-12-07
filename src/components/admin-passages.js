@@ -349,23 +349,38 @@ async function savePassages(action='draft'){
   }
   await api('/api/admin/passages/'+editing.id,{method:'PATCH',body:JSON.stringify(payload)});saved=[{id:editing.id}];
  }else{
-  const candidates=queue.length?queue:[{filename:'manual-entry.txt',mimeType:'text/plain',sourceFormat:'manual',sourceContent:textSource(),examContent:examText(),title:$('#passage-title').value.trim(),titleMode:$('#passage-title-auto').checked?'auto':'manual',format:format(),config:config(),difficulty:$('#passage-difficulty').value}];
-  const invalid=candidates.filter(item=>item.error||!item.sourceContent?.trim()||item.sourceContent.trim().length<40||(item.titleMode==='manual'&&!(item.title||$('#passage-title').value.trim())));
-  if(invalid.length){msg('Resolve invalid or empty files in the import queue. Each passage needs at least 40 source characters and a title.','error');return;}
-  const result=await api('/api/admin/passages/import',{method:'POST',body:JSON.stringify({...meta,files:candidates.map(itemPayload)})});
-  saved=result.passages||[];
-  importRejected=result.rejected||[];
+  const queued=queue.slice();
+  const candidates=queue.length
+   ? queue.filter(item=>!item.error)
+   : [{filename:'manual-entry.txt',mimeType:'text/plain',sourceFormat:'manual',sourceContent:textSource(),examContent:examText(),title:$('#passage-title').value.trim(),titleMode:$('#passage-title-auto').checked?'auto':'manual',format:format(),config:config(),difficulty:$('#passage-difficulty').value}];
+  if(!candidates.length){msg('No valid passage candidates are ready. Resolve the extraction errors shown in the queue.','error');return;}
+  const invalid=candidates.filter(item=>!item.sourceContent?.trim()||item.sourceContent.trim().length<40||(item.titleMode==='manual'&&!(item.title||$('#passage-title').value.trim())));
+  if(invalid.length){msg('Resolve empty or invalid passage candidates. Each passage needs at least 40 source characters and its own title.','error');return;}
+  for(let offset=0;offset<candidates.length;offset+=IMPORT_BATCH_SIZE){
+   const batch=candidates.slice(offset,offset+IMPORT_BATCH_SIZE);
+   busy('Saving passages '+(offset+1)+'–'+Math.min(offset+batch.length,candidates.length)+' of '+candidates.length);
+   try{
+    const result=await api('/api/admin/passages/import',{method:'POST',body:JSON.stringify({...meta,files:batch.map(itemPayload)})});
+    saved.push(...(result.passages||[]));
+    importRejected.push(...(result.rejected||[]).map(entry=>({...entry,index:offset+Number(entry.index)})));
+   }catch(error){
+    batch.forEach((item,index)=>importRejected.push({index:offset+index,filename:item.filename,error:error.message||'Batch import failed'}));
+   }
+  }
   const failedIndexes=new Set(importRejected.map(item=>Number(item.index)));
-  queue=candidates.filter((item,index)=>failedIndexes.has(index)).map((item,index)=>{
-   const failure=importRejected.find(entry=>Number(entry.index)===candidates.indexOf(item));
-   item.serverError=failure?.error||'Import failed; review this file and retry.';
+  const failedCandidates=candidates.filter((item,index)=>failedIndexes.has(index)).map(item=>{
+   const globalIndex=candidates.indexOf(item);
+   const failure=importRejected.find(entry=>Number(entry.index)===globalIndex);
+   item.serverError=failure?.error||'Import failed; review this passage and retry.';
    item.status='Needs review';
    return item;
   });
+  queue=queue.length?[...queued.filter(item=>item.error),...failedCandidates]:failedCandidates;
   activeIndex=-1;
   if(queue.length){
    const firstValid=queue.findIndex(item=>!item.error);
    if(firstValid>=0)selectQueue(firstValid);
+   else clearEditor(false);
   }else{
    editing=null;sourceApproved=false;$('#passage-exam').disabled=false;clearEditor(false);
   }
@@ -376,7 +391,7 @@ async function savePassages(action='draft'){
   const iso=new Date(at).toISOString();if(new Date(iso).getTime()<=Date.now())throw new Error('Choose a future publication date.');
   for(const p of saved)await api('/api/admin/passages/'+p.id+'/schedule',{method:'POST',body:JSON.stringify({scheduledAt:iso})});
  }
- if(!importRejected.length){queue=[];activeIndex=-1;editing=null;sourceApproved=false;$('#passage-exam').disabled=false;clearEditor(false);}
+ if(!queue.length&&!importRejected.length){queue=[];activeIndex=-1;editing=null;sourceApproved=false;$('#passage-exam').disabled=false;clearEditor(false);}
  updateQueue();
  busy(action==='publish'?'Published':action==='schedule'?'Scheduled':importRejected.length?'Review rejected files':'Saved as draft');
  const summary=saved.length+' passage(s) '+(action==='publish'?'saved and published':action==='schedule'?'scheduled':'saved as draft')+'.'+(importRejected.length?' '+importRejected.length+' file(s) remain in the queue: '+importRejected.map(x=>x.filename+': '+x.error).join(' | '):'');
