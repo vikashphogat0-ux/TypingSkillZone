@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [html, controller, extractor, manifest] = await Promise.all([
+const [html, controller, extractor, manifest, formatter, testPage, testEngine] = await Promise.all([
   readFile(new URL('../admin-passages.html', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/admin-passages.js', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/passage-parser/passage-extractors.js', import.meta.url), 'utf8'),
-  readFile(new URL('../package.json', import.meta.url), 'utf8').then(JSON.parse)
+  readFile(new URL('../package.json', import.meta.url), 'utf8').then(JSON.parse),
+  readFile(new URL('../src/components/passage-formatting.js', import.meta.url), 'utf8'),
+  readFile(new URL('../test.html', import.meta.url), 'utf8'),
+  readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8')
 ]);
 
 test('Passage Studio controller only references IDs present in its page template', () => {
@@ -20,7 +23,7 @@ test('Passage Studio controller only references IDs present in its page template
 
 test('Passage Studio exposes the four preparation stages and every format choice', () => {
   for (const stage of ['1', '2', '3', '4']) assert.match(html, new RegExp('data-step="' + stage + '"'));
-  for (const format of ['continuous', 'paragraph', 'tabbed', 'linebreak', 'custom']) {
+  for (const format of ['normal', 'continuous', 'paragraph', 'tabbed']) {
     assert.match(html, new RegExp('name="passage-format" value="' + format + '"'));
   }
 });
@@ -49,4 +52,27 @@ test('Passage Studio exposes automatic exam titles and structured block review c
   assert.match(controller, /titleMode/);
   assert.match(controller, /composePassageBlocks/);
   assert.match(extractor, /passage-marker/);
+});
+
+
+test('the four passage format controls expose paragraph separator and actual paper metadata', () => {
+  for (const id of ['format-paragraph-separator','exam-paper-brand-exam','exam-paper-title','exam-paper-record-id','exam-paper-word-count','exam-paper-character-count']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(controller, /MAX_PASSAGE_CANDIDATES=100/);
+  assert.match(controller, /IMPORT_BATCH_SIZE=10/);
+  assert.match(controller, /formatPassageText/);
+  assert.match(formatter, /format === 'normal'/);
+  assert.match(formatter, /format === 'continuous'/);
+  assert.match(formatter, /format === 'paragraph'/);
+  assert.match(formatter, /format === 'tabbed'/);
+});
+
+test('the actual typing workspace uses the same branded passage paper and record identity', () => {
+  for (const id of ['passage-sheet-exam','passage-sheet-title','passage-sheet-number','passage-sheet-record-id','passage-sheet-word-count','passage-sheet-character-count']) {
+    assert.match(testPage, new RegExp('id="' + id + '"'));
+  }
+  assert.match(testEngine, /passageSheetRecordId\.textContent/);
+  assert.match(testEngine, /passageSheetWordCount\.textContent/);
+  assert.match(testEngine, /'normal','paragraph','tabbed'/);
 });

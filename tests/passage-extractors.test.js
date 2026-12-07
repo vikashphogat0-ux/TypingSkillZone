@@ -121,10 +121,12 @@ test('explicit passage markers split a combined source into separate candidates 
   ];
   const candidates = splitPassageBlocks(blocks);
   assert.equal(candidates.length, 2);
-  assert.match(composePassageBlocks(candidates[0].blocks), /Importance of Education/);
-  assert.doesNotMatch(composePassageBlocks(candidates[0].blocks), /PASSAGE 1/);
-  assert.match(composePassageBlocks(candidates[1].blocks), /Modern Technology/);
-  assert.doesNotMatch(composePassageBlocks(candidates[1].blocks), /PASSAGE 2/);
+  assert.equal(candidates[0].title, 'Importance of Education');
+  assert.equal(candidates[1].title, 'Modern Technology');
+  assert.doesNotMatch(composePassageBlocks(candidates[0].blocks), /Importance of Education|PASSAGE 1/);
+  assert.doesNotMatch(composePassageBlocks(candidates[1].blocks), /Modern Technology|PASSAGE 2/);
+  assert.match(composePassageBlocks(candidates[0].blocks), /Education helps people acquire/);
+  assert.match(composePassageBlocks(candidates[1].blocks), /Technology changes how people communicate/);
 });
 
 test('repeated document headers and footers can be retained in source but excluded from typing text', () => {
@@ -141,7 +143,7 @@ test('repeated document headers and footers can be retained in source but exclud
 });
 
 
-test('explicit passage markers on separate lines split a plain-text file without blank-line separators', async () => {
+test('explicit passage markers split plain text and extract headings into passage titles', async () => {
   const source = [
     'PASSAGE 1',
     'Importance of Education',
@@ -154,11 +156,15 @@ test('explicit passage markers on separate lines split a plain-text file without
   const result = await extractPassageFile(file);
   const candidates = splitPassageBlocks(result.structuredBlocks);
   assert.equal(candidates.length, 2);
-  assert.match(composePassageBlocks(candidates[0].blocks), /Importance of Education/);
-  assert.match(composePassageBlocks(candidates[1].blocks), /Modern Technology/);
+  assert.equal(candidates[0].title, 'Importance of Education');
+  assert.equal(candidates[1].title, 'Modern Technology');
+  assert.doesNotMatch(composePassageBlocks(candidates[0].blocks), /Importance of Education/);
+  assert.doesNotMatch(composePassageBlocks(candidates[1].blocks), /Modern Technology/);
+  assert.match(composePassageBlocks(candidates[0].blocks), /Education improves knowledge/);
+  assert.match(composePassageBlocks(candidates[1].blocks), /Technology affects communication/);
 });
 
-test('descriptive passage markers are retained as passage headings after segmentation', () => {
+test('descriptive passage markers become the saved passage titles', () => {
   const blocks = [
     { id: 'B1', type: 'heading', text: 'PASSAGE 1: Education and Society', includeInPassage: true },
     { id: 'B2', type: 'paragraph', text: 'Education helps citizens develop knowledge and useful skills.', includeInPassage: true },
@@ -167,6 +173,54 @@ test('descriptive passage markers are retained as passage headings after segment
   ];
   const candidates = splitPassageBlocks(blocks);
   assert.equal(candidates.length, 2);
-  assert.match(composePassageBlocks(candidates[0].blocks), /PASSAGE 1: Education and Society/);
-  assert.match(composePassageBlocks(candidates[1].blocks), /PASSAGE 2: Technology/);
+  assert.equal(candidates[0].title, 'Education and Society');
+  assert.equal(candidates[1].title, 'Technology');
+  assert.doesNotMatch(composePassageBlocks(candidates[0].blocks), /PASSAGE 1/);
+  assert.doesNotMatch(composePassageBlocks(candidates[1].blocks), /PASSAGE 2/);
+});
+
+
+test('RKC-styled document headers and test-number headings produce two independent TypingSkillZone passage candidates', () => {
+  const source = [
+    'RKC Nawada, online Webbased Typing Test',
+    'RKC Typing Test All Exam Link - https://rkcnawada.online/best-typing-software-rkc.php',
+    'CRPF-hcm-Eng-Test-Dated-2025-02-01-Test NO.-19060',
+    'In the Bay of Bengal, the Arabian Sea and the Indian Ocean region. It will neither be prudent nor practical to expect neighbors to always act according to our convenience. There is a need to maximize the potential of the Andaman and Nicobar Islands and Lakshadweep to keep an eye on the activities of PLA Navies.',
+    'Word Count: 497, Character Length: 2943 characters',
+    'RKC, Nawada Passage - Delhi_Police_Typing-Dated-2026-12-06-Test NO.-29690',
+    'Delhi_Police_Typing-Dated-2026-12-06-Test NO.-29690',
+    'Worldwide, AIFs play a pivotal role in the future of real estate investments. There has been a wave of venture capital investments in India for the past few years.',
+    'Investment managers achieve consistent and compelling value propositions for their investors. They bring adequate AIF investment opportunities and manage financial assets.',
+    'As a result, it offers the advantage of a defensive investment option. Real estate alternative capital funds offer an efficient hedge mechanism through portfolio diversification.',
+    'Undoubtedly, the AIF popularity is growing in India. For the continuous growth of AIFs in India, the Government must accept the industry anticipations.',
+    'Sebi regulatory framework will encourage capital formation and go a long way toward meeting India requirements for investment in Real estate.'
+  ].join('\n');
+
+  const candidates = splitPassageBlocks([
+    { id: 'B0001', type: 'paragraph', text: source, includeInPassage: true }
+  ]);
+
+  assert.equal(candidates.length, 2);
+  assert.equal(candidates[0].title, 'CRPF-hcm-Eng-Test-Dated-2025-02-01-Test NO.-19060');
+  assert.equal(candidates[1].title, 'Delhi_Police_Typing-Dated-2026-12-06-Test NO.-29690');
+
+  const first = composePassageBlocks(candidates[0].blocks);
+  const second = composePassageBlocks(candidates[1].blocks);
+  assert.match(first, /In the Bay of Bengal/);
+  assert.match(second, /Worldwide, AIFs play/);
+  assert.doesNotMatch(first, /RKC Nawada|Word Count|rkcnawada\.online/i);
+  assert.doesNotMatch(second, /RKC, Nawada Passage|rkcnawada\.online/i);
+  assert.match(composePassageBlocks(candidates[0].blocks, { includeExcluded: true }), /CRPF-hcm-Eng-Test/);
+});
+
+test('separate structured document headings split passages without requiring a marker line', () => {
+  const candidates = splitPassageBlocks([
+    { id:'B1', type:'heading', text:'CRPF-hcm-Eng-Test-Dated-2025-02-01-Test NO.-19060' },
+    { id:'B2', type:'paragraph', text:'The first passage body is long enough to be stored independently and keep its own title.' },
+    { id:'B3', type:'heading', text:'Delhi_Police_Typing-Dated-2026-12-06-Test NO.-29690' },
+    { id:'B4', type:'paragraph', text:'The second passage body is also long enough to create a separate saved passage record.' }
+  ]);
+  assert.equal(candidates.length, 2);
+  assert.equal(candidates[0].title, 'CRPF-hcm-Eng-Test-Dated-2025-02-01-Test NO.-19060');
+  assert.equal(candidates[1].title, 'Delhi_Police_Typing-Dated-2026-12-06-Test NO.-29690');
 });

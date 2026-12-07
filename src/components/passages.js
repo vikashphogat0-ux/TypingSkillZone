@@ -3,6 +3,7 @@
 const $=s=>document.querySelector(s);
 const api=window.TSZStudent.api,show=window.TSZStudent.showNotice;
 let profiles=[];
+const formatLabels={normal:'Normal English',continuous:'Continuous',paragraph:'Para format',tabbed:'Tab & Para',linebreak:'Line breaks',custom:'Custom'};
 function renderPassages(profile,payload){
  const grid=$('#student-passages');grid.replaceChildren();
  const examName=profile.exam_name||'Selected examination';
@@ -20,7 +21,7 @@ function renderPassages(profile,payload){
   const title=document.createElement('h3');title.textContent=passage.title;
   const badge=document.createElement('span');badge.className='student-status';badge.textContent='Passage '+passage.passage_number;
   top.append(title,badge);
-  const desc=document.createElement('p');desc.textContent=passage.language+' · '+passage.format+' · '+passage.difficulty;
+  const desc=document.createElement('p');desc.textContent=passage.language+' · '+(formatLabels[passage.format]||passage.format)+' · '+passage.difficulty;
   const meta=document.createElement('div');meta.className='student-card-meta';
   [passage.word_count+' words',profile.duration_minutes+' min test',profile.passing_wpm+' WPM qualifying speed'].forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions';

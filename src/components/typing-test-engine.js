@@ -12,16 +12,21 @@ const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInt
 let passageContent='';
 let testConfig=null;
 let passage=null;
-let passageFormatter={paragraphSpacing:16,lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180};
+let passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180};
 const elements={
  layout,header:$('test-header'),examName:$('test-exam-name'),passageTitle:$('test-passage-title'),
  timerValue:$('timer-value'),grossWpm:$('gross-wpm'),netWpm:$('net-wpm'),accuracy:$('accuracy'),errors:$('errors'),
- passageContainer:$('passage-container'),typingInput:$('typing-input'),typedDisplay:$('typed-display'),inputWrapper:$('input-wrapper'),
+ passageContainer:$('passage-container'),passageSheetExam:$('passage-sheet-exam'),passageSheetTitle:$('passage-sheet-title'),
+ passageSheetNumber:$('passage-sheet-number'),passageSheetRecordId:$('passage-sheet-record-id'),passageSheetWordCount:$('passage-sheet-word-count'),passageSheetCharacterCount:$('passage-sheet-character-count'),
+ typingInput:$('typing-input'),typedDisplay:$('typed-display'),inputWrapper:$('input-wrapper'),
  progressFill:$('progress-fill'),progressText:$('progress-text'),startModalOverlay:$('start-modal-overlay'),
  endModalOverlay:$('end-modal-overlay'),pauseOverlay:$('pause-overlay'),confirmStart:$('confirm-start'),
  cancelStart:$('cancel-start'),resumeBtn:$('resume-btn'),endTestBtn:$('end-test-btn'),retakeTest:$('retake-test'),
  exitToDashboard:$('exit-to-dashboard'),exitBtn:$('exit-btn'),fullscreenBtn:$('fullscreen-btn'),
- inputHints:$('input-hints'),backspaceHint:$('backspace-hint'),pasteHint:$('paste-hint')
+ inputHints:$('input-hints'),backspaceHint:$('backspace-hint'),pasteHint:$('paste-hint'),
+ passageSheetExam:$('passage-sheet-exam'),passageSheetTitle:$('passage-sheet-title'),
+ passageSheetNumber:$('passage-sheet-number'),passageSheetRecordId:$('passage-sheet-record-id'),
+ passageSheetWordCount:$('passage-sheet-word-count'),passageSheetCharacterCount:$('passage-sheet-character-count')
 };
 let splash=null;
 function showSplash(title,description,actionUrl='/passages'){
@@ -47,6 +52,7 @@ function formatTime(seconds){const s=Math.max(0,Math.floor(seconds));return Math
 function setModalConfig(){
  elements.examName.textContent=testConfig.examName;
  elements.passageTitle.textContent='Passage '+testConfig.passageNumber+' · '+testConfig.passageTitle;
+ renderPassageSheetInfo();
  $('modal-exam-name').textContent=testConfig.examName;
  $('modal-passage-title').textContent='Passage '+testConfig.passageNumber+' · '+testConfig.passageTitle;
  $('timer-value').textContent=formatTime(testConfig.duration);
@@ -66,6 +72,18 @@ function setModalConfig(){
   const divider=elements.errors.closest('.stat-item')?.previousElementSibling;if(divider?.classList.contains('stat-divider'))divider.hidden=true;
  }
 }
+
+function renderPassageSheetInfo(){
+ if(!testConfig||!passage)return;
+ const words=(passageContent.match(/\S+/gu)||[]).length;
+ elements.passageSheetExam.textContent=(testConfig.examName||'Examination')+' · '+String(testConfig.language||'English').toUpperCase();
+ elements.passageSheetTitle.textContent=testConfig.passageTitle||('Passage '+testConfig.passageNumber);
+ elements.passageSheetNumber.textContent='PASSAGE '+String(testConfig.passageNumber).padStart(2,'0');
+ elements.passageSheetRecordId.textContent='PASSAGE ID · '+testConfig.passageId;
+ elements.passageSheetWordCount.textContent=String(words);
+ elements.passageSheetCharacterCount.textContent=String(units(passageContent).length);
+}
+
 function showStartModal(){elements.startModalOverlay.hidden=false;elements.startModalOverlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
 function hideStartModal(){elements.startModalOverlay.hidden=true;elements.startModalOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 function toast(text){
@@ -92,19 +110,21 @@ function applyPassageFormatter(){
 function renderPassage(){
  const expected=units(passageContent),typed=units(state.typedText);
  const fragment=document.createDocumentFragment();
- const paragraphMode=['paragraph','custom'].includes(passage?.format);
+ const paragraphMode=['normal','paragraph','tabbed','custom'].includes(passage?.format);
  expected.forEach((char,index)=>{
   const span=document.createElement('span');span.className='passage-char';
   if(index<typed.length)span.classList.add(typed[index]===char?'correct':'error');
   else if(index===typed.length&&state.status==='running')span.classList.add('current');
-  if(paragraphMode&&char==='\n'&&expected[index-1]==='\n'){
+  const paragraphFormat=['paragraph','tabbed','custom'].includes(passage?.format);
+  const singleEnter=passageFormatter.paragraphSeparator==='single';
+  if(paragraphFormat&&char==='\n'&&(singleEnter||expected[index-1]==='\n')){
    span.classList.add('paragraph-break');
    span.style.display='block';
    span.style.height=(Number(passageFormatter.paragraphSpacing)||0)+'px';
    span.style.lineHeight='0';
    span.style.whiteSpace='normal';
   }
-  if(paragraphMode&&Number(passageFormatter.indentation)>0&&(index===0||(expected[index-1]==='\n'&&expected[index-2]==='\n'))){
+  if(['paragraph','custom'].includes(passage?.format)&&Number(passageFormatter.indentation)>0&&(index===0||(expected[index-1]==='\n'&&expected[index-2]==='\n'))){
    span.style.display='inline-block';
    span.style.marginInlineStart=Number(passageFormatter.indentation)+'px';
   }
@@ -300,8 +320,8 @@ async function loadTest(){
   passage=data.passage;passageContent=passage.content;
   try {
    const stored=typeof passage.formatter_config==='string'?JSON.parse(passage.formatter_config||'{}'):(passage.formatter_config||{});
-   passageFormatter={paragraphSpacing:16,lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180,...stored};
-  } catch { passageFormatter={paragraphSpacing:16,lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180}; }
+   passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180,...stored};
+  } catch { passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180}; }
   applyPassageFormatter();
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
