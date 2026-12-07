@@ -209,7 +209,8 @@ function validate(){
  return errors.length===0;
 }
 function formatNow(){
- const source=textSource();if(!source.trim()){msg('Upload a file or enter source text before formatting.','error');return;}
+ const source=currentItem()?String(currentItem().examContent||examText()):textSource();
+ if(!source.trim()){msg('Upload a file or enter source text before formatting.','error');return;}
  $('#passage-content').value=applyFormatToText(source,format());
  if(currentItem())currentItem().examContent=examText();
  renderMetrics();renderPreview();msg((names[format()]||'Custom')+' format applied to Examination Text. Original Source is unchanged.','success');setStep(3);
