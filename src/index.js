@@ -922,6 +922,7 @@ app.use('/api/user/*', authMiddleware);
 app.use('/api/student/*', authMiddleware);
 app.use('/api/practice/*', authMiddleware);
 app.use('/api/results', authMiddleware);
+app.use('/api/results/*', authMiddleware);
 // Active examination metadata is public; profile and practice data remain authenticated.
 
 app.get('/api/user/profile', async (c) => {
