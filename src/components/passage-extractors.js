@@ -337,6 +337,21 @@ function expandPassageCandidates(inputBlocks) {
     }
     flush();
   }
+  for (let index = 0; index < expanded.length; index += 1) {
+    const marker = expanded[index];
+    if (marker?.type !== 'passage-marker' || String(marker.passageTitle || '').trim()) continue;
+    for (let next = index + 1; next < expanded.length; next += 1) {
+      const candidate = expanded[next];
+      if (!candidate || ['source-header', 'source-metadata'].includes(candidate.type)) continue;
+      if (candidate.type === 'passage-marker' || candidate.type === 'passage-title') break;
+      if (['heading', 'paragraph'].includes(candidate.type) && isShortPassageHeading(candidate.text)) {
+        candidate.type = 'passage-title';
+        candidate.passageTitle = String(candidate.text || '').trim();
+        candidate.includeInPassage = false;
+      }
+      break;
+    }
+  }
   return expanded;
 }
 
