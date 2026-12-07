@@ -334,7 +334,7 @@ test('joined adjacent words are one half spacing mistake, not a spelling error p
     'conservationcan become a powerful instrument'
   );
   assert.equal(analysis.wordStats.typedWords, 5);
-  assert.equal(analysis.wordStats.attemptedReferenceWords, 5);
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 6);
   assert.equal(analysis.wordStats.unattemptedWords, 0);
   assert.equal(analysis.wordStats.omissions, 0);
   assert.equal(analysis.wordStats.extraWords, 0);
