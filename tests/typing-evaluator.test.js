@@ -13,7 +13,7 @@ test('whole-word evaluation aligns insertions and omissions rather than shifting
 
 test('whole-word evaluation handles an empty passage and empty input', () => {
   assert.equal(countWordErrors('', ''), 0);
-  assert.equal(countWordErrors('one two', ''), 2);
+  assert.equal(countWordErrors('one two', ''), 0); // unattempted passage is not an omission
   assert.equal(countWordErrors('', 'one two'), 2);
 });
 
@@ -133,7 +133,8 @@ test('hybrid analysis detects missing and repeated spaces, paragraph breaks and 
 test('hybrid analysis works with Hindi grapheme clusters and reports character differences', () => {
   const analysis = analyzeTyping('कर्मचारी व्यवस्था', 'कर्मचारी व्यावस्था');
   assert.equal(analysis.wordStats.exactWords, 1);
-  assert.equal(analysis.wordStats.substitutions, 1);
+  assert.equal(analysis.wordStats.spellingErrors, 1);
+  assert.equal(analysis.summary.halfMistakes, 1);
   assert.ok(analysis.characterStats.correctCharacters > 0);
   assert.ok(analysis.characterStats.substitutions + analysis.characterStats.missingCharacters + analysis.characterStats.extraCharacters > 0);
 });
