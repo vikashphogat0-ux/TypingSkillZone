@@ -237,7 +237,7 @@ async function queueFiles(fileList){
  if(existingSources.size+files.length>MAX_SOURCE_FILES){msg('A bulk import can contain up to '+MAX_SOURCE_FILES+' source files at once. Save or clear the current queue first.','error');return;}
  const extract=await getParser();
  for(const file of files){
-  const sourceBatchId=crypto.randomUUID();
+  const sourceBatchId=crypto.randomUUID?.()||'batch-'+Date.now()+'-'+Math.random().toString(36).slice(2);
   if(file.size>8*1024*1024){queue.push({filename:file.name,sourceBatchId,size:file.size,error:'Exceeds the 8 MB limit',sourceContent:'',status:'Rejected'});continue;}
   busy('Extracting '+file.name);msg('Extracting '+file.name+' locally in the browser…');
   try{
@@ -255,7 +255,10 @@ async function queueFiles(fileList){
       ? extract.composePassageBlocks(blocks)
       : blocks.filter(block=>block.includeInPassage!==false).map(block=>block.text).join('\n\n');
     const itemText=composedBody.trim()||composedSource;
-    if(itemText.trim().length<40)throw new Error('A detected candidate contains less than 40 characters of passage text. Review the document structure.');
+    if(itemText.trim().length<40){
+     queue.push({filename:file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,error:'Detected candidate has less than 40 characters of passage text. Review the source headings or remove this candidate.',sourceContent:composedSource,status:'Needs review'});
+     continue;
+    }
     const detected=detectFormat(itemText);
     const detectedTitle=String(segment.title||'').trim();
     const item={filename:file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults},examContent:applyFormatToText(itemText,detected.format,defaults),difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
