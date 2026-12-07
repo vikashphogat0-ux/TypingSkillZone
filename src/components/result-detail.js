@@ -1,4 +1,4 @@
-import { renderTypingAnalysis } from './typing-analysis-view.js';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261207-r13';
 
 (() => {
 'use strict';
