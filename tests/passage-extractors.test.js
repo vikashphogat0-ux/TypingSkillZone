@@ -224,3 +224,61 @@ test('separate structured document headings split passages without requiring a m
   assert.equal(candidates[0].title, 'CRPF-hcm-Eng-Test-Dated-2025-02-01-Test NO.-19060');
   assert.equal(candidates[1].title, 'Delhi_Police_Typing-Dated-2026-12-06-Test NO.-29690');
 });
+
+
+test('CSV bulk import creates one independent passage candidate per row and excludes CSV columns from typing content', async () => {
+  const quote = value => '"' + String(value).replace(/"/gu, '""') + '"';
+  const rows = [
+    ['passage_number', 'title', 'content', 'language', 'script', 'source_reference']
+  ];
+  for (let index = 1; index <= 10; index += 1) {
+    rows.push([
+      String(index),
+      'Passage heading ' + index,
+      'Passage ' + index + ' begins with a quoted phrase, "a separate idea", and enough text for a real typing examination.\n\nThe second paragraph of passage ' + index + ' includes commas, dates such as 07, December 2026, and a complete independent conclusion.',
+      'English',
+      'QWERTY',
+      'source-row-' + index
+    ]);
+  }
+  const csv = rows.map(row => row.map(quote).join(',')).join('\r\n');
+  const file = new File([csv], 'first-ten-passages.csv', { type: 'text/csv' });
+  const extracted = await extractPassageFile(file);
+  const candidates = splitPassageBlocks(extracted.structuredBlocks);
+
+  assert.equal(extracted.sourceFormat, 'csv');
+  assert.equal(extracted.sourceContent, csv, 'the original CSV snapshot is preserved verbatim');
+  assert.equal(candidates.length, 10, 'each CSV data row becomes a separate candidate');
+
+  candidates.forEach((candidate, index) => {
+    const number = index + 1;
+    const body = composePassageBlocks(candidate.blocks);
+    const fullSource = composePassageBlocks(candidate.blocks, { includeExcluded: true });
+    assert.equal(candidate.title, 'Passage heading ' + number);
+    assert.equal(candidate.passageNumber, number);
+    assert.equal(candidate.language, 'English');
+    assert.equal(candidate.script, 'QWERTY');
+    assert.match(body, new RegExp('Passage ' + number + ' begins'));
+    assert.match(body, new RegExp('independent conclusion'));
+    assert.doesNotMatch(body, /passage_number,title,content|source_reference|source-row-/i);
+    assert.match(fullSource, new RegExp('source-row-' + number));
+    if (number < 10) assert.doesNotMatch(fullSource, new RegExp('source-row-' + (number + 1)));
+  });
+});
+
+test('CSV parser handles quoted commas, escaped quotes, and multiline passage cells', async () => {
+  const csv = [
+    'passage_number,title,content,language,script,source_reference',
+    '1,"Public policy, governance","The passage contains a comma, an escaped quote ""quoted words"", and a separate paragraph.',
+    'A second line belongs to the same CSV cell and must not create another passage row.","English","QWERTY","policy-source"'
+  ].join('\r\n');
+  const file = new File([csv], 'quoted-passages.csv', { type: 'text/csv' });
+  const extracted = await extractPassageFile(file);
+  const candidates = splitPassageBlocks(extracted.structuredBlocks);
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].title, 'Public policy, governance');
+  const body = composePassageBlocks(candidates[0].blocks);
+  assert.match(body, /"quoted words"/);
+  assert.match(body, /A second line belongs to the same CSV cell/);
+  assert.doesNotMatch(body, /passage_number,title,content/);
+});

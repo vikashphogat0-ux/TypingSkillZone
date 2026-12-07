@@ -415,9 +415,15 @@ export function splitPassageBlocks(blocks) {
       segmentBlocks.unshift(...sourcePrefix);
     }
     const title = passageSegmentTitle(segmentBlocks);
+    const marker = segmentBlocks.find(block => block?.type === 'passage-marker');
     segments.push({
       label: title || (markers.length ? 'Passage ' + (index + 1) : ''),
       title,
+      passageNumber: marker?.passageNumber || null,
+      language: marker?.passageLanguage || '',
+      script: marker?.passageScript || '',
+      sourceReference: marker?.sourceReference || '',
+      sourceRowNumber: marker?.csvRowNumber || null,
       blocks: segmentBlocks
     });
   }
@@ -510,12 +516,179 @@ async function extractLegacyDoc(file) {
   return { text: String(text).replace(/\r\n?/g, '\n'), blocks, detectedType: 'doc' };
 }
 
+
+function detectCsvDelimiter(source) {
+  const line = normaliseNewlines(source).split('\n').find(value => value.trim()) || '';
+  const counts = [',', '\t', ';', '|'].map(delimiter => {
+    let quoted = false, count = 0;
+    for (let index = 0; index < line.length; index += 1) {
+      const char = line[index];
+      if (char === '"') {
+        if (quoted && line[index + 1] === '"') index += 1;
+        else quoted = !quoted;
+      } else if (!quoted && char === delimiter) count += 1;
+    }
+    return { delimiter, count };
+  }).sort((a, b) => b.count - a.count);
+  return counts[0].count ? counts[0].delimiter : ',';
+}
+
+function parseDelimitedRows(source, delimiter) {
+  const input = String(source || '').replace(/^\uFEFF/u, '');
+  const rows = [];
+  let row = [], field = '', quoted = false;
+  for (let index = 0; index < input.length; index += 1) {
+    const char = input[index];
+    if (quoted) {
+      if (char === '"' && input[index + 1] === '"') {
+        field += '"';
+        index += 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        field += char;
+      }
+      continue;
+    }
+    if (char === '"' && field.length === 0) {
+      quoted = true;
+    } else if (char === delimiter) {
+      row.push(field);
+      field = '';
+    } else if (char === '\n' || char === '\r') {
+      if (char === '\r' && input[index + 1] === '\n') index += 1;
+      row.push(field);
+      if (row.some(cell => String(cell).trim())) rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += char;
+    }
+  }
+  if (quoted) throw new Error('CSV contains an unclosed quoted field. Check commas, line breaks and double quotes in the passage content.');
+  row.push(field);
+  if (row.some(cell => String(cell).trim())) rows.push(row);
+  return rows;
+}
+
+function normalizeCsvHeader(value) {
+  return String(value || '')
+    .replace(/^\uFEFF/u, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/gu, '_')
+    .replace(/[^a-z0-9_]/gu, '')
+    .replace(/_+/gu, '_');
+}
+
+function csvColumnIndexes(header) {
+  const aliases = {
+    number: ['passage_number', 'passage_no', 'passage_id', 'number', 'serial_number', 'sr_no', 's_no', 'no'],
+    title: ['title', 'passage_title', 'heading', 'passage_name', 'name'],
+    content: ['content', 'passage_content', 'passage_text', 'passage', 'text', 'body', 'paragraph'],
+    language: ['language', 'passage_language', 'lang'],
+    script: ['script', 'keyboard', 'keyboard_layout', 'font_script'],
+    sourceReference: ['source_reference', 'source_ref', 'reference', 'source_url', 'source']
+  };
+  const columns = {};
+  for (const [key, names] of Object.entries(aliases)) {
+    columns[key] = header.findIndex(value => names.includes(value));
+  }
+  const recognized = Object.values(columns).filter(index => index >= 0).length;
+  if (columns.content < 0 || recognized < 2) {
+    throw new Error('CSV header not recognized. Include a content column and at least one of passage_number or title. Supported columns: passage_number, title, content, language, script, source_reference.');
+  }
+  return columns;
+}
+
+function extractCsvPassages(source) {
+  const delimiter = detectCsvDelimiter(source);
+  const rows = parseDelimitedRows(source, delimiter);
+  if (rows.length < 2) throw new Error('CSV must contain a header row and at least one passage row.');
+
+  const header = rows[0].map(normalizeCsvHeader);
+  const columns = csvColumnIndexes(header);
+  const blocks = [];
+  const warnings = [];
+  let rowNumber = 0;
+  let passageOrdinal = 0;
+
+  for (let index = 1; index < rows.length; index += 1) {
+    const cells = rows[index];
+    const cell = key => columns[key] >= 0 ? String(cells[columns[key]] ?? '').trim() : '';
+    const content = cell('content');
+    if (!content) {
+      warnings.push('CSV row ' + (index + 1) + ' was skipped because its content cell is empty.');
+      continue;
+    }
+    passageOrdinal += 1;
+    rowNumber += 1;
+    const importedNumber = cell('number');
+    const title = cell('title') || ('Passage ' + (importedNumber || passageOrdinal));
+    const language = cell('language');
+    const script = cell('script');
+    const sourceReference = cell('sourceReference');
+    const rowId = 'CSV' + String(rowNumber).padStart(4, '0');
+
+    const markerText = 'PASSAGE ' + (importedNumber || passageOrdinal) + ': ' + title;
+    blocks.push(makeBlock(markerText, 'passage-marker', rowId + '-MARKER', {
+      source: 'csv',
+      passageTitle: title,
+      passageNumber: importedNumber ? Number(importedNumber) || null : null,
+      passageLanguage: language,
+      passageScript: script,
+      sourceReference,
+      csvRowNumber: index + 1,
+      includeInPassage: false,
+      confidence: 1
+    }));
+
+    const metadata = [
+      'CSV source row ' + (index + 1),
+      importedNumber ? 'passage_number=' + importedNumber : '',
+      title ? 'title=' + title : '',
+      language ? 'language=' + language : '',
+      script ? 'script=' + script : '',
+      sourceReference ? 'source_reference=' + sourceReference : ''
+    ].filter(Boolean).join(' · ');
+    blocks.push(makeBlock(metadata, 'metadata', rowId + '-META', {
+      source: 'csv',
+      includeInPassage: false,
+      confidence: 1,
+      metadata: { rowNumber: index + 1, columns: header }
+    }));
+
+    const contentBlocks = splitTextIntoBlocks(content, 'txt');
+    if (!contentBlocks.length) {
+      warnings.push('CSV row ' + (index + 1) + ' was skipped because its passage text could not be extracted.');
+      blocks.splice(blocks.length - 2, 2);
+      passageOrdinal -= 1;
+      rowNumber -= 1;
+      continue;
+    }
+    contentBlocks.forEach((block, blockIndex) => {
+      blocks.push({
+        ...block,
+        id: rowId + '-TEXT' + String(blockIndex + 1).padStart(2, '0'),
+        source: 'csv',
+        csvRowNumber: index + 1
+      });
+    });
+  }
+
+  if (!passageOrdinal) throw new Error('No passage rows with usable content were found in this CSV file.');
+  return { text: String(source || ''), blocks, detectedType: 'csv', warnings };
+}
+
 export async function extractPassageFile(file) {
   if (!file || !file.name) throw new Error('Choose a file first.');
   const ext = extension(file.name);
   if (file.size > 8 * 1024 * 1024) throw new Error(file.name + ' exceeds the 8 MB per-file limit.');
   let result;
-  if (['txt', 'md', 'csv'].includes(ext)) {
+  if (ext === 'csv') {
+    const source = await file.text();
+    result = extractCsvPassages(source);
+  } else if (['txt', 'md'].includes(ext)) {
     const source = await file.text();
     result = {
       text: source,

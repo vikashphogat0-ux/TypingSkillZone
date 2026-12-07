@@ -46,7 +46,7 @@
 <div class="panel-title"><div><span class="panel-icon">↑</span><strong>Upload source files</strong></div><span class="soft-tag">20 files · 100 passages · 8 MB each</span></div>
 <label class="upload-dropzone" id="passage-dropzone" for="passage-files">
 <input id="passage-files" type="file" multiple accept=".txt,.docx,.doc,.pdf,.html,.htm,.rtf,.md,.csv,text/plain,text/html,application/pdf,application/rtf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword">
-<span class="upload-cloud">⇧</span><strong>Drop files here or browse</strong><span>TXT · DOCX · DOC · PDF · HTML · RTF · MD · CSV</span><small>Scanned PDFs without selectable text are rejected with a clear message; OCR is not silently assumed.</small>
+<span class="upload-cloud">⇧</span><strong>Drop files here or browse</strong><span>TXT · DOCX · DOC · PDF · HTML · RTF · MD · CSV</span><small>CSV: one data row becomes one passage. Required column: content; recommended: passage_number, title, language, script, source_reference.</small><small>Scanned PDFs without selectable text are rejected with a clear message; OCR is not silently assumed.</small>
 </label>
 <div class="queue-header"><strong>Import queue</strong><span id="queue-count">0 candidates</span></div><div class="upload-queue" id="upload-queue"><div class="queue-empty"><span>▤</span><strong>No source files yet</strong><small>Choose one or more files to begin.</small></div></div>
 </div>
@@ -104,6 +104,11 @@
 <div class="form-field"><label for="format-alignment">Text alignment</label><select id="format-alignment"><option value="left">Left</option><option value="justify">Justify</option><option value="center">Center</option><option value="right">Right</option></select></div>
 <div class="form-field"><label for="format-indentation">First-line indentation (px)</label><input id="format-indentation" type="number" min="0" max="80" value="0"></div>
 <div class="form-field"><label for="format-font-size">Font size (px)</label><input id="format-font-size" type="number" min="10" max="24" value="16"></div>
+<div class="form-field"><label for="format-font-family">Passage typeface / script font</label><select id="format-font-family">
+<option value="auto" selected>Automatic from examination language</option>
+<optgroup label="English typefaces"><option value="ibm-plex-mono">IBM Plex Mono</option><option value="arial">Arial</option><option value="courier-new">Courier New</option></optgroup>
+<optgroup label="Hindi / Devanagari typefaces"><option value="noto-sans-devanagari">Noto Sans Devanagari</option><option value="mangal">Mangal</option></optgroup>
+</select><small>Saved with the passage and used in the student typing workspace.</small></div>
 <div class="form-field"><label for="format-container-width">Text width (px)</label><input id="format-container-width" type="number" min="480" max="1200" value="1180"></div>
 <div class="formatter-actions"><button class="btn btn-outline" id="formatter-reset" type="button">Reset settings</button><button class="btn btn-primary" id="formatter-apply" type="button">Apply format to examination text</button></div>
 </div></section>

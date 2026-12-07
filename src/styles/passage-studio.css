@@ -368,3 +368,20 @@ body:not(.home-page) .passage-studio {
   .exam-paper-heading { padding:12px 0; }
   .exam-paper-body { padding:14px 0; }
 }
+
+
+/* Bulk-import queue shows each detected passage as its own reviewable preview. */
+.queue-file { align-items:flex-start; }
+.queue-file-main { gap:4px; }
+.queue-file-preview {
+  display:-webkit-box;
+  max-height:3.1em;
+  overflow:hidden;
+  color:#63758b;
+  font-size:10px;
+  line-height:1.55;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+}

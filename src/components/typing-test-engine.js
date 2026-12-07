@@ -12,7 +12,7 @@ const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInt
 let passageContent='';
 let testConfig=null;
 let passage=null;
-let passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180};
+let passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180};
 const elements={
  layout,header:$('test-header'),examName:$('test-exam-name'),passageTitle:$('test-passage-title'),
  timerValue:$('timer-value'),grossWpm:$('gross-wpm'),netWpm:$('net-wpm'),accuracy:$('accuracy'),errors:$('errors'),
@@ -102,8 +102,15 @@ function applyPassageFormatter(){
  container.style.tabSize=String(Math.min(16,Math.max(2,Number(config.tabWidth)||8)));
  container.style.whiteSpace='pre-wrap';
  container.style.textIndent='0';
- container.style.fontFamily=/hindi|devanagari/i.test(passage?.language||'')?
-  '"Noto Sans Devanagari","IBM Plex Mono",monospace':'"IBM Plex Mono",monospace';
+ const fontStacks={
+  auto:/hindi|devanagari/i.test(passage?.language||'')?'"Noto Sans Devanagari",Mangal,sans-serif':'"IBM Plex Mono",monospace',
+  'ibm-plex-mono':'"IBM Plex Mono",monospace',
+  arial:'Arial,sans-serif',
+  'courier-new':'"Courier New",monospace',
+  'noto-sans-devanagari':'"Noto Sans Devanagari",Mangal,sans-serif',
+  mangal:'Mangal,"Noto Sans Devanagari",sans-serif'
+ };
+ container.style.fontFamily=fontStacks[config.fontFamily]||fontStacks.auto;
  container.style.setProperty('--passage-paragraph-spacing',Math.min(48,Math.max(0,Number(config.paragraphSpacing)||0))+'px');
 }
 
@@ -321,7 +328,7 @@ async function loadTest(){
   try {
    const stored=typeof passage.formatter_config==='string'?JSON.parse(passage.formatter_config||'{}'):(passage.formatter_config||{});
    passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180,...stored};
-  } catch { passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180}; }
+  } catch { passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180}; }
   applyPassageFormatter();
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
