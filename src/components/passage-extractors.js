@@ -630,6 +630,19 @@ function extractCsvPassages(source) {
     const sourceReference = cell('sourceReference');
     const rowId = 'CSV' + String(rowNumber).padStart(4, '0');
 
+    const markerText = 'PASSAGE ' + (importedNumber || passageOrdinal) + ': ' + title;
+    blocks.push(makeBlock(markerText, 'passage-marker', rowId + '-MARKER', {
+      source: 'csv',
+      passageTitle: title,
+      passageNumber: importedNumber ? Number(importedNumber) || null : null,
+      passageLanguage: language,
+      passageScript: script,
+      sourceReference,
+      csvRowNumber: index + 1,
+      includeInPassage: false,
+      confidence: 1
+    }));
+
     const metadata = [
       'CSV source row ' + (index + 1),
       importedNumber ? 'passage_number=' + importedNumber : '',
@@ -643,19 +656,6 @@ function extractCsvPassages(source) {
       includeInPassage: false,
       confidence: 1,
       metadata: { rowNumber: index + 1, columns: header }
-    }));
-
-    const markerText = 'PASSAGE ' + (importedNumber || passageOrdinal) + ': ' + title;
-    blocks.push(makeBlock(markerText, 'passage-marker', rowId + '-MARKER', {
-      source: 'csv',
-      passageTitle: title,
-      passageNumber: importedNumber ? Number(importedNumber) || null : null,
-      passageLanguage: language,
-      passageScript: script,
-      sourceReference,
-      csvRowNumber: index + 1,
-      includeInPassage: false,
-      confidence: 1
     }));
 
     const contentBlocks = splitTextIntoBlocks(content, 'txt');
