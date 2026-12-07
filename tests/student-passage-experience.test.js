@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, studentStyles, analysisView, resultsPage, resultsController, indexSource, migration, serviceWorkerSource, analyticsPage, analyticsController, mockController] = await Promise.all([
+const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, studentStyles, analysisView, resultsPage, resultsController, indexSource, migration, serviceWorkerSource, analyticsPage, analyticsController, mockController, siteSystem] = await Promise.all([
   readFile(new URL('../passages.html', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/passages.js', import.meta.url), 'utf8'),
   readFile(new URL('../test.html', import.meta.url), 'utf8'),
@@ -17,7 +17,8 @@ const [libraryPage, libraryController, testPage, testEngine, pdfGenerator, stude
   readFile(new URL('../service-worker.js', import.meta.url), 'utf8'),
   readFile(new URL('../analytics.html', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/analytics.js', import.meta.url), 'utf8'),
-  readFile(new URL('../src/components/mock-exams.js', import.meta.url), 'utf8')
+  readFile(new URL('../src/components/mock-exams.js', import.meta.url), 'utf8'),
+  readFile(new URL('../src/styles/site-system.css', import.meta.url), 'utf8')
 ]);
 
 test('each published passage offers timed exam, free practice and a separate A4 PDF download', () => {
@@ -157,6 +158,53 @@ test('student analytics aggregates saved transcript error categories without cha
   assert.match(analyticsController, /configured rules/);
 });
 
+
+test('typing mode modal fits short laptop viewports and keeps its Start action reachable', () => {
+  assert.match(testPage, /id="simulator-layout-and-input-fixes"/);
+  assert.match(testPage, /\.modal\.modal-lg\s*\{[\s\S]*?max-height:calc\(100dvh - 32px\)/);
+  assert.match(testPage, /\.modal\.modal-lg > \.modal-body\s*\{[\s\S]*?min-height:0[\s\S]*?overflow-y:auto/);
+  assert.match(testPage, /\.modal\.modal-lg > \.modal-footer\s*\{[\s\S]*?flex:0 0 auto/);
+  assert.match(testPage, /max-height:760px/);
+  assert.match(testPage, /id="confirm-start"/);
+});
+
+test('Finish Practice is actually hidden outside free practice and submits a running practice attempt', () => {
+  assert.match(testPage, /#finish-practice-btn\[hidden\]\s*\{\s*display:none !important;/);
+  assert.match(testEngine, /elements\.finishPractice\.hidden=!practice/);
+  assert.match(testEngine, /Finish Practice is available only in Free Practice mode/);
+  assert.match(testEngine, /if\(!\['running','paused'\]\.includes\(state\.status\)\)/);
+  assert.match(testEngine, /finishTest\(\);[\s\S]*?elements\.cancelStart/);
+});
+
+test('all visual modes show the correct live label and consistent word position', () => {
+  assert.match(testPage, /id="passage-display-mode-badge"/);
+  assert.match(testPage, /id="word-progress"/);
+  assert.match(testEngine, /SCREEN TO SCREEN/);
+  assert.match(testEngine, /HIGHLIGHTED MODE/);
+  assert.match(testEngine, /PAPER TO SCREEN/);
+  assert.match(testEngine, /createLiveWordAligner/);
+  assert.match(testEngine, /function activeReferenceWordRange\(\)[\s\S]*?lastMappedExpectedIndex/);
+  assert.doesNotMatch(testEngine, /match\(\/\\s\+\/gu\)\)\?\.length/);
+});
+
+test('typing input preserves caret and scrolls the active text into view', () => {
+  assert.match(testEngine, /input\.setSelectionRange\(start,end\)/);
+  assert.match(testEngine, /input\.scrollTop=input\.scrollHeight/);
+  assert.match(testEngine, /elements\.typedDisplay\.scrollTop=input\.scrollTop/);
+  assert.match(testEngine, /scrollIntoView\(\{block:'nearest',behavior:'auto'\}\)/);
+});
+
+test('saved analysis identifies specific word errors and whitespace mapping', () => {
+  for (const label of ['OMITTED WORD','EXTRA WORD','CAPITALIZATION','PUNCTUATION','SPELLING MISMATCH']) {
+    assert.match(analysisView, new RegExp(label));
+  }
+  assert.match(analysisView, /Expected: /);
+  assert.match(analysisView, /Typed: /);
+  assert.match(analysisView, /displayMode/);
+  assert.match(siteSystem, /\.analysis-error-tag/);
+  assert.match(siteSystem, /\.analysis-spacing-detail/);
+});
+
 test('typing analysis data migration is additive and preserves historic results', () => {
   assert.match(migration, /ALTER TABLE practice_sessions ADD COLUMN input_metrics TEXT/);
   assert.match(migration, /ALTER TABLE results ADD COLUMN practice_session_id/);
@@ -188,9 +236,9 @@ test('changing the visual mode updates the active panel visibility and selected-
 test('typing test document and engine modules bypass stale service-worker caches', () => {
   assert.match(indexSource, /if \(path === '\/test\.html'\)/);
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r2/);
+  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r3/);
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
-  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r2/);
+  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r3/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v3'/);
   const precacheEntries = serviceWorkerSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] || '';
   assert.doesNotMatch(precacheEntries, /\/test\.html/);
