@@ -99,5 +99,5 @@ $('#result-export').addEventListener('click',csv);
 $('#close-result-analysis').addEventListener('click',closeAnalysis);
 $('#result-analysis-modal').addEventListener('click',event=>{if(event.target.id==='result-analysis-modal')closeAnalysis();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#result-analysis-modal').hidden)closeAnalysis();});
-init().catch(error=>{const notice=$('#student-notice');notice.hidden=false;notice.dataset.kind='error';notice.textContent=error.message;$('#result-table').innerHTML='<tr><td class="empty-row" colspan="8">Result history is unavailable.</td></tr>';});
+init().catch(error=>{const notice=$('#student-notice');notice.hidden=false;notice.dataset.kind='error';notice.textContent=error.message;$('#result-table').innerHTML='<tr><td class="empty-row" colspan="9">Result history is unavailable.</td></tr>';});
 })();
