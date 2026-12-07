@@ -1,0 +1,137 @@
+function makeElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = String(text);
+  return element;
+}
+
+function formatCount(value) {
+  return Number(value || 0).toLocaleString('en-IN');
+}
+
+function wordCell(entry, side) {
+  const element = makeElement('div', 'analysis-word-cell ' + entry.status);
+  const value = side === 'reference' ? entry.expected : entry.typed;
+  if (!value) {
+    element.append(makeElement('span', 'analysis-placeholder', side === 'reference' ? '— no source word —' : '— omitted —'));
+    return element;
+  }
+  if (entry.status === 'correct') {
+    element.append(makeElement('span', 'analysis-char correct', value));
+    return element;
+  }
+  if (entry.status === 'missing' || entry.status === 'extra') {
+    element.append(makeElement('mark', 'analysis-char error', value));
+    return element;
+  }
+  const diffs = entry.characterDiffs || [];
+  for (const diff of diffs) {
+    const visible = side === 'reference' ? diff.expected : diff.typed;
+    if (!visible) continue;
+    const isError = diff.type !== 'equal';
+    const span = isError
+      ? makeElement('mark', 'analysis-char error', visible)
+      : makeElement('span', 'analysis-char correct', visible);
+    element.append(span);
+  }
+  return element;
+}
+
+function summaryCard(label, value, detail, status) {
+  const card = makeElement('article', 'analysis-stat-card' + (status ? ' ' + status : ''));
+  card.append(makeElement('span', 'analysis-stat-label', label));
+  card.append(makeElement('strong', 'analysis-stat-value', value));
+  if (detail) card.append(makeElement('small', 'analysis-stat-detail', detail));
+  return card;
+}
+
+export function renderTypingAnalysis(root, analysis, expectedText, typedText, inputMetrics = {}) {
+  if (!root) return;
+  root.replaceChildren();
+  const summary = analysis?.summary || {};
+  const words = analysis?.wordStats || {};
+  const chars = analysis?.characterStats || {};
+  const cards = makeElement('div', 'analysis-stat-grid');
+  cards.append(
+    summaryCard('Correct words', formatCount(summary.exactWords), 'Exact word matches', 'success'),
+    summaryCard('Wrong words', formatCount(summary.wordErrorCount), 'Substitution, omission or insertion', summary.wordErrorCount ? 'danger' : 'success'),
+    summaryCard('Full mistakes', formatCount(summary.fullMistakes), 'Word-level diagnostic category', summary.fullMistakes ? 'danger' : 'success'),
+    summaryCard('Half mistakes', formatCount(summary.halfMistakes), 'Case, punctuation or spacing', summary.halfMistakes ? 'warning' : 'success'),
+    summaryCard('Character errors', formatCount(summary.characterErrors), 'Wrong, missing and extra characters'),
+    summaryCard('Spacing errors', formatCount(words.spacingErrors), 'Spaces and paragraph separators')
+  );
+  root.append(cards);
+
+  const detail = makeElement('div', 'analysis-breakdown-grid');
+  const wordBreakdown = makeElement('section', 'analysis-breakdown');
+  wordBreakdown.append(makeElement('h4', '', 'Word-level analysis'));
+  const wordList = makeElement('dl', 'analysis-breakdown-list');
+  const wordRows = [
+    ['Reference words', words.referenceWords],
+    ['Words typed', words.typedWords],
+    ['Exact words', words.exactWords],
+    ['Substituted words', words.substitutions],
+    ['Omitted words', words.omissions],
+    ['Extra words', words.extraWords],
+    ['Capitalization differences', words.capitalizationErrors],
+    ['Punctuation differences', words.punctuationErrors],
+    ['Paragraph-break differences', words.paragraphBreakErrors],
+    ['Tab differences', words.tabErrors]
+  ];
+  for (const [label, value] of wordRows) {
+    wordList.append(makeElement('dt', '', label), makeElement('dd', '', formatCount(value)));
+  }
+  wordBreakdown.append(wordList);
+
+  const characterBreakdown = makeElement('section', 'analysis-breakdown');
+  characterBreakdown.append(makeElement('h4', '', 'Character and keyboard analysis'));
+  const characterList = makeElement('dl', 'analysis-breakdown-list');
+  const characterRows = [
+    ['Correct characters', chars.correctCharacters],
+    ['Substituted characters', chars.substitutions],
+    ['Missing characters', chars.missingCharacters],
+    ['Extra characters', chars.extraCharacters],
+    ['Backspace presses', inputMetrics.backspacePresses],
+    ['Delete presses', inputMetrics.deletePresses],
+    ['Enter presses', inputMetrics.enterPresses],
+    ['Tab presses', inputMetrics.tabPresses],
+    ['Text input events', inputMetrics.textInputEvents]
+  ];
+  for (const [label, value] of characterRows) {
+    characterList.append(makeElement('dt', '', label), makeElement('dd', '', formatCount(value)));
+  }
+  characterBreakdown.append(characterList);
+  detail.append(wordBreakdown, characterBreakdown);
+  root.append(detail);
+
+  const note = makeElement(
+    'p',
+    'analysis-scoring-note',
+    'Full and half mistakes are diagnostic classifications to help you understand the errors. Your final exam score and net speed continue to use this examination profile’s configured evaluation rules.'
+  );
+  root.append(note);
+
+  const comparison = makeElement('section', 'analysis-comparison');
+  const heading = makeElement('div', 'analysis-comparison-heading');
+  heading.append(
+    makeElement('h4', '', 'Reference vs your typing'),
+    makeElement('span', 'analysis-legend', 'Green: correct · Red: mismatch or omission · Amber: partial difference')
+  );
+  comparison.append(heading);
+
+  const grid = makeElement('div', 'analysis-word-grid');
+  const headReference = makeElement('div', 'analysis-word-grid-head', 'REFERENCE PASSAGE');
+  const headTyped = makeElement('div', 'analysis-word-grid-head', 'TYPED CONTENT');
+  grid.append(headReference, headTyped);
+  for (const entry of analysis?.rows || []) {
+    grid.append(wordCell(entry, 'reference'), wordCell(entry, 'typed'));
+  }
+  comparison.append(grid);
+  root.append(comparison);
+
+  const sourceText = String(expectedText || '');
+  const typedValue = String(typedText || '');
+  if (!sourceText && !typedValue) {
+    comparison.append(makeElement('p', 'analysis-empty', 'No text was recorded for this attempt.'));
+  }
+}
