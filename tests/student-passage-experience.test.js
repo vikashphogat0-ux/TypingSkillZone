@@ -238,6 +238,36 @@ test('all three display modes share live reference word indexing and the same po
   assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\),analysis,passageContent,state\.typedText/);
 });
 
+
+test('typing workspace displays the actual textarea transcript without a transparent mirror dependency', () => {
+  assert.match(testPage, /id="typing-text-visibility-r6"/);
+  assert.match(testPage, /#typed-display\s*\{\s*display:none !important;/);
+  assert.match(testPage, /#typing-input\s*\{[\s\S]*?color:#25364D !important;[\s\S]*?-webkit-text-fill-color:#25364D !important;/);
+  assert.match(testEngine, /if\(input\.value!==state\.typedText\)input\.value=state\.typedText/);
+  assert.doesNotMatch(testEngine, /if\(elements\.typedDisplay\.textContent!==state\.typedText\)/);
+});
+
+test('result API accepts display mode and attempt mode metadata sent with saved sessions', () => {
+  assert.match(indexSource, /displayMode: z\.enum\(\['screen-to-screen', 'highlighted', 'paper-to-screen'\]\)\.optional\(\)/);
+  assert.match(indexSource, /attemptMode: z\.enum\(\['exam', 'mock', 'practice'\]\)\.optional\(\)/);
+  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode\}/);
+});
+
+test('API validation errors are surfaced as useful text instead of object coercion', () => {
+  assert.match(testEngine, /function apiErrorMessage\(data,status\)/);
+  assert.match(testEngine, /Array\.isArray\(raw\.issues\)/);
+  assert.match(testEngine, /issue\.message/);
+  assert.match(testEngine, /throw new Error\(apiErrorMessage\(data,response\.status\)\)/);
+});
+
+test('result analytics clearly separates attempted words from unattempted passage tail', () => {
+  assert.match(analysisView, /Not attempted/);
+  assert.match(analysisView, /Words not attempted/);
+  assert.match(analysisView, /not counted as mistakes/);
+  assert.match(analysisView, /Spelling errors \(half\)/);
+  assert.match(analysisView, /Wrong-word substitutions/);
+});
+
 test('typing analysis data migration is additive and preserves historic results', () => {
   assert.match(migration, /ALTER TABLE practice_sessions ADD COLUMN input_metrics TEXT/);
   assert.match(migration, /ALTER TABLE results ADD COLUMN practice_session_id/);
@@ -269,9 +299,9 @@ test('changing the visual mode updates the active panel visibility and selected-
 test('typing test document and engine modules bypass stale service-worker caches', () => {
   assert.match(indexSource, /if \(path === '\/test\.html'\)/);
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r5/);
+  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r6/);
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
-  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r5/);
+  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r6/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v3'/);
   const precacheEntries = serviceWorkerSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] || '';
   assert.doesNotMatch(precacheEntries, /\/test\.html/);
