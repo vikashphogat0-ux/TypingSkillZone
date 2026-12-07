@@ -192,6 +192,33 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const words = analysis?.wordStats || {};
   const chars = analysis?.characterStats || {};
   root.append(reportSummaryTable(analysis, inputMetrics));
+  const comparison = makeElement('section', 'analysis-comparison analysis-report-comparison');
+  const heading = makeElement('div', 'analysis-comparison-heading');
+  heading.append(
+    makeElement('h4', '', 'Question Paragraph vs Your Response'),
+    makeElement('span', 'analysis-legend', 'Green: correct · Red: incorrect or omitted · Amber: partial difference')
+  );
+  comparison.append(heading);
+  if (Number(words.unattemptedWords || 0) > 0) {
+    comparison.append(makeElement(
+      'p',
+      'analysis-unattempted-note',
+      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. They remain unattempted and are excluded from the error count.'
+    ));
+  }
+  const passageGrid = makeElement('div', 'analysis-report-comparison-grid');
+  passageGrid.append(
+    reportTextPane('QUESTION PARAGRAPH', expectedText, analysis?.rows || [], 'reference', words.unattemptedWords),
+    reportTextPane('YOUR RESPONSE WITH EVALUATION', typedText, analysis?.rows || [], 'typed', 0)
+  );
+  comparison.append(passageGrid);
+  root.append(comparison);
+
+  const sourceText = String(expectedText || '');
+  const typedValue = String(typedText || '');
+  if (!sourceText && !typedValue) {
+    comparison.append(makeElement('p', 'analysis-empty', 'No text was recorded for this attempt.'));
+  }
   const cards = makeElement('div', 'analysis-stat-grid');
   cards.append(
     summaryCard('Correct words', formatCount(summary.exactWords), 'Exact word matches', 'success'),
@@ -266,31 +293,5 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   );
   root.append(note);
 
-  const comparison = makeElement('section', 'analysis-comparison analysis-report-comparison');
-  const heading = makeElement('div', 'analysis-comparison-heading');
-  heading.append(
-    makeElement('h4', '', 'Question Paragraph vs Your Response'),
-    makeElement('span', 'analysis-legend', 'Green: correct · Red: incorrect or omitted · Amber: partial difference')
-  );
-  comparison.append(heading);
-  if (Number(words.unattemptedWords || 0) > 0) {
-    comparison.append(makeElement(
-      'p',
-      'analysis-unattempted-note',
-      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. They remain unattempted and are excluded from the error count.'
-    ));
-  }
-  const passageGrid = makeElement('div', 'analysis-report-comparison-grid');
-  passageGrid.append(
-    reportTextPane('QUESTION PARAGRAPH', expectedText, analysis?.rows || [], 'reference', words.unattemptedWords),
-    reportTextPane('YOUR RESPONSE WITH EVALUATION', typedText, analysis?.rows || [], 'typed', 0)
-  );
-  comparison.append(passageGrid);
-  root.append(comparison);
 
-  const sourceText = String(expectedText || '');
-  const typedValue = String(typedText || '');
-  if (!sourceText && !typedValue) {
-    comparison.append(makeElement('p', 'analysis-empty', 'No text was recorded for this attempt.'));
-  }
 }
