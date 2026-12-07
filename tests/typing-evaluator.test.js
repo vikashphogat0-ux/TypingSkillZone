@@ -311,6 +311,23 @@ test('long-passage alignment preserves an internal omission and excludes the unt
   assert.equal(analysis.summary.fullMistakes, 1);
 });
 
+test('long passage maps an internal omission and leaves the remaining tail unattempted', () => {
+  const expectedWords = Array.from({length: 3000}, (_, index) => 'word' + index);
+  const expected = expectedWords.join(' ');
+  const typedWords = expectedWords.slice(0, 1500);
+  typedWords.splice(700, 1);
+  const typed = typedWords.join(' ');
+  const analysis = analyzeTyping(expected, typed);
+
+  assert.equal(analysis.wordStats.typedWords, 1499);
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 1500);
+  assert.equal(analysis.wordStats.omissions, 1);
+  assert.equal(analysis.wordStats.exactWords, 1499);
+  assert.equal(analysis.wordStats.unattemptedWords, 1500);
+  assert.equal(analysis.summary.fullMistakes, 1);
+  assert.equal(analysis.summary.wordErrorCount, 1);
+});
+
 test('spacing diagnostics are attached to the exact mapped word boundary', () => {
   const analysis = analyzeTyping('one\ntwo three', 'one two  three');
   const detail = analysis.rows.find(row => row.spacingError);
