@@ -249,21 +249,49 @@ function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedO
       const substitution = costs[row - 1][column - 1] + wordSubstitutionCost(expected, typed);
       const omission = costs[row - 1][column] + 2;
       const insertion = costs[row][column - 1] + 2;
-      const best = Math.min(substitution, omission, insertion);
-      costs[row][column] = best;
+      let best = Math.min(substitution, omission, insertion);
+      let operation = substitution === best ? 1 : omission === best ? 2 : 3;
 
-      // Prefer gaps over a non-exact substitution when the costs tie. This
-      // protects later exact matches when passages contain repeated words.
-      // Prefer a direct word replacement when its cost ties a gap pair:
-      // a wrong word is one full mistake; spelling is refined to a half
-      // mistake after the final alignment has selected the word pair.
-      if (substitution === best) {
-        trace[row][column] = 1;
-      } else if (omission === best) {
-        trace[row][column] = 2;
-      } else {
-        trace[row][column] = 3;
+      // RKC-style boundary corrections are first-class DP transitions:
+      // one reference word typed as two fragments (split), two reference
+      // words typed without a space (merge), or two adjacent words reversed.
+      if (row >= 1 && column >= 2) {
+        const typedPair = typedTokens[column - 2].value + typedTokens[column - 1].value;
+        if (normalizeBoundaryText(expected.value) === normalizeBoundaryText(typedPair)) {
+          const splitCost = costs[row - 1][column - 2] + 1;
+          if (splitCost < best) {
+            best = splitCost;
+            operation = 4;
+          }
+        }
       }
+      if (row >= 2 && column >= 1) {
+        const expectedPair = expectedTokens[row - 2].value + expectedTokens[row - 1].value;
+        if (normalizeBoundaryText(expectedPair) === normalizeBoundaryText(typed.value)) {
+          const mergeCost = costs[row - 2][column - 1] + 1;
+          if (mergeCost < best) {
+            best = mergeCost;
+            operation = 5;
+          }
+        }
+      }
+      if (row >= 2 && column >= 2) {
+        const firstExpected = expectedTokens[row - 2].value;
+        const secondExpected = expectedTokens[row - 1].value;
+        const firstTyped = typedTokens[column - 2].value;
+        const secondTyped = typedTokens[column - 1].value;
+        if (normalizeBoundaryText(firstExpected) === normalizeBoundaryText(secondTyped) &&
+            normalizeBoundaryText(secondExpected) === normalizeBoundaryText(firstTyped)) {
+          const transpositionCost = costs[row - 2][column - 2] + 1;
+          if (transpositionCost < best) {
+            best = transpositionCost;
+            operation = 6;
+          }
+        }
+      }
+
+      costs[row][column] = best;
+      trace[row][column] = operation;
     }
   }
 
@@ -288,7 +316,65 @@ function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedO
   let column = typedTokens.length;
   while (row > 0 || column > 0) {
     const operation = trace[row][column];
-    if (row > 0 && column > 0 && operation === 1) {
+    if (operation === 6 && row >= 2 && column >= 2) {
+      const firstExpected = expectedTokens[row - 2];
+      const secondExpected = expectedTokens[row - 1];
+      const firstTyped = typedTokens[column - 2];
+      const secondTyped = typedTokens[column - 1];
+      const expectedText = firstExpected.value + ' ' + secondExpected.value;
+      const typedText = firstTyped.value + ' ' + secondTyped.value;
+      aligned.push({
+        expectedIndex: row - 2 + expectedOffset,
+        expectedIndexEnd: row - 1 + expectedOffset,
+        typedIndex: column - 2 + typedOffset,
+        typedIndexEnd: column - 1 + typedOffset,
+        expected: expectedText,
+        typed: typedText,
+        status: 'partial',
+        errorType: 'transposition',
+        characterDiffs: alignWordCharacters(expectedText, typedText)
+      });
+      row -= 2;
+      column -= 2;
+    } else if (operation === 5 && row >= 2 && column >= 1) {
+      const firstExpected = expectedTokens[row - 2];
+      const secondExpected = expectedTokens[row - 1];
+      const typed = typedTokens[column - 1];
+      const expectedText = firstExpected.value + ' ' + secondExpected.value;
+      aligned.push({
+        expectedIndex: row - 2 + expectedOffset,
+        expectedIndexEnd: row - 1 + expectedOffset,
+        typedIndex: column - 1 + typedOffset,
+        typedIndexEnd: column - 1 + typedOffset,
+        expected: expectedText,
+        typed: typed.value,
+        status: 'partial',
+        errorType: 'spacing-merge',
+        spacingError: { expected: ' ', typed: '', paragraphBreak: false, tabDifference: false },
+        characterDiffs: alignWordCharacters(expectedText, typed.value)
+      });
+      row -= 2;
+      column -= 1;
+    } else if (operation === 4 && row >= 1 && column >= 2) {
+      const expected = expectedTokens[row - 1];
+      const firstTyped = typedTokens[column - 2];
+      const secondTyped = typedTokens[column - 1];
+      const typedText = firstTyped.value + ' ' + secondTyped.value;
+      aligned.push({
+        expectedIndex: row - 1 + expectedOffset,
+        expectedIndexEnd: row - 1 + expectedOffset,
+        typedIndex: column - 2 + typedOffset,
+        typedIndexEnd: column - 1 + typedOffset,
+        expected: expected.value,
+        typed: typedText,
+        status: 'partial',
+        errorType: 'spacing-split',
+        spacingError: { expected: '', typed: ' ', paragraphBreak: false, tabDifference: false },
+        characterDiffs: alignWordCharacters(expected.value, typedText)
+      });
+      row -= 1;
+      column -= 2;
+    } else if (row > 0 && column > 0 && operation === 1) {
       const expected = expectedTokens[row - 1];
       const typed = typedTokens[column - 1];
       const { errorType, status } = classifyWordMapping(expected.value, typed.value);
