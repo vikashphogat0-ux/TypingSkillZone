@@ -1,3 +1,6 @@
+-- Cloudflare D1 only: this file uses SQLite syntax and must not be executed against Neon PostgreSQL.
+-- The current Neon schema already contains the corresponding AR catalogue tables and records.
+-- The minimal D1 exam_templates table is a fallback lookup surface; it does not create or activate canonical templates.
 -- AR Typing Platform source catalogue: 61 groups, 113 unique profiles, 174 group appearances.
 -- This migration is additive. It preserves all existing examination and student-profile records.
 CREATE TABLE IF NOT EXISTS exam_popular_groups (
