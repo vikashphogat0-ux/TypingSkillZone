@@ -57,10 +57,25 @@ function showSplash(title,description,actionUrl='/passages'){
  panel.append(eyebrow,heading,message,link);splash.append(panel);layout.hidden=true;
 }
 function hideSplash(){if(splash){splash.remove();splash=null;}layout.hidden=false;}
+function apiErrorMessage(data,status){
+ const raw=data?.error??data?.message;
+ if(typeof raw==='string'&&raw.trim())return raw;
+ if(raw&&typeof raw==='object'){
+  if(typeof raw.message==='string'&&raw.message.trim())return raw.message;
+  if(Array.isArray(raw.issues)&&raw.issues.length){
+   return raw.issues.map(issue=>{
+    const path=Array.isArray(issue.path)&&issue.path.length?' ('+issue.path.join('.')+')':'';
+    return String(issue.message||'Invalid request')+path;
+   }).join('; ');
+  }
+  try{return JSON.stringify(raw);}catch{}
+ }
+ return 'Request failed with status '+status;
+}
 async function api(url,options={}){
  const response=await fetch(url,{...options,headers:{Authorization:'Bearer '+token,Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
  const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error||'Request failed with status '+response.status);
+ if(!response.ok)throw new Error(apiErrorMessage(data,response.status));
  return data;
 }
 const segmenter=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
@@ -313,7 +328,6 @@ function renderTyped(){
  const selectionStart=input.selectionStart??state.typedText.length;
  const selectionEnd=input.selectionEnd??selectionStart;
  if(input.value!==state.typedText)input.value=state.typedText;
- if(elements.typedDisplay.textContent!==state.typedText)elements.typedDisplay.textContent=state.typedText;
  if(hadFocus){
   const start=testConfig?.arrowKeysAllowed
    ?Math.min(selectionStart,state.typedText.length)
