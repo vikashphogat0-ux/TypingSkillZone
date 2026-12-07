@@ -10,12 +10,13 @@ function formatCount(value) {
 }
 
 function errorLabel(entry) {
-  if (entry.status === 'missing') return 'OMITTED WORD';
-  if (entry.status === 'extra') return 'EXTRA WORD';
-  if (entry.errorType === 'capitalization') return 'CAPITALIZATION';
-  if (entry.errorType === 'punctuation') return 'PUNCTUATION';
-  if (entry.errorType === 'case-and-punctuation') return 'CASE + PUNCTUATION';
-  if (entry.status === 'wrong') return 'SPELLING MISMATCH';
+  if (entry.status === 'missing') return 'OMITTED WORD · FULL';
+  if (entry.status === 'extra') return 'EXTRA WORD · FULL';
+  if (entry.errorType === 'capitalization') return 'CAPITALIZATION · HALF';
+  if (entry.errorType === 'punctuation') return 'PUNCTUATION · HALF';
+  if (entry.errorType === 'case-and-punctuation') return 'CASE + PUNCTUATION · HALF';
+  if (entry.errorType === 'spelling') return 'SPELLING ERROR · HALF';
+  if (entry.status === 'wrong') return 'WRONG WORD · FULL';
   return '';
 }
 
@@ -95,8 +96,9 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     summaryCard('Wrong words', formatCount(summary.wordErrorCount), 'Substitution, omission or insertion', summary.wordErrorCount ? 'danger' : 'success'),
     summaryCard('Full mistakes', formatCount(summary.fullMistakes), 'Word-level diagnostic category', summary.fullMistakes ? 'danger' : 'success'),
     summaryCard('Half mistakes', formatCount(summary.halfMistakes), 'Case, punctuation or spacing', summary.halfMistakes ? 'warning' : 'success'),
-    summaryCard('Character errors', formatCount(summary.characterErrors), 'Wrong, missing and extra characters'),
-    summaryCard('Spacing errors', formatCount(words.spacingErrors), 'Spaces and paragraph separators')
+    summaryCard('Character errors', formatCount(summary.characterErrors), 'Only within the attempted reference span'),
+    summaryCard('Spacing errors', formatCount(words.spacingErrors), 'Spaces and paragraph separators'),
+    summaryCard('Not attempted', formatCount(words.unattemptedWords), 'Remaining passage · not counted as mistakes', 'neutral')
   );
   root.append(cards);
 
@@ -105,11 +107,14 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   wordBreakdown.append(makeElement('h4', '', 'Word-level analysis'));
   const wordList = makeElement('dl', 'analysis-breakdown-list');
   const wordRows = [
-    ['Reference words', words.referenceWords],
+    ['Total reference words', words.referenceWords],
+    ['Reference words attempted', words.attemptedReferenceWords],
+    ['Words not attempted', words.unattemptedWords],
     ['Words typed', words.typedWords],
     ['Exact words', words.exactWords],
-    ['Substituted words', words.substitutions],
-    ['Omitted words', words.omissions],
+    ['Wrong-word substitutions', words.substitutions],
+    ['Spelling errors (half)', words.spellingErrors],
+    ['Omitted words inside attempted span', words.omissions],
     ['Extra words', words.extraWords],
     ['Capitalization differences', words.capitalizationErrors],
     ['Punctuation differences', words.punctuationErrors],
@@ -164,6 +169,13 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     makeElement('span', 'analysis-legend', 'Green: correct · Red: mismatch or omission · Amber: partial difference')
   );
   comparison.append(heading);
+  if (Number(words.unattemptedWords || 0) > 0) {
+    comparison.append(makeElement(
+      'p',
+      'analysis-unattempted-note',
+      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. They are shown as not attempted and are not counted as mistakes.'
+    ));
+  }
 
   const grid = makeElement('div', 'analysis-word-grid');
   const headReference = makeElement('div', 'analysis-word-grid-head', 'REFERENCE PASSAGE');
