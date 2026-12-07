@@ -29,7 +29,7 @@
 
       <div class="test-header-center">
         <div class="test-timer" id="test-timer" role="timer" aria-live="polite">
-          <span class="timer-label">Time</span>
+          <span class="timer-label" id="timer-label">Time remaining</span>
           <span class="timer-value" id="timer-value">10:00</span>
         </div>
       </div>
@@ -116,6 +116,7 @@
           </div>
           <span class="progress-text" id="progress-text">0% complete</span>
         </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="finish-practice-btn" hidden>Finish practice</button>
       </div>
     </section>
 
@@ -138,14 +139,28 @@
               <div><dt>Min Accuracy</dt><dd>90%</dd></div>
             </dl>
           </div>
+          <section class="typing-mode-picker" aria-labelledby="typing-mode-heading">
+            <h3 id="typing-mode-heading">Choose how you want to type</h3>
+            <div class="typing-mode-options">
+              <label class="typing-mode-option">
+                <input type="radio" name="typing-mode" value="exam" checked>
+                <span><strong>Timed exam</strong><small>Use the official duration and qualification rules. The timer starts on your first keystroke.</small></span>
+              </label>
+              <label class="typing-mode-option">
+                <input type="radio" name="typing-mode" value="practice">
+                <span><strong>Free practice</strong><small>Practice without a countdown. The timer counts upward and you finish when ready.</small></span>
+              </label>
+            </div>
+            <p id="typing-mode-description" class="typing-mode-description">Timed examination mode is selected.</p>
+          </section>
           <div class="start-instructions">
             <h4>Instructions</h4>
             <ul>
               <li>Type the passage exactly as shown above</li>
-              <li>Timer starts on your first keystroke</li>
+              <li>Timer starts with your first typed character</li>
               <li>Backspace is allowed for corrections</li>
               <li>Paste, copy, and cut are disabled</li>
-              <li>Test auto-submits when time expires</li>
+              <li>Timed exams submit when time expires; free practice ends when you choose</li>
             </ul>
           </div>
         </div>
@@ -1043,6 +1058,26 @@
       .passage-document-paper-tag { font-size:7px; padding:5px; }
       .passage-document-heading { padding:12px 0; }
       .passage-container { padding:14px 0 !important; }
+    }
+  </style>
+
+
+  <style id="typing-mode-and-practice-controls">
+    .typing-mode-picker { margin:0 0 24px; padding:16px; border:1px solid #E3E9F2; border-radius:14px; background:#F4F7FC; }
+    .typing-mode-picker h3 { margin:0 0 12px; color:#17243B; font:700 16px "IBM Plex Sans",Arial,sans-serif; }
+    .typing-mode-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .typing-mode-option { display:flex; align-items:flex-start; gap:10px; min-width:0; padding:14px; border:1px solid #DCE5F1; border-radius:11px; background:#fff; cursor:pointer; }
+    .typing-mode-option:has(input:checked) { border-color:#1769FF; box-shadow:0 0 0 2px rgba(23,105,255,.12); background:#F8FAFF; }
+    .typing-mode-option input { flex:0 0 auto; margin-top:3px; accent-color:#1769FF; }
+    .typing-mode-option span { display:grid; gap:5px; }
+    .typing-mode-option strong { color:#17243B; font-size:13px; }
+    .typing-mode-option small { color:#66758B; font-size:11px; line-height:1.5; }
+    .typing-mode-description { margin:10px 0 0; color:#66758B; font-size:11px; }
+    #finish-practice-btn { flex:0 0 auto; margin-left:14px; }
+    @media(max-width:640px) {
+      .typing-mode-options { grid-template-columns:1fr; }
+      .input-footer { align-items:stretch; flex-direction:column; gap:12px; }
+      #finish-practice-btn { margin-left:0; }
     }
   </style>
 

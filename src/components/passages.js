@@ -24,9 +24,23 @@ function renderPassages(profile,payload){
   const desc=document.createElement('p');desc.textContent=passage.language+' · '+(formatLabels[passage.format]||passage.format)+' · '+passage.difficulty;
   const meta=document.createElement('div');meta.className='student-card-meta';
   [passage.word_count+' words',profile.duration_minutes+' min test',profile.passing_wpm+' WPM qualifying speed'].forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
-  const actions=document.createElement('div');actions.className='student-card-actions';
-  const start=document.createElement('a');start.className='btn btn-primary btn-sm';start.href='/test/'+encodeURIComponent(profile.profile_id)+'/'+encodeURIComponent(passage.id);start.textContent='Start typing test';
-  actions.append(start);card.append(top,desc,meta,actions);grid.append(card);
+  const actions=document.createElement('div');actions.className='student-card-actions passage-card-actions';
+  const route='/test/'+encodeURIComponent(profile.profile_id)+'/'+encodeURIComponent(passage.id);
+  const start=document.createElement('a');start.className='btn btn-primary btn-sm';start.href=route+'?mode=exam';start.textContent='Start timed test';
+  const practice=document.createElement('a');practice.className='btn btn-secondary btn-sm';practice.href=route+'?mode=practice';practice.textContent='Free practice';
+  const download=document.createElement('button');download.className='btn btn-outline btn-sm';download.type='button';download.textContent='Download A4 PDF';
+  download.addEventListener('click',async()=>{
+   if(download.disabled)return;
+   download.disabled=true;const originalLabel=download.textContent;download.textContent='Preparing PDF…';
+   try{
+    const detail=await api('/api/practice/passages/'+encodeURIComponent(passage.id)+'?profileId='+encodeURIComponent(profile.profile_id));
+    const pdf=await import('/src/components/passage-pdf.js');
+    await pdf.downloadPassageA4Pdf(detail.passage,payload.profile);
+    show('');
+   }catch(error){show('Could not download this passage PDF: '+(error.message||'Please try again.'),'error');}
+   finally{download.disabled=false;download.textContent=originalLabel;}
+  });
+  actions.append(start,practice,download);card.append(top,desc,meta,actions);grid.append(card);
  });
 }
 async function loadForProfile(profileId){

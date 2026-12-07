@@ -250,3 +250,14 @@
 .student-primary-button,.student-button-primary { color:#FFFFFF; background:#1769FF; border-color:#1769FF; }
 .student-primary-button:hover,.student-button-primary:hover { color:#FFFFFF; background:#1458DC; }
 .student-button-secondary { color:#101C35; background:#EAF1FF; border-color:#D7E4FC; }
+
+
+/* Passage library action row: timed exam, free practice and printable A4 copy. */
+.passage-card-actions { align-items:center; }
+.passage-card-actions .btn { white-space:nowrap; }
+.passage-card-actions button:disabled { opacity:.65; cursor:wait; }
+@media(max-width:720px) {
+  .passage-card-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .passage-card-actions .btn { justify-content:center; }
+  .passage-card-actions .btn:last-child { grid-column:1 / -1; }
+}
