@@ -123,7 +123,9 @@ function renderPassage(){
   const span=document.createElement('span');span.className='passage-char';
   if(index<typed.length)span.classList.add(typed[index]===char?'correct':'error');
   else if(index===typed.length&&state.status==='running')span.classList.add('current');
-  if(['paragraph','tabbed','custom'].includes(passage?.format)&&char==='\n'&&expected[index-1]==='\n'){
+  const paragraphFormat=['paragraph','tabbed','custom'].includes(passage?.format);
+  const singleEnter=passageFormatter.paragraphSeparator==='single';
+  if(paragraphFormat&&char==='\n'&&(singleEnter||expected[index-1]==='\n')){
    span.classList.add('paragraph-break');
    span.style.display='block';
    span.style.height=(Number(passageFormatter.paragraphSpacing)||0)+'px';
