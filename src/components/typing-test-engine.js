@@ -1,6 +1,6 @@
-import { evaluateTyping, analyzeTyping } from '../typing-evaluator.js';
-import { renderTypingAnalysis } from './typing-analysis-view.js';
-import { downloadPassageA4Pdf } from './passage-pdf.js';
+import { evaluateTyping, analyzeTyping } from '../typing-evaluator.js?v=tsz-simulator-20261207-r2';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-simulator-20261207-r2';
+import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r2';
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
@@ -234,6 +234,12 @@ function calculateResults(){
  });
 }
 function updateStats(){
+ const typedLength=units(state.typedText).length;
+ const progress=Math.min(100,(typedLength/Math.max(1,units(passageContent).length))*100);
+ elements.progressFill.style.width=progress+'%';
+ elements.progressText.textContent=Math.round(progress)+'% complete';
+ // During the attempt, keep the configured live-feedback policy. Always show
+ // the final metrics once the attempt has been submitted.
  if(state.status!=='finished')return;
  const result=calculateResults();
  elements.grossWpm.textContent=String(result.grossWPM);
@@ -241,8 +247,6 @@ function updateStats(){
  elements.accuracy.textContent=result.accuracy+'%';
  if(testConfig.showErrorsLive)elements.errors.textContent=String(result.errorCount);
  elements.accuracy.className='stat-value'+(result.accuracy<testConfig.minAccuracy?' danger':result.accuracy<Math.min(100,testConfig.minAccuracy+5)?' warning':' success');
- const progress=Math.min(100,(result.typedLength/Math.max(1,units(passageContent).length))*100);
- elements.progressFill.style.width=progress+'%';elements.progressText.textContent=Math.round(progress)+'% complete';
 }
 function startTimer(){
  if(state.timerInterval||state.status!=='running')return;
