@@ -1633,3 +1633,185 @@ body:not(.home-page) .site-footer .site-brand__name span { color:#AFC8FF; }
 .analysis-word-cell.wrong { background:#FFF0EF; }
 .analysis-word-cell.partial { background:#FFFAE9; }
 .analysis-word-cell.correct { background:#F1FAF5; }
+
+
+/* RKC-inspired saved result history and detailed typing report */
+.result-history-summary-grid {
+  grid-template-columns:repeat(5,minmax(140px,1fr));
+}
+.result-history-summary-grid .student-summary-card {
+  min-width:0;
+}
+.result-history-table-wrap {
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+}
+.result-history-table {
+  width:100%;
+  min-width:1260px;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:11px;
+}
+.result-history-table thead th {
+  padding:12px 10px;
+  background:#101C35;
+  color:#fff;
+  font-size:9px;
+  font-weight:800;
+  line-height:1.45;
+  text-transform:uppercase;
+  letter-spacing:.035em;
+  white-space:normal;
+  vertical-align:bottom;
+}
+.result-history-table thead th:first-child { border-radius:9px 0 0 0; }
+.result-history-table thead th:last-child { border-radius:0 9px 0 0; }
+.result-history-table tbody td {
+  padding:13px 10px;
+  border-bottom:1px solid #E8EDF4;
+  color:#33445C;
+  vertical-align:middle;
+  white-space:nowrap;
+}
+.result-history-table tbody tr:hover td { background:#F6F9FE; }
+.result-history-table .result-exam-cell { min-width:145px; max-width:210px; white-space:normal; font-weight:650; color:#17243B; }
+.result-history-table .result-actual-speed { font-weight:800; color:#1769FF; }
+.result-history-table .result-outcome { display:inline-flex; align-items:center; justify-content:center; border-radius:5px; padding:5px 7px; font-size:9px; font-weight:800; white-space:nowrap; }
+.result-history-table .result-outcome.is-qualified { background:#E7F6ED; color:#16794A; }
+.result-history-table .result-outcome.is-not-qualified { background:#FFF0F0; color:#A52B32; }
+.result-history-table .result-view-link { padding:7px 10px; white-space:nowrap; }
+
+.result-detail-heading .result-detail-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:9px;
+  margin-top:14px;
+}
+.result-detail-panel .student-panel-body { padding:20px; }
+.result-detail-panel #result-detail-outcome { font-size:11px; font-weight:800; }
+.result-detail-panel #result-detail-outcome.result-outcome-qualified { color:#16794A; }
+.result-detail-panel #result-detail-outcome.result-outcome-failed { color:#A52B32; }
+
+.analysis-report-summary {
+  margin:0 0 18px;
+  overflow:hidden;
+  border:1px solid #DDE4EE;
+  border-radius:12px;
+  background:#fff;
+}
+.analysis-report-summary > h4 {
+  margin:0;
+  padding:14px 16px;
+  background:#101C35;
+  color:#fff;
+  font:700 17px "IBM Plex Sans Condensed",sans-serif;
+}
+.analysis-report-summary-table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:12px;
+}
+.analysis-report-summary-table th {
+  padding:10px 14px;
+  background:#F2F5FA;
+  color:#17243B;
+  text-align:left;
+  font-weight:800;
+  border-bottom:1px solid #E2E8F0;
+}
+.analysis-report-summary-table td {
+  padding:9px 14px;
+  border-bottom:1px solid #EDF1F6;
+  color:#53637A;
+}
+.analysis-report-summary-table tr:last-child td { border-bottom:0; }
+.analysis-report-summary-table td:last-child {
+  color:#17243B;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+}
+.analysis-report-comparison { margin-top:18px; }
+.analysis-report-comparison-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  align-items:start;
+}
+.analysis-report-text-pane {
+  min-width:0;
+  overflow:hidden;
+  border:1px solid #DEE5EF;
+  border-radius:10px;
+  background:#fff;
+}
+.analysis-report-text-pane > h4 {
+  margin:0;
+  padding:11px 13px;
+  background:#101C35;
+  color:#fff;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.045em;
+}
+.analysis-report-text {
+  min-height:180px;
+  padding:14px 15px;
+  color:#35445B;
+  font:12px/1.95 "IBM Plex Mono",monospace;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.analysis-report-token {
+  display:inline;
+  padding:1px 0;
+  border-radius:2px;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+}
+.analysis-report-token.correct {
+  color:#185C3C;
+  background:#E1F4E8;
+}
+.analysis-report-token.partial {
+  color:#80540A;
+  background:#FFF0C9;
+  text-decoration:underline wavy #C28B24;
+  text-underline-offset:3px;
+}
+.analysis-report-token.wrong {
+  color:#9E2732;
+  background:#FFDCDD;
+  text-decoration:underline wavy #C33E48;
+  text-underline-offset:3px;
+}
+.analysis-report-unattempted {
+  color:#8390A2;
+  background:#F1F3F6;
+  border-radius:2px;
+}
+.analysis-report-trailing { color:#35445B; }
+.analysis-report-placeholder {
+  display:inline-block;
+  margin:0 2px;
+  padding:0 5px;
+  border:1px dashed #C33E48;
+  border-radius:3px;
+  color:#A52B32;
+  background:#FFF2F2;
+  font:italic 10px "IBM Plex Sans",sans-serif;
+}
+.analysis-report-empty { color:#8492A5; font:italic 12px "IBM Plex Sans",sans-serif; }
+.result-detail-panel .analysis-stat-grid { margin:16px 0; }
+.result-detail-panel .analysis-report-summary { margin-bottom:16px; }
+@media(max-width:1100px) {
+  .result-history-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:760px) {
+  .result-history-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .analysis-report-comparison-grid { grid-template-columns:1fr; }
+  .analysis-report-text { min-height:140px; font-size:11px; }
+  .analysis-report-summary-table { font-size:11px; }
+  .result-detail-panel .student-panel-body { padding:12px; }
+}
