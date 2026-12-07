@@ -278,7 +278,7 @@
       }).catch(() => {});
     }
   </script>
-  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261207-r2"></script>
+  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261207-r3"></script>
 
   <style>
   /* ========================================
@@ -1305,6 +1305,20 @@
       .progress-bar-container { flex:1 1 100%; min-width:0; }
       #finish-practice-btn { margin-left:0; }
     }
+
+    /* Mode-specific cursor and position indicator remain visible in all on-screen layouts. */
+    .test-layout[data-display-mode="screen-to-screen"] .passage-char.current-word {
+      background:rgba(23,105,255,.07); color:#17243B; border-radius:2px;
+    }
+    .test-layout[data-display-mode="highlighted"] .passage-char.current-word {
+      background:#DCEBFF; color:#123C78; border-radius:3px; box-shadow:0 0 0 1px rgba(23,105,255,.14);
+    }
+    .test-layout[data-display-mode="screen-to-screen"] .passage-char.current,
+    .test-layout[data-display-mode="highlighted"] .passage-char.current {
+      outline:2px solid #1769FF; outline-offset:1px; border-radius:2px;
+    }
+    #word-progress { min-width:92px; text-align:right; }
+    .passage-document-paper-tag { letter-spacing:.06em; }
   </style>
 
 </body>
