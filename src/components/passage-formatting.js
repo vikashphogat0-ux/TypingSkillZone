@@ -1,8 +1,10 @@
 function splitSourceParagraphs(source) {
   const normalized = String(source ?? '').replace(/\r\n?/gu, '\n').trim();
   if (!normalized) return [];
-  return normalized
-    .split(/\n[ \t]*\n+/u)
+  const paragraphs = /\n[ \t]*\n/u.test(normalized)
+    ? normalized.split(/\n[ \t]*\n+/u)
+    : normalized.split(/\n+/u);
+  return paragraphs
     .map(paragraph => paragraph
       .replace(/[ \t]*\n[ \t]*/gu, ' ')
       .replace(/[ \t]{2,}/gu, ' ')
