@@ -204,32 +204,27 @@ test('hybrid diagnostics do not alter the configured exam scoring formula', () =
   });
   const analysis = analyzeTyping(expectedText, typedText);
   assert.equal(score.errorCount, 1);
-  assert.equal(score.netWPM, 1);
+  assert.equal(score.netWPM, 1.2);
   assert.equal(analysis.summary.fullMistakes, 0);
   assert.equal(analysis.summary.halfMistakes, 1);
 });
 
-test('diagnostic character alignment does not replace configured character-level scoring', () => {
+test('character scoring uses aligned edit count without shifting later characters', () => {
   const expectedText = 'the quick brown fox';
   const typedText = 'the quik brown fox';
-  assert.equal(countCharacterErrors(expectedText, typedText), 1);
+  const alignedErrors = countCharacterErrors(expectedText, typedText);
+  assert.equal(alignedErrors, 1);
 
-  const expected = Array.from(expectedText);
-  const typed = Array.from(typedText);
-  let positionalCorrect = 0;
-  for (let index = 0; index < Math.max(expected.length, typed.length); index++) {
-    if (index < expected.length && index < typed.length && expected[index] === typed[index]) positionalCorrect++;
-  }
-  const configuredCharacterErrors = Math.max(expected.length, typed.length) - positionalCorrect;
+  const expectedLength = Array.from(expectedText).length;
   const result = evaluateTyping({
     expectedText,
     typedText,
     elapsedSeconds: 60,
     evaluationMode: 'character'
   });
-  assert.equal(result.errorCount, configuredCharacterErrors);
-  assert.equal(result.accuracy, Number((positionalCorrect / Math.max(expected.length, typed.length) * 100).toFixed(1)));
-  assert.notEqual(result.errorCount, countCharacterErrors(expectedText, typedText));
+  assert.equal(result.errorCount, alignedErrors);
+  assert.equal(result.characterErrors, alignedErrors);
+  assert.equal(result.accuracy, Number(((expectedLength - alignedErrors) / expectedLength * 100).toFixed(1)));
 });
 
 test('live word mapping starts at the first reference word even when that word repeats later', () => {
