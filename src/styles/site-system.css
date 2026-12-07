@@ -1617,3 +1617,19 @@ body:not(.home-page) .site-footer .site-brand__name span { color:#AFC8FF; }
   .analysis-error-tag { font-size:7px; }
   .analysis-spacing-detail { font-size:9px; }
 }
+
+
+/* Keep the unfinished portion of a passage visually distinct from diagnosed mistakes. */
+.analysis-unattempted-note {
+  margin:10px 0 12px;
+  padding:10px 12px;
+  border:1px solid #D8E4F4;
+  border-left:3px solid #1769FF;
+  border-radius:8px;
+  background:#F4F8FE;
+  color:#52637A;
+  font:500 11px/1.6 "IBM Plex Sans",Arial,sans-serif;
+}
+.analysis-word-cell.wrong { background:#FFF0EF; }
+.analysis-word-cell.partial { background:#FFFAE9; }
+.analysis-word-cell.correct { background:#F1FAF5; }
