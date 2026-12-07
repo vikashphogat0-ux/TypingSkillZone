@@ -245,7 +245,7 @@ test('unfinished passage tail is recorded as not attempted, not omitted words or
   assert.equal(analysis.wordStats.exactWords, 2);
   assert.equal(analysis.wordStats.omissions, 0);
   assert.equal(analysis.summary.fullMistakes, 0);
-  assert.equal(analysis.attemptedReferenceEnd, 'one two'.length);
+  assert.equal(analysis.attemptedReferenceEnd, 'one two '.length);
 
   const score = evaluateTyping({
     expectedText: expected,
