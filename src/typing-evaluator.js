@@ -96,8 +96,17 @@ export function evaluateTyping({
 }) {
   const expected = graphemes(expectedText);
   const typed = graphemes(typedText);
-  const characterErrors = countCharacterErrors(expectedText, typedText);
-  const correctChars = Math.max(expected.length, typed.length) - characterErrors;
+  let correctChars = 0;
+
+  // Keep the examination's established character-position scoring formula.
+  // Edit-distance alignment is used for diagnostics and word mapping only.
+  for (let index = 0; index < Math.max(expected.length, typed.length); index += 1) {
+    if (index < expected.length && index < typed.length && expected[index] === typed[index]) {
+      correctChars += 1;
+    }
+  }
+
+  const characterErrors = Math.max(expected.length, typed.length) - correctChars;
   const errorCount = evaluationMode === 'word'
     ? countWordErrors(expectedText, typedText)
     : characterErrors;
