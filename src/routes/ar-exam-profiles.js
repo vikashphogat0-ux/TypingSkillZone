@@ -9,10 +9,10 @@ const jsonObject = value => {
   return {};
 };
 
-const profileSelect = \`SELECT p.id, p.source_platform, p.source_profile_slug, p.source_profile_url,
+const profileSelect = `SELECT p.id, p.source_platform, p.source_profile_slug, p.source_profile_url,
   p.title, p.language, p.ar_practice_configuration, p.official_rules, p.guide_url,
   p.canonical_template_id, p.verification_status, p.source_notes, p.created_at, p.updated_at
-  FROM exam_source_profiles p\`;
+  FROM exam_source_profiles p`;
 const activeGroupFilter = "LOWER(CAST(g.is_active AS TEXT)) IN ('1','true','t')";
 
 export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddleware, zValidator, z }) {
@@ -26,15 +26,15 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
 
   app.get('/api/popular-exams', async c => {
     const db = c.get('db');
-    const groupRows = await db.prepare(\`SELECT g.id, g.source_group_slug AS slug, g.name, g.display_order,
+    const groupRows = await db.prepare(`SELECT g.id, g.source_group_slug AS slug, g.name, g.display_order,
       g.source_url, COUNT(gp.source_profile_id) AS profile_count
       FROM exam_popular_groups g
       LEFT JOIN exam_popular_group_profiles gp ON gp.group_id = g.id
-      WHERE \${activeGroupFilter}
+      WHERE ${activeGroupFilter}
       GROUP BY g.id, g.source_group_slug, g.name, g.display_order, g.source_url
-      ORDER BY g.display_order, g.name\`).all();
+      ORDER BY g.display_order, g.name`).all();
     const group = String(c.req.query('group') || '').trim();
-    const profileSql = \`SELECT p.id, p.source_profile_slug AS slug, p.title, p.language,
+    const profileSql = `SELECT p.id, p.source_profile_slug AS slug, p.title, p.language,
       p.source_profile_url AS source_url, p.ar_practice_configuration,
       p.official_rules, p.guide_url, p.canonical_template_id, p.verification_status,
       gp.display_order AS group_display_order, g.source_group_slug AS group_slug,
@@ -42,8 +42,8 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       FROM exam_source_profiles p
       JOIN exam_popular_group_profiles gp ON gp.source_profile_id = p.id
       JOIN exam_popular_groups g ON g.id = gp.group_id
-      WHERE \${activeGroupFilter}
-      ORDER BY g.display_order, gp.display_order, p.title\`;
+      WHERE ${activeGroupFilter}
+      ORDER BY g.display_order, gp.display_order, p.title`;
     const profileRows = await db.prepare(profileSql).all();
     const uniqueProfiles = new Map();
     for (const row of profileRows.results || []) {
@@ -86,11 +86,11 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       profileSelect + ' WHERE p.source_profile_slug = ?'
     ).bind(c.req.param('slug')).first();
     if (!profile) return c.json({ error: 'AR source profile not found.' }, 404);
-    const memberships = await c.get('db').prepare(\`SELECT g.source_group_slug AS slug, g.name
+    const memberships = await c.get('db').prepare(`SELECT g.source_group_slug AS slug, g.name
       FROM exam_popular_group_profiles gp
       JOIN exam_popular_groups g ON g.id = gp.group_id
-      WHERE gp.source_profile_id = ? AND \${activeGroupFilter}
-      ORDER BY g.display_order, gp.display_order\`).bind(profile.id).all();
+      WHERE gp.source_profile_id = ? AND ${activeGroupFilter}
+      ORDER BY g.display_order, gp.display_order`).bind(profile.id).all();
     const normalized = normalizeArSourceProfile(profile);
     return c.json({ success: true, profile: normalized, groups: memberships.results || [] });
   });
@@ -102,9 +102,9 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       db.prepare(profileSelect + ' ORDER BY p.title').all(),
       db.prepare('SELECT id, slug, name, language, is_active FROM exam_templates ORDER BY name').all()
     ]);
-    const memberships = await db.prepare(\`SELECT gp.source_profile_id, g.source_group_slug AS group_slug, g.name AS group_name
+    const memberships = await db.prepare(`SELECT gp.source_profile_id, g.source_group_slug AS group_slug, g.name AS group_name
       FROM exam_popular_group_profiles gp JOIN exam_popular_groups g ON g.id = gp.group_id
-      ORDER BY g.display_order, gp.display_order\`).all();
+      ORDER BY g.display_order, gp.display_order`).all();
     const byProfile = new Map();
     for (const item of memberships.results || []) {
       const list = byProfile.get(item.source_profile_id) || [];
@@ -163,9 +163,9 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         arPracticeConfiguration: jsonObject(current.ar_practice_configuration),
         officialRules: jsonObject(current.official_rules)
       };
-      await db.prepare(\`UPDATE exam_source_profiles SET ar_practice_configuration = ?,
+      await db.prepare(`UPDATE exam_source_profiles SET ar_practice_configuration = ?,
         official_rules = ?, verification_status = ?, canonical_template_id = ?,
-        updated_at = CURRENT_TIMESTAMP WHERE id = ?\`).bind(
+        updated_at = CURRENT_TIMESTAMP WHERE id = ?`).bind(
           JSON.stringify(next.ar_practice_configuration),
           JSON.stringify(next.official_rules),
           next.verification_status,
@@ -180,9 +180,9 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         reviewNote: changes.reviewNote || null,
         compatibility
       };
-      await db.prepare(\`INSERT INTO admin_audit_logs
+      await db.prepare(`INSERT INTO admin_audit_logs
         (actor_user_id, action, resource_type, resource_id, before_data, after_data, ip_address, user_agent, correlation_id, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)\`).bind(
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`).bind(
           c.get('user').userId,
           'review_ar_exam_source_profile',
           'exam_source_profile',
