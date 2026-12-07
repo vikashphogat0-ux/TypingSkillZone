@@ -175,6 +175,7 @@ function renderPassage(){
  const expected=units(passageContent),typedLength=units(state.typedText).length;
  const activeRange=displayMode==='highlighted'?activeReferenceWordRange(passageContent,state.typedText):null;
  const fragment=document.createDocumentFragment();
+ const paragraphMode=['normal','paragraph','tabbed','custom'].includes(passage?.format);
  const paragraphFormat=['paragraph','tabbed','custom'].includes(passage?.format);
  const singleEnter=passageFormatter.paragraphSeparator==='single';
  expected.forEach((char,index)=>{
