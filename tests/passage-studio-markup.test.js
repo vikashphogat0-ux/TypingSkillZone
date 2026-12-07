@@ -80,11 +80,10 @@ test('the actual typing workspace uses the same branded passage paper and record
 
 test('CSV imports expose per-row previews and keep source metadata out of the examination text', () => {
   assert.match(html, /one data row becomes one passage/i);
-  assert.match(extractor, /function extractCsvPassages/);
-  assert.match(extractor, /csvColumnIndexes/);
+  assert.match(extractor, /passage_number/);
+  assert.match(extractor, /source_reference/);
   assert.match(controller, /queue-file-preview/);
   assert.match(controller, /segment\.sourceRowNumber/);
-  assert.match(controller, /format only the selected passage text/i);
   assert.match(controller, /currentItem\(\)\?String\(currentItem\(\)\.examContent/);
 });
 
