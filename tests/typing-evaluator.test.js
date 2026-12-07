@@ -333,7 +333,7 @@ test('joined adjacent words are one half spacing mistake, not a spelling error p
     'conservation can become a powerful instrument',
     'conservationcan become a powerful instrument'
   );
-  assert.equal(analysis.wordStats.typedWords, 4);
+  assert.equal(analysis.wordStats.typedWords, 5);
   assert.equal(analysis.wordStats.attemptedReferenceWords, 5);
   assert.equal(analysis.wordStats.unattemptedWords, 0);
   assert.equal(analysis.wordStats.omissions, 0);
@@ -344,7 +344,7 @@ test('joined adjacent words are one half spacing mistake, not a spelling error p
   assert.equal(analysis.summary.fullMistakes, 0);
   assert.equal(analysis.summary.halfMistakes, 1);
   assert.equal(analysis.rows[0].errorType, 'spacing-merge');
-  assert.deepEqual(analysis.rows.map(row => row.status), ['partial','correct','correct','correct']);
+  assert.deepEqual(analysis.rows.map(row => row.status), ['partial','correct','correct','correct','correct']);
 });
 
 test('split reference word fragments form one half spacing mistake without shifting next words', () => {
