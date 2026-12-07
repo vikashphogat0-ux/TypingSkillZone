@@ -1,0 +1,77 @@
+import { renderTypingAnalysis } from './typing-analysis-view.js';
+
+(() => {
+'use strict';
+const $=selector=>document.querySelector(selector);
+const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
+const api=async(url)=>{
+ const response=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||'Unable to load this result report.');
+ return data;
+};
+const dateLabel=value=>{
+ const date=new Date(value);
+ return Number.isNaN(date.getTime())?'—':date.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+};
+function showNotice(message,kind='error'){
+ const notice=$('#result-detail-notice');
+ notice.hidden=false;notice.dataset.kind=kind;notice.textContent=message;
+}
+async function init(){
+ if(!token){location.replace('/login?redirect='+encodeURIComponent(location.pathname));return;}
+ const match=location.pathname.match(/\/results\/(\d+)/);
+ const resultId=Number(match?.[1]);
+ if(!Number.isSafeInteger(resultId)||resultId<=0)throw new Error('Invalid result report link.');
+
+ const data=await api('/api/results/'+encodeURIComponent(resultId)+'/analysis');
+ const result=data.result||{};
+ const examName=result.exam_name||result.examination_code||'Typing examination';
+ const passageTitle=result.passage_title||('Passage '+String(result.passage_number||'—'));
+ $('#result-detail-title').textContent='Your Report';
+ $('#result-detail-meta').textContent=[
+  examName,passageTitle,dateLabel(result.created_at)
+ ].join(' · ');
+
+ const outcome=result.qualification||'Not available';
+ const outcomeElement=$('#result-detail-outcome');
+ outcomeElement.textContent=outcome;
+ outcomeElement.classList.toggle('result-outcome-qualified',String(outcome).toLowerCase()==='qualified');
+ outcomeElement.classList.toggle('result-outcome-failed',String(outcome).toLowerCase()!=='qualified');
+
+ const retake=$('#result-detail-retake');
+ if(result.examination_profile_id&&result.passage_id){
+  const profileId=Number(result.examination_profile_id);
+  const passageId=Number(result.passage_id);
+  retake.href='/test/'+profileId+'/'+passageId+'?mode=exam&profileId='+profileId+'&passageId='+passageId;
+  retake.hidden=false;
+ }
+ const root=$('#result-detail-analysis');
+ root.replaceChildren();
+ if(!data.analysis||data.typedText===null){
+  showNotice('This historical attempt has no saved typed transcript. Its stored result remains in your history, but a word-by-word report cannot be reconstructed.', 'info');
+  const note=document.createElement('p');
+  note.className='result-analysis-unavailable';
+  note.textContent='No saved transcript is available for this attempt.';
+  root.append(note);
+  return;
+ }
+ renderTypingAnalysis(
+  root,
+  data.analysis,
+  data.referenceText,
+  data.typedText,
+  data.inputMetrics||{}
+ );
+ showNotice('Report loaded from the saved attempt. Unattempted passage words are displayed separately and are not treated as mistakes.','success');
+}
+init().catch(error=>{
+ showNotice(error.message||'Unable to load this result report.');
+ const root=$('#result-detail-analysis');
+ root.replaceChildren();
+ const note=document.createElement('p');
+ note.className='result-analysis-unavailable';
+ note.textContent=error.message||'Unable to load this result report.';
+ root.append(note);
+});
+})();
