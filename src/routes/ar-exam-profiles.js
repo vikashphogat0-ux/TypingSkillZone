@@ -153,8 +153,17 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         if (next.verification_status !== 'verified' || compatibility.blockers.length) {
           return c.json({ error: 'A canonical template can only be linked after the source profile is verified and all blockers are resolved.', blockers: compatibility.blockers }, 409);
         }
-        const template = await db.prepare('SELECT id FROM exam_templates WHERE id = ?').bind(next.canonical_template_id).first();
+        const template = await db.prepare('SELECT id, language, is_active FROM exam_templates WHERE id = ?').bind(next.canonical_template_id).first();
         if (!template) return c.json({ error: 'The selected canonical template does not exist.' }, 400);
+        const templateIsActive = template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true';
+        if (!templateIsActive) {
+          return c.json({ error: 'The selected canonical template is inactive. Activate or create an approved template before linking this source profile.' }, 409);
+        }
+        const sourceLanguage = String(next.language || '').toLowerCase();
+        const requiredLanguage = sourceLanguage.includes('english') ? 'en' : sourceLanguage.includes('hindi') ? 'hi' : null;
+        if (!requiredLanguage || String(template.language || '').toLowerCase() !== requiredLanguage) {
+          return c.json({ error: 'The selected canonical template language does not match the source profile language.' }, 409);
+        }
       }
 
       const before = {
