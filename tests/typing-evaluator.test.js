@@ -97,12 +97,14 @@ test('hybrid analysis aligns substitutions, omissions and inserted words without
     'the quik brown fast jumps extra'
   );
   assert.equal(analysis.wordStats.exactWords, 3);
-  assert.equal(analysis.wordStats.substitutions, 2);
+  assert.equal(analysis.wordStats.spellingErrors, 1);
+  assert.equal(analysis.wordStats.substitutions, 1);
   assert.equal(analysis.wordStats.extraWords, 1);
   assert.equal(analysis.wordStats.omissions, 0);
-  assert.equal(analysis.summary.fullMistakes, 3);
+  assert.equal(analysis.summary.fullMistakes, 2);
+  assert.equal(analysis.summary.halfMistakes, 1);
   assert.deepEqual(analysis.rows.map(row => row.status), [
-    'correct', 'wrong', 'correct', 'wrong', 'correct', 'extra'
+    'correct', 'partial', 'correct', 'wrong', 'correct', 'extra'
   ]);
 });
 
@@ -149,7 +151,8 @@ test('hybrid diagnostics do not alter the configured exam scoring formula', () =
   const analysis = analyzeTyping(expectedText, typedText);
   assert.equal(score.errorCount, 1);
   assert.equal(score.netWPM, 1);
-  assert.equal(analysis.summary.fullMistakes, 1);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.summary.halfMistakes, 1);
 });
 
 test('diagnostic character alignment does not replace configured character-level scoring', () => {
@@ -226,6 +229,53 @@ test('long passage alignment maps inserted and omitted words without positional 
   assert.equal(analysis.wordStats.substitutions, 0);
   assert.equal(analysis.wordStats.exactWords, 2000);
   assert.equal(analysis.summary.fullMistakes, 2);
+});
+
+
+test('unfinished passage tail is recorded as not attempted, not omitted words or character errors', () => {
+  const expected = 'one two three four five';
+  const typed = 'one two';
+  const analysis = analyzeTyping(expected, typed);
+
+  assert.equal(analysis.wordStats.referenceWords, 5);
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 2);
+  assert.equal(analysis.wordStats.unattemptedWords, 3);
+  assert.equal(analysis.wordStats.typedWords, 2);
+  assert.equal(analysis.wordStats.exactWords, 2);
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.attemptedReferenceEnd, 'one two'.length);
+
+  const score = evaluateTyping({
+    expectedText: expected,
+    typedText: typed,
+    elapsedSeconds: 60,
+    evaluationMode: 'character',
+    errorPenalty: 1
+  });
+  assert.equal(score.accuracy, 100);
+  assert.equal(score.errorCount, 0);
+});
+
+test('an omitted word inside the attempted span remains a full mistake while the later tail is unattempted', () => {
+  const analysis = analyzeTyping('one two three four five', 'one three');
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 3);
+  assert.equal(analysis.wordStats.unattemptedWords, 2);
+  assert.equal(analysis.wordStats.omissions, 1);
+  assert.equal(analysis.wordStats.exactWords, 2);
+  assert.equal(analysis.summary.fullMistakes, 1);
+  assert.deepEqual(analysis.rows.map(row => row.status), ['correct', 'missing', 'correct']);
+});
+
+test('RKC-style letter-level spelling errors count as half mistakes and wrong-word replacements as full', () => {
+  const partial = analyzeTyping('typing practice', 'typong practice');
+  assert.equal(partial.wordStats.spellingErrors, 1);
+  assert.equal(partial.summary.halfMistakes, 1);
+  assert.equal(partial.summary.fullMistakes, 0);
+
+  const full = analyzeTyping('typing practice', 'typing exercise');
+  assert.equal(full.wordStats.substitutions, 1);
+  assert.equal(full.summary.fullMistakes, 1);
 });
 
 test('spacing diagnostics are attached to the exact mapped word boundary', () => {
