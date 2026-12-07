@@ -207,16 +207,19 @@ function formatNow(){
 }
 function updateQueue(){
  const root=$('#upload-queue');root.replaceChildren();
- $('#queue-count').textContent=queue.length+' '+(queue.length===1?'file':'files');
- $('#release-queue-summary').textContent=queue.length?queue.length+' source files ready to save':editing?'Editing passage #'+editing.passage_number:'No files queued';
+ const sourceFiles=new Set(queue.map(item=>item.sourceBatchId||item.filename).filter(Boolean)).size;
+ $('#queue-count').textContent=queue.length+' passage candidates · '+sourceFiles+' files';
+ $('#release-queue-summary').textContent=queue.length?queue.length+' passage candidate(s) from '+sourceFiles+' source file(s) ready to save':editing?'Editing passage #'+editing.passage_number:'No passage candidates queued';
  if(!queue.length){root.innerHTML='<div class="queue-empty"><span>▤</span><strong>No source files yet</strong><small>Choose one or more files to start.</small></div>';return;}
  queue.forEach((f,i)=>{
   const row=document.createElement('div');row.className='queue-file'+(i===activeIndex?' is-active':'');
   const icon=document.createElement('span');icon.className='queue-file-icon';icon.textContent=ext(f.filename).slice(0,4).toUpperCase();
   const main=document.createElement('div');main.className='queue-file-main';
-  const name=document.createElement('strong');name.textContent=f.filename;
+  const name=document.createElement('strong');name.textContent=f.filename+(f.segmentCount>1?' · Candidate '+(f.segmentIndex+1)+'/'+f.segmentCount:'');
   const info=document.createElement('small');
-  info.textContent=f.error||f.serverError||[(f.segmentLabel||''),metrics(f.sourceContent).words+' words',f.structuredBlocks?.length?f.structuredBlocks.length+' blocks':'',f.status].filter(Boolean).join(' · ');
+  const number=previewPassageNumber(i);
+  const title=f.titleMode==='manual'?(f.title||f.segmentLabel):generatedPassageTitle(number);
+  info.textContent=f.error||f.serverError||(['Passage #'+number,title,metrics(f.sourceContent).words+' words',f.structuredBlocks?.length?f.structuredBlocks.length+' blocks':'',f.status].filter(Boolean).join(' · '));
   main.append(name,info);
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
   const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>selectQueue(i));
@@ -227,17 +230,18 @@ function updateQueue(){
 }
 async function queueFiles(fileList){
  const files=[...fileList];if(!files.length)return;
- if(queue.length+files.length>10){msg('You can upload up to 10 files in one batch. Save or clear the queue first.','error');return;}
+ const existingSources=new Set(queue.map(item=>item.sourceBatchId||item.filename).filter(Boolean));
+ if(existingSources.size+files.length>MAX_SOURCE_FILES){msg('A bulk import can contain up to '+MAX_SOURCE_FILES+' source files at once. Save or clear the current queue first.','error');return;}
  const extract=await getParser();
  for(const file of files){
-  if(file.size>8*1024*1024){queue.push({filename:file.name,size:file.size,error:'Exceeds the 8 MB limit',sourceContent:'',status:'Rejected'});continue;}
+  const sourceBatchId=crypto.randomUUID();
+  if(file.size>8*1024*1024){queue.push({filename:file.name,sourceBatchId,size:file.size,error:'Exceeds the 8 MB limit',sourceContent:'',status:'Rejected'});continue;}
   busy('Extracting '+file.name);msg('Extracting '+file.name+' locally in the browser…');
   try{
    const parsed=await extract.extractPassageFile(file);
-   const detected=detectFormat(parsed.sourceContent);
    const structuredBlocks=parsed.structuredBlocks||[];
-   const segments=extract.splitPassageBlocks?extract.splitPassageBlocks(structuredBlocks):[{label:'',blocks:structuredBlocks}];
-   if(queue.length+segments.length>10)throw new Error('This document contains '+segments.length+' passage candidates. Import a maximum of 10 candidates per batch.');
+   const segments=extract.splitPassageBlocks?extract.splitPassageBlocks(structuredBlocks):[{label:'',title:'',blocks:structuredBlocks}];
+   if(queue.length+segments.length>MAX_PASSAGE_CANDIDATES)throw new Error('This import would exceed '+MAX_PASSAGE_CANDIDATES+' passage candidates. Save the current queue and import the remaining files separately.');
    const digest=await fileHash(file);
    for(let segmentIndex=0;segmentIndex<segments.length;segmentIndex+=1){
     const segment=segments[segmentIndex],blocks=segment.blocks||structuredBlocks;
@@ -249,15 +253,18 @@ async function queueFiles(fileList){
       : blocks.filter(block=>block.includeInPassage!==false).map(block=>block.text).join('\n\n');
     const itemText=composedBody.trim()||composedSource;
     if(itemText.trim().length<40)throw new Error('A detected candidate contains less than 40 characters of passage text. Review the document structure.');
-    const item={filename:file.name,size:file.size,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:'auto',title:'',segmentLabel:segments.length>1?(segment.label||'Passage '+(segmentIndex+1)):'',format:detected.format,config:config(),examContent:applyFormatToText(itemText,detected.format),difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
+    const detected=detectFormat(itemText);
+    const detectedTitle=String(segment.title||'').trim();
+    const item={filename:file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults},examContent:applyFormatToText(itemText,detected.format,defaults),difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
     queue.push(item);
     if(activeIndex<0)selectQueue(queue.length-1);
    }
-  }catch(error){queue.push({filename:file.name,size:file.size,error:error.message,sourceContent:'',status:'Extraction failed'});}
+  }catch(error){queue.push({filename:file.name,sourceBatchId,size:file.size,error:error.message,sourceContent:'',status:'Extraction failed'});}
  }
  busy('Ready to review');updateQueue();
  const candidates=queue.filter(item=>!item.error).length;
- msg('Extraction finished: '+candidates+' candidate passage(s) detected. Headings are retained. Verify each block before saving.','success');
+ const sourceCount=new Set(queue.map(item=>item.sourceBatchId||item.filename)).size;
+ msg('Extraction finished: '+candidates+' passage candidate(s) from '+sourceCount+' source file(s). Review each title and passage separately before saving.','success');
 }
 function selectQueue(index){
  syncCurrent();
