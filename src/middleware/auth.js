@@ -162,6 +162,7 @@ export function requiredPermission(method, path) {
     if (verb === 'PATCH') return 'students.suspend';
     return 'students.write';
   }
+  if (path.startsWith('/api/admin/ar-exam-profiles')) return verb === 'GET' ? 'exams.read' : 'exams.write';
   if (path.startsWith('/api/admin/exam-profiles')) return verb === 'GET' ? 'exams.read' : 'exams.write';
   if (path.startsWith('/api/admin/exams')) return verb === 'GET' ? 'exams.read' : 'exams.write';
   if (path.startsWith('/api/admin/passages')) {
@@ -201,6 +202,8 @@ export const adminMiddleware = createMiddleware(async (c, next) => {
 
   const method = c.req.method.toUpperCase();
   if (method === 'GET' || method === 'HEAD' || c.res.status < 200 || c.res.status >= 400) return;
+  // AR source-profile review writes their own before/after audit record in the route.
+  if (c.req.path.startsWith('/api/admin/ar-exam-profiles/')) return;
 
   try {
     const segments = c.req.path.split('/').filter(Boolean);
