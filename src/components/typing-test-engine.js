@@ -1,6 +1,6 @@
-import { evaluateTyping, analyzeTyping, countCharacterErrors, createLiveWordAligner } from '../typing-evaluator.js?v=tsz-simulator-20261207-r3';
-import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-simulator-20261207-r3';
-import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r3';
+import { evaluateTyping, analyzeTyping, countCharacterErrors, createLiveWordAligner } from '../typing-evaluator.js?v=tsz-simulator-20261207-r4';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-simulator-20261207-r4';
+import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r4';
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
