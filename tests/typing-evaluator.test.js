@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeTyping, countWordErrors, evaluateTyping } from '../src/typing-evaluator.js';
+import { analyzeTyping, countWordErrors, countCharacterErrors, createLiveWordAligner, evaluateTyping } from '../src/typing-evaluator.js';
 
 test('whole-word evaluation counts a single character typo as one word error', () => {
   assert.equal(countWordErrors('typing skill zone', 'typong skill zone'), 1);
@@ -150,4 +150,60 @@ test('hybrid diagnostics do not alter the configured exam scoring formula', () =
   assert.equal(score.errorCount, 1);
   assert.equal(score.netWPM, 1);
   assert.equal(analysis.summary.fullMistakes, 1);
+});
+
+test('character-level scoring aligns an omitted character without cascading later mismatches', () => {
+  assert.equal(countCharacterErrors('the quick brown fox', 'the quik brown fox'), 1);
+  const result = evaluateTyping({
+    expectedText: 'the quick brown fox',
+    typedText: 'the quik brown fox',
+    elapsedSeconds: 60,
+    evaluationMode: 'character'
+  });
+  assert.equal(result.errorCount, 1);
+  assert.ok(result.accuracy > 90);
+});
+
+test('incremental live mapping does not shift after an inserted word', () => {
+  const aligner = createLiveWordAligner('one two three four five');
+  aligner.append('one');
+  assert.equal(aligner.getLastMatchedExpectedIndex(), 0);
+  aligner.append('unexpected');
+  assert.equal(aligner.getLastMatchedExpectedIndex(), 0);
+  aligner.append('three');
+  assert.equal(aligner.getLastMatchedExpectedIndex(), 2);
+  aligner.append('four');
+  assert.equal(aligner.getLastMatchedExpectedIndex(), 3);
+});
+
+test('incremental live mapping follows an omission to the next exact reference word', () => {
+  const aligner = createLiveWordAligner('one two three four');
+  aligner.append('one');
+  aligner.append('three');
+  assert.equal(aligner.getLastMatchedExpectedIndex(), 2);
+  aligner.append('four');
+  assert.equal(aligner.getLastMatchedExpectedIndex(), 3);
+});
+
+test('long passage alignment maps inserted and omitted words without positional fallback', () => {
+  const expected = Array.from({length: 2001}, (_, index) => 'word' + index).join(' ');
+  const words = Array.from({length: 2001}, (_, index) => 'word' + index);
+  words.splice(1000, 0, 'unexpected');
+  words.splice(1501, 1);
+  const typed = words.join(' ');
+  const analysis = analyzeTyping(expected, typed);
+  assert.equal(analysis.wordStats.extraWords, 1);
+  assert.equal(analysis.wordStats.omissions, 1);
+  assert.equal(analysis.wordStats.substitutions, 0);
+  assert.equal(analysis.wordStats.exactWords, 2000 - 1);
+  assert.equal(analysis.summary.fullMistakes, 2);
+});
+
+test('spacing diagnostics are attached to the exact mapped word boundary', () => {
+  const analysis = analyzeTyping('one\\ntwo three', 'one two  three');
+  const detail = analysis.rows.find(row => row.spacingError);
+  assert.ok(detail);
+  assert.equal(detail.spacingError.expected, '\\n');
+  assert.equal(detail.spacingError.typed, ' ');
+  assert.equal(detail.spacingError.paragraphBreak, true);
 });
