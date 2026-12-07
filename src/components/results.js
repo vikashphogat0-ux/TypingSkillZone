@@ -52,7 +52,7 @@ function render(){
  $('#result-qualified').textContent=records.filter(result=>result.isQualified).length.toLocaleString('en-IN');
  const speeds=records.map(result=>number(result.net_wpm)).filter(value=>value>0);
  $('#result-best-speed').textContent=(speeds.length?Math.max(...speeds):0).toFixed(2)+' WPM';
- const accuracies=records.filter(result=>result.typed_text_available!==false).map(result=>number(result.accuracy));
+ const accuracies=records.map(result=>number(result.accuracy));
  $('#result-average-accuracy').textContent=accuracies.length
   ?(accuracies.reduce((sum,value)=>sum+value,0)/accuracies.length).toFixed(1)+'%'
   :'—';
@@ -74,9 +74,11 @@ function render(){
   const examCell=makeCell(row,result.examName+' · '+String(result.examination_code||''));
   examCell.classList.add('result-exam-cell');
   makeCell(row,'Passage '+String(result.passage_number||'—'));
-  makeCell(row,number(result.typed_keystrokes).toLocaleString('en-IN'));
-  makeCell(row,number(result.words_at_keystrokes).toLocaleString('en-IN'));
-  makeCell(row,fmtNumber(result.tentative_wpm)+' WPM');
+  const hasTranscript=result.typed_text_available!==false;
+  makeCell(row,hasTranscript?number(result.typed_keystrokes).toLocaleString('en-IN'):'—');
+  makeCell(row,hasTranscript?number(result.words_at_keystrokes).toLocaleString('en-IN'):'—');
+  const tentative=result.tentative_wpm??result.gross_wpm;
+  makeCell(row,tentative===undefined?'—':fmtNumber(tentative)+' WPM');
   makeCell(row,number(result.total_errors).toLocaleString('en-IN'));
   makeCell(row,fmtNumber(result.net_wpm)+' WPM','result-actual-speed');
   makeCell(row,number(result.accuracy).toFixed(1)+'%');
