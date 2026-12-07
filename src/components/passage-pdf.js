@@ -62,7 +62,8 @@ function layoutPassageLines(ctx, content, maxWidth) {
 
 function roundedRect(ctx, x, y, width, height, radius, fill) {
   ctx.beginPath();
-  ctx.roundRect(x, y, width, height, radius);
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, width, height, radius);
+  else ctx.rect(x, y, width, height);
   ctx.fillStyle = fill;
   ctx.fill();
 }
@@ -142,17 +143,21 @@ function drawA4Page(passage, profile, config) {
   const bodyTop = metadataY + 105;
   const bodyHeight = BODY_BOTTOM - bodyTop;
   const maxBodyWidth = bodyWidth - 12;
-  let fontSize = 54;
+  let fontSize = Math.min(64, Math.max(22, Number(config.fontSize || 16) * 3.125));
   let lines = [];
   let lineHeight = 0;
+  let usedHeight = Number.POSITIVE_INFINITY;
 
-  while (fontSize >= 22) {
+  while (fontSize >= 12) {
     ctx.font = fontSize + 'px ' + family;
     lines = layoutPassageLines(ctx, passage.content, maxBodyWidth);
-    lineHeight = fontSize * 1.42;
-    const used = lines.reduce((height, line) => height + (line.blank ? lineHeight * 0.52 : lineHeight), 0);
-    if (used <= bodyHeight) break;
+    lineHeight = fontSize * 1.34;
+    usedHeight = lines.reduce((height, line) => height + (line.blank ? lineHeight * 0.48 : lineHeight), 0);
+    if (usedHeight <= bodyHeight) break;
     fontSize -= 1;
+  }
+  if (usedHeight > bodyHeight) {
+    throw new Error('This passage is too long to fit legibly on one A4 page. Shorten the passage and try again.');
   }
 
   ctx.save();
