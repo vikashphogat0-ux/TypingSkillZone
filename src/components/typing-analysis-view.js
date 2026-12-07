@@ -87,12 +87,110 @@ function summaryCard(label, value, detail, status) {
   return card;
 }
 
+function reportDuration(value) {
+  const seconds = Math.max(0, Math.floor(Number(value) || 0));
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+function reportSummaryTable(analysis, inputMetrics) {
+  const summary = analysis?.summary || {};
+  const words = analysis?.wordStats || {};
+  const keystrokes = inputMetrics.typedKeystrokes ?? inputMetrics.typedLength ?? '';
+  const grossWpm = inputMetrics.grossWPM ?? inputMetrics.tentativeWPM ?? inputMetrics.gross_wpm;
+  const netWpm = inputMetrics.netWPM ?? inputMetrics.actualWPM ?? inputMetrics.net_wpm;
+  const accuracy = inputMetrics.accuracy;
+  const errors = inputMetrics.errors ?? inputMetrics.total_errors ?? summary.wordErrorCount;
+  const duration = inputMetrics.durationSeconds ?? inputMetrics.elapsed ?? inputMetrics.time_taken;
+  const outcome = inputMetrics.qualification ||
+    (typeof inputMetrics.qualified === 'boolean' ? (inputMetrics.qualified ? 'Qualified' : 'Not Qualified') : '—');
+  const rows = [
+    ['Test language', inputMetrics.language || inputMetrics.passageLanguage || '—'],
+    ['Total type keystrokes', keystrokes === '' ? '—' : formatCount(keystrokes)],
+    ['Typed word', formatCount(words.typedWords)],
+    ['Correct word', formatCount(words.exactWords)],
+    ['Incorrect word', formatCount(summary.wordErrorCount)],
+    ['Tentative speed', grossWpm === undefined ? '—' : Number(grossWpm).toFixed(2) + ' WPM'],
+    ['Actual speed', netWpm === undefined ? '—' : Number(netWpm).toFixed(2) + ' WPM'],
+    ['Accuracy', accuracy === undefined ? '—' : Number(accuracy).toFixed(1) + '%'],
+    ['Total scoring errors', errors === undefined ? '—' : formatCount(errors)],
+    ['Test duration', duration === undefined ? '—' : reportDuration(duration)],
+    ['Outcome', outcome]
+  ];
+  const section = makeElement('section', 'analysis-report-summary');
+  section.append(makeElement('h4', '', 'Your Report'));
+  const table = makeElement('table', 'analysis-report-summary-table');
+  const head = makeElement('thead');
+  const header = makeElement('tr');
+  header.append(makeElement('th', '', 'Description'), makeElement('th', '', 'Result'));
+  head.append(header);
+  const body = makeElement('tbody');
+  for (const [label, value] of rows) {
+    const row = makeElement('tr');
+    row.append(makeElement('td', '', label), makeElement('td', '', value));
+    body.append(row);
+  }
+  table.append(head, body);
+  section.append(table);
+  return section;
+}
+
+function reportTextPane(title, sourceText, rows, side, unattemptedWords) {
+  const section = makeElement('section', 'analysis-report-text-pane ' + side);
+  section.append(makeElement('h4', '', title));
+  const content = makeElement('div', 'analysis-report-text');
+  const source = String(sourceText || '');
+  const tokens = [...source.matchAll(/\S+/gu)].map(match => ({
+    start: match.index,
+    end: match.index + match[0].length
+  }));
+  let cursor = 0;
+
+  for (const entry of rows || []) {
+    const startIndex = side === 'reference' ? entry.expectedIndex : entry.typedIndex;
+    const endIndex = side === 'reference'
+      ? (entry.expectedIndexEnd ?? entry.expectedIndex)
+      : (entry.typedIndexEnd ?? entry.typedIndex);
+    if (startIndex < 0) {
+      if (side === 'reference' && entry.status === 'extra') {
+        content.append(makeElement('span', 'analysis-report-placeholder', '[extra word]'));
+      } else if (side === 'typed' && entry.status === 'missing') {
+        content.append(makeElement('span', 'analysis-report-placeholder', '[omitted]'));
+      }
+      continue;
+    }
+    if (startIndex >= tokens.length) continue;
+    const first = tokens[startIndex];
+    const last = tokens[Math.min(tokens.length - 1, Math.max(startIndex, endIndex))];
+    if (!first || !last || first.start < cursor) continue;
+    if (first.start > cursor) content.append(document.createTextNode(source.slice(cursor, first.start)));
+    const segment = source.slice(first.start, last.end);
+    const statusClass = entry.status === 'correct' ? 'correct' :
+      entry.status === 'partial' ? 'partial' : 'wrong';
+    content.append(makeElement('span', 'analysis-report-token ' + statusClass, segment));
+    cursor = last.end;
+  }
+
+  if (cursor < source.length) {
+    content.append(makeElement(
+      'span',
+      side === 'reference' && Number(unattemptedWords) > 0
+        ? 'analysis-report-unattempted'
+        : 'analysis-report-trailing',
+      source.slice(cursor)
+    ));
+  }
+  if (!source) content.append(makeElement('p', 'analysis-report-empty', 'No text was recorded.'));
+  section.append(content);
+  return section;
+}
+
 export function renderTypingAnalysis(root, analysis, expectedText, typedText, inputMetrics = {}) {
   if (!root) return;
   root.replaceChildren();
   const summary = analysis?.summary || {};
   const words = analysis?.wordStats || {};
   const chars = analysis?.characterStats || {};
+  root.append(reportSummaryTable(analysis, inputMetrics));
   const cards = makeElement('div', 'analysis-stat-grid');
   cards.append(
     summaryCard('Correct words', formatCount(summary.exactWords), 'Exact word matches', 'success'),
@@ -167,29 +265,26 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   );
   root.append(note);
 
-  const comparison = makeElement('section', 'analysis-comparison');
+  const comparison = makeElement('section', 'analysis-comparison analysis-report-comparison');
   const heading = makeElement('div', 'analysis-comparison-heading');
   heading.append(
-    makeElement('h4', '', 'Reference vs your typing'),
-    makeElement('span', 'analysis-legend', 'Green: correct · Red: mismatch or omission · Amber: partial difference')
+    makeElement('h4', '', 'Question Paragraph vs Your Response'),
+    makeElement('span', 'analysis-legend', 'Green: correct · Red: incorrect or omitted · Amber: partial difference')
   );
   comparison.append(heading);
   if (Number(words.unattemptedWords || 0) > 0) {
     comparison.append(makeElement(
       'p',
       'analysis-unattempted-note',
-      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. They are shown as not attempted and are not counted as mistakes.'
+      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. They remain unattempted and are excluded from the error count.'
     ));
   }
-
-  const grid = makeElement('div', 'analysis-word-grid');
-  const headReference = makeElement('div', 'analysis-word-grid-head', 'REFERENCE PASSAGE');
-  const headTyped = makeElement('div', 'analysis-word-grid-head', 'TYPED CONTENT');
-  grid.append(headReference, headTyped);
-  for (const entry of analysis?.rows || []) {
-    grid.append(wordCell(entry, 'reference'), wordCell(entry, 'typed'));
-  }
-  comparison.append(grid);
+  const passageGrid = makeElement('div', 'analysis-report-comparison-grid');
+  passageGrid.append(
+    reportTextPane('QUESTION PARAGRAPH', expectedText, analysis?.rows || [], 'reference', words.unattemptedWords),
+    reportTextPane('YOUR RESPONSE WITH EVALUATION', typedText, analysis?.rows || [], 'typed', 0)
+  );
+  comparison.append(passageGrid);
   root.append(comparison);
 
   const sourceText = String(expectedText || '');
