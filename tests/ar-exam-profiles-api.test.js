@@ -165,6 +165,26 @@ test('public TypingSkillZone catalogue returns branded profiles without third-pa
   assert.deepEqual(body.profiles[0].groups, [{ slug: 'group-a', name: 'Group A' }]);
 });
 
+test('public profile detail removes third-party source and guide URLs', async () => {
+  const profile = createProfile({
+    guide_url: 'https://example.test/private-guide',
+    official_rules: {
+      status: 'verified_user_supplied_ruleset',
+      source_url: 'https://example.test/private-source',
+      guide_url: 'https://example.test/private-guide'
+    }
+  });
+  const app = createApp(createDatabase({ profile }));
+  const response = await app.request('/api/source-profiles/english-test');
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.profile.source_platform, 'TypingSkillZone');
+  assert.equal(body.profile.source_profile_url, undefined);
+  assert.equal(body.profile.guide_url, undefined);
+  assert.equal(body.profile.official_rules.source_url, undefined);
+  assert.equal(body.profile.official_rules.guide_url, undefined);
+});
+
 test('AR admin API rejects unauthenticated and non-admin requests', async () => {
   const db = createDatabase(), app = createApp(db);
   assert.equal((await app.request('/api/admin/ar-exam-profiles')).status, 401);
