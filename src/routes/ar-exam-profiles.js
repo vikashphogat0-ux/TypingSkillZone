@@ -169,7 +169,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
     const [groupRows, profileRows, templateRows] = await Promise.all([
       db.prepare('SELECT id, source_group_slug AS slug, name, display_order FROM exam_popular_groups ORDER BY display_order').all(),
       db.prepare(profileSelect + ' ORDER BY p.title').all(),
-      db.prepare(`SELECT t.id, t.slug, t.name, t.language, t.is_active, t.legacy_exam_id, e.code AS examination_code, e.status AS examination_status FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id ORDER BY t.name`).all()
+      db.prepare(`SELECT t.id, t.slug, t.name, t.language, t.is_active, t.legacy_exam_id, e.code AS examination_code, e.name AS examination_name, e.language AS examination_language, e.status AS examination_status FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id ORDER BY t.name`).all()
     ]);
     const memberships = await db.prepare(`SELECT gp.source_profile_id, g.source_group_slug AS group_slug, g.name AS group_name
       FROM exam_popular_group_profiles gp JOIN exam_popular_groups g ON g.id = gp.group_id
@@ -291,7 +291,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
 
       await db.batch([insertTemplate, audit]);
       const template = await db.prepare(`SELECT t.id, t.slug, t.name, t.language, t.is_active,
-        t.legacy_exam_id, e.code AS examination_code, e.status AS examination_status
+        t.legacy_exam_id, e.code AS examination_code, e.name AS examination_name, e.language AS examination_language, e.status AS examination_status
         FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id
         WHERE t.id = ?`).bind(templateId).first();
       return c.json({ success: true, template }, 201);
@@ -319,7 +319,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         if (next.verification_status !== 'verified' || compatibility.blockers.length) {
           return c.json({ error: 'A canonical template can only be linked after the source profile is verified and all blockers are resolved.', blockers: compatibility.blockers }, 409);
         }
-        const template = await db.prepare(`SELECT t.id, t.language, t.is_active, t.legacy_exam_id, t.duration_sec, t.display_mode, t.backspace, t.scoring, t.passage_layout, e.status AS examination_status FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id WHERE t.id = ?`).bind(next.canonical_template_id).first();
+        const template = await db.prepare(`SELECT t.id, t.language, t.is_active, t.legacy_exam_id, t.display_mode, e.status AS examination_status, e.language AS examination_language, e.duration_minutes AS examination_duration_minutes, e.keyboard AS examination_keyboard, e.evaluation_mode AS examination_evaluation_mode, e.input_mode AS examination_input_mode, e.passage_format AS examination_passage_format, e.backspace_allowed AS examination_backspace_allowed FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id WHERE t.id = ?`).bind(next.canonical_template_id).first();
         if (!template) return c.json({ error: 'The selected canonical template does not exist.' }, 400);
         const templateIsActive = template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true';
         if (!templateIsActive || !template.legacy_exam_id
@@ -328,10 +328,27 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         }
         const sourceLanguage = String(next.language || '').toLowerCase();
         const requiredLanguage = sourceLanguage.includes('english') ? 'en' : sourceLanguage.includes('hindi') ? 'hi' : null;
-        if (!requiredLanguage || String(template.language || '').toLowerCase() !== requiredLanguage) {
+        const examinationLanguage = String(template.examination_language || '').trim().toLowerCase();
+        const examinationLanguageCode = examinationLanguage === 'english' || examinationLanguage === 'en'
+          ? 'en' : examinationLanguage === 'hindi' || examinationLanguage === 'hi' ? 'hi' : null;
+        if (!requiredLanguage || String(template.language || '').toLowerCase() !== requiredLanguage
+          || examinationLanguageCode !== requiredLanguage) {
           return c.json({ error: 'The selected canonical template language does not match the source profile language.' }, 409);
         }
-        const templateBlockers = assessCanonicalTemplateCompatibility(next, template);
+        const liveTemplateConfiguration = {
+          duration_sec: Number(template.examination_duration_minutes || 0) * 60,
+          display_mode: template.display_mode,
+          backspace: Number(template.examination_backspace_allowed) === 1 || template.examination_backspace_allowed === true
+            ? 'full' : 'disabled',
+          scoring: {
+            unit: 'words',
+            evaluationMode: template.examination_evaluation_mode,
+            keyboard: template.examination_keyboard,
+            inputMode: template.examination_input_mode
+          },
+          passage_layout: template.examination_passage_format
+        };
+        const templateBlockers = assessCanonicalTemplateCompatibility(next, liveTemplateConfiguration);
         if (templateBlockers.length) {
           return c.json({
             error: 'The source profile configuration is not compatible with the selected canonical template.',
