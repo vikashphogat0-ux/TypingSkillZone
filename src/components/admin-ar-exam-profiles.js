@@ -100,7 +100,7 @@
       const updatedSlug = selected.source_profile_slug;
       await load(); selectProfile(updatedSlug);
     } catch (error) {
-      setMessage(error.message + (error.blockers.length ? ' ' + error.blockers.join(' ') : ''));
+      setMessage(error.message + (error.blockers?.length ? ' ' + error.blockers.join(' ') : ''));
     } finally { button.disabled = false; }
   });
   if (!token) { location.replace('/login?redirect=' + encodeURIComponent('/admin/ar-exam-profiles')); return; }
