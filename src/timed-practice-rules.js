@@ -17,8 +17,8 @@ export function validateConfiguredTimedPracticePassage(exam, content, format, fo
     return 'This timed-practice profile does not support the selected passage format.';
   }
   const text = String(content ?? '');
-  const words = text.trim() ? text.trim().split(/\\s+/u).length : 0;
-  const keystrokes = Array.from(text).filter(char => !/\\s/u.test(char)).length;
+  const words = text.trim() ? text.trim().split(/\s+/u).length : 0;
+  const keystrokes = Array.from(text).filter(char => !/\s/u.test(char)).length;
   const minimumWords = Number(config.minimumWords ?? config.minimum_words ?? config.minimumPassageWords ?? config.minimum_passage_words);
   if (Number.isFinite(minimumWords) && minimumWords > 0 && words < minimumWords) {
     return 'This timed-practice profile requires at least ' + minimumWords.toLocaleString('en-IN') + ' words; this passage has ' + words.toLocaleString('en-IN') + '.';
