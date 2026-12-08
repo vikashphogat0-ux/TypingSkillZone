@@ -13,7 +13,7 @@ test('Admin exam profile configuration keeps existing source-profile editor and 
   assert.match(controller, /nativeProfiles = examinations\.filter/);
   assert.match(controller, /AIIMS_CRE_/);
   assert.match(controller, /Edit configuration/);
-  assert.match(controller, /Save AIIMS CRE configuration/);
+  assert.match(controller, /AIIMS CRE configuration saved/);
 });
 
 test('AIIMS admin editor saves profile-specific JSON through the protected examination API', async () => {
