@@ -46,7 +46,14 @@ class FakeStatement {
       const exam = this.db.examinations.find(item => String(item.id) === String(template.legacy_exam_id));
       return structuredClone({
         ...template,
-        examination_status: template.examination_status || exam?.status || null
+        examination_status: template.examination_status || exam?.status || null,
+        examination_language: exam?.language || null,
+        examination_duration_minutes: exam?.duration_minutes ?? null,
+        examination_keyboard: exam?.keyboard || null,
+        examination_evaluation_mode: exam?.evaluation_mode || null,
+        examination_input_mode: exam?.input_mode || null,
+        examination_passage_format: exam?.passage_format || null,
+        examination_backspace_allowed: exam?.backspace_allowed ?? null
       });
     }
     return null;
@@ -66,7 +73,10 @@ class FakeStatement {
     if (this.sql.includes('FROM exam_popular_group_profiles')) return { results: [] };
     if (this.sql.includes('FROM exam_templates')) return { results: this.db.templates.map(template => {
       const exam = this.db.examinations.find(item => String(item.id) === String(template.legacy_exam_id));
-      return structuredClone({ ...template, examination_status: template.examination_status || exam?.status || null });
+      return structuredClone({
+        ...template, examination_status: template.examination_status || exam?.status || null,
+        examination_name: exam?.name || null, examination_language: exam?.language || null
+      });
     }) };
     return { results: [] };
   }
@@ -337,7 +347,8 @@ test('AR source profile cannot link when its duration differs from the canonical
     duration_sec: 300, display_mode: 'highlighted', backspace: 'full',
     scoring: { unit: 'words', evaluationMode: 'character', keyboard: 'QWERTY', inputMode: 'paper-to-screen' }, passage_layout: 'continuous'
   };
-  const db = createDatabase({ profile, template }), app = createApp(db);
+  const examination = { ...createDatabase().examinations[0], duration_minutes: 5 };
+  const db = createDatabase({ profile, template, examinations: [examination] }), app = createApp(db);
   const response = await app.request('/api/admin/ar-exam-profiles/english-test', {
     method: 'PATCH', headers: adminHeaders, body: JSON.stringify({ canonicalTemplateId: TEMPLATE_ID })
   });
@@ -350,7 +361,14 @@ test('AR source profile cannot link when its duration differs from the canonical
 });
 
 test('AR source profile cannot link when scoring units conflict with canonical template scoring unit', async () => {
-  const profile = createProfile({ verification_status: 'verified' });
+  const profile = createProfile({
+    verification_status: 'verified',
+    ar_practice_configuration: {
+      ...createProfile().ar_practice_configuration,
+      passage_unit: 'keys',
+      scoring_unit: 'keys'
+    }
+  });
   const template = {
     id: TEMPLATE_ID, slug: 'ssc-cgl-en-canonical', name: 'SSC CGL',
     language: 'en', is_active: 1, legacy_exam_id: 1, examination_status: 'active',
