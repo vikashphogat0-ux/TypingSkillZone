@@ -53,7 +53,7 @@ async function load(){
  setExamFields();renderProfiles();
  if(requestedExam && params.get('activate')==='1'){
   const existing=profiles.find(profile=>Number(profile.exam_id)===requestedExamId);
-  if(existing)msg('This timed-practice profile is already active on your account. Open its passage library from the profile card.',true);
+  if(existing)show('This timed-practice profile is already active on your account. Open its passage library from the profile card.');
   else{$('#add-profile-panel').open=true;$('#profile-submit').textContent='Activate timed practice';msg('Confirm activation to add '+requestedExam.name+' to your student account.');}
  }else{$('#profile-submit').textContent='Add profile';show(profiles.length?'Select an examination profile to open its published passages.':'Create an examination profile below to begin practice.');}
 }
@@ -63,7 +63,7 @@ $('#add-profile-form').addEventListener('submit',async event=>{
  const payload={examId:Number($('#profile-exam').value),language:$('#profile-language').value,keyboard:$('#profile-keyboard').value,priority:Number($('#profile-priority').value)};
  try{
   const result=await api('/api/student/profiles',{method:'POST',body:JSON.stringify(payload)});
-  msg('Timed-practice profile activated on your account.',true);profiles.unshift(result.profile);renderProfiles();$('#add-profile-panel').open=false;$('#profile-submit').textContent='Add profile';history.replaceState({},'',location.pathname);
+  show('Timed-practice profile activated on your account.');profiles.unshift(result.profile);renderProfiles();$('#add-profile-panel').open=false;$('#profile-submit').textContent='Add profile';history.replaceState({},'',location.pathname);
  }catch(error){msg(error.message);}
  finally{button.disabled=false;}
 });
