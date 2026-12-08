@@ -373,6 +373,15 @@ function timestampAfterSeconds(seconds) {
   return new Date(Date.now() + seconds * 1000).toISOString().slice(0, 19).replace('T', ' ');
 }
 
+function validateAiimsCrePassage(exam, content, format) {
+  const profile = getAiimsCreProfile(exam?.code);
+  if (!profile) return null;
+  if (!profile.passageFormats.includes(format)) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
+  const keystrokes = countKeystrokes(content);
+  if (keystrokes < profile.minimumKeystrokes) return 'AIIMS CRE requires at least ' + profile.minimumKeystrokes.toLocaleString('en-IN') + ' examination-text keystrokes; this passage has ' + keystrokes.toLocaleString('en-IN') + '.';
+  return null;
+}
+
 function passageTextMetrics(value) {
   const text = String(value || '');
   const words = text.match(/\S+/gu) || [];
@@ -1238,9 +1247,8 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
     try {
       const aiimsConfig = getAiimsCreProfile(exam.code);
       const fileFormat = file.format || data.format;
-      if (aiimsConfig && !aiimsConfig.passageFormats.includes(fileFormat)) {
-        throw new Error('AIIMS CRE passages must use paragraph or tabbed formatting.');
-      }
+      const aiimsValidationError = validateAiimsCrePassage(exam, file.content, fileFormat);
+      if (aiimsValidationError) throw new Error(aiimsValidationError);
       let passage = null;
       // The unique database constraint is the final concurrency guard. If
       // another administrator wins the same number, retry the next one.
@@ -1300,6 +1308,11 @@ app.post('/api/admin/passages/bulk-status', authMiddleware, adminMiddleware, zVa
   const db = c.get('db');
   const { passageIds, status } = c.req.valid('json');
   const placeholders = passageIds.map(() => '?').join(',');
+  if (status === 'published') {
+    const selected = await db.prepare('SELECT p.id, p.content, p.format, e.code AS exam_code FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id IN (' + placeholders + ')').bind(...passageIds).all();
+    const rejected = (selected.results || []).map(p => ({ passageId: Number(p.id), error: validateAiimsCrePassage({ code: p.exam_code }, p.content, p.format) })).filter(item => item.error);
+    if (rejected.length) return c.json({ error: 'One or more AIIMS CRE passages do not meet publication requirements.', rejected }, 400);
+  }
   const publishedAt = status === 'published' ? ", published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL" : ", scheduled_at = NULL";
   const result = await db.prepare(
     "UPDATE passages SET status = ?, updated_at = datetime('now')" + publishedAt + " WHERE id IN (" + placeholders + ")"
@@ -1380,7 +1393,12 @@ app.post('/api/admin/passages/memberships', authMiddleware, adminMiddleware, zVa
 
 app.post('/api/admin/passages/:passageId/publish', authMiddleware, adminMiddleware, async (c) => {
   const passageId = Number(c.req.param('passageId'));
-  const result = await c.get('db').prepare(
+  const db = c.get('db');
+  const passage = await db.prepare('SELECT p.content, p.format, e.code AS exam_code FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  if (!passage) return c.json({ error: 'Passage not found.' }, 404);
+  const aiimsValidationError = validateAiimsCrePassage({ code: passage.exam_code }, passage.content, passage.format);
+  if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
+  const result = await db.prepare(
     "UPDATE passages SET status = 'published', published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL, updated_at = datetime('now') WHERE id = ?"
   ).bind(passageId).run();
   if (result.meta?.changes !== 1) return c.json({ error: 'Passage not found.' }, 404);
@@ -1398,10 +1416,15 @@ app.post('/api/admin/passages/:passageId/unpublish', authMiddleware, adminMiddle
 
 app.post('/api/admin/passages/:passageId/schedule', authMiddleware, adminMiddleware, async (c) => {
   const passageId = Number(c.req.param('passageId'));
+  const db = c.get('db');
+  const passage = await db.prepare('SELECT p.content, p.format, e.code AS exam_code FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  if (!passage) return c.json({ error: 'Passage not found.' }, 404);
+  const aiimsValidationError = validateAiimsCrePassage({ code: passage.exam_code }, passage.content, passage.format);
+  if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
   const body = await c.req.json().catch(() => ({}));
   const scheduledAt = typeof body.scheduledAt === 'string' && !Number.isNaN(Date.parse(body.scheduledAt)) ? dateForSql(body.scheduledAt) : null;
   if (!scheduledAt || Date.parse(scheduledAt.replace(' ', 'T') + 'Z') <= Date.now()) return c.json({ error: 'Choose a future publication date and time.' }, 400);
-  const result = await c.get('db').prepare(
+  const result = await db.prepare(
     "UPDATE passages SET status = 'scheduled', scheduled_at = ?, updated_at = datetime('now') WHERE id = ?"
   ).bind(scheduledAt, passageId).run();
   if (result.meta?.changes !== 1) return c.json({ error: 'Passage not found.' }, 404);
@@ -1512,9 +1535,8 @@ app.post('/api/admin/passages', authMiddleware, adminMiddleware, zValidator('jso
   const exam = await db.prepare('SELECT id, language, name, code FROM examinations WHERE id = ?').bind(data.examId).first();
   if (!exam) return c.json({ error: 'Examination not found.' }, 404);
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
-  if (getAiimsCreProfile(exam.code) && !getAiimsCreProfile(exam.code).passageFormats.includes(data.format)) {
-    return c.json({ error: 'AIIMS CRE passages must use paragraph or tabbed formatting.' }, 400);
-  }
+  const aiimsValidationError = validateAiimsCrePassage(exam, data.content, data.format);
+  if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
   try {
     const passage = await insertPassage(db, data, c.get('user').userId, exam, data.passageNumber);
     return c.json({ success: true, passage }, 201);
@@ -1533,10 +1555,8 @@ app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zVa
   if (!current) return c.json({ error: 'Passage not found.' }, 404);
   const language = data.language ?? current.language;
   if (String(language).toLowerCase() !== String(current.exam_language).toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
-  const aiimsConfig = getAiimsCreProfile(current.exam_code);
-  if (aiimsConfig && !aiimsConfig.passageFormats.includes(data.format ?? current.format)) {
-    return c.json({ error: 'AIIMS CRE passages must use paragraph or tabbed formatting.' }, 400);
-  }
+  const aiimsValidationError = validateAiimsCrePassage({ code: current.exam_code }, data.content ?? current.content, data.format ?? current.format);
+  if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
 
   if (data.originalContent !== undefined) {
     if (!data.replaceSource || !data.sourceChangeReason) {
