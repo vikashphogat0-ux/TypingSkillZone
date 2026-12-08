@@ -53,7 +53,7 @@
     const blockers = profile.practiceCompatibility?.blockers || [];
     if (blockers.length) blockers.forEach(message => { const li = document.createElement('li'); li.textContent = message; $('#ar-admin-blockers').append(li); });
     else { const li = document.createElement('li'); li.textContent = 'No compatibility blockers detected.'; $('#ar-admin-blockers').append(li); }
-    $('#ar-admin-activation-note').textContent = profile.practiceCompatibility?.canActivate ? 'Eligible for canonical template use.' : 'Not eligible for activation until every source and simulator blocker is resolved.';
+    $('#ar-admin-activation-note').textContent = profile.practiceCompatibility?.canActivate ? (profile.practiceCompatibility.activationMode === 'native_aiims_cre' ? 'Active through the native AIIMS CRE timed-practice engine. Passage upload is not required for activation.' : 'Eligible for canonical template use.') : 'Not eligible for activation until the configured practice engine is available and all required practice settings are valid.';
     $('#ar-admin-editor').hidden = false;
   }
   function selectProfile(slug) {
