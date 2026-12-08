@@ -2,7 +2,7 @@
   'use strict';
   const $ = selector => document.querySelector(selector);
   const token = (() => { try { return localStorage.getItem('tsz_auth_token'); } catch { return null; } })();
-  let profiles = [], groups = [], templates = [], selected = null;
+  let profiles = [], groups = [], templates = [], examinations = [], selected = null;
   const api = async (url, options = {}) => {
     const response = await fetch(url, { ...options, headers: { Authorization: 'Bearer ' + token, Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } });
     const data = await response.json().catch(() => ({}));
@@ -43,7 +43,7 @@
     $('#ar-admin-editor-slug').textContent = profile.source_profile_slug;
     $('#ar-admin-status-select').value = profile.verification_status || 'needs_review';
     $('#ar-admin-template').replaceChildren(new Option('No canonical template linked', ''));
-    templates.forEach(template => { const option = new Option(template.name + ' · ' + template.slug + (template.is_active ? '' : ' · inactive'), template.id); option.disabled = !template.is_active; $('#ar-admin-template').add(option); });
+    templates.forEach(template => { const active = (template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true') && (!template.legacy_exam_id || String(template.examination_status || '').toLowerCase() === 'active'); const label = template.name + ' · ' + (template.examination_code || template.slug) + (active ? '' : ' · inactive'); const option = new Option(label, template.id); option.disabled = !active; $('#ar-admin-template').add(option); });
     $('#ar-admin-template').value = profile.canonical_template_id || '';
     $('#ar-admin-config').value = pretty(profile.ar_practice_configuration);
     $('#ar-admin-official').value = pretty(profile.official_rules);
@@ -61,11 +61,51 @@
     const profile = profiles.find(item => item.source_profile_slug === slug);
     if (profile) renderEditor(profile);
   }
+  function renderTemplates() {
+    const list = $('#ar-admin-template-list');
+    const select = $('#ar-admin-create-exam');
+    list.replaceChildren();
+    select.replaceChildren(new Option('Select an active examination not yet represented', ''));
+    const linked = new Set(templates.map(item => item.legacy_exam_id).filter(value => value !== null && value !== undefined).map(String));
+    const available = examinations.filter(exam =>
+      String(exam.status || '').toLowerCase() === 'active' && !linked.has(String(exam.id))
+    );
+    available.forEach(exam => select.add(new Option(exam.code + ' · ' + exam.name + ' · ' + exam.language, String(exam.id))));
+    $('#ar-admin-template-count').textContent = templates.length + ' canonical template' + (templates.length === 1 ? '' : 's');
+    if (!templates.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No canonical templates are available yet.';
+      list.append(empty);
+      return;
+    }
+    templates.forEach(template => {
+      const row = document.createElement('div');
+      row.className = 'ar-admin-template-row';
+      const name = document.createElement('strong');
+      name.textContent = template.name;
+      const detail = document.createElement('span');
+      detail.textContent = (template.examination_code || template.slug) + ' · ' + String(template.language || '').toUpperCase() +
+        ' · ' + ((template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true') &&
+          (!template.legacy_exam_id || String(template.examination_status || '').toLowerCase() === 'active') ? 'Active' : 'Inactive');
+      row.append(name, detail);
+      list.append(row);
+    });
+    if (!available.length) {
+      const note = document.createElement('p');
+      note.textContent = 'All active English/Hindi examinations already have canonical template references.';
+      list.append(note);
+    }
+  }
   async function load() {
     $('#ar-admin-refresh').disabled = true;
     try {
-      const data = await api('/api/admin/ar-exam-profiles');
+      const [data, examData] = await Promise.all([
+        api('/api/admin/ar-exam-profiles'),
+        api('/api/admin/exams')
+      ]);
       profiles = data.profiles || []; groups = data.groups || []; templates = data.templates || [];
+      examinations = examData.exams || [];
+      renderTemplates();
       renderSummary(data.summary || { groups: groups.length, profiles: profiles.length, needsReview: 0, verified: 0, activatable: 0 });
       const filter = $('#ar-admin-group'); filter.replaceChildren(new Option('All popular groups', 'all'));
       groups.forEach(group => filter.add(new Option(group.name, group.slug)));
@@ -75,6 +115,29 @@
     } catch (error) { setMessage(error.message); }
     finally { $('#ar-admin-refresh').disabled = false; }
   }
+  $('#ar-admin-template-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const examinationId = Number($('#ar-admin-create-exam').value);
+    if (!Number.isSafeInteger(examinationId) || examinationId <= 0) {
+      setMessage('Select an active examination first.');
+      return;
+    }
+    const button = $('#ar-admin-create-template');
+    button.disabled = true;
+    setMessage('');
+    try {
+      const data = await api('/api/admin/ar-exam-profiles/templates/from-examination', {
+        method: 'POST',
+        body: JSON.stringify({ examinationId })
+      });
+      await load();
+      setMessage('Canonical template created for ' + data.template.name + '. No AR source profile was linked.', true);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
   $('#ar-admin-search').addEventListener('input', renderList);
   $('#ar-admin-group').addEventListener('change', renderList);
   $('#ar-admin-status').addEventListener('change', renderList);
