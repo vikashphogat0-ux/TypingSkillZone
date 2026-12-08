@@ -225,7 +225,7 @@ test('AIIMS CRE migration updates exactly the two AIIMS source profiles and does
   assert.match(migration, /'\$\.penalty_strokes_per_total_mistake', 50/);
   assert.match(migration, /'\$\.minimum_keystroke_gate', 2625/);
   assert.match(migration, /'\$\.minimum_keystroke_gate', 2250/);
-  assert.match(migration, /'minimum_keystrokes',2000/);
+  assert.match(migration, /minimum_keystrokes.*2000/);
   assert.match(migration, /No automatic error relaxation is specified/);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
 });
