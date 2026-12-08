@@ -52,10 +52,12 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         const normalized = normalizeArSourceProfile(row);
         item = {
           id: normalized.id,
-          slug: normalized.source_profile_slug,
+          // The catalogue SELECT aliases source_profile_slug/source_profile_url.
+          // Preserve both aliased and canonical column names during normalization.
+          slug: normalized.source_profile_slug || normalized.slug || row.slug || row.source_profile_slug,
           title: normalized.title,
           language: normalized.language,
-          sourceUrl: normalized.source_profile_url,
+          sourceUrl: normalized.source_profile_url || normalized.source_url || row.source_url || row.source_profile_url,
           groups: [],
           durationSec: normalized.practiceCompatibility.durationSec,
           passageQuantity: normalized.practiceCompatibility.passageQuantity,
