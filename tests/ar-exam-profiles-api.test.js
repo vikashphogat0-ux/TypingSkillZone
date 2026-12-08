@@ -314,7 +314,7 @@ test('verified compatible AR source profile can be manually linked to an active 
 
 test('AR source profile cannot link to a canonical template for another language', async () => {
   const profile = createProfile({ verification_status: 'verified' });
-  const template = { id: TEMPLATE_ID, slug: 'hindi-canonical', name: 'Hindi', language: 'hi', is_active: 1 };
+  const template = { id: TEMPLATE_ID, slug: 'hindi-canonical', name: 'Hindi', language: 'hi', is_active: 1, legacy_exam_id: 1, examination_status: 'active' };
   const db = createDatabase({ profile, template }), app = createApp(db);
   const response = await app.request('/api/admin/ar-exam-profiles/english-test', {
     method: 'PATCH', headers: adminHeaders, body: JSON.stringify({ canonicalTemplateId: TEMPLATE_ID })
