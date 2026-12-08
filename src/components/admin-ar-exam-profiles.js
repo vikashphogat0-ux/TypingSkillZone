@@ -16,9 +16,9 @@
     const group = $('#ar-admin-group').value;
     const status = $('#ar-admin-status').value;
     const list = profiles.filter(profile => (group === 'all' || (profile.groups || []).some(item => item.slug === group)) && (status === 'all' || profile.verification_status === status) && (!query || [profile.title, profile.source_profile_slug, profile.language].some(value => String(value || '').toLowerCase().includes(query))));
-    $('#ar-admin-count').textContent = list.length + ' of ' + profiles.length + ' source profiles';
+    $('#ar-admin-count').textContent = list.length + ' of ' + profiles.length + ' examination profiles';
     const body = $('#ar-admin-table'); body.replaceChildren();
-    if (!list.length) { const row = document.createElement('tr'), cell = document.createElement('td'); cell.colSpan = 5; cell.className = 'empty-row'; cell.textContent = 'No source profiles match these filters.'; row.append(cell); body.append(row); return; }
+    if (!list.length) { const row = document.createElement('tr'), cell = document.createElement('td'); cell.colSpan = 5; cell.className = 'empty-row'; cell.textContent = 'No examination profiles match these filters.'; row.append(cell); body.append(row); return; }
     list.forEach(profile => {
       const row = document.createElement('tr');
       const name = document.createElement('td'), title = document.createElement('strong'), slug = document.createElement('small');
@@ -48,8 +48,7 @@
     $('#ar-admin-config').value = pretty(profile.ar_practice_configuration);
     $('#ar-admin-official').value = pretty(profile.official_rules);
     $('#ar-admin-review-note').value = '';
-    $('#ar-admin-source-link').href = profile.source_profile_url;
-    $('#ar-admin-source-link').textContent = 'Open source profile ↗';
+    const evidenceLink = $('#ar-admin-source-link'); if (evidenceLink) evidenceLink.hidden = true;
     $('#ar-admin-blockers').replaceChildren();
     const blockers = profile.practiceCompatibility?.blockers || [];
     if (blockers.length) blockers.forEach(message => { const li = document.createElement('li'); li.textContent = message; $('#ar-admin-blockers').append(li); });
@@ -131,7 +130,7 @@
         body: JSON.stringify({ examinationId })
       });
       await load();
-      setMessage('Canonical template created for ' + data.template.name + '. No AR source profile was linked.', true);
+      setMessage('Canonical template created for ' + data.template.name + '. No other examination profile was linked.', true);
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -159,13 +158,13 @@
         reviewNote: $('#ar-admin-review-note').value.trim()
       };
       const data = await api('/api/admin/ar-exam-profiles/' + encodeURIComponent(selected.source_profile_slug), { method: 'PATCH', body: JSON.stringify(payload) });
-      setMessage('Source profile review saved. Existing examination templates and student profiles were not changed.', true);
+      setMessage('Examination profile review saved. Existing templates and student profiles were not changed.', true);
       const updatedSlug = selected.source_profile_slug;
       await load(); selectProfile(updatedSlug);
     } catch (error) {
       setMessage(error.message + (error.blockers?.length ? ' ' + error.blockers.join(' ') : ''));
     } finally { button.disabled = false; }
   });
-  if (!token) { location.replace('/login?redirect=' + encodeURIComponent('/admin/ar-exam-profiles')); return; }
+  if (!token) { location.replace('/login?redirect=' + encodeURIComponent('/admin/exam-profile-configuration')); return; }
   load();
 })();

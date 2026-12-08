@@ -1,0 +1,118 @@
+-- AIIMS CRE group only. Applies the user-supplied AIIMS CRE typing rules to its
+-- two existing source profiles. Does not create canonical templates, alter any
+-- other group/profile, activate simulator routes, or touch student/exam records.
+UPDATE exam_source_profiles
+SET
+  language = 'English',
+  ar_practice_configuration = json_set(
+    ar_practice_configuration,
+    '$.duration', '00:15:00',
+    '$.duration_minutes', 15,
+    '$.passage_quantity', 2625,
+    '$.passage_unit', 'keys',
+    '$.scoring_unit', 'keys',
+    '$.target_speed_wpm', 35,
+    '$.target_speed_unit', 'WPM',
+    '$.minimum_keystroke_gate', 2625,
+    '$.keystrokes_per_standard_word', 5,
+    '$.display_mode', 'unhighlighted',
+    '$.word_highlighting_enabled', json('false'),
+    '$.error_highlighting_enabled', json('false'),
+    '$.auto_scroll_enabled', json('false'),
+    '$.backspace_rule', 'full',
+    '$.backspace_allowed', json('true'),
+    '$.backspace_error_treatment', 'Backspace is enabled during the test; no separate backspace-specific deduction is defined in the supplied rules.',
+    '$.scoring_formula', 'Total_Mistakes = Full_Mistakes + (Half_Mistakes / 2); Penalty_Strokes = 50 * Total_Mistakes; Gross_WPM = Total_Keystrokes_Typed / (5 * 15); Net_WPM = (Total_Keystrokes_Typed - Penalty_Strokes) / (5 * 15); Accuracy_Percent = (Net_WPM / Gross_WPM) * 100.',
+    '$.full_half_ignored_errors', 'Full mistake = 1.0; half mistake = 0.5 (half-mistake count divided by 2 in the total-mistake formula); ignored-error category is not specified in the supplied rules.',
+    '$.error_limit_percentage', NULL,
+    '$.error_relaxation_policy', 'No automatic error relaxation is specified. This does not mean a 0% error-tolerance rule.',
+    '$.penalty_strokes_per_total_mistake', 50,
+    '$.penalty_standard_words_equivalent', 10,
+    '$.gross_speed_formula', 'Total_Keystrokes_Typed / (5 * 15)',
+    '$.net_speed_formula', '(Total_Keystrokes_Typed - Penalty_Strokes) / (5 * 15)',
+    '$.accuracy_formula', '(Net_WPM / Gross_WPM) * 100',
+    '$.passage_format', 'paragraph_and_tabbed',
+    '$.passage_formats', json('["paragraph","tabbed"]'),
+    '$.paragraphs_enabled', json('true'),
+    '$.tabbed_passage_enabled', json('true'),
+    '$.marks_based', NULL,
+    '$.retyping_required', NULL,
+    '$.paragraph_indent', NULL,
+    '$.paragraph_target_chars', NULL,
+    '$.keyboard_layout_and_font', 'No exam-specific English keyboard layout or font requirement is provided in the supplied AIIMS CRE rules.',
+    '$.keyboard_layout_options', json('[]'),
+    '$.post_specific_requirements', json('{"standard_posts":{"post_names":["LDC","UDC","JAA","SAA"],"language":"English","duration_minutes":15,"minimum_speed_wpm":35,"minimum_keystrokes":2625,"passage_unit":"keys"},"deo_grade_a":{"post_names":["DEO Grade A"],"language":"English only","duration_minutes":15,"minimum_speed_wpm":null,"minimum_keystrokes":2000,"passage_unit":"keys","speed_requirement":"Not specified in supplied rules; do not infer a WPM target."}}')
+  ),
+  official_rules = json_object(
+    'status', 'verified_user_supplied_ruleset',
+    'authority_post', 'AIIMS CRE: LDC, UDC, JAA, SAA and DEO Grade A',
+    'source_url', 'https://www.artypingplatform.com/blog/aiims-cre-ldc-udc-deo-typing',
+    'guide_url', 'https://www.artypingplatform.com/blog/aiims-cre-ldc-udc-deo-typing',
+    'recruitment_notice_url', 'https://rrpdocuments.aiimsexams.ac.in/1763376265758-577646094.pdf',
+    'formula_instructions_url', 'https://drive.google.com/file/d/1iiGedIpr3nbD_aPtrIS5wK7ysN_Dnez_/view',
+    'verification_scope', 'Applied from the AIIMS CRE rules supplied by the user for this group only; no rules from other groups or external comparisons are substituted.',
+    'keyboard_layout_and_font', 'Hindi: Mangal Inscript; Kruti Dev 010 only where the relevant AIIMS branch permits it. English layout/font requirement is not further specified in the supplied rules.',
+    'interface_display_backspace', 'No word highlighting, no error highlighting, no automatic scrolling; Backspace enabled.',
+    'error_relaxation', 'No automatic error relaxation specified; do not interpret as zero tolerance.'
+  ),
+  verification_status = 'verified',
+  updated_at = CURRENT_TIMESTAMP
+WHERE source_profile_slug = 'aiims-cre-english-typing-skill-test'
+  AND id = '6104c7c5-d2ba-4ee7-bfa4-8076fc9c5226';
+
+UPDATE exam_source_profiles
+SET
+  language = 'Hindi - Mangal Inscript | Hindi - Kruti Dev 010 (where permitted by AIIMS branch)',
+  ar_practice_configuration = json_set(
+    ar_practice_configuration,
+    '$.duration', '00:15:00',
+    '$.duration_minutes', 15,
+    '$.passage_quantity', 2250,
+    '$.passage_unit', 'keys',
+    '$.scoring_unit', 'keys',
+    '$.target_speed_wpm', 30,
+    '$.target_speed_unit', 'WPM',
+    '$.minimum_keystroke_gate', 2250,
+    '$.keystrokes_per_standard_word', 5,
+    '$.display_mode', 'unhighlighted',
+    '$.word_highlighting_enabled', json('false'),
+    '$.error_highlighting_enabled', json('false'),
+    '$.auto_scroll_enabled', json('false'),
+    '$.backspace_rule', 'full',
+    '$.backspace_allowed', json('true'),
+    '$.backspace_error_treatment', 'Backspace is enabled during the test; no separate backspace-specific deduction is defined in the supplied rules.',
+    '$.scoring_formula', 'Total_Mistakes = Full_Mistakes + (Half_Mistakes / 2); Penalty_Strokes = 50 * Total_Mistakes; Gross_WPM = Total_Keystrokes_Typed / (5 * 15); Net_WPM = (Total_Keystrokes_Typed - Penalty_Strokes) / (5 * 15); Accuracy_Percent = (Net_WPM / Gross_WPM) * 100.',
+    '$.full_half_ignored_errors', 'Full mistake = 1.0; half mistake = 0.5 (half-mistake count divided by 2 in the total-mistake formula); ignored-error category is not specified in the supplied rules.',
+    '$.error_limit_percentage', NULL,
+    '$.error_relaxation_policy', 'No automatic error relaxation is specified. This does not mean a 0% error-tolerance rule.',
+    '$.penalty_strokes_per_total_mistake', 50,
+    '$.penalty_standard_words_equivalent', 10,
+    '$.gross_speed_formula', 'Total_Keystrokes_Typed / (5 * 15)',
+    '$.net_speed_formula', '(Total_Keystrokes_Typed - Penalty_Strokes) / (5 * 15)',
+    '$.accuracy_formula', '(Net_WPM / Gross_WPM) * 100',
+    '$.passage_format', 'paragraph_and_tabbed',
+    '$.passage_formats', json('["paragraph","tabbed"]'),
+    '$.paragraphs_enabled', json('true'),
+    '$.tabbed_passage_enabled', json('true'),
+    '$.paragraph_indent', NULL,
+    '$.paragraph_target_chars', NULL,
+    '$.keyboard_layout_and_font', 'Mangal Inscript with Mangal Unicode; Kruti Dev 010 only where the relevant AIIMS branch permits it.',
+    '$.keyboard_layout_options', json('["Mangal Inscript","Kruti Dev 010 (branch-permitted only)"]'),
+    '$.post_specific_requirements', json('{"standard_posts":{"post_names":["LDC","UDC","JAA","SAA"],"language":"Hindi","duration_minutes":15,"minimum_speed_wpm":30,"minimum_keystrokes":2250,"passage_unit":"keys","keyboard_layouts":["Mangal Inscript","Kruti Dev 010 (branch-permitted only)"]}}')
+  ),
+  official_rules = json_object(
+    'status', 'verified_user_supplied_ruleset',
+    'authority_post', 'AIIMS CRE: LDC, UDC, JAA and SAA (Hindi)',
+    'source_url', 'https://www.artypingplatform.com/blog/aiims-cre-ldc-udc-deo-typing',
+    'guide_url', 'https://www.artypingplatform.com/blog/aiims-cre-ldc-udc-deo-typing',
+    'recruitment_notice_url', 'https://rrpdocuments.aiimsexams.ac.in/1763376265758-577646094.pdf',
+    'formula_instructions_url', 'https://drive.google.com/file/d/1iiGedIpr3nbD_aPtrIS5wK7ysN_Dnez_/view',
+    'verification_scope', 'Applied from the AIIMS CRE rules supplied by the user for this group only; no rules from other groups or external comparisons are substituted.',
+    'keyboard_layout_and_font', 'Mangal Inscript with Mangal Unicode; Kruti Dev 010 only where the relevant AIIMS branch permits it.',
+    'interface_display_backspace', 'No word highlighting, no error highlighting, no automatic scrolling; Backspace enabled.',
+    'error_relaxation', 'No automatic error relaxation specified; do not interpret as zero tolerance.'
+  ),
+  verification_status = 'verified',
+  updated_at = CURRENT_TIMESTAMP
+WHERE source_profile_slug = 'aiims-cre-hindi-typing-skill-test'
+  AND id = '1308ca41-3cfb-4a46-92e5-6488b5db01bb';

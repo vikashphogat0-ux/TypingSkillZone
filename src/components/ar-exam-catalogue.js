@@ -45,10 +45,10 @@
       const searchMatch = !term || [profile.title, profile.language, profile.slug, ...(profile.groups || []).map(group => group.name)].some(value => String(value || '').toLocaleLowerCase().includes(term));
       return groupMatch && searchMatch;
     });
-    countNode.textContent = visible.length + ' source profiles · ' + groups.length + ' groups';
+    countNode.textContent = visible.length + ' examination profiles · ' + groups.length + ' groups';
     cardsNode.replaceChildren();
     if (!visible.length) {
-      cardsNode.append(element('p', 'ar-exam-empty', 'No AR source profiles match this filter.'));
+      cardsNode.append(element('p', 'ar-exam-empty', 'No examination profiles match this filter.'));
       return;
     }
     visible.forEach(profile => {
@@ -61,26 +61,26 @@
       const meta = element('div', 'ar-exam-card__meta');
       meta.append(element('span', '', formatDuration(profile.durationSec)));
       meta.append(element('span', '', profile.passageQuantity && profile.passageUnit ? profile.passageQuantity + ' ' + profile.passageUnit : 'Passage quantity not stated'));
-      const link = element('a', 'btn btn-outline btn-sm', 'View source profile');
+      const link = element('a', 'btn btn-outline btn-sm', 'View examination profile');
       link.href = '/exam-profiles/' + encodeURIComponent(profile.slug);
       card.append(top, title, language, meta, link);
       cardsNode.append(card);
     });
   }
   async function load() {
-    statusNode.textContent = 'Loading AR Popular Exams…';
+    statusNode.textContent = 'Loading TypingSkillZone examination profiles…';
     try {
       const response = await fetch('/api/popular-exams', { headers: { Accept: 'application/json' } });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'AR exam catalogue could not be loaded.');
+      if (!response.ok) throw new Error(data.error || 'Examination catalogue could not be loaded.');
       groups = Array.isArray(data.groups) ? data.groups : [];
       profiles = Array.isArray(data.profiles) ? data.profiles : [];
       renderGroups();
       renderCards();
-      statusNode.textContent = 'Source catalogue · ' + Number(data.totalProfiles || profiles.length) + ' unique profiles · settings are not official recruitment rules';
+      statusNode.textContent = 'TypingSkillZone catalogue · ' + Number(data.totalProfiles || profiles.length) + ' profiles · review status shown per profile';
     } catch (error) {
       statusNode.textContent = error.message;
-      cardsNode.replaceChildren(element('p', 'ar-exam-empty', 'The AR source catalogue is temporarily unavailable. The existing TypingSkillZone examination catalogue remains available below.'));
+      cardsNode.replaceChildren(element('p', 'ar-exam-empty', 'The additional examination catalogue is temporarily unavailable. Other TypingSkillZone examinations remain available below.'));
     }
   }
   searchNode.addEventListener('input', renderCards);
