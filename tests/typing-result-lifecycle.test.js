@@ -214,7 +214,7 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(reportBody.result.net_wpm, 9);
   assert.equal(reportBody.result.accuracy, 99.8);
   assert.equal(reportBody.result.total_errors, 1);
-  assert.equal(reportBody.metrics.durationSeconds, 600);
+  assert.equal(reportBody.metrics.elapsed, 600);
   assert.equal(reportBody.metrics.qualified, true);
   assert.equal(reportBody.analysis.summary.fullMistakes, 0);
   assert.equal(reportBody.analysis.summary.halfMistakes, 1);
