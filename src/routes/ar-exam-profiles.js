@@ -45,22 +45,21 @@ function assessCanonicalTemplateCompatibility(profile, template) {
   }
 
   const sourceScoringUnit = String(config.scoring_unit ?? '').trim().toLowerCase();
-  const templateEvaluationMode = String(scoring.evaluationMode ?? '').trim().toLowerCase();
-  if ((sourceScoringUnit === 'words' && templateEvaluationMode !== 'word') ||
-      (sourceScoringUnit === 'keys' && templateEvaluationMode !== 'character')) {
-    blockers.push('Source scoring unit does not match the canonical template evaluation mode.');
+  const templateScoringUnit = String(scoring.unit ?? '').trim().toLowerCase();
+  if (sourceScoringUnit && templateScoringUnit && sourceScoringUnit !== templateScoringUnit) {
+    blockers.push('Source scoring unit does not match the canonical template scoring unit.');
   }
 
   const normalizeKeyboard = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const sourceKeyboard = normalizeKeyboard(config.keyboard_layout_and_font);
-  const templateKeyboard = normalizeKeyboard(scoring.keyboard);
+  const templateKeyboard = normalizeKeyboard(scoring.keyboard || scoring.legacyKeyboard);
   if (sourceKeyboard && templateKeyboard &&
       !sourceKeyboard.includes(templateKeyboard) && !templateKeyboard.includes(sourceKeyboard)) {
     blockers.push('Source keyboard layout does not match the selected canonical template keyboard.');
   }
 
   const sourceInputMode = String(config.input_mode ?? '').trim().toLowerCase();
-  const templateInputMode = String(scoring.inputMode ?? '').trim().toLowerCase();
+  const templateInputMode = String(scoring.inputMode || scoring.legacyInputMode || '').trim().toLowerCase();
   if (sourceInputMode && templateInputMode && sourceInputMode !== templateInputMode) {
     blockers.push('Source input mode does not match the selected canonical template.');
   }
@@ -239,6 +238,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       const passageLayout = ['continuous', 'paragraph', 'tabbed'].includes(examination.passage_format)
         ? examination.passage_format : 'continuous';
       const scoring = {
+        unit: 'words',
         evaluationMode: examination.evaluation_mode || 'character',
         errorPenalty: Number(examination.error_penalty ?? 1),
         maxErrors: examination.max_errors === null || examination.max_errors === undefined
