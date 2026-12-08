@@ -89,7 +89,11 @@ export function assessArPracticeCompatibility(profile) {
 
   const verificationStatus = String(profile?.verification_status ?? profile?.verificationStatus ?? 'needs_review');
   const canonicalTemplateId = profile?.canonical_template_id ?? profile?.canonicalTemplateId ?? null;
-  const canActivate = verificationStatus === 'verified' && blockers.length === 0 && Boolean(canonicalTemplateId);
+  const nativePracticeEngine = profile?.nativePracticeEngine === true;
+  const isAiimsSourceProfile = String(profile?.source_profile_slug ?? profile?.slug ?? '').startsWith('aiims-cre-');
+  if (isAiimsSourceProfile && !nativePracticeEngine && !canonicalTemplateId) blockers.push('The native AIIMS CRE timed-practice profiles are not fully configured or active.');
+  const activationMode = nativePracticeEngine ? 'native_aiims_cre' : canonicalTemplateId ? 'canonical_template' : null;
+  const canActivate = verificationStatus === 'verified' && blockers.length === 0 && Boolean(activationMode);
 
   return {
     durationSec,
@@ -107,6 +111,9 @@ export function assessArPracticeCompatibility(profile) {
       ? config.post_specific_requirements : {},
     verificationStatus,
     officialRulesStatus: String(officialRules.status ?? 'not stated'),
+    nativePracticeEngine,
+    nativePracticeProfiles: Array.isArray(profile?.nativePracticeProfiles) ? profile.nativePracticeProfiles : [],
+    activationMode,
     blockers,
     canActivate
   };
