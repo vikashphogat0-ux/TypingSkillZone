@@ -203,7 +203,8 @@ const examinationSchema = z.object({
   pasteDisabled: z.boolean().default(true),
   showErrorsLive: z.boolean().default(true),
   passageFormat: z.enum(['continuous', 'paragraph', 'tabbed']).default('continuous'),
-  inputMode: z.enum(['paper-to-screen', 'screen-to-screen']).default('paper-to-screen')
+  inputMode: z.enum(['paper-to-screen', 'screen-to-screen']).default('paper-to-screen'),
+  profileConfiguration: z.record(z.string(), z.unknown()).optional()
 }).strict();
 
 const examinationUpdateSchema = examinationSchema.partial().strict().refine(
@@ -374,7 +375,7 @@ function timestampAfterSeconds(seconds) {
 }
 
 function validateAiimsCrePassage(exam, content, format) {
-  const profile = getAiimsCreProfile(exam?.code);
+  const profile = getAiimsCreProfile(exam);
   if (!profile) return null;
   if (!profile.passageFormats.includes(format)) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
   const keystrokes = countKeystrokes(content);
@@ -466,7 +467,7 @@ async function insertPassage(db, data, userId, exam, passageNumber) {
     value.scheduledAt, value.status
   ).run();
   return await db.prepare(
-    "SELECT p.*, e.code AS exam_code, e.name AS exam_name FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?"
+    "SELECT p.*, e.code AS exam_code, e.name AS exam_name, e.profile_configuration AS exam_profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?"
   ).bind(inserted.meta.last_row_id).first();
 }
 
@@ -1113,7 +1114,7 @@ app.post('/api/admin/exams', authMiddleware, adminMiddleware, zValidator('json',
   const data = c.req.valid('json');
   const existing = await c.get('db').prepare('SELECT id FROM examinations WHERE code = ?').bind(data.code).first();
   if (existing) return c.json({ error: 'An examination with this code already exists.' }, 409);
-  const result = await c.get('db').prepare('INSERT INTO examinations (code, name, description, language, keyboard, duration_minutes, passing_wpm, passing_accuracy, evaluation_mode, error_penalty, max_errors, backspace_allowed, delete_allowed, arrow_keys_allowed, paste_disabled, show_errors_live, passage_format, input_mode, status, display_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(data.code, data.name, data.description || '', data.language, data.keyboard, data.durationMinutes, data.passingWpm, data.passingAccuracy, data.evaluationMode, data.errorPenalty, data.maxErrors ?? null, data.backspaceAllowed ? 1 : 0, data.deleteAllowed ? 1 : 0, data.arrowKeysAllowed ? 1 : 0, data.pasteDisabled ? 1 : 0, data.showErrorsLive ? 1 : 0, data.passageFormat, data.inputMode, data.status, data.displayOrder).run();
+  const result = await c.get('db').prepare('INSERT INTO examinations (code, name, description, language, keyboard, duration_minutes, passing_wpm, passing_accuracy, evaluation_mode, error_penalty, max_errors, backspace_allowed, delete_allowed, arrow_keys_allowed, paste_disabled, show_errors_live, passage_format, input_mode, status, display_order, profile_configuration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(data.code, data.name, data.description || '', data.language, data.keyboard, data.durationMinutes, data.passingWpm, data.passingAccuracy, data.evaluationMode, data.errorPenalty, data.maxErrors ?? null, data.backspaceAllowed ? 1 : 0, data.deleteAllowed ? 1 : 0, data.arrowKeysAllowed ? 1 : 0, data.pasteDisabled ? 1 : 0, data.showErrorsLive ? 1 : 0, data.passageFormat, data.inputMode, data.status, data.displayOrder, JSON.stringify(data.profileConfiguration || {})).run();
   const exam = await c.get('db').prepare('SELECT * FROM examinations WHERE id = ?').bind(result.meta.last_row_id).first();
   return c.json({ success: true, exam }, 201);
 });
@@ -1122,10 +1123,20 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
   const examId = Number(c.req.param('examId'));
   if (!Number.isSafeInteger(examId) || examId <= 0) return c.json({ error: 'Invalid examination ID.' }, 400);
   const data = c.req.valid('json');
-  const columns = { code: 'code', name: 'name', description: 'description', language: 'language', keyboard: 'keyboard', durationMinutes: 'duration_minutes', passingWpm: 'passing_wpm', passingAccuracy: 'passing_accuracy', evaluationMode: 'evaluation_mode', errorPenalty: 'error_penalty', maxErrors: 'max_errors', backspaceAllowed: 'backspace_allowed', deleteAllowed: 'delete_allowed', arrowKeysAllowed: 'arrow_keys_allowed', pasteDisabled: 'paste_disabled', showErrorsLive: 'show_errors_live', passageFormat: 'passage_format', inputMode: 'input_mode', status: 'status', displayOrder: 'display_order' };
+  if (data.profileConfiguration !== undefined) {
+    const current = await c.get('db').prepare('SELECT code FROM examinations WHERE id = ?').bind(examId).first();
+    if (!current) return c.json({ error: 'Examination not found.' }, 404);
+    if (String(current.code).startsWith('AIIMS_CRE_')) {
+      const candidate = getAiimsCreProfile({ code: current.code, profile_configuration: data.profileConfiguration });
+      if (!candidate || !Number.isInteger(candidate.durationSeconds) || candidate.durationSeconds < 60 || candidate.durationSeconds % 60 !== 0 || !Number.isInteger(candidate.minimumKeystrokes) || candidate.minimumKeystrokes < 1 || (candidate.minimumNetWpm !== null && (!Number.isFinite(candidate.minimumNetWpm) || candidate.minimumNetWpm < 0 || candidate.minimumNetWpm > 500)) || !Number.isFinite(candidate.penaltyStrokesPerMistake) || candidate.penaltyStrokesPerMistake < 0 || !candidate.passageFormats.length || candidate.passageFormats.some(value => !['paragraph', 'tabbed'].includes(value)) || !Array.isArray(candidate.keyboardOptions) || !Array.isArray(candidate.posts) || ['wordHighlightingEnabled', 'errorHighlightingEnabled', 'autoScrollEnabled', 'backspaceAllowed'].some(field => typeof candidate[field] !== 'boolean')) {
+        return c.json({ error: 'AIIMS CRE configuration is invalid. Check duration, keystroke/WPM gates, penalty, keyboard options and passage formats.' }, 400);
+      }
+    }
+  }
+  const columns = { code: 'code', name: 'name', description: 'description', language: 'language', keyboard: 'keyboard', durationMinutes: 'duration_minutes', passingWpm: 'passing_wpm', passingAccuracy: 'passing_accuracy', evaluationMode: 'evaluation_mode', errorPenalty: 'error_penalty', maxErrors: 'max_errors', backspaceAllowed: 'backspace_allowed', deleteAllowed: 'delete_allowed', arrowKeysAllowed: 'arrow_keys_allowed', pasteDisabled: 'paste_disabled', showErrorsLive: 'show_errors_live', passageFormat: 'passage_format', inputMode: 'input_mode', status: 'status', displayOrder: 'display_order', profileConfiguration: 'profile_configuration' };
   const booleanFields = new Set(['backspaceAllowed', 'deleteAllowed', 'arrowKeysAllowed', 'pasteDisabled', 'showErrorsLive']);
   const assignments = []; const values = [];
-  for (const [key, column] of Object.entries(columns)) if (data[key] !== undefined) { assignments.push(column + ' = ?'); values.push(booleanFields.has(key) ? (data[key] ? 1 : 0) : data[key]); }
+  for (const [key, column] of Object.entries(columns)) if (data[key] !== undefined) { assignments.push(column + ' = ?'); values.push(booleanFields.has(key) ? (data[key] ? 1 : 0) : key === 'profileConfiguration' ? JSON.stringify(data[key]) : data[key]); }
   values.push(examId);
   try {
     const updated = await c.get('db').prepare('UPDATE examinations SET ' + assignments.join(', ') + ' WHERE id = ?').bind(...values).run();
@@ -1237,6 +1248,10 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
   const data = c.req.valid('json');
   const exam = await db.prepare('SELECT id, language, name, code FROM examinations WHERE id = ?').bind(data.examId).first();
   if (!exam) return c.json({ error: 'Examination not found.' }, 404);
+  if (String(exam.code || '').startsWith('AIIMS_CRE_')) {
+    const storedConfiguration = await db.prepare('SELECT profile_configuration FROM examinations WHERE id = ?').bind(data.examId).first();
+    exam.profile_configuration = storedConfiguration?.profile_configuration || '{}';
+  }
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
   const highest = await db.prepare('SELECT MAX(passage_number) AS last_number FROM passages WHERE exam_id = ?').bind(data.examId).first();
   let nextNumber = data.passageNumber || (Number(highest?.last_number || 0) + 1);
@@ -1308,8 +1323,8 @@ app.post('/api/admin/passages/bulk-status', authMiddleware, adminMiddleware, zVa
   const { passageIds, status } = c.req.valid('json');
   const placeholders = passageIds.map(() => '?').join(',');
   if (status === 'published') {
-    const selected = await db.prepare('SELECT p.id, p.content, p.format, e.code AS exam_code FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id IN (' + placeholders + ')').bind(...passageIds).all();
-    const rejected = (selected.results || []).map(p => ({ passageId: Number(p.id), error: validateAiimsCrePassage({ code: p.exam_code }, p.content, p.format) })).filter(item => item.error);
+    const selected = await db.prepare('SELECT p.id, p.content, p.format, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id IN (' + placeholders + ')').bind(...passageIds).all();
+    const rejected = (selected.results || []).map(p => ({ passageId: Number(p.id), error: validateAiimsCrePassage({ code: p.exam_code, profile_configuration: p.profile_configuration }, p.content, p.format) })).filter(item => item.error);
     if (rejected.length) return c.json({ error: 'One or more AIIMS CRE passages do not meet publication requirements.', rejected }, 400);
   }
   const publishedAt = status === 'published' ? ", published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL" : ", scheduled_at = NULL";
@@ -1393,9 +1408,9 @@ app.post('/api/admin/passages/memberships', authMiddleware, adminMiddleware, zVa
 app.post('/api/admin/passages/:passageId/publish', authMiddleware, adminMiddleware, async (c) => {
   const passageId = Number(c.req.param('passageId'));
   const db = c.get('db');
-  const passage = await db.prepare('SELECT p.content, p.format, e.code AS exam_code FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  const passage = await db.prepare('SELECT p.content, p.format, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
   if (!passage) return c.json({ error: 'Passage not found.' }, 404);
-  const aiimsValidationError = validateAiimsCrePassage({ code: passage.exam_code }, passage.content, passage.format);
+  const aiimsValidationError = validateAiimsCrePassage({ code: passage.exam_code, profile_configuration: passage.profile_configuration }, passage.content, passage.format);
   if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
   const result = await db.prepare(
     "UPDATE passages SET status = 'published', published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL, updated_at = datetime('now') WHERE id = ?"
@@ -1533,6 +1548,10 @@ app.post('/api/admin/passages', authMiddleware, adminMiddleware, zValidator('jso
   const data = c.req.valid('json');
   const exam = await db.prepare('SELECT id, language, name, code FROM examinations WHERE id = ?').bind(data.examId).first();
   if (!exam) return c.json({ error: 'Examination not found.' }, 404);
+  if (String(exam.code || '').startsWith('AIIMS_CRE_')) {
+    const storedConfiguration = await db.prepare('SELECT profile_configuration FROM examinations WHERE id = ?').bind(data.examId).first();
+    exam.profile_configuration = storedConfiguration?.profile_configuration || '{}';
+  }
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
   const aiimsValidationError = validateAiimsCrePassage(exam, data.content, data.format);
   if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
@@ -1550,11 +1569,11 @@ app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zVa
   if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
   const db = c.get('db');
   const data = c.req.valid('json');
-  const current = await db.prepare('SELECT p.*, e.language AS exam_language, e.code AS exam_code FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  const current = await db.prepare('SELECT p.*, e.language AS exam_language, e.code AS exam_code, e.profile_configuration AS profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
   if (!current) return c.json({ error: 'Passage not found.' }, 404);
   const language = data.language ?? current.language;
   if (String(language).toLowerCase() !== String(current.exam_language).toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
-  const aiimsValidationError = validateAiimsCrePassage({ code: current.exam_code }, data.content ?? current.content, data.format ?? current.format);
+  const aiimsValidationError = validateAiimsCrePassage({ code: current.exam_code, profile_configuration: current.profile_configuration }, data.content ?? current.content, data.format ?? current.format);
   if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
 
   if (data.originalContent !== undefined) {
@@ -1626,21 +1645,22 @@ app.get('/api/practice/passages', async (c) => {
   const profileId = Number(c.req.query('profileId'));
   if (!Number.isSafeInteger(profileId) || profileId <= 0) return c.json({ error: 'Select an examination profile first.' }, 400);
   const userId = c.get('user').userId;
-  const profile = await c.get('db').prepare("SELECT sp.id AS profile_id, sp.exam_id, sp.plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, sp.progress, e.code AS exam_code, e.name AS exam_name, e.language AS exam_language, e.keyboard AS exam_keyboard, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format, e.input_mode FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'").bind(profileId, userId).first();
+  const profile = await c.get('db').prepare("SELECT sp.id AS profile_id, sp.exam_id, sp.plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, sp.progress, e.code AS exam_code, e.name AS exam_name, e.language AS exam_language, e.keyboard AS exam_keyboard, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format, e.input_mode, e.profile_configuration FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'").bind(profileId, userId).first();
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
   const rows = await c.get('db').prepare("SELECT id, exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, month, year, character_count, estimated_duration_seconds FROM passages WHERE exam_id = ? AND status = 'published' ORDER BY display_order, passage_number LIMIT 500").bind(profile.exam_id).all();
   const profileAccess = { id: profile.profile_id, exam_id: profile.exam_id, plan: profile.plan || 'free' };
-  const aiimsConfig = getAiimsCreProfile(profile.exam_code);
+  const aiimsConfig = getAiimsCreProfile(profile);
   if (aiimsConfig) profile.aiims_cre_config = {
     duration_seconds: aiimsConfig.durationSeconds,
     minimum_keystrokes: aiimsConfig.minimumKeystrokes,
     minimum_net_wpm: aiimsConfig.minimumNetWpm,
+    penalty_strokes_per_mistake: aiimsConfig.penaltyStrokesPerMistake,
     keyboard_options: aiimsConfig.keyboardOptions,
     passage_formats: aiimsConfig.passageFormats,
-    word_highlighting_enabled: false,
-    error_highlighting_enabled: false,
-    auto_scroll_enabled: false,
-    backspace_allowed: true
+    word_highlighting_enabled: aiimsConfig.wordHighlightingEnabled,
+    error_highlighting_enabled: aiimsConfig.errorHighlightingEnabled,
+    auto_scroll_enabled: aiimsConfig.autoScrollEnabled,
+    backspace_allowed: aiimsConfig.backspaceAllowed
   };
   const visible = [];
   for (const passage of rows.results || []) {
@@ -1665,11 +1685,11 @@ app.get('/api/practice/passages/:passageId', async (c) => {
   const passageId = Number(c.req.param('passageId'));
   const profileId = Number(c.req.query('profileId'));
   if (!Number.isSafeInteger(passageId) || passageId <= 0 || !Number.isSafeInteger(profileId) || profileId <= 0) return c.json({ error: 'Invalid passage or examination profile.' }, 400);
-  const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, p.formatter_config, p.character_count, p.paragraph_count, sp.id AS profile_id, sp.plan AS profile_plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, e.code AS exam_code, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
+  const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, p.formatter_config, p.character_count, p.paragraph_count, sp.id AS profile_id, sp.plan AS profile_plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, e.code AS exam_code, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode, e.profile_configuration FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
   if (!result) return c.json({ error: 'Passage not found for the selected examination profile.' }, 404);
   const allowed = await isPassageAvailableToStudent(c.get('db'), passageId, { id: result.profile_id, exam_id: result.exam_id, plan: result.profile_plan || 'free' }, c.get('user').userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
-  const aiimsConfig = getAiimsCreProfile(result.exam_code);
+  const aiimsConfig = getAiimsCreProfile(result);
   if (aiimsConfig) {
     const keystrokeCount = countKeystrokes(result.content || '');
     if (keystrokeCount < aiimsConfig.minimumKeystrokes) {
@@ -1699,7 +1719,7 @@ app.get('/api/exams', async (c) => {
     "SELECT * FROM examinations WHERE status = 'active' ORDER BY display_order"
   ).all();
   const items = (exams.results || []).map(exam => {
-    const config = getAiimsCreProfile(exam.code);
+    const config = getAiimsCreProfile(exam);
     return {
       ...exam,
       ...(config ? {
@@ -1707,8 +1727,14 @@ app.get('/api/exams', async (c) => {
           duration_seconds: config.durationSeconds,
           minimum_keystrokes: config.minimumKeystrokes,
           minimum_net_wpm: config.minimumNetWpm,
+          penalty_strokes_per_mistake: config.penaltyStrokesPerMistake,
           keyboard_options: config.keyboardOptions,
-          passage_formats: config.passageFormats
+          passage_formats: config.passageFormats,
+          posts: config.posts,
+          word_highlighting_enabled: config.wordHighlightingEnabled,
+          error_highlighting_enabled: config.errorHighlightingEnabled,
+          auto_scroll_enabled: config.autoScrollEnabled,
+          backspace_allowed: config.backspaceAllowed
         }
       } : {})
     };
@@ -1721,6 +1747,16 @@ app.get('/api/exams/:code', async (c) => {
     "SELECT * FROM examinations WHERE code = ? AND status = 'active'"
   ).bind(c.req.param('code')).first();
   if (!exam) return c.json({ error: 'Exam not found.' }, 404);
+  const config = getAiimsCreProfile(exam);
+  if (config) exam.aiims_cre_config = {
+    ...config,
+    duration_seconds: config.durationSeconds,
+    minimum_keystrokes: config.minimumKeystrokes,
+    minimum_net_wpm: config.minimumNetWpm,
+    penalty_strokes_per_mistake: config.penaltyStrokesPerMistake,
+    keyboard_options: config.keyboardOptions,
+    passage_formats: config.passageFormats
+  };
   return c.json({ success: true, exam });
 });
 
@@ -1761,7 +1797,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const data = c.req.valid('json');
 
   const profile = await db.prepare(
-    "SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
+    "SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code, e.profile_configuration FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
   ).bind(data.examProfileId, userId).first();
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
 
@@ -1773,7 +1809,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   }
   const allowed = await isPassageAvailableToStudent(db, data.passageId, profile, userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
-  const aiimsConfig = getAiimsCreProfile(profile.exam_code);
+  const aiimsConfig = getAiimsCreProfile(profile);
   if (aiimsConfig) {
     const availableKeystrokes = countKeystrokes(passage.content || '');
     if (availableKeystrokes < aiimsConfig.minimumKeystrokes) {
@@ -1864,7 +1900,8 @@ app.get('/api/results', async (c) => {
             e.error_penalty,
             e.max_errors,
             e.passing_wpm,
-            e.passing_accuracy
+            e.passing_accuracy,
+            e.profile_configuration
        FROM results r
        LEFT JOIN practice_sessions ps
          ON ps.id = r.practice_session_id
@@ -1907,13 +1944,14 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const source = String(referenceText);
   const transcript = String(typedText);
   const analysis = analyzeTyping(source, transcript);
-  const aiimsProfile = getAiimsCreProfile(record.exam_code);
+  const aiimsProfile = getAiimsCreProfile(record);
   const score = aiimsProfile
     ? applyAiimsCreQualification(evaluateAiimsCreTyping({
         typedKeystrokes: countKeystrokes(transcript),
         analysis,
-        durationSeconds: aiimsProfile.durationSeconds
-      }), record.exam_code)
+        durationSeconds: aiimsProfile.durationSeconds,
+        penaltyStrokesPerMistake: aiimsProfile.penaltyStrokesPerMistake
+      }), record)
     : evaluateTyping({
         expectedText: source,
         typedText: transcript,
@@ -2004,7 +2042,8 @@ app.get('/api/results/:resultId/analysis', async (c) => {
             e.error_penalty,
             e.max_errors,
             e.passing_wpm,
-            e.passing_accuracy
+            e.passing_accuracy,
+            e.profile_configuration
        FROM results r
        LEFT JOIN practice_sessions ps
          ON ps.id = r.practice_session_id
