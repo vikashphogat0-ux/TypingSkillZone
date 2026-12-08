@@ -192,7 +192,7 @@ function updateAiimsGuidance(){
  node.replaceChildren();
  if(!profile){node.hidden=true;return;}
  const strokes=countKeystrokes(examText());
- const lines=['Duration: 15 minutes','Minimum examination-text keystrokes: '+profile.minimumKeystrokes.toLocaleString('en-IN)',profile.minimumNetWpm===null?'Net WPM gate: Not specified for this profile':'Minimum net speed: '+profile.minimumNetWpm+' WPM','Allowed passage formats: '+profile.passageFormats.join(' / '),profile.keyboardOptions.length?'Keyboard options: '+profile.keyboardOptions.join('; '):'Language: '+profile.language];
+ const lines=['Duration: 15 minutes','Minimum examination-text keystrokes: '+profile.minimumKeystrokes.toLocaleString('en-IN')',profile.minimumNetWpm===null?'Net WPM gate: Not specified for this profile':'Minimum net speed: '+profile.minimumNetWpm+' WPM','Allowed passage formats: '+profile.passageFormats.join(' / '),profile.keyboardOptions.length?'Keyboard options: '+profile.keyboardOptions.join('; '):'Language: '+profile.language];
  const heading=document.createElement('strong');heading.textContent='AIIMS CRE timed-practice requirements';
  const detail=document.createElement('span');detail.textContent=lines.join(' · ');
  const progress=document.createElement('small');progress.textContent='Current examination text: '+strokes.toLocaleString('en-IN')+' / '+profile.minimumKeystrokes.toLocaleString('en-IN')+' keystrokes';
