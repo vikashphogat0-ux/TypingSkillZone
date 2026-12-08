@@ -88,7 +88,7 @@
     } else {
       const li = document.createElement('li'); li.textContent = 'No unresolved compatibility blockers were detected.'; blockers.append(li);
     }
-    text('#ar-profile-activation', compatibility.canActivate ? 'This examination configuration is enabled for timed practice. Activate the required language/post variant on your student account below. Passage publication is managed separately in Admin → Passage Studio.' : 'Reference-only · not activated for timed practice');
+    text('#ar-profile-activation', compatibility.canActivate ? 'This examination configuration is enabled for timed practice. Passage upload is managed separately in Admin → Passage Studio. Activate the required language/post variant on your student account below.' : 'Reference-only · not activated for timed practice');
     const activationActions = $('#ar-profile-activation-actions');
     activationActions.replaceChildren();
     const variants = Array.isArray(compatibility.nativePracticeProfiles) ? compatibility.nativePracticeProfiles : [];
