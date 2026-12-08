@@ -43,7 +43,7 @@
     $('#ar-admin-editor-slug').textContent = profile.source_profile_slug;
     $('#ar-admin-status-select').value = profile.verification_status || 'needs_review';
     $('#ar-admin-template').replaceChildren(new Option('No canonical template linked', ''));
-    templates.forEach(template => { const active = (template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true') && Boolean(template.legacy_exam_id) && String(template.examination_status || '').toLowerCase() === 'active'; const label = template.name + ' · ' + (template.examination_code || template.slug) + (active ? '' : ' · inactive'); const option = new Option(label, template.id); option.disabled = !active; $('#ar-admin-template').add(option); });
+    templates.forEach(template => { const active = (template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true') && Boolean(template.legacy_exam_id) && String(template.examination_status || '').toLowerCase() === 'active'; const label = (template.examination_name || template.name) + ' · ' + (template.examination_code || template.slug) + (active ? '' : ' · inactive'); const option = new Option(label, template.id); option.disabled = !active; $('#ar-admin-template').add(option); });
     $('#ar-admin-template').value = profile.canonical_template_id || '';
     $('#ar-admin-config').value = pretty(profile.ar_practice_configuration);
     $('#ar-admin-official').value = pretty(profile.official_rules);
@@ -82,9 +82,9 @@
       const row = document.createElement('div');
       row.className = 'ar-admin-template-row';
       const name = document.createElement('strong');
-      name.textContent = template.name;
+      name.textContent = template.examination_name || template.name;
       const detail = document.createElement('span');
-      detail.textContent = (template.examination_code || template.slug) + ' · ' + String(template.language || '').toUpperCase() +
+      detail.textContent = (template.examination_code || template.slug) + ' · ' + String(template.examination_language || template.language || '').toUpperCase() +
         ' · ' + ((template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true') &&
           Boolean(template.legacy_exam_id) && String(template.examination_status || '').toLowerCase() === 'active' ? 'Active' : 'Inactive');
       row.append(name, detail);
