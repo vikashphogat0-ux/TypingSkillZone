@@ -207,7 +207,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
     const group = String(c.req.query('group') || '').trim();
     const profileSql = `SELECT p.id, p.source_profile_slug AS slug, p.title, p.language,
       p.ar_practice_configuration,
-      p.official_rules, p.guide_url, p.canonical_template_id, p.verification_status,
+      p.official_rules, p.guide_url, p.canonical_template_id, p.verification_status, p.source_notes,
       gp.display_order AS group_display_order, g.source_group_slug AS group_slug,
       g.name AS group_name
       FROM exam_source_profiles p
