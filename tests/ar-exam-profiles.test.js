@@ -2,9 +2,36 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { parseArDurationSeconds, assessArPracticeCompatibility, normalizeArSourceProfile } from '../src/ar-exam-profile-config.js';
+import { createNeonAdapter } from '../src/db.js';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
+
+test('Neon adapter submits prepared statements as one parameterized transaction batch', async () => {
+  let captured = null;
+  const query = (strings, ...values) => ({ strings: [...strings], values });
+  query.query = async () => ({ rows: [], rowCount: 0 });
+  query.transaction = async (queries, options) => {
+    captured = { queries, options };
+    return [];
+  };
+
+  const db = createNeonAdapter(query);
+  await db.batch([
+    db.prepare("UPDATE example SET value = ?, note = '?' WHERE id = ?").bind('updated', 7),
+    db.prepare('INSERT INTO audit_log (resource_id, payload) VALUES (?, ?)').bind('profile-1', '{"ok":true}')
+  ]);
+
+  assert.equal(captured.queries.length, 2);
+  assert.deepEqual(captured.queries[0].strings, [
+    "UPDATE example SET value = ",
+    ", note = '?' WHERE id = ",
+    ""
+  ]);
+  assert.deepEqual(captured.queries[0].values, ['updated', 7]);
+  assert.deepEqual(captured.queries[1].values, ['profile-1', '{"ok":true}']);
+  assert.deepEqual(captured.options, { fullResults: true });
+});
 
 test('AR duration parser handles HH:MM:SS and rejects malformed values', () => {
   assert.equal(parseArDurationSeconds('00:10:00'), 600);
@@ -99,6 +126,9 @@ test('AR catalogue route and page aliases are registered without replacing exist
   assert.match(route, /app\.get\('\/api\/popular-exams'/);
   assert.match(route, /app\.patch\('\/api\/admin\/ar-exam-profiles\/:slug'/);
   assert.match(route, /review_ar_exam_source_profile/);
+  assert.match(route, /db\.batch\(\[updateStatement, auditStatement\]\)/);
+  assert.match(route, /const updateStatement = db\.prepare/);
+  assert.match(route, /const auditStatement = db\.prepare/);
   assert.match(route, /templateIsActive/);
   assert.match(route, /requiredLanguage/);
   assert.match(route, /canonical template is inactive/);
