@@ -259,7 +259,7 @@ function normalizeLiveWord(value){
 }
 function updatePassageWordStates(){
  if(!passageWordElements.length)return;
- if(testConfig?.aiimsCre){
+ if(testConfig?.aiimsCre&&!testConfig.aiimsCreConfig?.wordHighlightingEnabled){
   passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
   if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
   if(elements.wordProgress)elements.wordProgress.hidden=true;
@@ -374,7 +374,7 @@ function renderTyped(){
    ?Math.min(selectionEnd,state.typedText.length)
    :start;
   input.setSelectionRange(start,end);
-  if(!testConfig?.arrowKeysAllowed||end===state.typedText.length){
+  if((!testConfig?.aiimsCre||testConfig.aiimsCreConfig?.autoScrollEnabled)&&(!testConfig?.arrowKeysAllowed||end===state.typedText.length)){
    input.scrollTop=input.scrollHeight;
    elements.typedDisplay.scrollTop=input.scrollTop;
   }
@@ -633,14 +633,14 @@ async function loadTest(){
    requiredNetWPM:aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0),
    minAccuracy:aiimsCreProfile?0:Number(passage.passing_accuracy||0),
    maxErrors:aiimsCreProfile?null:(passage.max_errors===null?null:Number(passage.max_errors)),
-   backspaceAllowed:aiimsCreProfile?true:Number(passage.backspace_allowed)!==0,deleteAllowed:Number(passage.delete_allowed)===1,
+   backspaceAllowed:aiimsCreProfile?aiimsCreProfile.backspaceAllowed!==false:Number(passage.backspace_allowed)!==0,deleteAllowed:Number(passage.delete_allowed)===1,
    arrowKeysAllowed:Number(passage.arrow_keys_allowed)===1,pasteDisabled:Number(passage.paste_disabled)!==0,
-   showErrorsLive:aiimsCreProfile?false:Number(passage.show_errors_live)!==0,
+   showErrorsLive:aiimsCreProfile?aiimsCreProfile.errorHighlightingEnabled===true:Number(passage.show_errors_live)!==0,
    evaluationMode:passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
   if(aiimsCreProfile){
-   displayMode='unhighlighted';
+   displayMode=aiimsCreProfile.errorHighlightingEnabled?'highlighted':'unhighlighted';
    mode='exam';
    const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');
    if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}
