@@ -107,6 +107,7 @@ test('AR catalogue route and page aliases are registered without replacing exist
   assert.match(html, /id="exam-grid"/);
   assert.match(admin, /id="ar-admin-config"/);
   assert.match(await read('src/components/admin-ar-exam-profiles.js'), /option\.disabled = !template\.is_active/);
+  assert.match(await read('src/components/admin-ar-exam-profiles.js'), /error\.blockers\?\.length/);
   assert.match(auth, /path\.startsWith\('\/api\/admin\/ar-exam-profiles'\).*'exams\.read'.*'exams\.write'/);
   assert.match(auth, /AR source-profile review writes their own before\/after audit record/);
 });
