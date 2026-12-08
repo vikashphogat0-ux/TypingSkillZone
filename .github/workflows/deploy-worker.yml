@@ -12,6 +12,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'tests/**'
+      - 'migrations/**'
       - '.github/workflows/deploy-worker.yml'
   workflow_dispatch:
     inputs:
@@ -68,6 +69,11 @@ jobs:
             }
             console.log("All required Worker secret names are present. Values were not read.");
           '
+      - name: Apply additive AHC practice-profile migration
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 execute typing-skill-zone-current --remote --file=migrations/0015_ahc_typing_practice_profiles.sql
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v4
         with:

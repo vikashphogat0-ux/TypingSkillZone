@@ -68,18 +68,30 @@ test('keeps the Stenographer shorthand component explicitly pending', () => {
   }
 });
 
-test('applies exact word-level marks for twelve wrong or extra words', () => {
+test('applies exact word-level marks for twelve wrong words', () => {
   const profile = getAhcTypingProfile('AHC_JA_PA_EN');
   const source = sourceWords(300);
-  const typed = source.concat(Array.from({ length: 12 }, (_, index) => 'extra' + index));
+  const typed = [...source];
+  for (let index = 0; index < 12; index += 1) typed[index] = 'incorrect' + index;
   const analysis = analyzeTyping(source.join(' '), typed.join(' '));
   const score = evaluateAhcTyping({ analysis, durationSeconds: 600, profile });
   assert.equal(score.errorCount, 12);
   assert.equal(score.wrongWords, 12);
   assert.equal(score.omittedWords, 0);
   assert.equal(score.marksObtained, 24);
-  assert.equal(score.netWPM, 30);
-  assert.equal(score.qualified, true);
+  assert.equal(score.netWPM, 28.8);
+  assert.equal(score.qualified, false);
+});
+
+test('does not deduct marks for extra words beyond the supplied passage', () => {
+  const profile = getAhcTypingProfile('AHC_JA_PA_EN');
+  const source = sourceWords(300);
+  const typed = source.concat(['extra', 'extra2']);
+  const analysis = analyzeTyping(source.join(' '), typed.join(' '));
+  const score = evaluateAhcTyping({ analysis, durationSeconds: 600, profile });
+  assert.equal(score.extraWords, 2);
+  assert.equal(score.errorCount, 0);
+  assert.equal(score.marksObtained, 25);
 });
 
 test('deducts one exact word ratio for a single substitution', () => {
@@ -125,7 +137,8 @@ test('deducts untouched passage tail as omitted words in AHC word-level marks', 
 test('uses the actual given passage word count for per-word marks', () => {
   const profile = getAhcTypingProfile('AHC_JA_PA_EN');
   const source = sourceWords(320);
-  const typed = source.concat(Array.from({ length: 12 }, (_, index) => 'extra' + index));
+  const typed = [...source];
+  for (let index = 0; index < 12; index += 1) typed[index] = 'incorrect' + index;
   const analysis = analyzeTyping(source.join(' '), typed.join(' '));
   const score = evaluateAhcTyping({ analysis, durationSeconds: 600, profile });
   assert.equal(score.marksPerWordDenominator, 320);
@@ -135,13 +148,14 @@ test('uses the actual given passage word count for per-word marks', () => {
 test('uses the RO/ARO/CA 20-minute, 500-word, 50-mark configuration', () => {
   const profile = getAhcTypingProfile('AHC_RO_ARO_CA_EN');
   const source = sourceWords(500);
-  const typed = source.concat(Array.from({ length: 10 }, (_, index) => 'extra' + index));
+  const typed = [...source];
+  for (let index = 0; index < 10; index += 1) typed[index] = 'incorrect' + index;
   const analysis = analyzeTyping(source.join(' '), typed.join(' '));
   const score = evaluateAhcTyping({ analysis, durationSeconds: 1200, profile });
   assert.equal(score.errorCount, 10);
   assert.equal(score.marksObtained, 49);
-  assert.equal(score.netWPM, 25);
-  assert.equal(score.qualified, true);
+  assert.equal(score.netWPM, 24.5);
+  assert.equal(score.qualified, false);
 });
 
 test('validates AHC passage minimum word count and supported layouts', () => {
