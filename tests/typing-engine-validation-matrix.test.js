@@ -39,7 +39,7 @@ test('validation matrix: a near-miss spelling error is one half mistake', () => 
 
 test('validation matrix: capitalization and punctuation are diagnosed as half mistakes', () => {
   assert.deepEqual(mistakeSummary('Hello, world!', 'hello world!'), { full: 0, half: 1, total: 0.5 });
-  assert.deepEqual(mistakeSummary('Hello, world!', 'Hello world'), { full: 0, half: 1, total: 0.5 });
+  assert.deepEqual(mistakeSummary('Hello, world!', 'Hello world'), { full: 0, half: 2, total: 1 });
 });
 
 test('validation matrix: split and merged word boundaries are half mistakes', () => {
