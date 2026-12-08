@@ -206,7 +206,7 @@ function validate(){
  if(source.trim().length<40)errors.push('Original Source must contain at least 40 characters.');
  if(content.trim().length<40)errors.push('Examination Text must contain at least 40 characters.');
  if(exam&&String($('#passage-language').value).toLowerCase()!==String(exam.language).toLowerCase())errors.push('Passage language must match the examination.');
- const aiimsProfile=getAiimsCreProfile(exam?.code);
+ const aiimsProfile=getAiimsCreProfile(exam);
  if(aiimsProfile){
   const keystrokes=countKeystrokes(content);
   if(!aiimsProfile.passageFormats.includes(format()))errors.push('AIIMS CRE passages must use paragraph or tabbed formatting.');
