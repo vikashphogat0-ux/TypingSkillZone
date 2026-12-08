@@ -22,17 +22,14 @@
     text('#ar-profile-title', profile.title);
     text('#ar-profile-language', profile.language || 'Language not stated');
     text('#ar-profile-status', profile.verification_status || 'needs_review');
-    text('#ar-profile-source', profile.source_platform || 'AR Typing Platform');
-    const sourceLink = $('#ar-profile-source-link');
-    sourceLink.href = profile.source_profile_url;
-    sourceLink.textContent = 'View original AR profile';
+    text('#ar-profile-source', 'TypingSkillZone');
     const groupNode = $('#ar-profile-groups'); groupNode.replaceChildren();
     (groups || []).forEach(group => groupNode.append(Object.assign(document.createElement('span'), { className: 'ar-profile-tag', textContent: group.name })));
     const practice = $('#ar-practice-details'); practice.replaceChildren();
     addRow(practice, 'Duration', config.duration);
     addRow(practice, 'Passage quantity', compatibility.passageQuantity && compatibility.passageUnit ? compatibility.passageQuantity + ' ' + compatibility.passageUnit : 'Not stated');
     addRow(practice, 'Scoring unit', compatibility.scoringUnit);
-    addRow(practice, 'AR target speed', compatibility.targetSpeedLabel === 'Source value · unit unverified' ? String(compatibility.targetSpeed) + ' · unit unverified' : (compatibility.targetSpeed ? compatibility.targetSpeed + ' WPM' : 'Not stated'));
+    addRow(practice, 'Target speed', compatibility.targetSpeedLabel === 'Source value · unit unverified' ? String(compatibility.targetSpeed) + ' · unit unverified' : (compatibility.targetSpeed ? compatibility.targetSpeed + ' WPM' : 'Not stated'));
     addRow(practice, 'Display mode', config.display_mode);
     addRow(practice, 'Retyping required', yesNo(config.retyping_required));
     addRow(practice, 'Paragraphs enabled', yesNo(config.paragraphs_enabled));
@@ -74,15 +71,15 @@
     }
     text('#ar-profile-activation', compatibility.canActivate ? 'Verified and linked to a canonical practice template.' : 'Reference-only · not activated for timed practice');
     text('#ar-profile-source-note', 'AR practice configuration is a source-platform reference. Official recruitment rules are shown separately and are not inferred from practice settings.');
-    document.title = profile.title + ' · AR source profile | TypingSkillZone';
+    document.title = profile.title + ' · Examination Profile | TypingSkillZone';
     loading.hidden = true; error.hidden = true; content.hidden = false;
   }
   async function load() {
-    if (!slug) return showError('No AR source profile was selected.');
+    if (!slug) return showError('No examination profile was selected.');
     try {
       const response = await fetch('/api/source-profiles/' + encodeURIComponent(slug), { headers: { Accept: 'application/json' } });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.profile) throw new Error(data.error || 'AR source profile could not be found.');
+      if (!response.ok || !data.profile) throw new Error(data.error || 'Examination profile could not be found.');
       render(data.profile, data.groups || []);
     } catch (reason) { showError(reason.message); }
   }
