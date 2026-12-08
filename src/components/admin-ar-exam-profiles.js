@@ -50,7 +50,7 @@
     $('#ar-admin-review-note').value = '';
     const evidenceLink = $('#ar-admin-source-link'); if (evidenceLink) evidenceLink.hidden = true;
     $('#ar-admin-blockers').replaceChildren();
-    const blockers = profile.practiceCompatibility?.blockers || [];
+    const blockers = [...(profile.practiceCompatibility?.blockers || []), ...(profile.practiceCompatibility?.activationBlockers || [])];
     if (blockers.length) blockers.forEach(message => { const li = document.createElement('li'); li.textContent = message; $('#ar-admin-blockers').append(li); });
     else { const li = document.createElement('li'); li.textContent = 'No compatibility blockers detected.'; $('#ar-admin-blockers').append(li); }
     const nativeAiims = profile.practiceCompatibility?.activationMode === 'native_aiims_profiles';

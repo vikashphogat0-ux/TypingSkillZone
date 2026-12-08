@@ -64,8 +64,8 @@
     const blockers = $('#ar-profile-blockers'); blockers.replaceChildren();
     if (compatibility.canActivate && aiimsNative) {
       const li = document.createElement('li'); li.textContent = 'Native AIIMS timed-practice profiles are active and match the saved TypingSkillZone practice settings. Passage upload is a separate admin step.'; blockers.append(li);
-    } else if (compatibility.blockers && compatibility.blockers.length) {
-      compatibility.blockers.forEach(item => { const li = document.createElement('li'); li.textContent = item; blockers.append(li); });
+    } else if ((compatibility.activationBlockers || []).length || (compatibility.blockers || []).length) {
+      [...(compatibility.blockers || []), ...(compatibility.activationBlockers || [])].forEach(item => { const li = document.createElement('li'); li.textContent = item; blockers.append(li); });
     } else {
       const li = document.createElement('li'); li.textContent = 'No unresolved compatibility blockers were detected.'; blockers.append(li);
     }

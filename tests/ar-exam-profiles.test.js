@@ -131,6 +131,7 @@ test('AIIMS CRE supplied rule set is compatible while preserving unspecified cri
     ar_practice_configuration: shared
   });
   assert.deepEqual(english.blockers, []);
+  assert.ok(english.activationBlockers.some(item => item.includes('native AIIMS timed-practice profiles')));
   assert.equal(english.durationSec, 900);
   assert.equal(english.passageQuantity, 2625);
   assert.equal(english.targetSpeed, 35);
@@ -149,6 +150,7 @@ test('AIIMS CRE supplied rule set is compatible while preserving unspecified cri
     }
   });
   assert.deepEqual(hindi.blockers, []);
+  assert.ok(hindi.activationBlockers.some(item => item.includes('native AIIMS timed-practice profiles')));
   assert.equal(hindi.passageQuantity, 2250);
   assert.equal(hindi.targetSpeed, 30);
 });

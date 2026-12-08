@@ -161,10 +161,11 @@ export function assessArPracticeCompatibility(profile, { nativeExams = [] } = {}
   const canonicalTemplateId = profile?.canonical_template_id ?? profile?.canonicalTemplateId ?? null;
   const isAiims = String(profile?.source_profile_slug ?? profile?.slug ?? '').toLowerCase().startsWith('aiims-cre-');
   const timedPracticeProfiles = isAiims ? resolveAiimsTimedPracticeProfiles(profile, nativeExams) : [];
-  if (isAiims && !timedPracticeProfiles.length) {
-    blockers.push('The required native AIIMS timed-practice profiles are missing, inactive, or do not match the configured practice rules.');
-  }
+  const activationBlockers = isAiims && !timedPracticeProfiles.length
+    ? ['The required native AIIMS timed-practice profiles are missing, inactive, or do not match the configured practice rules.']
+    : [];
   const canActivate = verificationStatus === 'verified' && blockers.length === 0
+    && activationBlockers.length === 0
     && (isAiims ? timedPracticeProfiles.length > 0 : Boolean(canonicalTemplateId));
 
   return {
@@ -185,18 +186,19 @@ export function assessArPracticeCompatibility(profile, { nativeExams = [] } = {}
     officialRulesStatus: String(officialRules.status ?? 'not stated'),
     activationMode: isAiims ? 'native_aiims_profiles' : (canonicalTemplateId ? 'canonical_template' : null),
     timedPracticeProfiles,
+    activationBlockers,
     blockers,
     canActivate
   };
 }
 
-export function normalizeArSourceProfile(profile) {
+export function normalizeArSourceProfile(profile, options = {}) {
   const config = readConfig(profile);
   const officialRules = readOfficialRules(profile);
   return {
     ...profile,
     ar_practice_configuration: config,
     official_rules: officialRules,
-    practiceCompatibility: assessArPracticeCompatibility(profile)
+    practiceCompatibility: assessArPracticeCompatibility(profile, options)
   };
 }
