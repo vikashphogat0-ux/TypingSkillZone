@@ -118,7 +118,7 @@ test('live progress updates during typing while performance metrics remain hidde
 });
 
 test('completed attempt records keyboard metrics and links to its saved report', () => {
-  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode\}/);
+  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig\.aiimsCre/);
   assert.match(testEngine, /sessionId:state\.sessionId/);
   assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\)/);
   assert.match(testEngine, /savedResultId=Number\(saved\?\.result\?\.id\)/);
@@ -266,9 +266,9 @@ test('typing workspace displays the actual textarea transcript without a transpa
 });
 
 test('result API accepts display mode and attempt mode metadata sent with saved sessions', () => {
-  assert.match(indexSource, /displayMode: z\.enum\(\['screen-to-screen', 'highlighted', 'paper-to-screen'\]\)\.optional\(\)/);
+  assert.match(indexSource, /displayMode: z\.enum\(\['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted'\]\)\.optional\(\)/);
   assert.match(indexSource, /attemptMode: z\.enum\(\['exam', 'mock', 'practice'\]\)\.optional\(\)/);
-  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode\}/);
+  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig\.aiimsCre/);
 });
 
 test('API validation errors are surfaced as useful text instead of object coercion', () => {
@@ -336,14 +336,14 @@ test('changing the visual mode updates the active panel visibility and selected-
   assert.match(testEngine, /elements\.passageArea\.hidden=paperMode/);
   assert.match(testEngine, /elements\.paperNotice\.hidden=!paperMode/);
   assert.match(testEngine, /elements\.layout\.dataset\.displayMode=displayMode/);
-  assert.match(testEngine, /Start '\+\(\{ 'screen-to-screen':'Screen-to-Screen','highlighted':'Highlighted','paper-to-screen':'Paper-to-Screen' \}/);
+  assert.match(testEngine, /Start '\+\(\{ 'screen-to-screen':'Screen-to-Screen','highlighted':'Highlighted','paper-to-screen':'Paper-to-Screen',unhighlighted:'Unhighlighted' \}/);
 });
 
 
 test('typing test document and engine modules bypass stale service-worker caches', () => {
   assert.match(indexSource, /if \(path === '\/test\.html'\)/);
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261207-r13/);
+  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261208-aiims-r1/);
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
   assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r13/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v3'/);

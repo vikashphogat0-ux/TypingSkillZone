@@ -1,4 +1,5 @@
 import { evaluateTyping, analyzeTyping, createLiveWordAligner } from '../typing-evaluator.js?v=tsz-simulator-20261207-r13';
+import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from '../aiims-cre-config.js?v=aiims-cre-20261208-r1';
 import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-simulator-20261207-r13';
 import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r5';
 (() => {
@@ -91,8 +92,9 @@ function setModalConfig(){
  const values=[
   formatTime(testConfig.duration),testConfig.language,
   testConfig.backspaceAllowed?'Allowed':'Not allowed',
-  testConfig.evaluationMode==='word'?'Whole-word':'Character-level',
-  testConfig.requiredNetWPM+' WPM',testConfig.minAccuracy+'%'
+  testConfig.aiimsCre?'Full + half mistake scoring':(testConfig.evaluationMode==='word'?'Whole-word':'Character-level'),
+  testConfig.aiimsCre?(testConfig.requiredNetWPM>0?testConfig.requiredNetWPM+' WPM':'No WPM threshold'):testConfig.requiredNetWPM+' WPM',
+  testConfig.aiimsCre?'Formula-based':testConfig.minAccuracy+'%'
  ];
  document.querySelectorAll('.config-list dd').forEach((node,index)=>{if(values[index]!==undefined)node.textContent=values[index];});
  elements.backspaceHint.hidden=false;
@@ -115,7 +117,7 @@ function applyTypingMode(value){
  elements.timerValue.textContent=formatTime(practice?0:testConfig.duration);
  const values=document.querySelectorAll('.config-list dd');
  if(values[0])values[0].textContent=practice?'No time limit':formatTime(testConfig.duration);
- if(values[4])values[4].textContent=practice?'Practice target · '+testConfig.requiredNetWPM+' WPM':testConfig.requiredNetWPM+' WPM';
+ if(values[4])values[4].textContent=practice?'Practice target · '+(testConfig.aiimsCre&&testConfig.requiredNetWPM===0?'Stroke gate only':testConfig.requiredNetWPM+' WPM'):(testConfig.aiimsCre&&testConfig.requiredNetWPM===0?'No WPM threshold':testConfig.requiredNetWPM+' WPM');
  elements.confirmStart.textContent=practice?'Start free practice':'Start selected interface';
  $('start-modal-title').textContent='Choose Your Typing Interface';
  $('typing-mode-description').textContent=practice
@@ -124,7 +126,7 @@ function applyTypingMode(value){
  if(elements.submitTest)elements.submitTest.textContent=practice?'Finish Practice':'Submit Test';
 }
 function applyDisplayMode(value){
- displayMode=['screen-to-screen','highlighted','paper-to-screen'].includes(value)?value:'screen-to-screen';
+ displayMode=['screen-to-screen','highlighted','paper-to-screen','unhighlighted'].includes(value)?value:'screen-to-screen';
  const radio=document.querySelector('input[name="display-mode"][value="'+displayMode+'"]');
  if(radio)radio.checked=true;
  elements.layout.dataset.displayMode=displayMode;
@@ -136,7 +138,8 @@ function applyDisplayMode(value){
  const labels={
   'screen-to-screen':'SCREEN TO SCREEN',
   highlighted:'HIGHLIGHTED MODE',
-  'paper-to-screen':'PAPER TO SCREEN'
+  'paper-to-screen':'PAPER TO SCREEN',
+  unhighlighted:'UNHIGHLIGHTED MODE'
  };
  if(elements.displayModeBadge){
   elements.displayModeBadge.textContent=labels[displayMode];
@@ -145,12 +148,13 @@ function applyDisplayMode(value){
  const descriptions={
   'screen-to-screen':'Reference passage above; typing area below. Word position follows your typed sequence.',
   highlighted:'The active reference word follows the aligned word sequence. Detailed errors appear after submission.',
-  'paper-to-screen':'The reference passage is hidden while typing. Download or print the A4 sheet; the same full error map appears after submission.'
+  'paper-to-screen':'The reference passage is hidden while typing. Download or print the A4 sheet; the same full error map appears after submission.',
+  unhighlighted:'Reference passage remains visible without word or error highlighting; automatic passage scrolling is disabled.'
  };
  const description=$('display-mode-description');
  if(description)description.textContent=descriptions[displayMode];
  const confirm=$('confirm-start');
- if(confirm&&mode!=='practice')confirm.textContent='Start '+({ 'screen-to-screen':'Screen-to-Screen','highlighted':'Highlighted','paper-to-screen':'Paper-to-Screen' }[displayMode]||'selected interface');
+ if(confirm&&mode!=='practice')confirm.textContent='Start '+({ 'screen-to-screen':'Screen-to-Screen','highlighted':'Highlighted','paper-to-screen':'Paper-to-Screen',unhighlighted:'Unhighlighted' }[displayMode]||'selected interface');
  renderPassage();
 }
 function renderPassageSheetInfo(){
@@ -255,6 +259,15 @@ function normalizeLiveWord(value){
 }
 function updatePassageWordStates(){
  if(!passageWordElements.length)return;
+ if(testConfig?.aiimsCre){
+  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
+  if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
+  if(elements.wordProgress)elements.wordProgress.hidden=true;
+  lastActivePassageWordIndex=-1;
+  return;
+ }
+ if(elements.liveWordStatus)elements.liveWordStatus.hidden=false;
+ if(elements.wordProgress)elements.wordProgress.hidden=false;
  const states=liveWordAligner?.getWordStates?.()||[];
  if(displayedAlignmentRevision!==liveAlignmentRevision){
   passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error'));
@@ -368,6 +381,15 @@ function renderTyped(){
  }
 }
 function calculateResults(){
+ if(testConfig.aiimsCre){
+  const analysis=analyzeTyping(passageContent,state.typedText);
+  const scored=evaluateAiimsCreTyping({
+   typedKeystrokes:units(state.typedText).length,
+   analysis,
+   durationSeconds:testConfig.duration
+  });
+  return applyAiimsCreQualification(scored,testConfig.examCode);
+ }
  return evaluateTyping({
   expectedText:passageContent,
   typedText:state.typedText,
@@ -443,7 +465,7 @@ async function saveResult(result){
  if(state.resultSaved&&state.savedResultId)return state.savedResultId;
  if(!state.sessionId)throw new Error('No practice session is linked to this test.');
  if(!state.sessionSaved){
-  const sessionPayload={grossWPM:result.grossWPM,netWPM:result.netWPM,accuracy:result.accuracy,errors:result.errorCount,typedText:state.typedText,inputMetrics:{...state.inputMetrics,displayMode,attemptMode:mode},status:'completed'};
+  const sessionPayload={grossWPM:result.grossWPM,netWPM:result.netWPM,accuracy:result.accuracy,errors:result.errorCount,typedText:state.typedText,inputMetrics:{...state.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig.aiimsCre?'AIIMS_CRE_15_MIN_50_STROKE':null,typedKeystrokes:result.typedLength,fullMistakes:result.fullMistakes??null,halfMistakes:result.halfMistakes??null,totalMistakes:result.totalMistakes??null,penaltyStrokes:result.penaltyStrokes??null,minimumKeystrokes:result.minimumKeystrokes??null},status:'completed'};
   await api('/api/practice/sessions/'+state.sessionId,{method:'PATCH',body:JSON.stringify(sessionPayload)});
   state.sessionSaved=true;
  }
@@ -494,7 +516,7 @@ function showEndModal(result){
  const badge=$('qualification-badge');badge.textContent=result.qualified?'Qualified':'Not Qualified';badge.className='qualification-badge '+(result.qualified?'success':'danger');
  const list=$('requirements-list');list.replaceChildren();
  Object.entries(result.requirements).forEach(([key,item])=>{
-  const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='netWPM'?'Minimum Net WPM':key==='accuracy'?'Minimum Accuracy':'Maximum Errors';
+  const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='netWPM'?'Minimum Net WPM':key==='accuracy'?'Minimum Accuracy':key==='keystrokes'?'Minimum Keystrokes':'Maximum Errors';
   dd.textContent=String(item.achieved)+' / '+String(item.required)+' '+(item.met?'✓ Met':'✗ Not met');list.append(dt,dd);
  });
 }
@@ -601,16 +623,27 @@ async function loadTest(){
    passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180,...stored};
   } catch { passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180}; }
   applyPassageFormatter();
+  const aiimsCreProfile=getAiimsCreProfile(passage.exam_code);
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
    examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,
-   duration:Math.max(60,Number(passage.duration_minutes||10)*60),requiredNetWPM:Number(passage.passing_wpm||0),
-   minAccuracy:Number(passage.passing_accuracy||0),maxErrors:passage.max_errors===null?null:Number(passage.max_errors),
-   backspaceAllowed:Number(passage.backspace_allowed)!==0,deleteAllowed:Number(passage.delete_allowed)===1,
+   aiimsCre:Boolean(aiimsCreProfile),minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??null,
+   duration:aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
+   requiredNetWPM:aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0),
+   minAccuracy:aiimsCreProfile?0:Number(passage.passing_accuracy||0),
+   maxErrors:aiimsCreProfile?null:(passage.max_errors===null?null:Number(passage.max_errors)),
+   backspaceAllowed:aiimsCreProfile?true:Number(passage.backspace_allowed)!==0,deleteAllowed:Number(passage.delete_allowed)===1,
    arrowKeysAllowed:Number(passage.arrow_keys_allowed)===1,pasteDisabled:Number(passage.paste_disabled)!==0,
-   showErrorsLive:Number(passage.show_errors_live)!==0,evaluationMode:passage.evaluation_mode==='word'?'word':'character',
+   showErrorsLive:aiimsCreProfile?false:Number(passage.show_errors_live)!==0,
+   evaluationMode:passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
+  if(aiimsCreProfile){
+   displayMode='unhighlighted';
+   mode='exam';
+   const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');
+   if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}
+  }
   setModalConfig();applyTypingMode(mode==='practice'?'practice':'exam');applyDisplayMode(displayMode);state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
   $('result-save-status').textContent='';$('retry-result-save').hidden=true;
   showStartModal();
