@@ -1546,8 +1546,12 @@ app.post('/api/admin/passages/:passageId/restore-source/:versionId', authMiddlew
 app.post('/api/admin/passages', authMiddleware, adminMiddleware, zValidator('json', passageSchema), async (c) => {
   const db = c.get('db');
   const data = c.req.valid('json');
-  const exam = await db.prepare('SELECT * FROM examinations WHERE id = ?').bind(data.examId).first();
+  const exam = await db.prepare('SELECT id, language, name, code FROM examinations WHERE id = ?').bind(data.examId).first();
   if (!exam) return c.json({ error: 'Examination not found.' }, 404);
+  if (String(exam.code || '').startsWith('AIIMS_CRE_')) {
+    const storedConfiguration = await db.prepare('SELECT profile_configuration FROM examinations WHERE id = ?').bind(data.examId).first();
+    exam.profile_configuration = storedConfiguration?.profile_configuration || '{}';
+  }
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
   const aiimsValidationError = validateAiimsCrePassage(exam, data.content, data.format);
   if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
