@@ -94,15 +94,15 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
   app.get('/api/popular-exams', async c => {
     const db = c.get('db');
     const groupRows = await db.prepare(`SELECT g.id, g.source_group_slug AS slug, g.name, g.display_order,
-      g.source_url, COUNT(gp.source_profile_id) AS profile_count
+      COUNT(gp.source_profile_id) AS profile_count
       FROM exam_popular_groups g
       LEFT JOIN exam_popular_group_profiles gp ON gp.group_id = g.id
       WHERE ${activeGroupFilter}
-      GROUP BY g.id, g.source_group_slug, g.name, g.display_order, g.source_url
+      GROUP BY g.id, g.source_group_slug, g.name, g.display_order
       ORDER BY g.display_order, g.name`).all();
     const group = String(c.req.query('group') || '').trim();
     const profileSql = `SELECT p.id, p.source_profile_slug AS slug, p.title, p.language,
-      p.source_profile_url AS source_url, p.ar_practice_configuration,
+      p.ar_practice_configuration,
       p.official_rules, p.guide_url, p.canonical_template_id, p.verification_status,
       gp.display_order AS group_display_order, g.source_group_slug AS group_slug,
       g.name AS group_name
@@ -124,7 +124,6 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
           slug: normalized.source_profile_slug || normalized.slug || row.slug || row.source_profile_slug,
           title: normalized.title,
           language: normalized.language,
-          sourceUrl: normalized.source_profile_url || normalized.source_url || row.source_url || row.source_profile_url,
           groups: [],
           durationSec: normalized.practiceCompatibility.durationSec,
           passageQuantity: normalized.practiceCompatibility.passageQuantity,
@@ -142,8 +141,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
     const selected = group ? profiles.filter(item => item.groups.some(entry => entry.slug === group)) : profiles;
     return c.json({
       success: true,
-      source: 'AR Typing Platform',
-      sourceUrl: 'https://www.artypingplatform.com/pages-home3/exams',
+      source: 'TypingSkillZone',
       groups: groupRows.results || [],
       profiles: selected,
       totalProfiles: profiles.length
@@ -154,14 +152,21 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
     const profile = await c.get('db').prepare(
       profileSelect + ' WHERE p.source_profile_slug = ?'
     ).bind(c.req.param('slug')).first();
-    if (!profile) return c.json({ error: 'AR source profile not found.' }, 404);
+    if (!profile) return c.json({ error: 'Examination profile not found.' }, 404);
     const memberships = await c.get('db').prepare(`SELECT g.source_group_slug AS slug, g.name
       FROM exam_popular_group_profiles gp
       JOIN exam_popular_groups g ON g.id = gp.group_id
       WHERE gp.source_profile_id = ? AND ${activeGroupFilter}
       ORDER BY g.display_order, gp.display_order`).bind(profile.id).all();
     const normalized = normalizeArSourceProfile(profile);
-    return c.json({ success: true, profile: normalized, groups: memberships.results || [] });
+    const publicProfile = { ...normalized, source_platform: 'TypingSkillZone' };
+    delete publicProfile.source_profile_url;
+    delete publicProfile.source_profile_slug;
+    delete publicProfile.source_platform_url;
+    publicProfile.official_rules = { ...(publicProfile.official_rules || {}) };
+    delete publicProfile.official_rules.source_url;
+    delete publicProfile.official_rules.guide_url;
+    return c.json({ success: true, profile: publicProfile, groups: memberships.results || [] });
   });
 
   app.get('/api/admin/ar-exam-profiles', authMiddleware, adminMiddleware, async c => {
@@ -302,7 +307,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       const db = c.get('db');
       const slug = c.req.param('slug');
       const current = await db.prepare(profileSelect + ' WHERE p.source_profile_slug = ?').bind(slug).first();
-      if (!current) return c.json({ error: 'AR source profile not found.' }, 404);
+      if (!current) return c.json({ error: 'Examination profile not found.' }, 404);
       const changes = c.req.valid('json');
       const next = {
         ...current,
