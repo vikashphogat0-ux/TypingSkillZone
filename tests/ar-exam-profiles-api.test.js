@@ -32,7 +32,7 @@ class FakeStatement {
   bind(...values) { this.values = values; return this; }
   async first() {
     if (this.sql.includes('FROM exam_source_profiles p')) {
-      return this.db.profile.source_profile_slug === this.values[0] ? structuredClone(this.db.profile) : null;
+      return this.db.profile.source_profile_slug === this.values[0] || this.db.profile.id === this.values[0] ? structuredClone(this.db.profile) : null;
     }
     if (this.sql.includes('FROM exam_templates')) {
       return this.db.template?.id === this.values[0] ? structuredClone(this.db.template) : null;
@@ -112,7 +112,10 @@ test('AR admin API loads source profiles and templates for an authorized admin',
 });
 
 test('AR review rejects verification with unresolved blockers without writing', async () => {
-  const db = createDatabase(), app = createApp(db);
+  const blockedProfile = createProfile({
+    ar_practice_configuration: { ...createProfile().ar_practice_configuration, display_mode: 'normal' }
+  });
+  const db = createDatabase({ profile: blockedProfile }), app = createApp(db);
   const response = await app.request('/api/admin/ar-exam-profiles/english-test', {
     method: 'PATCH', headers: adminHeaders,
     body: JSON.stringify({ verificationStatus: 'verified' })
