@@ -40,8 +40,17 @@ class FakeStatement {
     return null;
   }
   async all() {
-    if (this.sql.includes('FROM exam_popular_groups')) return { results: [] };
-    if (this.sql.includes('FROM exam_source_profiles p')) return { results: [structuredClone(this.db.profile)] };
+    if (this.sql.includes('FROM exam_popular_groups')) return { results: [{
+      id: 'group-1', slug: 'group-a', name: 'Group A', display_order: 1,
+      source_url: 'https://example.test/exams', profile_count: 1
+    }] };
+    if (this.sql.includes('FROM exam_source_profiles p')) return { results: [{
+      ...structuredClone(this.db.profile),
+      slug: this.db.profile.source_profile_slug,
+      source_url: this.db.profile.source_profile_url,
+      group_slug: 'group-a',
+      group_name: 'Group A'
+    }] };
     if (this.sql.includes('FROM exam_popular_group_profiles')) return { results: [] };
     if (this.sql.includes('FROM exam_templates')) return { results: this.db.template ? [structuredClone(this.db.template)] : [] };
     return { results: [] };
@@ -91,6 +100,18 @@ const adminHeaders = {
   authorization: 'Bearer test-token', 'x-test-role': 'admin',
   'content-type': 'application/json'
 };
+
+test('public AR catalogue returns the source slug used by profile detail links', async () => {
+  const db = createDatabase(), app = createApp(db);
+  const response = await app.request('/api/popular-exams');
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.success, true);
+  assert.equal(body.profiles.length, 1);
+  assert.equal(body.profiles[0].slug, 'english-test');
+  assert.equal(body.profiles[0].sourceUrl, 'https://example.test/english-test');
+  assert.deepEqual(body.profiles[0].groups, [{ slug: 'group-a', name: 'Group A' }]);
+});
 
 test('AR admin API rejects unauthenticated and non-admin requests', async () => {
   const db = createDatabase(), app = createApp(db);
