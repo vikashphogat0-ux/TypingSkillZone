@@ -203,7 +203,8 @@ const examinationSchema = z.object({
   pasteDisabled: z.boolean().default(true),
   showErrorsLive: z.boolean().default(true),
   passageFormat: z.enum(['continuous', 'paragraph', 'tabbed']).default('continuous'),
-  inputMode: z.enum(['paper-to-screen', 'screen-to-screen']).default('paper-to-screen')
+  inputMode: z.enum(['paper-to-screen', 'screen-to-screen']).default('paper-to-screen'),
+  profileConfiguration: z.record(z.string(), z.unknown()).optional()
 }).strict();
 
 const examinationUpdateSchema = examinationSchema.partial().strict().refine(
@@ -374,7 +375,7 @@ function timestampAfterSeconds(seconds) {
 }
 
 function validateAiimsCrePassage(exam, content, format) {
-  const profile = getAiimsCreProfile(exam?.code);
+  const profile = getAiimsCreProfile(exam);
   if (!profile) return null;
   if (!profile.passageFormats.includes(format)) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
   const keystrokes = countKeystrokes(content);
@@ -1235,7 +1236,7 @@ app.get('/api/admin/passages/next-number', authMiddleware, adminMiddleware, asyn
 app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidator('json', passageImportSchema), async (c) => {
   const db = c.get('db');
   const data = c.req.valid('json');
-  const exam = await db.prepare('SELECT id, language, name, code FROM examinations WHERE id = ?').bind(data.examId).first();
+  const exam = await db.prepare('SELECT * FROM examinations WHERE id = ?').bind(data.examId).first();
   if (!exam) return c.json({ error: 'Examination not found.' }, 404);
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
   const highest = await db.prepare('SELECT MAX(passage_number) AS last_number FROM passages WHERE exam_id = ?').bind(data.examId).first();
@@ -1531,7 +1532,7 @@ app.post('/api/admin/passages/:passageId/restore-source/:versionId', authMiddlew
 app.post('/api/admin/passages', authMiddleware, adminMiddleware, zValidator('json', passageSchema), async (c) => {
   const db = c.get('db');
   const data = c.req.valid('json');
-  const exam = await db.prepare('SELECT id, language, name, code FROM examinations WHERE id = ?').bind(data.examId).first();
+  const exam = await db.prepare('SELECT * FROM examinations WHERE id = ?').bind(data.examId).first();
   if (!exam) return c.json({ error: 'Examination not found.' }, 404);
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
   const aiimsValidationError = validateAiimsCrePassage(exam, data.content, data.format);
@@ -1550,11 +1551,11 @@ app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zVa
   if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
   const db = c.get('db');
   const data = c.req.valid('json');
-  const current = await db.prepare('SELECT p.*, e.language AS exam_language, e.code AS exam_code FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  const current = await db.prepare('SELECT p.*, e.language AS exam_language, e.code AS exam_code, e.profile_configuration AS profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
   if (!current) return c.json({ error: 'Passage not found.' }, 404);
   const language = data.language ?? current.language;
   if (String(language).toLowerCase() !== String(current.exam_language).toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
-  const aiimsValidationError = validateAiimsCrePassage({ code: current.exam_code }, data.content ?? current.content, data.format ?? current.format);
+  const aiimsValidationError = validateAiimsCrePassage({ code: current.exam_code, profile_configuration: current.profile_configuration }, data.content ?? current.content, data.format ?? current.format);
   if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
 
   if (data.originalContent !== undefined) {
@@ -1630,7 +1631,7 @@ app.get('/api/practice/passages', async (c) => {
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
   const rows = await c.get('db').prepare("SELECT id, exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, month, year, character_count, estimated_duration_seconds FROM passages WHERE exam_id = ? AND status = 'published' ORDER BY display_order, passage_number LIMIT 500").bind(profile.exam_id).all();
   const profileAccess = { id: profile.profile_id, exam_id: profile.exam_id, plan: profile.plan || 'free' };
-  const aiimsConfig = getAiimsCreProfile(profile.exam_code);
+  const aiimsConfig = getAiimsCreProfile(profile);
   if (aiimsConfig) profile.aiims_cre_config = {
     duration_seconds: aiimsConfig.durationSeconds,
     minimum_keystrokes: aiimsConfig.minimumKeystrokes,
@@ -1669,7 +1670,7 @@ app.get('/api/practice/passages/:passageId', async (c) => {
   if (!result) return c.json({ error: 'Passage not found for the selected examination profile.' }, 404);
   const allowed = await isPassageAvailableToStudent(c.get('db'), passageId, { id: result.profile_id, exam_id: result.exam_id, plan: result.profile_plan || 'free' }, c.get('user').userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
-  const aiimsConfig = getAiimsCreProfile(result.exam_code);
+  const aiimsConfig = getAiimsCreProfile(result);
   if (aiimsConfig) {
     const keystrokeCount = countKeystrokes(result.content || '');
     if (keystrokeCount < aiimsConfig.minimumKeystrokes) {
@@ -1699,7 +1700,7 @@ app.get('/api/exams', async (c) => {
     "SELECT * FROM examinations WHERE status = 'active' ORDER BY display_order"
   ).all();
   const items = (exams.results || []).map(exam => {
-    const config = getAiimsCreProfile(exam.code);
+    const config = getAiimsCreProfile(exam);
     return {
       ...exam,
       ...(config ? {
@@ -1907,13 +1908,13 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const source = String(referenceText);
   const transcript = String(typedText);
   const analysis = analyzeTyping(source, transcript);
-  const aiimsProfile = getAiimsCreProfile(record.exam_code);
+  const aiimsProfile = getAiimsCreProfile(record);
   const score = aiimsProfile
     ? applyAiimsCreQualification(evaluateAiimsCreTyping({
         typedKeystrokes: countKeystrokes(transcript),
         analysis,
         durationSeconds: aiimsProfile.durationSeconds
-      }), record.exam_code)
+      }), record)
     : evaluateTyping({
         expectedText: source,
         typedText: transcript,
