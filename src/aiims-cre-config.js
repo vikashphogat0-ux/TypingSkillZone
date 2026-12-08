@@ -2,87 +2,101 @@ export const AIIMS_CRE_PROFILES = Object.freeze({
   'AIIMS_CRE_LDC_UDC_JAA_SAA_EN': Object.freeze({
     group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'English',
     durationSeconds: 900, minimumKeystrokes: 2625, minimumNetWpm: 35,
-    keyboardOptions: [], passageFormats: ['paragraph', 'tabbed']
+    penaltyStrokesPerMistake: 50, keyboardOptions: [], passageFormats: ['paragraph', 'tabbed'],
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
   }),
   'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL': Object.freeze({
     group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
     durationSeconds: 900, minimumKeystrokes: 2250, minimumNetWpm: 30,
-    keyboardOptions: ['Mangal Inscript'], passageFormats: ['paragraph', 'tabbed']
+    penaltyStrokesPerMistake: 50, keyboardOptions: ['Mangal Inscript'], passageFormats: ['paragraph', 'tabbed'],
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
   }),
   'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI': Object.freeze({
     group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
     durationSeconds: 900, minimumKeystrokes: 2250, minimumNetWpm: 30,
-    keyboardOptions: ['Kruti Dev 010 (branch-permitted only)'], passageFormats: ['paragraph', 'tabbed']
+    penaltyStrokesPerMistake: 50, keyboardOptions: ['Kruti Dev 010 (branch-permitted only)'], passageFormats: ['paragraph', 'tabbed'],
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
   }),
   'AIIMS_CRE_LDC_UDC_JAA_SAA_HI': Object.freeze({
     group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
     durationSeconds: 900, minimumKeystrokes: 2250, minimumNetWpm: 30,
+    penaltyStrokesPerMistake: 50,
     keyboardOptions: ['Mangal Inscript', 'Kruti Dev 010 (branch-permitted only)'],
-    passageFormats: ['paragraph', 'tabbed']
+    passageFormats: ['paragraph', 'tabbed'], wordHighlightingEnabled: false,
+    errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
   }),
   'AIIMS_CRE_DEO_GRADE_A_EN': Object.freeze({
     group: 'AIIMS CRE', posts: ['DEO Grade A'], language: 'English',
     durationSeconds: 900, minimumKeystrokes: 2000, minimumNetWpm: null,
-    keyboardOptions: [], passageFormats: ['paragraph', 'tabbed']
+    penaltyStrokesPerMistake: 50, keyboardOptions: [], passageFormats: ['paragraph', 'tabbed'],
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
   })
 });
 
-export function getAiimsCreProfile(examCode) {
-  return AIIMS_CRE_PROFILES[String(examCode ?? '').trim().toUpperCase()] || null;
+function parseProfileConfiguration(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try { const parsed = JSON.parse(value); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}; }
+    catch { return {}; }
+  }
+  return {};
+}
+
+export function getAiimsCreProfile(examOrCode) {
+  const exam = examOrCode && typeof examOrCode === 'object' ? examOrCode : null;
+  const code = String(exam ? (exam.code ?? exam.exam_code ?? '') : (examOrCode ?? '')).trim().toUpperCase();
+  const base = AIIMS_CRE_PROFILES[code];
+  if (!base) return null;
+  const stored = parseProfileConfiguration(exam?.profile_configuration ?? exam?.exam_profile_configuration);
+  const override = stored.aiims_cre_config && typeof stored.aiims_cre_config === 'object'
+    ? stored.aiims_cre_config : {};
+  const profile = { ...base, ...override };
+  profile.durationSeconds = Number(profile.durationSeconds ?? (Number(exam?.duration_minutes) * 60) ?? base.durationSeconds);
+  profile.minimumKeystrokes = Number(profile.minimumKeystrokes);
+  profile.minimumNetWpm = profile.minimumNetWpm === null || profile.minimumNetWpm === '' ? null : Number(profile.minimumNetWpm);
+  profile.penaltyStrokesPerMistake = Number(profile.penaltyStrokesPerMistake ?? 50);
+  profile.keyboardOptions = Array.isArray(profile.keyboardOptions) ? profile.keyboardOptions.map(String) : [];
+  profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
+  return profile;
 }
 
 /**
- * AIIMS CRE scoring uses a 15-minute, five-strokes-per-word denominator.
- * Full mistakes count as 1; half mistakes count as 0.5; no ignored-error
- * category or automatic error relaxation is inferred.
+ * AIIMS CRE scoring uses a five-strokes-per-word denominator. Full mistakes
+ * count as 1 and half mistakes as 0.5; no ignored-error category is inferred.
  */
-export function evaluateAiimsCreTyping({ typedKeystrokes, analysis, durationSeconds = 900 }) {
+export function evaluateAiimsCreTyping({ typedKeystrokes, analysis, durationSeconds = 900, penaltyStrokesPerMistake = 50 }) {
   const duration = Number(durationSeconds);
-  if (!Number.isFinite(duration) || duration !== 900) {
-    throw new RangeError('AIIMS CRE timed sessions must use the configured 15-minute duration.');
+  if (!Number.isFinite(duration) || duration <= 0 || duration % 60 !== 0) {
+    throw new RangeError('AIIMS CRE timed sessions require a valid whole-minute duration.');
   }
   const typed = Math.max(0, Math.floor(Number(typedKeystrokes) || 0));
   const fullMistakes = Math.max(0, Number(analysis?.summary?.fullMistakes) || 0);
   const halfMistakes = Math.max(0, Number(analysis?.summary?.halfMistakes) || 0);
   const totalMistakes = fullMistakes + halfMistakes / 2;
-  const penaltyStrokes = 50 * totalMistakes;
-  const denominator = 5 * 15;
+  const penaltyStrokes = Math.max(0, Number(penaltyStrokesPerMistake) || 0) * totalMistakes;
+  const denominator = 5 * (duration / 60);
   const grossWpm = Number((typed / denominator).toFixed(2));
   const netWpm = Number((Math.max(0, typed - penaltyStrokes) / denominator).toFixed(2));
   const accuracy = grossWpm > 0 ? Number((netWpm / grossWpm * 100).toFixed(1)) : 0;
   return {
-    grossWPM: grossWpm,
-    netWPM: netWpm,
-    accuracy,
-    errorCount: totalMistakes,
-    fullMistakes,
-    halfMistakes,
-    totalMistakes,
-    penaltyStrokes,
-    typedLength: typed,
-    elapsed: duration,
-    qualified: false,
-    requirements: {}
+    grossWPM: grossWpm, netWPM: netWpm, accuracy, errorCount: totalMistakes,
+    fullMistakes, halfMistakes, totalMistakes, penaltyStrokes, typedLength: typed,
+    elapsed: duration, qualified: false, requirements: {}
   };
 }
 
-export function applyAiimsCreQualification(result, examCode) {
-  const profile = getAiimsCreProfile(examCode);
+export function applyAiimsCreQualification(result, examOrCode) {
+  const profile = getAiimsCreProfile(examOrCode);
   if (!profile) return result;
   const keystrokeGateMet = result.typedLength >= profile.minimumKeystrokes;
   const speedGateMet = profile.minimumNetWpm === null || result.netWPM >= profile.minimumNetWpm;
   return {
-    ...result,
-    qualified: keystrokeGateMet && speedGateMet,
-    minimumKeystrokes: profile.minimumKeystrokes,
-    minimumNetWPM: profile.minimumNetWpm,
-    keystrokeGateMet,
-    speedGateMet,
+    ...result, qualified: keystrokeGateMet && speedGateMet,
+    minimumKeystrokes: profile.minimumKeystrokes, minimumNetWPM: profile.minimumNetWpm,
+    keystrokeGateMet, speedGateMet,
     requirements: {
       keystrokes: { required: profile.minimumKeystrokes, achieved: result.typedLength, met: keystrokeGateMet },
-      ...(profile.minimumNetWpm === null ? {} : {
-        netWPM: { required: profile.minimumNetWpm, achieved: result.netWPM, met: speedGateMet }
-      })
+      ...(profile.minimumNetWpm === null ? {} : { netWPM: { required: profile.minimumNetWpm, achieved: result.netWPM, met: speedGateMet } })
     }
   };
 }
