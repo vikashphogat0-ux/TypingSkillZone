@@ -214,6 +214,22 @@ test('AR catalogue route and page aliases are registered without replacing exist
   assert.match(auth, /AR source-profile review writes their own before\/after audit record/);
 });
 
+
+test('AIIMS CRE migration updates exactly the two AIIMS source profiles and does not touch other groups', async () => {
+  const migration = await read('migrations/0011_aiims_cre_verified_typing_rules.sql');
+  assert.equal((migration.match(/UPDATE exam_source_profiles/g) || []).length, 2);
+  assert.match(migration, /aiims-cre-english-typing-skill-test/);
+  assert.match(migration, /aiims-cre-hindi-typing-skill-test/);
+  assert.match(migration, /verification_status = 'verified'/);
+  assert.match(migration, /'\$\.passage_formats', json\('\["paragraph","tabbed"\]'\)/);
+  assert.match(migration, /'\$\.penalty_strokes_per_total_mistake', 50/);
+  assert.match(migration, /'\$\.minimum_keystroke_gate', 2625/);
+  assert.match(migration, /'\$\.minimum_keystroke_gate', 2250/);
+  assert.match(migration, /'minimum_keystrokes',2000/);
+  assert.match(migration, /No automatic error relaxation is specified/);
+  assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
+});
+
 test('D1 migration includes all imported AR group, unique-profile and membership rows additively', async () => {
   const migration = await read('migrations/0009_ar_exam_profiles.sql');
   assert.match(migration, /CREATE TABLE IF NOT EXISTS exam_popular_groups/);
