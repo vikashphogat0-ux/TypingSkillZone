@@ -80,7 +80,7 @@ test('optional real Neon integration uses an isolated temporary fixture and tran
     t.skip('Set TSZ_NEON_TEST_DATABASE_URL to a disposable Neon test database; production URLs must not be used.');
     return;
   }
-  assert.match(databaseUrl, /^postgres(?:ql)?:\\/\\//i, 'test URL must be PostgreSQL');
+  assert.ok(databaseUrl.startsWith('postgres://') || databaseUrl.startsWith('postgresql://'), 'test URL must be PostgreSQL');
 
   const { neon } = await import('@neondatabase/serverless');
   const sql = neon(databaseUrl, { fullResults: true });
