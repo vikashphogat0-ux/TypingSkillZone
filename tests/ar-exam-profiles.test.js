@@ -193,7 +193,7 @@ test('AR catalogue route and page aliases are registered without replacing exist
   const admin = await read('admin-ar-exam-profiles.html');
   const auth = await read('src/middleware/auth.js');
   assert.match(source, /registerArExamProfileRoutes\(app/);
-  assert.match(source, /'\/admin\/ar-exam-profiles': '\/admin-ar-exam-profiles\.html'/);
+  assert.match(source, /'\/admin\/exam-profile-configuration': '\/admin-ar-exam-profiles\.html'/);
   assert.match(source, /app\.get\('\/exam-profiles\/:slug'/);
   assert.match(route, /app\.get\('\/api\/popular-exams'/);
   assert.match(route, /app\.patch\('\/api\/admin\/ar-exam-profiles\/:slug'/);
