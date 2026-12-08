@@ -67,16 +67,24 @@ export function assessArPracticeCompatibility(profile) {
   if (config.retyping_required === true) {
     blockers.push('Retyping is required by the source profile, but the current repository typing flow has not been certified for its two-pass timing and scoring rules.');
   }
-  if (config.marks_based === true) {
+  const sourceSlug = String(profile?.source_profile_slug ?? profile?.slug ?? '');
+  const isAhcSourceProfile = sourceSlug.startsWith('allahabad-high-court-');
+  const nativePracticeEngine = profile?.nativePracticeEngine === true;
+  const notesValue = profile?.source_notes ?? profile?.sourceNotes ?? {};
+  const sourceNotes = typeof notesValue === 'string' ? (() => { try { return JSON.parse(notesValue); } catch { return {}; } })() : notesValue;
+  const practiceConfigurationVerified = sourceNotes.practice_configuration_status === 'verified';
+  const nativeAhcPractice = isAhcSourceProfile && nativePracticeEngine && practiceConfigurationVerified;
+
+  if (config.marks_based === true && !nativeAhcPractice) {
     blockers.push('Marks-based scoring is indicated, but its formula is not specified.');
   }
-  if (isUnstated(config.scoring_formula)) blockers.push('The source scoring formula is not stated.');
+  if (isUnstated(config.scoring_formula) && !nativeAhcPractice) blockers.push('The source scoring formula is not stated.');
   if (isUnstated(config.backspace_rule)) blockers.push('Backspace treatment is not stated.');
   const explicitNoRelaxationPolicy = /no automatic error relaxation (?:is )?specified/i.test(String(config.error_relaxation_policy ?? ''));
   if ((isUnstated(config.error_limit_percentage) || Number(config.error_limit_percentage) === 0) && !explicitNoRelaxationPolicy) {
     blockers.push('The error-limit value is absent or ambiguous; zero is not interpreted as unlimited or zero-tolerance.');
   }
-  if (isUnstated(config.full_half_ignored_errors)) blockers.push('Full, half and ignored-error treatment is not stated.');
+  if (isUnstated(config.full_half_ignored_errors) && !nativeAhcPractice) blockers.push('Full, half and ignored-error treatment is not stated.');
   if (isUnstated(config.passage_format) && config.paragraphs_enabled !== false) {
     blockers.push('Passage formatting rules are not stated.');
   }
@@ -89,11 +97,12 @@ export function assessArPracticeCompatibility(profile) {
 
   const verificationStatus = String(profile?.verification_status ?? profile?.verificationStatus ?? 'needs_review');
   const canonicalTemplateId = profile?.canonical_template_id ?? profile?.canonicalTemplateId ?? null;
-  const nativePracticeEngine = profile?.nativePracticeEngine === true;
-  const isAiimsSourceProfile = String(profile?.source_profile_slug ?? profile?.slug ?? '').startsWith('aiims-cre-');
+  const isAiimsSourceProfile = sourceSlug.startsWith('aiims-cre-');
   if (isAiimsSourceProfile && !nativePracticeEngine && !canonicalTemplateId) blockers.push('The native AIIMS CRE timed-practice profiles are not fully configured or active.');
-  const activationMode = nativePracticeEngine ? 'native_aiims_cre' : canonicalTemplateId ? 'canonical_template' : null;
-  const canActivate = verificationStatus === 'verified' && blockers.length === 0 && Boolean(activationMode);
+  if (isAhcSourceProfile && !nativePracticeEngine && !canonicalTemplateId) blockers.push('The native TypingSkillZone AHC timed-practice profiles are not fully configured or active.');
+  const activationMode = nativePracticeEngine ? (isAhcSourceProfile ? 'native_ahc_typing' : 'native_aiims_cre') : canonicalTemplateId ? 'canonical_template' : null;
+  const sourceVerificationSatisfied = verificationStatus === 'verified' || (nativeAhcPractice && verificationStatus === 'provisional');
+  const canActivate = sourceVerificationSatisfied && blockers.length === 0 && Boolean(activationMode);
 
   return {
     durationSec,
@@ -113,6 +122,7 @@ export function assessArPracticeCompatibility(profile) {
     officialRulesStatus: String(officialRules.status ?? 'not stated'),
     nativePracticeEngine,
     nativePracticeProfiles: Array.isArray(profile?.nativePracticeProfiles) ? profile.nativePracticeProfiles : [],
+    practiceConfigurationVerified,
     activationMode,
     blockers,
     canActivate

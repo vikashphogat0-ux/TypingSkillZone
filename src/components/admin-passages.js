@@ -1,6 +1,7 @@
 import { formatPassageText, splitSourceParagraphs } from './passage-formatting.js';
 import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
+import { getAhcTypingProfile } from '../ahc-typing-config.js';
 
 (() => {
 'use strict';
@@ -18,6 +19,7 @@ const MAX_SOURCE_FILES=20,MAX_PASSAGE_CANDIDATES=100,IMPORT_BATCH_SIZE=10;
 let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1;
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
+function applyAhcFontRule(){const profile=getAhcTypingProfile(currentExam()),select=$('#format-font-family');if(!select)return;const isHindi=profile?.language==='Hindi',fontFamily=isHindi?'mangal':'auto';if(isHindi){select.value='mangal';select.disabled=true;}else{if(select.disabled&&select.value==='mangal')select.value='auto';select.disabled=false;}queue.forEach(item=>{if(item&&!item.error)item.config={...(item.config||defaults),fontFamily};});if(currentItem()&&!currentItem().error)currentItem().config={...(currentItem().config||defaults),fontFamily};}
 const textSource=()=>$('#passage-source-content').value||'';
 const examText=()=>$('#passage-content').value||'';
 const format=()=>document.querySelector('input[name="passage-format"]:checked')?.value||'continuous';
@@ -181,23 +183,38 @@ function renderPreview(){
  $('#exam-paper').style.maxWidth=c.containerWidth+'px';
  $('#exam-paper-title').textContent=$('#passage-title').value.trim()||'Passage title preview';
  $('#exam-paper-brand-exam').textContent=(currentExam()?.name||'Select an examination')+' · '+($('#passage-language').value||'Language not set').toUpperCase();
+ const ahcProfile=getAhcTypingProfile(currentExam()),inputMode=ahcProfile?.inputMode||currentExam()?.input_mode||'paper-to-screen',modeLabel=String(inputMode).toLowerCase()==='screen-to-screen'?'SCREEN TO SCREEN':'PAPER TO SCREEN';
+ $('#preview-input-mode').textContent=modeLabel.replaceAll(' ','-');$('#exam-paper-input-mode').textContent=modeLabel;
  $('#exam-paper-record-id').textContent=editing?'PASSAGE RECORD ID · '+editing.id:'PASSAGE NUMBER · '+String(previewPassageNumber()).padStart(2,'0')+' · ID ASSIGNED ON SAVE';
  const paperMetrics=metrics(source);$('#exam-paper-word-count').textContent=paperMetrics.words;$('#exam-paper-character-count').textContent=paperMetrics.chars;
  $('#preview-exam-name').textContent=currentExam()?.name||'Select an examination';
  $('#preview-format-label').textContent=(names[f]||'Custom')+' format';
  const m=metrics(source);$('#preview-metrics').textContent=m.words+' words · '+m.chars+' characters · '+m.paragraphs+' paragraphs';
 }
-function updateAiimsGuidance(){
- const node=$('#aiims-profile-guidance'),exam=currentExam(),profile=getAiimsCreProfile(exam);
+function updateExamGuidance(){
+ const node=$('#aiims-profile-guidance'),exam=currentExam(),aiims=getAiimsCreProfile(exam),ahc=getAhcTypingProfile(exam);
  node.replaceChildren();
- if(!profile){node.hidden=true;return;}
- const strokes=countKeystrokes(examText());
- const lines=['Duration: 15 minutes','Minimum examination-text keystrokes: '+profile.minimumKeystrokes.toLocaleString('en-IN'),profile.minimumNetWpm===null?'Net WPM gate: Not specified for this profile':'Minimum net speed: '+profile.minimumNetWpm+' WPM','Allowed passage formats: '+profile.passageFormats.join(' / '),profile.keyboardOptions.length?'Keyboard options: '+profile.keyboardOptions.join('; '):'Language: '+profile.language];
- const heading=document.createElement('strong');heading.textContent='AIIMS CRE timed-practice requirements';
+ if(!aiims&&!ahc){node.hidden=true;return;}
+ let lines=[],headingText='',valid=false,progressText='';
+ if(aiims){
+  const strokes=countKeystrokes(examText());
+  lines=['Duration: 15 minutes','Minimum examination-text keystrokes: '+aiims.minimumKeystrokes.toLocaleString('en-IN'),aiims.minimumNetWpm===null?'Net WPM gate: Not specified for this profile':'Minimum net speed: '+aiims.minimumNetWpm+' WPM','Allowed passage formats: '+aiims.passageFormats.join(' / '),aiims.keyboardOptions.length?'Keyboard options: '+aiims.keyboardOptions.join('; '):'Language: '+aiims.language];
+  headingText='AIIMS CRE timed-practice requirements';
+  progressText='Current examination text: '+strokes.toLocaleString('en-IN')+' / '+aiims.minimumKeystrokes.toLocaleString('en-IN')+' keystrokes';
+  valid=strokes>=aiims.minimumKeystrokes&&aiims.passageFormats.includes(format());
+ } else {
+  const words=metrics(examText()).words;
+  lines=['Duration: '+(ahc.durationSeconds/60)+' minutes','Target passage: at least '+ahc.targetWords+' words','Minimum net speed: '+ahc.minimumNetWpm+' WPM','Marks: '+ahc.maximumMarks+' total; minimum '+ahc.minimumMarks,'Allowed formats: '+ahc.passageFormats.join(' / '),'Word deduction: '+ahc.maximumMarks+' / actual passage words per wrong or omitted word','Interface: screen-to-screen; no highlighting; manual scroll; Backspace enabled',ahc.keyboardOptions.length?'Hindi keyboard: Mangal Inscript only; passage font: Mangal Unicode':'English keyboard: no AHC-specific layout configured'];
+  if(ahc.shorthandComponent?.status==='pending')lines.push('Stenographer shorthand: separate 50-mark component pending its own rules');
+  headingText='TypingSkillZone AHC timed-practice requirements';
+  progressText='Current examination text: '+words.toLocaleString('en-IN')+' / '+ahc.targetWords.toLocaleString('en-IN')+' words';
+  valid=words>=ahc.targetWords&&ahc.passageFormats.includes(format())&&(!ahc.keyboardOptions.length||String(exam?.keyboard||'').includes('Mangal Inscript'));
+ }
+ const heading=document.createElement('strong');heading.textContent=headingText;
  const detail=document.createElement('span');detail.textContent=lines.join(' · ');
- const progress=document.createElement('small');progress.textContent='Current examination text: '+strokes.toLocaleString('en-IN')+' / '+profile.minimumKeystrokes.toLocaleString('en-IN')+' keystrokes';
- node.append(heading,detail,progress);node.hidden=false;
- node.dataset.valid=String(strokes>=profile.minimumKeystrokes&&profile.passageFormats.includes(format()));
+ const progress=document.createElement('small');progress.textContent=progressText;
+ node.append(heading,detail,progress);node.hidden=false;node.dataset.valid=String(valid);
+
 }
 function validate(){
  const errors=[],warnings=[],exam=currentExam(),source=textSource(),content=examText();
@@ -212,6 +229,13 @@ function validate(){
   if(!aiimsProfile.passageFormats.includes(format()))errors.push('AIIMS CRE passages must use paragraph or tabbed formatting.');
   if(keystrokes<aiimsProfile.minimumKeystrokes)errors.push('AIIMS CRE requires at least '+aiimsProfile.minimumKeystrokes.toLocaleString('en-IN')+' examination-text keystrokes. Current passage: '+keystrokes.toLocaleString('en-IN')+'.');
  }
+ const ahcProfile=getAhcTypingProfile(exam);
+ if(ahcProfile){
+  const words=metrics(content).words;
+  if(!ahcProfile.passageFormats.includes(format()))errors.push('AHC practice passage format is not supported by this profile.');
+  if(words<ahcProfile.targetWords)errors.push('TypingSkillZone AHC requires at least '+ahcProfile.targetWords+' words for this profile. Current passage: '+words+'.');
+  if(ahcProfile.keyboardOptions.length&&!String(exam?.keyboard||'').includes('Mangal Inscript'))errors.push('AHC Hindi profiles require Mangal Inscript only.');
+ }
  if(format()==='tabbed'){
   const paragraphs=content.split(/\n+/u).filter(paragraph=>paragraph.trim());
   if(!paragraphs.length||!paragraphs.every(paragraph=>paragraph.startsWith('\t')))warnings.push('Tab & Para is selected, but every paragraph must begin with an actual Tab character. Apply the formatter.');
@@ -224,7 +248,7 @@ function validate(){
   const i=document.createElement('span');i.textContent=icon;const t=document.createElement('span');t.textContent=label;row.append(i,t);list.append(row);
  });
  if(!errors.length&&!warnings.length){const row=document.createElement('div');row.className='validation-item is-valid';row.innerHTML='<span>✓</span><span>Content, source, language and metadata validation passed.</span>';list.append(row);}
- updateAiimsGuidance();
+ updateExamGuidance();
  const state=$('#validation-state');state.textContent=errors.length?errors.length+' errors':warnings.length?warnings.length+' warnings':'Ready';
  state.className='state-chip '+(errors.length?'state-chip--pending':'state-chip--editable');
  return errors.length===0;
@@ -312,6 +336,7 @@ function selectQueue(index){
  $('#passage-title-auto').checked=item.titleMode!=='manual';$('#passage-title').value=item.titleMode==='manual'?item.title:generatedPassageTitle(previewPassageNumber(index));$('#passage-title').readOnly=$('#passage-title-auto').checked;
  $('#source-edit-approval').hidden=true;$('#source-change-reason').value='';
  $('#passage-language').value=currentExam()?.language||'';
+ applyAhcFontRule();
  $('#passage-duration').value='';
  radio(item.format);setConfig(item.config||defaults);updateSourceLock();setSourceMeta(item);renderStructuredReview(item);renderMetrics();renderPreview();updateQueue();setStep(1);
 }
@@ -441,14 +466,17 @@ async function loadExams(){
  const data=await api('/api/admin/exams');exams=data.exams||[];
  const main=$('#passage-exam'),filter=$('#passage-exam-filter');
  main.replaceChildren(new Option('Select examination',''));filter.replaceChildren(new Option('All examinations','0'));
+ const ahcGroup=document.createElement('optgroup');ahcGroup.label='Allahabad High Court · TypingSkillZone practice';
  const aiimsGroup=document.createElement('optgroup');aiimsGroup.label='AIIMS CRE timed practice profiles';
  const otherGroup=document.createElement('optgroup');otherGroup.label='Other examination profiles';
- exams.forEach(e=>{const option=new Option(e.name+' · '+e.code,e.id);(getAiimsCreProfile(e)?aiimsGroup:otherGroup).append(option);filter.add(new Option(e.name+' · '+e.code,e.id));});
+ exams.forEach(e=>{const option=new Option(e.name+' · '+e.code,e.id);(getAhcTypingProfile(e)?ahcGroup:getAiimsCreProfile(e)?aiimsGroup:otherGroup).append(option);filter.add(new Option(e.name+' · '+e.code,e.id));});
+ if(ahcGroup.children.length)main.add(ahcGroup);
  if(aiimsGroup.children.length)main.add(aiimsGroup);
  if(otherGroup.children.length)main.add(otherGroup);
  if(exams.length)main.value=String(exams[0].id);
  $('#passage-language').value=currentExam()?.language||'';
- updateAiimsGuidance();
+ applyAhcFontRule();
+ updateExamGuidance();
  await refreshNextNumber();
 }
 async function loadLibrary(){
@@ -625,6 +653,7 @@ function bind(){
  $('#studio-new').addEventListener('click',()=>{queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
  $('#passage-exam').addEventListener('change',async()=>{
   $('#passage-language').value=currentExam()?.language||'';
+ applyAhcFontRule();
   $('#passage-number').value='';
   const profile=getAiimsCreProfile(currentExam());
   if(profile&&!profile.passageFormats.includes(format())){

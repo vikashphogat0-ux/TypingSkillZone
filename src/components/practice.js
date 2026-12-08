@@ -26,7 +26,8 @@ function renderProfiles(){
   const status=document.createElement('span');status.className='student-status';status.textContent=profile.status||'active';
   top.append(title,status);
   const aiims=exam?.aiims_cre_config;
-  const summary=document.createElement('p');summary.textContent=(profile.language||exam?.language||'')+' · '+(profile.keyboard||exam?.keyboard||'')+' · '+(aiims?'15-minute timed session':(exam?.duration_minutes||10)+' minute test');
+  const ahc=exam?.ahc_typing_config;
+  const summary=document.createElement('p');summary.textContent=(profile.language||exam?.language||'')+' · '+(profile.keyboard||exam?.keyboard||'')+' · '+(aiims?'15-minute timed session':ahc?(Number(ahc.duration_seconds)/60)+'-minute AHC timed practice':(exam?.duration_minutes||10)+' minute test');
   const meta=document.createElement('div');meta.className='student-card-meta';
   const facts=aiims
    ? ['Minimum '+aiims.minimum_keystrokes+' keystrokes',aiims.minimum_net_wpm===null?'No WPM threshold':aiims.minimum_net_wpm+' net WPM','Backspace enabled','No live word/error highlighting','No automatic passage scrolling',Number(profile.progress||0)+'% stored progress']

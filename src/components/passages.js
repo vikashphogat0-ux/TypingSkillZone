@@ -24,6 +24,7 @@ function renderPassages(profile,payload){
   const desc=document.createElement('p');desc.textContent=passage.language+' · '+(formatLabels[passage.format]||passage.format)+' · '+passage.difficulty;
   const meta=document.createElement('div');meta.className='student-card-meta';
   const aiims=profile.aiims_cre_config;
+  const ahc=profile.ahc_typing_config;
   const facts=aiims
    ? [aiims.duration_seconds/60+' min timed session',passage.keystroke_count+' / '+aiims.minimum_keystrokes+' minimum strokes',aiims.minimum_net_wpm===null?'No WPM threshold':aiims.minimum_net_wpm+' net WPM',profile.profile_keyboard||profile.exam_keyboard||'Keyboard not specified']
    : [passage.word_count+' words',profile.duration_minutes+' min test',profile.passing_wpm+' WPM qualifying speed'];
@@ -44,7 +45,7 @@ function renderPassages(profile,payload){
    }catch(error){show('Could not download this passage PDF: '+(error.message||'Please try again.'),'error');}
    finally{download.disabled=false;download.textContent=originalLabel;}
   });
-  if(!aiims)actions.append(practice);
+  if(!aiims&&!ahc)actions.append(practice);
   actions.prepend(start);actions.append(download);card.append(top,desc,meta,actions);grid.append(card);
  });
 }

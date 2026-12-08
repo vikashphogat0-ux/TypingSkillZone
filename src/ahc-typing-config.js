@@ -1,0 +1,131 @@
+export const AHC_TYPING_PROFILES = Object.freeze({
+  AHC_JA_PA_EN: Object.freeze({
+    group: 'AHC Group C', posts: ['Junior Assistant', 'Paid Apprentice'], language: 'English',
+    durationSeconds: 600, targetWords: 300, minimumNetWpm: 30, maximumMarks: 25, minimumMarks: 10,
+    keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
+    backspaceAllowed: true, inputMode: 'screen-to-screen', shorthandComponent: null
+  }),
+  AHC_JA_PA_HI_MANGAL: Object.freeze({
+    group: 'AHC Group C', posts: ['Junior Assistant', 'Paid Apprentice'], language: 'Hindi',
+    durationSeconds: 600, targetWords: 250, minimumNetWpm: 25, maximumMarks: 25, minimumMarks: 10,
+    keyboardOptions: ['Mangal Inscript'], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
+    backspaceAllowed: true, inputMode: 'screen-to-screen', shorthandComponent: null
+  }),
+  AHC_STENO_EN: Object.freeze({
+    group: 'AHC Stenographer Grade III', posts: ['Stenographer Grade III'], language: 'English',
+    durationSeconds: 600, targetWords: 300, minimumNetWpm: 30, maximumMarks: 25, minimumMarks: 10,
+    keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
+    backspaceAllowed: true, inputMode: 'screen-to-screen',
+    shorthandComponent: { status: 'pending', maximumMarks: 50 }
+  }),
+  AHC_STENO_HI_MANGAL: Object.freeze({
+    group: 'AHC Stenographer Grade III', posts: ['Stenographer Grade III'], language: 'Hindi',
+    durationSeconds: 600, targetWords: 250, minimumNetWpm: 25, maximumMarks: 25, minimumMarks: 10,
+    keyboardOptions: ['Mangal Inscript'], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
+    backspaceAllowed: true, inputMode: 'screen-to-screen',
+    shorthandComponent: { status: 'pending', maximumMarks: 50 }
+  }),
+  AHC_RO_ARO_CA_EN: Object.freeze({
+    group: 'AHC High Court Cadre',
+    posts: ['Review Officer', 'Assistant Review Officer', 'Computer Assistant'], language: 'English',
+    durationSeconds: 1200, targetWords: 500, minimumNetWpm: 25, maximumMarks: 50, minimumMarks: 25,
+    keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
+    backspaceAllowed: true, inputMode: 'screen-to-screen', shorthandComponent: null
+  })
+});
+
+function readObject(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try { const parsed = JSON.parse(value); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}; }
+    catch { return {}; }
+  }
+  return {};
+}
+
+export function getAhcTypingProfile(examOrCode) {
+  const exam = examOrCode && typeof examOrCode === 'object' ? examOrCode : null;
+  const code = String(exam ? (exam.code ?? exam.exam_code ?? '') : (examOrCode ?? '')).trim().toUpperCase();
+  const base = AHC_TYPING_PROFILES[code];
+  if (!base) return null;
+  const stored = readObject(exam?.profile_configuration ?? exam?.exam_profile_configuration);
+  const direct = exam?.ahc_typing_config;
+  const override = direct && typeof direct === 'object' ? direct : readObject(stored.ahc_typing_config);
+  const profile = { ...base, ...override };
+  profile.durationSeconds = Number(profile.durationSeconds);
+  profile.targetWords = Number(profile.targetWords);
+  profile.minimumNetWpm = Number(profile.minimumNetWpm);
+  profile.maximumMarks = Number(profile.maximumMarks);
+  profile.minimumMarks = Number(profile.minimumMarks);
+  profile.keyboardOptions = Array.isArray(profile.keyboardOptions) ? profile.keyboardOptions.map(String) : [];
+  profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
+  profile.minimumKeystrokes = profile.targetWords * 5;
+  return profile;
+}
+
+export function countPassageWords(value) {
+  const text = String(value ?? '').trim();
+  return text ? text.split(/\s+/u).length : 0;
+}
+
+export function validateAhcTypingPassage(examOrCode, content, format, formatterConfig) {
+  const profile = getAhcTypingProfile(examOrCode);
+  if (!profile) return null;
+  const words = countPassageWords(content);
+  if (words < profile.targetWords) {
+    return 'TypingSkillZone AHC practice requires at least ' + profile.targetWords.toLocaleString('en-IN') + ' words for this profile; this passage has ' + words.toLocaleString('en-IN') + '.';
+  }
+  if (!profile.passageFormats.includes(String(format ?? '').toLowerCase())) {
+    return 'This AHC practice profile does not support the selected passage format.';
+  }
+  if (profile.language === 'Hindi') {
+    const formatter = readObject(formatterConfig);
+    const fontFamily = String(formatter.fontFamily ?? formatter.font_family ?? '').toLowerCase();
+    if (fontFamily !== 'mangal') return 'TypingSkillZone AHC Hindi passages must use the Mangal Unicode font with the Mangal Inscript keyboard layout.';
+  }
+  return null;
+}
+
+export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) {
+  if (!profile || !analysis) throw new TypeError('AHC scoring requires a profile and typing analysis.');
+  const duration = Number(durationSeconds);
+  if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('AHC timed practice requires a positive duration.');
+  const rows = Array.isArray(analysis.rows) ? analysis.rows : [];
+  const omittedWords = rows.filter(row => row.status === 'missing').length + (Number(analysis.wordStats?.unattemptedWords) || 0);
+  const wrongWords = rows.filter(row =>
+    row.status === 'wrong' || row.status === 'partial' || row.status === 'extra' ||
+    (row.status === 'correct' && Boolean(row.spacingError))
+  ).length;
+  const errorCount = wrongWords + omittedWords;
+  const referenceWords = Math.max(1, Number(analysis.wordStats?.referenceWords) || profile.targetWords);
+  const typedWords = Number(analysis.wordStats?.typedWords) || 0;
+  const correctWords = rows.filter(row => row.status === 'correct' && !row.spacingError).length;
+  const minutes = duration / 60;
+  const grossWPM = Number((typedWords / minutes).toFixed(2));
+  const netWPM = Number((correctWords / minutes).toFixed(2));
+  const deduction = errorCount * (profile.maximumMarks / referenceWords);
+  const marksObtained = Math.max(0, Math.min(profile.maximumMarks, profile.maximumMarks - deduction));
+  const marksDisplay = Number(marksObtained.toFixed(2));
+  const accuracy = Number((marksObtained / profile.maximumMarks * 100).toFixed(1));
+  const speedGateMet = netWPM >= profile.minimumNetWpm;
+  const marksGateMet = marksObtained >= profile.minimumMarks;
+  return {
+    grossWPM, netWPM, accuracy, errorCount, wrongWords, omittedWords,
+    correctWords, typedWords, marksObtained: marksDisplay,
+    marksObtainedExact: marksObtained, maximumMarks: profile.maximumMarks,
+    minimumMarks: profile.minimumMarks, minimumNetWPM: profile.minimumNetWpm,
+    marksPerWordNumerator: profile.maximumMarks,
+    marksPerWordDenominator: referenceWords,
+    elapsed: duration, qualified: speedGateMet && marksGateMet,
+    speedGateMet, marksGateMet,
+    requirements: {
+      netWPM: { required: profile.minimumNetWpm, achieved: netWPM, met: speedGateMet },
+      marks: { required: profile.minimumMarks, achieved: marksDisplay, met: marksGateMet }
+    }
+  };
+}

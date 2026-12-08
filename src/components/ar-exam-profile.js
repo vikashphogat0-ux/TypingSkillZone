@@ -21,7 +21,8 @@
     const compatibility = profile.practiceCompatibility || {};
     text('#ar-profile-title', profile.title);
     text('#ar-profile-language', profile.language || 'Language not stated');
-    text('#ar-profile-status', profile.verification_status || 'needs_review');
+    const isAhc = String(profile.source_profile_slug || '').startsWith('allahabad-high-court-');
+    text('#ar-profile-status', isAhc ? 'TypingSkillZone practice verified' : (profile.verification_status || 'needs_review'));
     text('#ar-profile-source', 'TypingSkillZone');
     const groupNode = $('#ar-profile-groups'); groupNode.replaceChildren();
     (groups || []).forEach(group => groupNode.append(Object.assign(document.createElement('span'), { className: 'ar-profile-tag', textContent: group.name })));
@@ -35,6 +36,21 @@
     addRow(practice, 'Paragraphs enabled', yesNo(config.paragraphs_enabled));
     addRow(practice, 'Marks-based setting', yesNo(config.marks_based));
     addRow(practice, 'Keyboard / font', config.keyboard_layout_and_font);
+    if (isAhc) {
+      addRow(practice, 'Practice configuration brand', 'TypingSkillZone');
+      addRow(practice, 'Minimum marks', String(config.minimum_marks) + ' / ' + String(config.maximum_marks));
+      addRow(practice, 'Target passage length', String(config.target_words) + ' words or more');
+      addRow(practice, 'Wrong / omitted word deduction', 'Maximum marks divided by actual passage word count per affected word');
+      addRow(practice, 'Scoring formula', 'Maximum marks - ((wrong words + omitted words) Ã— maximum marks / actual passage words)');
+      addRow(practice, 'Qualification speed', String(config.minimum_net_wpm) + ' net WPM');
+      addRow(practice, 'Input mode', config.input_mode);
+      addRow(practice, 'Passage formats', (config.passage_formats || []).join(' + '));
+      addRow(practice, 'Backspace', config.backspace_rule);
+      addRow(practice, 'Auto-scroll', 'Disabled; manual scrolling');
+      addRow(practice, 'Word / error highlighting', 'Disabled / Disabled');
+      if (config.stenography_component) addRow(practice, 'Stenography component', config.stenography_component);
+      if (config.keyboard_layout_and_font && String(profile.language || '').toLowerCase().includes('hindi')) addRow(practice, 'Hindi keyboard / font', 'Mangal Inscript / Mangal Unicode only');
+    }
     if (String(profile.source_profile_slug || '').startsWith('aiims-cre-')) {
       const postRules = config.post_specific_requirements || {};
       const standard = postRules.standard_posts || {};
@@ -52,10 +68,15 @@
       addRow(practice, 'Error relaxation', config.error_relaxation_policy);
     }
     const official = $('#ar-official-details'); official.replaceChildren();
-    addRow(official, 'Official-rule status', rules.status);
-    addRow(official, 'Recruitment authority notice', rules.authority_post);
-    addRow(official, 'Keyboard layout and font', rules.keyboard_layout_and_font);
-    addRow(official, 'Interface / backspace rule', rules.interface_display_backspace);
+    if (isAhc) {
+      addRow(official, 'Practice-rule authority', 'TypingSkillZone research and custom practice configuration');
+      addRow(official, 'Official recruitment notice', 'Contextual reference only; not a condition for these practice defaults or activation.');
+    } else {
+      addRow(official, 'Official-rule status', rules.status);
+      addRow(official, 'Recruitment authority notice', rules.authority_post);
+      addRow(official, 'Keyboard layout and font', rules.keyboard_layout_and_font);
+      addRow(official, 'Interface / backspace rule', rules.interface_display_backspace);
+    }
     if (String(profile.source_profile_slug || '').startsWith('aiims-cre-')) {
       addRow(official, 'Rule-set scope', rules.verification_scope);
       addRow(official, 'Scoring instructions', rules.formula_instructions_url);
@@ -67,7 +88,7 @@
     } else {
       const li = document.createElement('li'); li.textContent = 'No unresolved compatibility blockers were detected.'; blockers.append(li);
     }
-    text('#ar-profile-activation', compatibility.canActivate ? (compatibility.activationMode === 'native_aiims_cre' ? 'Active for timed practice through the native AIIMS CRE engine. Passage upload is managed separately in Admin → Passage Studio.' : 'Verified and linked to a canonical practice template.') : 'Reference-only · not activated for timed practice');
+    text('#ar-profile-activation', compatibility.canActivate ? (compatibility.activationMode === 'native_aiims_cre' ? 'Active for timed practice through the native AIIMS CRE engine. Passage upload is managed separately in Admin → Passage Studio.' : compatibility.activationMode === 'native_ahc_typing' ? 'Active for TypingSkillZone AHC timed practice. Passage upload is managed separately in Admin → Passage Studio.' : 'Verified and linked to a canonical practice template.') : 'Reference-only · not activated for timed practice');
     text('#ar-profile-source-note', 'TypingSkillZone practice settings are shown separately from official recruitment requirements. Unspecified rules are not inferred.');
     document.title = profile.title + ' · Examination Profile | TypingSkillZone';
     loading.hidden = true; error.hidden = true; content.hidden = false;
