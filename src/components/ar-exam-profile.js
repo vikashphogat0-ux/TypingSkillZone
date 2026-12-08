@@ -88,8 +88,26 @@
     } else {
       const li = document.createElement('li'); li.textContent = 'No unresolved compatibility blockers were detected.'; blockers.append(li);
     }
-    text('#ar-profile-activation', compatibility.canActivate ? (compatibility.activationMode === 'native_aiims_cre' ? 'Active for timed practice through the native AIIMS CRE engine. Passage upload is managed separately in Admin → Passage Studio.' : compatibility.activationMode === 'native_ahc_typing' ? 'Active for TypingSkillZone AHC timed practice. Passage upload is managed separately in Admin → Passage Studio.' : 'Verified and linked to a canonical practice template.') : 'Reference-only · not activated for timed practice');
-    text('#ar-profile-source-note', 'TypingSkillZone practice settings are shown separately from official recruitment requirements. Unspecified rules are not inferred.');
+    text('#ar-profile-activation', compatibility.canActivate ? 'This examination configuration is enabled for timed practice. Activate the required language/post variant on your student account below. Passage publication is managed separately in Admin → Passage Studio.' : 'Reference-only · not activated for timed practice');
+    const activationActions = $('#ar-profile-activation-actions');
+    activationActions.replaceChildren();
+    const variants = Array.isArray(compatibility.nativePracticeProfiles) ? compatibility.nativePracticeProfiles : [];
+    if (compatibility.canActivate && variants.length) {
+      variants.forEach(variant => {
+        const link = document.createElement('a');
+        link.className = 'btn btn-primary btn-sm';
+        link.href = '/practice?examId=' + encodeURIComponent(variant.id) + '&activate=1';
+        link.textContent = 'Activate ' + (variant.name || variant.code || 'profile') + ' for timed practice';
+        activationActions.append(link);
+      });
+    } else if (compatibility.canActivate) {
+      const link = document.createElement('a');
+      link.className = 'btn btn-primary btn-sm';
+      link.href = '/practice?activate=1';
+      link.textContent = 'Open practice centre to activate';
+      activationActions.append(link);
+    }
+    text('#ar-profile-source-note', 'Source-profile activation enables the configuration platform-wide. Student activation links the selected exam variant to your account. Uploaded passages must also be published and meet this profile’s requirements.');
     document.title = profile.title + ' · Examination Profile | TypingSkillZone';
     loading.hidden = true; error.hidden = true; content.hidden = false;
   }
