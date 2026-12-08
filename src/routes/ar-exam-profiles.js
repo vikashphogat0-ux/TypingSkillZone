@@ -172,6 +172,14 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         arPracticeConfiguration: jsonObject(current.ar_practice_configuration),
         officialRules: jsonObject(current.official_rules)
       };
+      const after = {
+        verificationStatus: next.verification_status,
+        canonicalTemplateId: next.canonical_template_id,
+        arPracticeConfiguration: next.ar_practice_configuration,
+        officialRules: next.official_rules,
+        reviewNote: changes.reviewNote || null,
+        compatibility
+      };
       const updateStatement = db.prepare(`UPDATE exam_source_profiles SET ar_practice_configuration = ?,
         official_rules = ?, verification_status = ?, canonical_template_id = ?,
         updated_at = CURRENT_TIMESTAMP WHERE id = ?`).bind(
