@@ -28,6 +28,9 @@ async function getNativeAiimsPracticeRuntime(db, profile) {
   const expectedDuration = parseArDurationSeconds(source.duration);
   const expectedPenalty = Number(source.penalty_strokes_per_total_mistake);
   const formats = Array.isArray(source.passage_formats) ? source.passage_formats : [];
+  const sourceSettingsCompatible = source.passage_unit === 'keys' && source.scoring_unit === 'keys'
+    && source.display_mode === 'unhighlighted' && String(source.backspace_rule || '').toLowerCase() === 'full'
+    && formats.length > 0;
   const profiles = [];
   for (const code of expected) {
     const exam = byCode.get(code);
@@ -37,11 +40,16 @@ async function getNativeAiimsPracticeRuntime(db, profile) {
     const isDeo = code === 'AIIMS_CRE_DEO_GRADE_A_EN';
     const requiredKeys = Number(isDeo ? deo.minimum_keystrokes : standard.minimum_keystrokes);
     const requiredWpm = isDeo ? null : Number(standard.minimum_speed_wpm);
+    const requiredPosts = isDeo ? ['DEO Grade A'] : ['LDC', 'UDC', 'JAA', 'SAA'];
+    const nativePosts = Array.isArray(config.posts) ? config.posts : [];
+    const postsCompatible = requiredPosts.every(post => nativePosts.includes(post));
     const nativeWpm = config.minimumNetWpm === null ? null : Number(config.minimumNetWpm);
     const nativeFormats = Array.isArray(config.passageFormats) ? config.passageFormats : [];
     const keyboardOptions = Array.isArray(config.keyboardOptions) ? config.keyboardOptions : [];
     const keyboardCompatible = keyboardOptions.every(option => String(source.keyboard_layout_and_font || '').toLowerCase().includes(String(option).toLowerCase().replace(' (branch-permitted only)', '')));
-    const valid = Number(config.durationSeconds) === expectedDuration
+    const valid = sourceSettingsCompatible
+      && postsCompatible
+      && Number(config.durationSeconds) === expectedDuration
       && Number(config.minimumKeystrokes) === requiredKeys
       && nativeWpm === requiredWpm
       && Number(config.penaltyStrokesPerMistake) === expectedPenalty
