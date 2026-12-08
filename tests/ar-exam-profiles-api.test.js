@@ -302,7 +302,7 @@ test('verified compatible AR source profile can be manually linked to an active 
     id: TEMPLATE_ID, slug: 'ssc-cgl-en-canonical', name: 'SSC CGL',
     language: 'en', is_active: 1, legacy_exam_id: 1, examination_status: 'active',
     duration_sec: 600, display_mode: 'highlighted', backspace: 'full',
-    scoring: { evaluationMode: 'word', keyboard: 'QWERTY', inputMode: 'paper-to-screen' },
+    scoring: { unit: 'words', evaluationMode: 'character', keyboard: 'QWERTY', inputMode: 'paper-to-screen' },
     passage_layout: 'continuous'
   };
   const db = createDatabase({ profile, template }), app = createApp(db);
@@ -349,13 +349,13 @@ test('AR source profile cannot link when its duration differs from the canonical
   assert.equal(db.audit.length, 0);
 });
 
-test('AR source profile cannot link when scoring units conflict with canonical evaluation mode', async () => {
+test('AR source profile cannot link when scoring units conflict with canonical template scoring unit', async () => {
   const profile = createProfile({ verification_status: 'verified' });
   const template = {
     id: TEMPLATE_ID, slug: 'ssc-cgl-en-canonical', name: 'SSC CGL',
     language: 'en', is_active: 1, legacy_exam_id: 1, examination_status: 'active',
     duration_sec: 600, display_mode: 'highlighted', backspace: 'full',
-    scoring: { evaluationMode: 'character', keyboard: 'QWERTY' }, passage_layout: 'continuous'
+    scoring: { unit: 'keys', evaluationMode: 'character', keyboard: 'QWERTY' }, passage_layout: 'continuous'
   };
   const db = createDatabase({ profile, template }), app = createApp(db);
   const response = await app.request('/api/admin/ar-exam-profiles/english-test', {
@@ -363,7 +363,7 @@ test('AR source profile cannot link when scoring units conflict with canonical e
   });
   assert.equal(response.status, 409);
   const body = await response.json();
-  assert.match(body.blockers.join(' '), /scoring unit does not match/i);
+  assert.match(body.blockers.join(' '), //scoring unit does not match/i/i);
   assert.equal(db.profile.canonical_template_id, null);
   assert.equal(db.batches, 0);
   assert.equal(db.audit.length, 0);
