@@ -151,7 +151,7 @@ const adminHeaders = {
   'content-type': 'application/json'
 };
 
-test('public AR catalogue returns the source slug used by profile detail links', async () => {
+test('public TypingSkillZone catalogue returns branded profiles without third-party attribution', async () => {
   const db = createDatabase(), app = createApp(db);
   const response = await app.request('/api/popular-exams');
   assert.equal(response.status, 200);
@@ -159,7 +159,8 @@ test('public AR catalogue returns the source slug used by profile detail links',
   assert.equal(body.success, true);
   assert.equal(body.profiles.length, 1);
   assert.equal(body.profiles[0].slug, 'english-test');
-  assert.equal(body.profiles[0].sourceUrl, 'https://example.test/english-test');
+  assert.equal(body.source, 'TypingSkillZone');
+  assert.equal(body.profiles[0].sourceUrl, undefined);
   assert.deepEqual(body.profiles[0].groups, [{ slug: 'group-a', name: 'Group A' }]);
 });
 
