@@ -247,7 +247,7 @@ test('AIIMS source profiles activate through matching native timed-practice prof
     ...base, source_profile_slug: 'aiims-cre-english-typing-skill-test', language: 'English'
   }, { nativeExams: englishExams.slice(0, 1) });
   assert.equal(incomplete.canActivate, false);
-  assert.ok(incomplete.blockers.some(item => item.includes('native AIIMS timed-practice profiles')));
+  assert.ok(incomplete.activationBlockers.some(item => item.includes('native AIIMS timed-practice profiles')));
 });
 
 test('normalizer keeps official recruitment rules separate from AR practice settings', () => {

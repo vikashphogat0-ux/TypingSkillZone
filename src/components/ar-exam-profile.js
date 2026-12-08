@@ -62,21 +62,12 @@
       addRow(official, 'Recruitment notice', rules.recruitment_notice_url);
     }
     const blockers = $('#ar-profile-blockers'); blockers.replaceChildren();
-    if (compatibility.canActivate && aiimsNative) {
-      const li = document.createElement('li'); li.textContent = 'Native AIIMS timed-practice profiles are active and match the saved TypingSkillZone practice settings. Passage upload is a separate admin step.'; blockers.append(li);
-    } else if ((compatibility.activationBlockers || []).length || (compatibility.blockers || []).length) {
-      [...(compatibility.blockers || []), ...(compatibility.activationBlockers || [])].forEach(item => { const li = document.createElement('li'); li.textContent = item; blockers.append(li); });
+    if (compatibility.blockers && compatibility.blockers.length) {
+      compatibility.blockers.forEach(item => { const li = document.createElement('li'); li.textContent = item; blockers.append(li); });
     } else {
       const li = document.createElement('li'); li.textContent = 'No unresolved compatibility blockers were detected.'; blockers.append(li);
     }
-    const aiimsNative = compatibility.activationMode === 'native_aiims_profiles';
-    text('#ar-profile-activation', compatibility.canActivate
-      ? (aiimsNative ? 'Activated for timed practice through native AIIMS CRE profiles.' : 'Verified and linked to a canonical practice template.')
-      : 'Reference-only · not activated for timed practice');
-    if (aiimsNative && compatibility.canActivate) {
-      addRow(practice, 'Timed-practice variants', (compatibility.timedPracticeProfiles || []).map(item => item.code).join(', '));
-      addRow(practice, 'Passage availability', 'Upload and publish eligible passages in Admin → Passage Studio before students can start a session');
-    }
+    text('#ar-profile-activation', compatibility.canActivate ? 'Verified and linked to a canonical practice template.' : 'Reference-only · not activated for timed practice');
     text('#ar-profile-source-note', 'TypingSkillZone practice settings are shown separately from official recruitment requirements. Unspecified rules are not inferred.');
     document.title = profile.title + ' · Examination Profile | TypingSkillZone';
     loading.hidden = true; error.hidden = true; content.hidden = false;
