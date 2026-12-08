@@ -48,8 +48,10 @@ export function getAiimsCreProfile(examOrCode) {
   const base = AIIMS_CRE_PROFILES[code];
   if (!base) return null;
   const stored = parseProfileConfiguration(exam?.profile_configuration ?? exam?.exam_profile_configuration);
-  const override = stored.aiims_cre_config && typeof stored.aiims_cre_config === 'object'
-    ? stored.aiims_cre_config : {};
+  const directOverride = exam?.aiims_cre_config;
+  const override = directOverride && typeof directOverride === 'object'
+    ? directOverride
+    : stored.aiims_cre_config && typeof stored.aiims_cre_config === 'object' ? stored.aiims_cre_config : {};
   const profile = { ...base, ...override };
   profile.durationSeconds = Number(profile.durationSeconds ?? (Number(exam?.duration_minutes) * 60) ?? base.durationSeconds);
   profile.minimumKeystrokes = Number(profile.minimumKeystrokes);
