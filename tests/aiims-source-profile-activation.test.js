@@ -38,6 +38,7 @@ test('verified AIIMS source profiles can activate through native practice profil
   assert.equal(compatibility.canActivate, true);
   assert.equal(compatibility.activationMode, 'native_aiims_cre');
   assert.equal(compatibility.nativePracticeEngine, true);
+  assert.deepEqual(compatibility.nativePracticeProfiles.map(item => item.code), ['AIIMS_CRE_LDC_UDC_JAA_SAA_EN', 'AIIMS_CRE_DEO_GRADE_A_EN']);
   assert.deepEqual(compatibility.blockers, []);
 });
 
