@@ -67,7 +67,7 @@
     } else {
       const li = document.createElement('li'); li.textContent = 'No unresolved compatibility blockers were detected.'; blockers.append(li);
     }
-    text('#ar-profile-activation', compatibility.canActivate ? 'Verified and linked to a canonical practice template.' : 'Reference-only · not activated for timed practice');
+    text('#ar-profile-activation', compatibility.canActivate ? (compatibility.activationMode === 'native_aiims_cre' ? 'Active for timed practice through the native AIIMS CRE engine. Passage upload is managed separately in Admin → Passage Studio.' : 'Verified and linked to a canonical practice template.') : 'Reference-only · not activated for timed practice');
     text('#ar-profile-source-note', 'TypingSkillZone practice settings are shown separately from official recruitment requirements. Unspecified rules are not inferred.');
     document.title = profile.title + ' · Examination Profile | TypingSkillZone';
     loading.hidden = true; error.hidden = true; content.hidden = false;
