@@ -53,7 +53,11 @@
     const blockers = profile.practiceCompatibility?.blockers || [];
     if (blockers.length) blockers.forEach(message => { const li = document.createElement('li'); li.textContent = message; $('#ar-admin-blockers').append(li); });
     else { const li = document.createElement('li'); li.textContent = 'No compatibility blockers detected.'; $('#ar-admin-blockers').append(li); }
-    $('#ar-admin-activation-note').textContent = profile.practiceCompatibility?.canActivate ? 'Eligible for canonical template use.' : 'Not eligible for activation until every source and simulator blocker is resolved.';
+    const nativeAiims = profile.practiceCompatibility?.activationMode === 'native_aiims_profiles';
+    const nativeCodes = (profile.practiceCompatibility?.timedPracticeProfiles || []).map(item => item.code);
+    $('#ar-admin-activation-note').textContent = profile.practiceCompatibility?.canActivate
+      ? (nativeAiims ? 'Active for timed practice through native AIIMS profiles: ' + nativeCodes.join(', ') + '. Passage uploads are not required for profile activation.' : 'Eligible for canonical template use.')
+      : 'Not eligible for activation until the listed practice-configuration or native-profile blockers are resolved.';
     $('#ar-admin-editor').hidden = false;
   }
   function selectProfile(slug) {

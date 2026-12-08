@@ -14,6 +14,8 @@ const profileSelect = `SELECT p.id, p.source_platform, p.source_profile_slug, p.
   p.canonical_template_id, p.verification_status, p.source_notes, p.created_at, p.updated_at
   FROM exam_source_profiles p`;
 const activeGroupFilter = "LOWER(CAST(g.is_active AS TEXT)) IN ('1','true','t')";
+const loadAiimsNativeProfiles = db => db.prepare(`SELECT id, code, name, language, status, profile_configuration
+  FROM examinations WHERE code LIKE 'AIIMS_CRE_%'`).all();
 function normalizeBackspaceRule(value) {
   const normalized = String(value ?? '').trim().toLowerCase();
   if (!normalized) return null;
@@ -100,6 +102,8 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       WHERE ${activeGroupFilter}
       GROUP BY g.id, g.source_group_slug, g.name, g.display_order
       ORDER BY g.display_order, g.name`).all();
+    const [nativeExamRows] = await Promise.all([loadAiimsNativeProfiles(db)]);
+    const nativeExams = nativeExamRows.results || [];
     const group = String(c.req.query('group') || '').trim();
     const profileSql = `SELECT p.id, p.source_profile_slug AS slug, p.title, p.language,
       p.ar_practice_configuration,
@@ -116,7 +120,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
     for (const row of profileRows.results || []) {
       let item = uniqueProfiles.get(row.id);
       if (!item) {
-        const normalized = normalizeArSourceProfile(row);
+        const normalized = normalizeArSourceProfile(row, { nativeExams });
         item = {
           id: normalized.id,
           // The catalogue SELECT aliases source_profile_slug/source_profile_url.
@@ -129,7 +133,9 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
           passageQuantity: normalized.practiceCompatibility.passageQuantity,
           passageUnit: normalized.practiceCompatibility.passageUnit,
           verificationStatus: normalized.verification_status,
-          canActivate: normalized.practiceCompatibility.canActivate
+          canActivate: normalized.practiceCompatibility.canActivate,
+          activationMode: normalized.practiceCompatibility.activationMode,
+          timedPracticeProfiles: normalized.practiceCompatibility.timedPracticeProfiles
         };
         uniqueProfiles.set(row.id, item);
       }
@@ -158,7 +164,8 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       JOIN exam_popular_groups g ON g.id = gp.group_id
       WHERE gp.source_profile_id = ? AND ${activeGroupFilter}
       ORDER BY g.display_order, gp.display_order`).bind(profile.id).all();
-    const normalized = normalizeArSourceProfile(profile);
+    const nativeExamRows = await loadAiimsNativeProfiles(c.get('db'));
+    const normalized = normalizeArSourceProfile(profile, { nativeExams: nativeExamRows.results || [] });
     const publicProfile = { ...normalized, source_platform: 'TypingSkillZone' };
     delete publicProfile.source_profile_url;
     delete publicProfile.source_platform_url;
@@ -171,10 +178,11 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
 
   app.get('/api/admin/ar-exam-profiles', authMiddleware, adminMiddleware, async c => {
     const db = c.get('db');
-    const [groupRows, profileRows, templateRows] = await Promise.all([
+    const [groupRows, profileRows, templateRows, nativeExamRows] = await Promise.all([
       db.prepare('SELECT id, source_group_slug AS slug, name, display_order FROM exam_popular_groups ORDER BY display_order').all(),
       db.prepare(profileSelect + ' ORDER BY p.title').all(),
-      db.prepare(`SELECT t.id, t.slug, t.name, t.language, t.is_active, t.legacy_exam_id, e.code AS examination_code, e.name AS examination_name, e.language AS examination_language, e.status AS examination_status FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id ORDER BY t.name`).all()
+      db.prepare(`SELECT t.id, t.slug, t.name, t.language, t.is_active, t.legacy_exam_id, e.code AS examination_code, e.name AS examination_name, e.language AS examination_language, e.status AS examination_status FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id ORDER BY t.name`).all(),
+      loadAiimsNativeProfiles(db)
     ]);
     const memberships = await db.prepare(`SELECT gp.source_profile_id, g.source_group_slug AS group_slug, g.name AS group_name
       FROM exam_popular_group_profiles gp JOIN exam_popular_groups g ON g.id = gp.group_id
@@ -186,7 +194,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       byProfile.set(item.source_profile_id, list);
     }
     const profiles = (profileRows.results || []).map(row => {
-      const normalized = normalizeArSourceProfile(row);
+      const normalized = normalizeArSourceProfile(row, { nativeExams: nativeExamRows.results || [] });
       const safeProfile = { ...normalized, source_platform: 'TypingSkillZone', groups: byProfile.get(row.id) || [] };
       delete safeProfile.source_profile_url;
       delete safeProfile.source_platform_url;
@@ -409,6 +417,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       // D1 batch and the Neon adapter both execute these statements atomically.
       await db.batch([updateStatement, auditStatement]);
       const updated = await db.prepare(profileSelect + ' WHERE p.id = ?').bind(current.id).first();
-      return c.json({ success: true, profile: normalizeArSourceProfile(updated) });
+      const nativeExamRows = await loadAiimsNativeProfiles(db);
+      return c.json({ success: true, profile: normalizeArSourceProfile(updated, { nativeExams: nativeExamRows.results || [] }) });
     });
 }
