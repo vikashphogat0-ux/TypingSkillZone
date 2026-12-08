@@ -98,9 +98,10 @@ export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) 
   const rows = Array.isArray(analysis.rows) ? analysis.rows : [];
   const omittedWords = rows.filter(row => row.status === 'missing').length + (Number(analysis.wordStats?.unattemptedWords) || 0);
   const wrongWords = rows.filter(row =>
-    row.status === 'wrong' || row.status === 'partial' || row.status === 'extra' ||
+    row.status === 'wrong' || row.status === 'partial' ||
     (row.status === 'correct' && Boolean(row.spacingError))
   ).length;
+  const extraWords = rows.filter(row => row.status === 'extra').length;
   const errorCount = wrongWords + omittedWords;
   const referenceWords = Math.max(1, Number(analysis.wordStats?.referenceWords) || profile.targetWords);
   const typedWords = Number(analysis.wordStats?.typedWords) || 0;
@@ -115,7 +116,7 @@ export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) 
   const speedGateMet = netWPM >= profile.minimumNetWpm;
   const marksGateMet = marksObtained >= profile.minimumMarks;
   return {
-    grossWPM, netWPM, accuracy, errorCount, wrongWords, omittedWords,
+    grossWPM, netWPM, accuracy, errorCount, wrongWords, omittedWords, extraWords,
     correctWords, typedWords, marksObtained: marksDisplay,
     marksObtainedExact: marksObtained, maximumMarks: profile.maximumMarks,
     minimumMarks: profile.minimumMarks, minimumNetWPM: profile.minimumNetWpm,
