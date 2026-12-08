@@ -1,4 +1,6 @@
 import { formatPassageText, splitSourceParagraphs } from './passage-formatting.js';
+import { countKeystrokes } from '../typing-evaluator.js';
+import { getAiimsCreProfile } from '../aiims-cre-config.js';
 
 (() => {
 'use strict';
@@ -185,6 +187,18 @@ function renderPreview(){
  $('#preview-format-label').textContent=(names[f]||'Custom')+' format';
  const m=metrics(source);$('#preview-metrics').textContent=m.words+' words · '+m.chars+' characters · '+m.paragraphs+' paragraphs';
 }
+function updateAiimsGuidance(){
+ const node=$('#aiims-profile-guidance'),exam=currentExam(),profile=getAiimsCreProfile(exam?.code);
+ node.replaceChildren();
+ if(!profile){node.hidden=true;return;}
+ const strokes=countKeystrokes(examText());
+ const lines=['Duration: 15 minutes','Minimum examination-text keystrokes: '+profile.minimumKeystrokes.toLocaleString('en-IN)',profile.minimumNetWpm===null?'Net WPM gate: Not specified for this profile':'Minimum net speed: '+profile.minimumNetWpm+' WPM','Allowed passage formats: '+profile.passageFormats.join(' / '),profile.keyboardOptions.length?'Keyboard options: '+profile.keyboardOptions.join('; '):'Language: '+profile.language];
+ const heading=document.createElement('strong');heading.textContent='AIIMS CRE timed-practice requirements';
+ const detail=document.createElement('span');detail.textContent=lines.join(' · ');
+ const progress=document.createElement('small');progress.textContent='Current examination text: '+strokes.toLocaleString('en-IN')+' / '+profile.minimumKeystrokes.toLocaleString('en-IN')+' keystrokes';
+ node.append(heading,detail,progress);node.hidden=false;
+ node.dataset.valid=String(strokes>=profile.minimumKeystrokes&&profile.passageFormats.includes(format()));
+}
 function validate(){
  const errors=[],warnings=[],exam=currentExam(),source=textSource(),content=examText();
  if(!exam)errors.push('Select an examination profile.');
@@ -192,6 +206,12 @@ function validate(){
  if(source.trim().length<40)errors.push('Original Source must contain at least 40 characters.');
  if(content.trim().length<40)errors.push('Examination Text must contain at least 40 characters.');
  if(exam&&String($('#passage-language').value).toLowerCase()!==String(exam.language).toLowerCase())errors.push('Passage language must match the examination.');
+ const aiimsProfile=getAiimsCreProfile(exam?.code);
+ if(aiimsProfile){
+  const keystrokes=countKeystrokes(content);
+  if(!aiimsProfile.passageFormats.includes(format()))errors.push('AIIMS CRE passages must use paragraph or tabbed formatting.');
+  if(keystrokes<aiimsProfile.minimumKeystrokes)errors.push('AIIMS CRE requires at least '+aiimsProfile.minimumKeystrokes.toLocaleString('en-IN')+' examination-text keystrokes. Current passage: '+keystrokes.toLocaleString('en-IN')+'.');
+ }
  if(format()==='tabbed'){
   const paragraphs=content.split(/\n+/u).filter(paragraph=>paragraph.trim());
   if(!paragraphs.length||!paragraphs.every(paragraph=>paragraph.startsWith('\t')))warnings.push('Tab & Para is selected, but every paragraph must begin with an actual Tab character. Apply the formatter.');
@@ -204,6 +224,7 @@ function validate(){
   const i=document.createElement('span');i.textContent=icon;const t=document.createElement('span');t.textContent=label;row.append(i,t);list.append(row);
  });
  if(!errors.length&&!warnings.length){const row=document.createElement('div');row.className='validation-item is-valid';row.innerHTML='<span>✓</span><span>Content, source, language and metadata validation passed.</span>';list.append(row);}
+ updateAiimsGuidance();
  const state=$('#validation-state');state.textContent=errors.length?errors.length+' errors':warnings.length?warnings.length+' warnings':'Ready';
  state.className='state-chip '+(errors.length?'state-chip--pending':'state-chip--editable');
  return errors.length===0;
@@ -420,8 +441,14 @@ async function loadExams(){
  const data=await api('/api/admin/exams');exams=data.exams||[];
  const main=$('#passage-exam'),filter=$('#passage-exam-filter');
  main.replaceChildren(new Option('Select examination',''));filter.replaceChildren(new Option('All examinations','0'));
- exams.forEach(e=>{main.add(new Option(e.name+' · '+e.code,e.id));filter.add(new Option(e.name+' · '+e.code,e.id));});
- if(exams.length)main.value=String(exams[0].id);$('#passage-language').value=currentExam()?.language||'';
+ const aiimsGroup=document.createElement('optgroup');aiimsGroup.label='AIIMS CRE timed practice profiles';
+ const otherGroup=document.createElement('optgroup');otherGroup.label='Other examination profiles';
+ exams.forEach(e=>{const option=new Option(e.name+' · '+e.code,e.id);(getAiimsCreProfile(e.code)?aiimsGroup:otherGroup).append(option);filter.add(new Option(e.name+' · '+e.code,e.id));});
+ if(aiimsGroup.children.length)main.add(aiimsGroup);
+ if(otherGroup.children.length)main.add(otherGroup);
+ if(exams.length)main.value=String(exams[0].id);
+ $('#passage-language').value=currentExam()?.language||'';
+ updateAiimsGuidance();
  await refreshNextNumber();
 }
 async function loadLibrary(){
@@ -596,7 +623,19 @@ function bind(){
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));
  $('#studio-open-upload').addEventListener('click',()=>input.click());
  $('#studio-new').addEventListener('click',()=>{queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
- $('#passage-exam').addEventListener('change',async()=>{$('#passage-language').value=currentExam()?.language||'';$('#passage-number').value='';if($('#format-font-family').value==='auto')renderPreview();try{await refreshNextNumber();}catch(error){refreshTitle();msg('Could not refresh the next passage number: '+error.message,'warning');}});
+ $('#passage-exam').addEventListener('change',async()=>{
+  $('#passage-language').value=currentExam()?.language||'';
+  $('#passage-number').value='';
+  const profile=getAiimsCreProfile(currentExam()?.code);
+  if(profile&&!profile.passageFormats.includes(format())){
+   radio('paragraph');
+   if(textSource().trim())$('#passage-content').value=applyFormatToText(textSource(),'paragraph');
+   if(currentItem())currentItem().format='paragraph';
+  }
+  if($('#format-font-family').value==='auto')renderPreview();
+  renderMetrics();renderPreview();
+  try{await refreshNextNumber();}catch(error){refreshTitle();msg('Could not refresh the next passage number: '+error.message,'warning');}
+ });
  $('#passage-title-auto').addEventListener('change',refreshTitle);
  $('#passage-number').addEventListener('input',()=>{if($('#passage-title-auto').checked)refreshTitle();});
  $('#passage-title').addEventListener('input',()=>{if(currentItem()){currentItem().title=$('#passage-title').value;currentItem().titleMode=$('#passage-title-auto').checked?'auto':'manual';}renderPreview();validate();});
