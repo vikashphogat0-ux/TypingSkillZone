@@ -14,6 +14,65 @@ const profileSelect = `SELECT p.id, p.source_platform, p.source_profile_slug, p.
   p.canonical_template_id, p.verification_status, p.source_notes, p.created_at, p.updated_at
   FROM exam_source_profiles p`;
 const activeGroupFilter = "LOWER(CAST(g.is_active AS TEXT)) IN ('1','true','t')";
+function normalizeBackspaceRule(value) {
+  const normalized = String(value ?? '').trim().toLowerCase();
+  if (!normalized) return null;
+  if (/word/.test(normalized)) return 'word';
+  if (/disabled|not allowed|blocked|disallow/.test(normalized)) return 'disabled';
+  if (/allowed|enabled|full/.test(normalized)) return 'full';
+  return null;
+}
+
+function assessCanonicalTemplateCompatibility(profile, template) {
+  const config = jsonObject(profile.ar_practice_configuration);
+  const scoring = jsonObject(template.scoring);
+  const blockers = [];
+  const sourceDuration = parseArDurationSeconds(config.duration);
+  if (sourceDuration && Number(template.duration_sec) !== sourceDuration) {
+    blockers.push('Source duration does not match the selected canonical template duration.');
+  }
+
+  const sourceDisplayMode = String(config.display_mode ?? '').trim().toLowerCase();
+  const templateDisplayMode = String(template.display_mode ?? '').trim().toLowerCase();
+  if (sourceDisplayMode && templateDisplayMode && sourceDisplayMode !== templateDisplayMode) {
+    blockers.push('Source display mode does not match the selected canonical template.');
+  }
+
+  const sourceBackspace = normalizeBackspaceRule(config.backspace_rule);
+  const templateBackspace = String(template.backspace ?? '').trim().toLowerCase();
+  if (sourceBackspace && templateBackspace && sourceBackspace !== templateBackspace) {
+    blockers.push('Source backspace rule does not match the selected canonical template.');
+  }
+
+  const sourceScoringUnit = String(config.scoring_unit ?? '').trim().toLowerCase();
+  const templateEvaluationMode = String(scoring.evaluationMode ?? '').trim().toLowerCase();
+  if ((sourceScoringUnit === 'words' && templateEvaluationMode !== 'word') ||
+      (sourceScoringUnit === 'keys' && templateEvaluationMode !== 'character')) {
+    blockers.push('Source scoring unit does not match the canonical template evaluation mode.');
+  }
+
+  const normalizeKeyboard = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const sourceKeyboard = normalizeKeyboard(config.keyboard_layout_and_font);
+  const templateKeyboard = normalizeKeyboard(scoring.keyboard);
+  if (sourceKeyboard && templateKeyboard &&
+      !sourceKeyboard.includes(templateKeyboard) && !templateKeyboard.includes(sourceKeyboard)) {
+    blockers.push('Source keyboard layout does not match the selected canonical template keyboard.');
+  }
+
+  const sourceInputMode = String(config.input_mode ?? '').trim().toLowerCase();
+  const templateInputMode = String(scoring.inputMode ?? '').trim().toLowerCase();
+  if (sourceInputMode && templateInputMode && sourceInputMode !== templateInputMode) {
+    blockers.push('Source input mode does not match the selected canonical template.');
+  }
+
+  const sourcePassageLayout = String(config.passage_format ?? '').trim().toLowerCase();
+  const templatePassageLayout = String(template.passage_layout ?? '').trim().toLowerCase();
+  if (sourcePassageLayout && templatePassageLayout && sourcePassageLayout !== templatePassageLayout) {
+    blockers.push('Source passage layout does not match the selected canonical template.');
+  }
+  return blockers;
+}
+
 
 export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddleware, zValidator, z }) {
   const templateCreateSchema = z.object({
@@ -255,7 +314,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         if (next.verification_status !== 'verified' || compatibility.blockers.length) {
           return c.json({ error: 'A canonical template can only be linked after the source profile is verified and all blockers are resolved.', blockers: compatibility.blockers }, 409);
         }
-        const template = await db.prepare(`SELECT t.id, t.language, t.is_active, t.legacy_exam_id, e.status AS examination_status FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id WHERE t.id = ?`).bind(next.canonical_template_id).first();
+        const template = await db.prepare(`SELECT t.id, t.language, t.is_active, t.legacy_exam_id, t.duration_sec, t.display_mode, t.backspace, t.scoring, t.passage_layout, e.status AS examination_status FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id WHERE t.id = ?`).bind(next.canonical_template_id).first();
         if (!template) return c.json({ error: 'The selected canonical template does not exist.' }, 400);
         const templateIsActive = template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true';
         if (!templateIsActive || !template.legacy_exam_id
@@ -266,6 +325,13 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         const requiredLanguage = sourceLanguage.includes('english') ? 'en' : sourceLanguage.includes('hindi') ? 'hi' : null;
         if (!requiredLanguage || String(template.language || '').toLowerCase() !== requiredLanguage) {
           return c.json({ error: 'The selected canonical template language does not match the source profile language.' }, 409);
+        }
+        const templateBlockers = assessCanonicalTemplateCompatibility(next, template);
+        if (templateBlockers.length) {
+          return c.json({
+            error: 'The source profile configuration is not compatible with the selected canonical template.',
+            blockers: templateBlockers
+          }, 409);
         }
       }
 
