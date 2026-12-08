@@ -10,9 +10,16 @@ function renderPassages(profile,payload){
  $('#selected-profile-summary').textContent=examName+' · '+(profile.profile_language||profile.exam_language||'')+' · '+(profile.profile_keyboard||'')+' · '+profile.duration_minutes+' minutes · '+profile.passing_wpm+' WPM';
  const items=payload.passages||[];$('#passage-results-count').textContent=items.length+' published passages';
  if(!items.length){
+  const availability=payload.availability||{};
   const empty=document.createElement('div');empty.className='student-empty';
-  const h=document.createElement('h3');h.textContent='No published passages for this profile';
-  const p=document.createElement('p');p.textContent='Your administrator has not published any passages for this examination yet. Draft or archived passages are not visible to students.';
+  const h=document.createElement('h3');h.textContent=availability.publishedPassages?'No published passage currently meets this profile’s timed-test requirements':'No published passages for this profile';
+  const p=document.createElement('p'),reasons=[];
+  if(availability.draftPassages)reasons.push(availability.draftPassages+' draft passage(s) still need publication');
+  if(availability.scheduledPassages)reasons.push(availability.scheduledPassages+' passage(s) are scheduled for later');
+  if(availability.archivedPassages)reasons.push(availability.archivedPassages+' passage(s) are archived');
+  if(availability.restrictedPassages)reasons.push(availability.restrictedPassages+' published passage(s) are restricted by assignment rules');
+  if(availability.incompatiblePassages)reasons.push(availability.incompatiblePassages+' published passage(s) fail this exam’s length, format, language or keyboard requirements');
+  p.textContent=reasons.length?reasons.join('; ')+'. Ask your administrator to review these items in Passage Studio.':'Your administrator has not published a qualifying passage for this examination yet. Upload and publish a passage that meets the profile requirements.';
   const link=document.createElement('a');link.className='btn btn-outline btn-sm';link.href='/practice';link.textContent='Choose another profile';empty.append(h,p,link);grid.append(empty);return;
  }
  items.forEach(passage=>{
@@ -27,7 +34,9 @@ function renderPassages(profile,payload){
   const ahc=profile.ahc_typing_config;
   const facts=aiims
    ? [aiims.duration_seconds/60+' min timed session',passage.keystroke_count+' / '+aiims.minimum_keystrokes+' minimum strokes',aiims.minimum_net_wpm===null?'No WPM threshold':aiims.minimum_net_wpm+' net WPM',profile.profile_keyboard||profile.exam_keyboard||'Keyboard not specified']
-   : [passage.word_count+' words',profile.duration_minutes+' min test',profile.passing_wpm+' WPM qualifying speed'];
+   : ahc
+    ? [ahc.duration_seconds/60+' min timed session',passage.passage_word_count+' / '+ahc.target_words+' minimum words',ahc.minimum_net_wpm+' net WPM',ahc.maximum_marks+' maximum marks',profile.profile_keyboard||profile.exam_keyboard||'Keyboard not specified']
+    : [passage.word_count+' words',profile.duration_minutes+' min test',profile.passing_wpm+' WPM qualifying speed'];
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions passage-card-actions';
   const route='/test/'+encodeURIComponent(profile.profile_id)+'/'+encodeURIComponent(passage.id);

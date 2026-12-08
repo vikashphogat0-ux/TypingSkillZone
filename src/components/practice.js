@@ -31,7 +31,9 @@ function renderProfiles(){
   const meta=document.createElement('div');meta.className='student-card-meta';
   const facts=aiims
    ? ['Minimum '+aiims.minimum_keystrokes+' keystrokes',aiims.minimum_net_wpm===null?'No WPM threshold':aiims.minimum_net_wpm+' net WPM','Backspace enabled','No live word/error highlighting','No automatic passage scrolling',Number(profile.progress||0)+'% stored progress']
-   : [(exam?.passing_wpm??'—')+' WPM qualifying speed',(exam?.passing_accuracy??'—')+'% accuracy',Number(profile.progress||0)+'% stored progress'];
+   : ahc
+    ? ['Minimum '+ahc.target_words+' words',ahc.minimum_net_wpm+' net WPM',ahc.maximum_marks+' maximum marks','Backspace enabled','No live highlighting or auto-scroll',Number(profile.progress||0)+'% stored progress']
+    : [(exam?.passing_wpm??'—')+' WPM qualifying speed',(exam?.passing_accuracy??'—')+'% accuracy',Number(profile.progress||0)+'% stored progress'];
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions';
   const link=document.createElement('a');link.className='btn btn-primary btn-sm';link.href='/passages?profileId='+encodeURIComponent(profile.id);link.textContent='Open passage library';
@@ -45,8 +47,15 @@ async function load(){
  exams=examData.exams||[];examById=new Map(exams.map(x=>[Number(x.id),x]));
  const select=$('#profile-exam');select.replaceChildren(new Option('Select examination',''));
  exams.forEach(exam=>select.add(new Option(exam.name+' · '+exam.language,exam.id)));
- if(exams.length)select.value=String(exams[0].id);setExamFields();renderProfiles();
- show(profiles.length?'Select an examination profile to open its published passages.':'Create an examination profile below to begin practice.');
+ const params=new URLSearchParams(location.search),requestedExamId=Number(params.get('examId'));
+ const requestedExam=examById.get(requestedExamId);
+ if(requestedExam)select.value=String(requestedExamId);else if(exams.length)select.value=String(exams[0].id);
+ setExamFields();renderProfiles();
+ if(requestedExam && params.get('activate')==='1'){
+  const existing=profiles.find(profile=>Number(profile.exam_id)===requestedExamId);
+  if(existing)show('This timed-practice profile is already active on your account. Open its passage library from the profile card.');
+  else{$('#add-profile-panel').open=true;$('#profile-submit').textContent='Activate timed practice';msg('Confirm activation to add '+requestedExam.name+' to your student account.');}
+ }else{$('#profile-submit').textContent='Add profile';show(profiles.length?'Select an examination profile to open its published passages.':'Create an examination profile below to begin practice.');}
 }
 $('#profile-exam').addEventListener('change',setExamFields);
 $('#add-profile-form').addEventListener('submit',async event=>{
@@ -54,7 +63,7 @@ $('#add-profile-form').addEventListener('submit',async event=>{
  const payload={examId:Number($('#profile-exam').value),language:$('#profile-language').value,keyboard:$('#profile-keyboard').value,priority:Number($('#profile-priority').value)};
  try{
   const result=await api('/api/student/profiles',{method:'POST',body:JSON.stringify(payload)});
-  msg('Examination profile added.',true);profiles.unshift(result.profile);renderProfiles();$('#add-profile-panel').open=false;
+  show('Timed-practice profile activated on your account.');profiles.unshift(result.profile);renderProfiles();$('#add-profile-panel').open=false;$('#profile-submit').textContent='Add profile';history.replaceState({},'',location.pathname);
  }catch(error){msg(error.message);}
  finally{button.disabled=false;}
 });

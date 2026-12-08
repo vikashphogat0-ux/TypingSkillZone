@@ -248,3 +248,32 @@ test('D1 migration includes all imported AR group, unique-profile and membership
   assert.equal((migration.match(/INSERT OR IGNORE INTO exam_popular_group_profiles/g) || []).length, 174);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
 });
+
+
+test('future native examination profiles receive a generic timed-practice activation mode', () => {
+  const result = assessArPracticeCompatibility({
+    source_profile_slug: 'future-court-typing-profile',
+    verification_status: 'verified',
+    nativePracticeEngine: true,
+    nativePracticeProfiles: [{ id: 88, code: 'FUTURE_COURT_EN' }],
+    ar_practice_configuration: {
+      duration: '00:10:00',
+      passage_quantity: 300,
+      passage_unit: 'words',
+      scoring_unit: 'words',
+      display_mode: 'unhighlighted',
+      keyboard_layout_and_font: 'English QWERTY',
+      target_speed_wpm: 35,
+      marks_based: false,
+      scoring_formula: 'Net WPM',
+      backspace_rule: 'full',
+      error_limit_percentage: 5,
+      full_half_ignored_errors: 'Word-level errors',
+      passage_format: 'continuous',
+      paragraphs_enabled: true
+    }
+  });
+  assert.equal(result.canActivate, true);
+  assert.equal(result.activationMode, 'native_timed_practice');
+  assert.deepEqual(result.nativePracticeProfiles, [{ id: 88, code: 'FUTURE_COURT_EN' }]);
+});

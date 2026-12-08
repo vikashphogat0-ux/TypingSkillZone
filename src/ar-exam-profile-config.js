@@ -100,7 +100,9 @@ export function assessArPracticeCompatibility(profile) {
   const isAiimsSourceProfile = sourceSlug.startsWith('aiims-cre-');
   if (isAiimsSourceProfile && !nativePracticeEngine && !canonicalTemplateId) blockers.push('The native AIIMS CRE timed-practice profiles are not fully configured or active.');
   if (isAhcSourceProfile && !nativePracticeEngine && !canonicalTemplateId) blockers.push('The native TypingSkillZone AHC timed-practice profiles are not fully configured or active.');
-  const activationMode = nativePracticeEngine ? (isAhcSourceProfile ? 'native_ahc_typing' : 'native_aiims_cre') : canonicalTemplateId ? 'canonical_template' : null;
+  const activationMode = nativePracticeEngine
+    ? (isAhcSourceProfile ? 'native_ahc_typing' : isAiimsSourceProfile ? 'native_aiims_cre' : 'native_timed_practice')
+    : canonicalTemplateId ? 'canonical_template' : null;
   const sourceVerificationSatisfied = verificationStatus === 'verified' || (nativeAhcPractice && verificationStatus === 'provisional');
   const canActivate = sourceVerificationSatisfied && blockers.length === 0 && Boolean(activationMode);
 
