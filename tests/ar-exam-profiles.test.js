@@ -1,0 +1,154 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { parseArDurationSeconds, assessArPracticeCompatibility, normalizeArSourceProfile } from '../src/ar-exam-profile-config.js';
+import { createNeonAdapter } from '../src/db.js';
+
+const root = new URL('../', import.meta.url);
+const read = path => readFile(new URL(path, root), 'utf8');
+
+test('Neon adapter submits prepared statements as one parameterized transaction batch', async () => {
+  let captured = null;
+  const query = (strings, ...values) => ({ strings: [...strings], values });
+  query.query = async () => ({ rows: [], rowCount: 0 });
+  query.transaction = async (queries, options) => {
+    captured = { queries, options };
+    return [];
+  };
+
+  const db = createNeonAdapter(query);
+  await db.batch([
+    db.prepare("UPDATE example SET value = ?, note = '?' WHERE id = ?").bind('updated', 7),
+    db.prepare('INSERT INTO audit_log (resource_id, payload) VALUES (?, ?)').bind('profile-1', '{"ok":true}')
+  ]);
+
+  assert.equal(captured.queries.length, 2);
+  assert.deepEqual(captured.queries[0].strings, [
+    "UPDATE example SET value = ",
+    ", note = '?' WHERE id = ",
+    ""
+  ]);
+  assert.deepEqual(captured.queries[0].values, ['updated', 7]);
+  assert.deepEqual(captured.queries[1].values, ['profile-1', '{"ok":true}']);
+  assert.deepEqual(captured.options, { fullResults: true });
+});
+
+test('AR duration parser handles HH:MM:SS and rejects malformed values', () => {
+  assert.equal(parseArDurationSeconds('00:10:00'), 600);
+  assert.equal(parseArDurationSeconds('01:02:03'), 3723);
+  assert.equal(parseArDurationSeconds('300'), 300);
+  assert.equal(parseArDurationSeconds('00:00:00'), null);
+  assert.equal(parseArDurationSeconds('10:90'), null);
+});
+
+test('AR passage quantity and scoring units remain distinct', () => {
+  const result = assessArPracticeCompatibility({
+    verification_status: 'needs_review',
+    language: 'English',
+    ar_practice_configuration: {
+      duration: '00:10:00',
+      passage_quantity: 450,
+      passage_unit: 'words',
+      scoring_unit: 'keys',
+      display_mode: 'normal',
+      keyboard_layout_and_font: 'not stated',
+      target_speed_wpm: 35,
+      error_limit_percentage: 0
+    }
+  });
+  assert.equal(result.passageQuantity, 450);
+  assert.equal(result.passageUnit, 'words');
+  assert.equal(result.scoringUnit, 'keys');
+  assert.ok(result.blockers.some(item => item.includes('units differ')));
+});
+
+test('AR normal display mode and missing keyboard semantics never auto-map to a simulator mode', () => {
+  const result = assessArPracticeCompatibility({
+    verification_status: 'needs_review',
+    language: 'Hindi - Krutidev | Hindi - Mangal Inscript',
+    ar_practice_configuration: {
+      duration: '00:10:00', passage_quantity: 250, passage_unit: 'words',
+      scoring_unit: 'words', display_mode: 'normal',
+      keyboard_layout_and_font: 'not stated', target_speed_wpm: 30,
+      scoring_formula: 'not stated', backspace_rule: 'not stated',
+      error_limit_percentage: 0, full_half_ignored_errors: 'not stated',
+      paragraphs_enabled: false, retyping_required: false, marks_based: false
+    }
+  });
+  assert.ok(result.blockers.some(item => item.includes('display mode')));
+  assert.ok(result.blockers.some(item => item.includes('Keyboard layout')));
+  assert.equal(result.canActivate, false);
+});
+
+test('source speed values outside a plausible WPM range are flagged for unit verification', () => {
+  const result = assessArPracticeCompatibility({
+    verification_status: 'needs_review',
+    ar_practice_configuration: { target_speed_wpm: 5000, passage_quantity: 100, passage_unit: 'keys', scoring_unit: 'keys', duration: '00:10:00' }
+  });
+  assert.equal(result.targetSpeedLabel, 'Source value · unit unverified');
+  assert.ok(result.blockers.some(item => item.includes('unit must be confirmed')));
+});
+
+test('retyping and marks-based source profiles remain blocked until their scoring semantics are implemented', () => {
+  const result = assessArPracticeCompatibility({
+    verification_status: 'needs_review',
+    ar_practice_configuration: {
+      duration: '00:10:00', passage_quantity: 100, passage_unit: 'keys', scoring_unit: 'keys',
+      display_mode: 'normal', keyboard_layout_and_font: 'not stated',
+      target_speed_wpm: 30, retyping_required: true, marks_based: true
+    }
+  });
+  assert.ok(result.blockers.some(item => item.includes('Retyping is required')));
+  assert.ok(result.blockers.some(item => item.includes('Marks-based scoring')));
+  assert.equal(result.canActivate, false);
+});
+
+test('normalizer keeps official recruitment rules separate from AR practice settings', () => {
+  const normalized = normalizeArSourceProfile({
+    title: 'Example Hindi Typing',
+    ar_practice_configuration: { duration: '00:05:00', passage_quantity: 1250, passage_unit: 'keys' },
+    official_rules: { status: 'not stated on profile page' }
+  });
+  assert.equal(normalized.ar_practice_configuration.passage_quantity, 1250);
+  assert.equal(normalized.official_rules.status, 'not stated on profile page');
+  assert.equal(normalized.practiceCompatibility.passageUnit, 'keys');
+});
+
+test('AR catalogue route and page aliases are registered without replacing existing student profiles', async () => {
+  const source = await read('src/index.js');
+  const route = await read('src/routes/ar-exam-profiles.js');
+  const html = await read('exams.html');
+  const admin = await read('admin-ar-exam-profiles.html');
+  const auth = await read('src/middleware/auth.js');
+  assert.match(source, /registerArExamProfileRoutes\(app/);
+  assert.match(source, /'\/admin\/ar-exam-profiles': '\/admin-ar-exam-profiles\.html'/);
+  assert.match(source, /app\.get\('\/exam-profiles\/:slug'/);
+  assert.match(route, /app\.get\('\/api\/popular-exams'/);
+  assert.match(route, /app\.patch\('\/api\/admin\/ar-exam-profiles\/:slug'/);
+  assert.match(route, /review_ar_exam_source_profile/);
+  assert.match(route, /db\.batch\(\[updateStatement, auditStatement\]\)/);
+  assert.match(route, /const updateStatement = db\.prepare/);
+  assert.match(route, /const auditStatement = db\.prepare/);
+  assert.match(route, /templateIsActive/);
+  assert.match(route, /requiredLanguage/);
+  assert.match(route, /canonical template is inactive/);
+  assert.match(route, /language does not match the source profile language/);
+  assert.match(html, /id="ar-exam-catalogue"/);
+  assert.match(html, /id="exam-grid"/);
+  assert.match(admin, /id="ar-admin-config"/);
+  assert.match(await read('src/components/admin-ar-exam-profiles.js'), /option\.disabled = !template\.is_active/);
+  assert.match(await read('src/components/admin-ar-exam-profiles.js'), /error\.blockers\?\.length/);
+  assert.match(auth, /path\.startsWith\('\/api\/admin\/ar-exam-profiles'\).*'exams\.read'.*'exams\.write'/);
+  assert.match(auth, /AR source-profile review writes their own before\/after audit record/);
+});
+
+test('D1 migration includes all imported AR group, unique-profile and membership rows additively', async () => {
+  const migration = await read('migrations/0009_ar_exam_profiles.sql');
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS exam_popular_groups/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS exam_source_profiles/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS exam_popular_group_profiles/);
+  assert.equal((migration.match(/INSERT OR IGNORE INTO exam_popular_groups/g) || []).length, 61);
+  assert.equal((migration.match(/INSERT OR IGNORE INTO exam_source_profiles/g) || []).length, 113);
+  assert.equal((migration.match(/INSERT OR IGNORE INTO exam_popular_group_profiles/g) || []).length, 174);
+  assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
+});

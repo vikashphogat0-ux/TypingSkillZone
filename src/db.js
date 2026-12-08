@@ -76,6 +76,79 @@ export function toPostgresSql(source) {
   return output;
 }
 
+/**
+ * Build a Neon tagged-template query from the adapter's positional SQL.
+ * Neon transaction() accepts tagged queries and executes them atomically.
+ */
+function toNeonQuery(query, source, values) {
+  const sql = toPostgresSql(source);
+  const strings = [];
+  let start = 0;
+  let inSingleQuote = false;
+  let inDoubleQuote = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+  let parameterCount = 0;
+
+  for (let index = 0; index < sql.length; index += 1) {
+    const character = sql[index];
+    const next = sql[index + 1];
+
+    if (inLineComment) {
+      if (character === '\n') inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (character === '*' && next === '/') {
+        index += 1;
+        inBlockComment = false;
+      }
+      continue;
+    }
+    if (!inSingleQuote && !inDoubleQuote && character === '-' && next === '-') {
+      index += 1;
+      inLineComment = true;
+      continue;
+    }
+    if (!inSingleQuote && !inDoubleQuote && character === '/' && next === '*') {
+      index += 1;
+      inBlockComment = true;
+      continue;
+    }
+    if (character === "'" && !inDoubleQuote) {
+      if (inSingleQuote && next === "'") {
+        index += 1;
+      } else {
+        inSingleQuote = !inSingleQuote;
+      }
+      continue;
+    }
+    if (character === '"' && !inSingleQuote) {
+      inDoubleQuote = !inDoubleQuote;
+      continue;
+    }
+    if (!inSingleQuote && !inDoubleQuote && character === '$' && /\d/.test(next || '')) {
+      let end = index + 1;
+      while (/\d/.test(sql[end] || '')) end += 1;
+      const position = Number(sql.slice(index + 1, end));
+      if (position !== parameterCount + 1) {
+        throw new Error('Neon transaction placeholders must be sequential.');
+      }
+      strings.push(sql.slice(start, index));
+      parameterCount += 1;
+      index = end - 1;
+      start = end;
+    }
+  }
+
+  strings.push(sql.slice(start));
+  if (parameterCount !== values.length) {
+    throw new Error('Neon transaction parameter count does not match its SQL placeholders.');
+  }
+  strings.raw = [...strings];
+  return query(strings, ...values);
+}
+
 class NeonStatement {
   constructor(query, source) {
     this.query = query;
@@ -86,6 +159,10 @@ class NeonStatement {
   bind(...values) {
     this.values = values;
     return this;
+  }
+
+  toQuery() {
+    return toNeonQuery(this.query, this.source, this.values);
   }
 
   async execute(source = this.source) {
@@ -131,6 +208,15 @@ export function createNeonAdapter(query) {
     throw new TypeError('A Neon query client is required.');
   }
   return {
+    batch(statements) {
+      if (!Array.isArray(statements) || statements.some(statement => !(statement instanceof NeonStatement))) {
+        throw new TypeError('Neon batch expects prepared statements from this adapter.');
+      }
+      if (typeof query.transaction !== 'function') {
+        throw new Error('This Neon query client does not support atomic transactions.');
+      }
+      return query.transaction(statements.map(statement => statement.toQuery()), { fullResults: true });
+    },
     prepare(sql) {
       if (typeof sql !== 'string' || !sql.trim()) {
         throw new TypeError('SQL query must be a non-empty string.');
