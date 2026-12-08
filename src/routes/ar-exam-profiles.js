@@ -258,8 +258,8 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         const template = await db.prepare(`SELECT t.id, t.language, t.is_active, t.legacy_exam_id, e.status AS examination_status FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id WHERE t.id = ?`).bind(next.canonical_template_id).first();
         if (!template) return c.json({ error: 'The selected canonical template does not exist.' }, 400);
         const templateIsActive = template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true';
-        if (!templateIsActive || (template.legacy_exam_id !== null && template.legacy_exam_id !== undefined
-          && String(template.examination_status || '').toLowerCase() !== 'active')) {
+        if (!templateIsActive || !template.legacy_exam_id
+          || String(template.examination_status || '').toLowerCase() !== 'active') {
           return c.json({ error: 'The selected canonical template is inactive or its linked examination is inactive.' }, 409);
         }
         const sourceLanguage = String(next.language || '').toLowerCase();
