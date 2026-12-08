@@ -161,7 +161,6 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
     const normalized = normalizeArSourceProfile(profile);
     const publicProfile = { ...normalized, source_platform: 'TypingSkillZone' };
     delete publicProfile.source_profile_url;
-    delete publicProfile.source_profile_slug;
     delete publicProfile.source_platform_url;
     publicProfile.official_rules = { ...(publicProfile.official_rules || {}) };
     delete publicProfile.official_rules.source_url;
@@ -187,7 +186,13 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
     }
     const profiles = (profileRows.results || []).map(row => {
       const normalized = normalizeArSourceProfile(row);
-      return { ...normalized, groups: byProfile.get(row.id) || [] };
+      const safeProfile = { ...normalized, source_platform: 'TypingSkillZone', groups: byProfile.get(row.id) || [] };
+      delete safeProfile.source_profile_url;
+      delete safeProfile.source_platform_url;
+      safeProfile.official_rules = { ...(safeProfile.official_rules || {}) };
+      delete safeProfile.official_rules.source_url;
+      delete safeProfile.official_rules.guide_url;
+      return safeProfile;
     });
     return c.json({
       success: true,
