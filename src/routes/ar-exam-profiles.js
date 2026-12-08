@@ -1,4 +1,4 @@
-import { assessArPracticeCompatibility, normalizeArSourceProfile } from '../ar-exam-profile-config.js';
+import { assessArPracticeCompatibility, normalizeArSourceProfile, parseArDurationSeconds } from '../ar-exam-profile-config.js';
 
 const jsonObject = value => {
   if (value && typeof value === 'object' && !Array.isArray(value)) return value;
