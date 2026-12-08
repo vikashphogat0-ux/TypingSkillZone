@@ -2,7 +2,7 @@
   'use strict';
   const $ = selector => document.querySelector(selector);
   const token = (() => { try { return localStorage.getItem('tsz_auth_token'); } catch { return null; } })();
-  let profiles = [], groups = [], templates = [], examinations = [], selected = null;
+  let profiles = [], groups = [], templates = [], examinations = [], selected = null, nativeProfiles = [], selectedNative = null;
   const api = async (url, options = {}) => {
     const response = await fetch(url, { ...options, headers: { Authorization: 'Bearer ' + token, Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } });
     const data = await response.json().catch(() => ({}));
@@ -95,6 +95,60 @@
       list.append(note);
     }
   }
+  function readNativeConfig(exam) {
+    let stored = exam.profile_configuration || {};
+    if (typeof stored === 'string') { try { stored = JSON.parse(stored); } catch { stored = {}; } }
+    return stored.aiims_cre_config && typeof stored.aiims_cre_config === 'object' ? stored.aiims_cre_config : {};
+  }
+  function renderNativeProfiles() {
+    const body = $('#aiims-native-table');
+    body.replaceChildren();
+    $('#aiims-native-count').textContent = nativeProfiles.length + ' AIIMS CRE profiles';
+    if (!nativeProfiles.length) {
+      const row = document.createElement('tr'), cell = document.createElement('td');
+      cell.colSpan = 7; cell.className = 'empty-row'; cell.textContent = 'No AIIMS CRE profiles are registered in the examination catalogue.';
+      row.append(cell); body.append(row); return;
+    }
+    nativeProfiles.forEach(exam => {
+      const config = readNativeConfig(exam);
+      const row = document.createElement('tr');
+      const name = document.createElement('td'), title = document.createElement('strong'), code = document.createElement('small');
+      title.textContent = exam.name; code.textContent = exam.code; name.append(title, code);
+      const language = document.createElement('td');
+      language.textContent = (config.language || exam.language || '—') + ' / ' + ((config.keyboardOptions || []).join(', ') || exam.keyboard || '—');
+      const duration = document.createElement('td'); duration.textContent = Math.round(Number(config.durationSeconds || exam.duration_minutes * 60) / 60) + ' min';
+      const keys = document.createElement('td'); keys.textContent = Number(config.minimumKeystrokes || 0).toLocaleString('en-IN');
+      const speed = document.createElement('td'); speed.textContent = config.minimumNetWpm === null ? 'Not specified' : String(config.minimumNetWpm ?? exam.passing_wpm ?? '—') + ' WPM';
+      const status = document.createElement('td'); status.textContent = exam.status || '—';
+      const action = document.createElement('td'), button = document.createElement('button');
+      button.type = 'button'; button.className = 'btn btn-outline btn-sm'; button.textContent = 'Edit configuration';
+      button.addEventListener('click', () => editNativeProfile(exam));
+      action.append(button); row.append(name, language, duration, keys, speed, status, action); body.append(row);
+    });
+  }
+  function editNativeProfile(exam) {
+    selectedNative = exam;
+    $('#aiims-native-editor-title').textContent = exam.name;
+    $('#aiims-native-editor-code').textContent = exam.code;
+    $('#aiims-native-config').value = pretty(readNativeConfig(exam));
+    $('#aiims-native-message').textContent = '';
+    $('#aiims-native-editor').hidden = false;
+    $('#aiims-native-editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function validateNativeConfig(config) {
+    if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('Configuration must be a JSON object.');
+    if (!Number.isInteger(Number(config.durationSeconds)) || Number(config.durationSeconds) < 60 || Number(config.durationSeconds) % 60 !== 0) throw new Error('durationSeconds must be a positive whole-minute duration in seconds.');
+    if (!Number.isInteger(Number(config.minimumKeystrokes)) || Number(config.minimumKeystrokes) < 1) throw new Error('minimumKeystrokes must be a positive integer.');
+    if (config.minimumNetWpm !== null && (!Number.isFinite(Number(config.minimumNetWpm)) || Number(config.minimumNetWpm) < 0 || Number(config.minimumNetWpm) > 500)) throw new Error('minimumNetWpm must be null or between 0 and 500.');
+    if (!Number.isFinite(Number(config.penaltyStrokesPerMistake)) || Number(config.penaltyStrokesPerMistake) < 0 || Number(config.penaltyStrokesPerMistake) > 1000) throw new Error('penaltyStrokesPerMistake must be between 0 and 1000.');
+    if (!Array.isArray(config.keyboardOptions) || !config.keyboardOptions.every(value => typeof value === 'string')) throw new Error('keyboardOptions must be an array of strings.');
+    if (!Array.isArray(config.passageFormats) || !config.passageFormats.length || !config.passageFormats.every(value => ['paragraph', 'tabbed'].includes(value))) throw new Error('passageFormats must contain paragraph and/or tabbed.');
+    if (!Array.isArray(config.posts) || !config.posts.every(value => typeof value === 'string')) throw new Error('posts must be an array of strings.');
+    for (const field of ['wordHighlightingEnabled', 'errorHighlightingEnabled', 'autoScrollEnabled', 'backspaceAllowed']) {
+      if (typeof config[field] !== 'boolean') throw new Error(field + ' must be true or false.');
+    }
+    return config;
+  }
   async function load() {
     $('#ar-admin-refresh').disabled = true;
     try {
@@ -104,6 +158,8 @@
       ]);
       profiles = data.profiles || []; groups = data.groups || []; templates = data.templates || [];
       examinations = examData.exams || [];
+      nativeProfiles = examinations.filter(exam => String(exam.code || '').toUpperCase().startsWith('AIIMS_CRE_'));
+      renderNativeProfiles();
       renderTemplates();
       renderSummary(data.summary || { groups: groups.length, profiles: profiles.length, needsReview: 0, verified: 0, activatable: 0 });
       const filter = $('#ar-admin-group'); filter.replaceChildren(new Option('All popular groups', 'all'));
@@ -142,6 +198,27 @@
   $('#ar-admin-status').addEventListener('change', renderList);
   $('#ar-admin-refresh').addEventListener('click', load);
   $('#ar-admin-cancel').addEventListener('click', () => { $('#ar-admin-editor').hidden = true; selected = null; });
+  $('#aiims-native-cancel').addEventListener('click', () => { $('#aiims-native-editor').hidden = true; selectedNative = null; });
+  $('#aiims-native-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!selectedNative) return;
+    const button = $('#aiims-native-save'); button.disabled = true;
+    $('#aiims-native-message').textContent = '';
+    try {
+      const config = validateNativeConfig(JSON.parse($('#aiims-native-config').value));
+      const payload = {
+        durationMinutes: Number(config.durationSeconds) / 60,
+        passingWpm: config.minimumNetWpm === null ? 0 : Number(config.minimumNetWpm),
+        profileConfiguration: { aiims_cre_config: config }
+      };
+      await api('/api/admin/exams/' + selectedNative.id, { method: 'PATCH', body: JSON.stringify(payload) });
+      $('#aiims-native-message').textContent = 'AIIMS CRE configuration saved and will be used by Passage Studio and timed practice.';
+      selectedNative = null;
+      $('#aiims-native-editor').hidden = true;
+      await load();
+    } catch (error) { $('#aiims-native-message').textContent = error.message; }
+    finally { button.disabled = false; }
+  });
   $('#ar-admin-form').addEventListener('submit', async event => {
     event.preventDefault();
     if (!selected) return;
