@@ -260,7 +260,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         const templateIsActive = template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true';
         if (!templateIsActive || (template.legacy_exam_id !== null && template.legacy_exam_id !== undefined
           && String(template.examination_status || '').toLowerCase() !== 'active')) {
-          return c.json({ error: 'The selected canonical template or its linked examination is inactive.' }, 409);
+          return c.json({ error: 'The selected canonical template is inactive or its linked examination is inactive.' }, 409);
         }
         const sourceLanguage = String(next.language || '').toLowerCase();
         const requiredLanguage = sourceLanguage.includes('english') ? 'en' : sourceLanguage.includes('hindi') ? 'hi' : null;
