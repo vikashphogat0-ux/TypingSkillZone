@@ -74,10 +74,28 @@ test('AIIMS CRE DEO qualification uses its stroke gate without an invented speed
   assert.equal(result.requirements.netWPM, undefined);
 });
 
-test('AIIMS CRE evaluator rejects non-15-minute configurations', () => {
-  assert.throws(() => evaluateAiimsCreTyping({
-    typedKeystrokes: 2000, analysis: analysis(0, 0), durationSeconds: 600
-  }), /15-minute duration/);
+test('AIIMS CRE evaluator accepts editable whole-minute durations and rejects invalid durations', () => {
+  const tenMinute = evaluateAiimsCreTyping({ typedKeystrokes: 2500, analysis: analysis(0, 0), durationSeconds: 600 });
+  assert.equal(tenMinute.grossWPM, 50);
+  assert.throws(() => evaluateAiimsCreTyping({ typedKeystrokes: 2000, analysis: analysis(0, 0), durationSeconds: 601 }), /whole-minute duration/);
+});
+
+test('AIIMS CRE stored profile overrides drive duration, stroke gate, speed gate and penalty', () => {
+  const exam = { code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN', profile_configuration: JSON.stringify({ aiims_cre_config: {
+    durationSeconds: 600, minimumKeystrokes: 2100, minimumNetWpm: 32,
+    penaltyStrokesPerMistake: 25, keyboardOptions: ['English custom'], passageFormats: ['paragraph'],
+    posts: ['LDC'], wordHighlightingEnabled: true, errorHighlightingEnabled: false,
+    autoScrollEnabled: true, backspaceAllowed: false
+  } }) };
+  const profile = getAiimsCreProfile(exam);
+  assert.equal(profile.durationSeconds, 600);
+  assert.equal(profile.minimumKeystrokes, 2100);
+  assert.equal(profile.minimumNetWpm, 32);
+  assert.equal(profile.penaltyStrokesPerMistake, 25);
+  assert.deepEqual(profile.passageFormats, ['paragraph']);
+  const score = evaluateAiimsCreTyping({ typedKeystrokes: 2500, analysis: analysis(1, 0), durationSeconds: profile.durationSeconds, penaltyStrokesPerMistake: profile.penaltyStrokesPerMistake });
+  assert.equal(score.penaltyStrokes, 25);
+  assert.equal(applyAiimsCreQualification(score, exam).minimumKeystrokes, 2100);
 });
 
 test('AIIMS CRE practice migration seeds only the four configured timed examination variants', async () => {
