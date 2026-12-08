@@ -51,6 +51,7 @@ SELECT
   'highlighted',
   CASE WHEN coalesce(e.backspace_allowed, 1) = 1 THEN 'full' ELSE 'disabled' END,
   json_object(
+    'unit', 'words',
     'evaluationMode', coalesce(e.evaluation_mode, 'character'),
     'errorPenalty', coalesce(e.error_penalty, 1),
     'maxErrors', e.max_errors,
