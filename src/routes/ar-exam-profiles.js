@@ -16,6 +16,10 @@ const profileSelect = `SELECT p.id, p.source_platform, p.source_profile_slug, p.
 const activeGroupFilter = "LOWER(CAST(g.is_active AS TEXT)) IN ('1','true','t')";
 
 export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddleware, zValidator, z }) {
+  const templateCreateSchema = z.object({
+    examinationId: z.number().int().positive()
+  }).strict();
+
   const reviewSchema = z.object({
     verificationStatus: z.enum(['needs_review', 'provisional', 'verified']).optional(),
     canonicalTemplateId: z.string().uuid().nullable().optional(),
@@ -102,7 +106,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
     const [groupRows, profileRows, templateRows] = await Promise.all([
       db.prepare('SELECT id, source_group_slug AS slug, name, display_order FROM exam_popular_groups ORDER BY display_order').all(),
       db.prepare(profileSelect + ' ORDER BY p.title').all(),
-      db.prepare('SELECT id, slug, name, language, is_active FROM exam_templates ORDER BY name').all()
+      db.prepare(`SELECT t.id, t.slug, t.name, t.language, t.is_active, t.legacy_exam_id, e.code AS examination_code, e.status AS examination_status FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id ORDER BY t.name`).all()
     ]);
     const memberships = await db.prepare(`SELECT gp.source_profile_id, g.source_group_slug AS group_slug, g.name AS group_name
       FROM exam_popular_group_profiles gp JOIN exam_popular_groups g ON g.id = gp.group_id
@@ -133,6 +137,102 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
     });
   });
 
+  app.post('/api/admin/ar-exam-profiles/templates/from-examination',
+    authMiddleware, adminMiddleware, zValidator('json', templateCreateSchema), async c => {
+      const db = c.get('db');
+      const { examinationId } = c.req.valid('json');
+      const examination = await db.prepare('SELECT * FROM examinations WHERE id = ?')
+        .bind(examinationId).first();
+      if (!examination) return c.json({ error: 'The selected examination does not exist.' }, 404);
+      if (String(examination.status || '').toLowerCase() !== 'active') {
+        return c.json({ error: 'Only an active examination can be used to create a canonical template.' }, 409);
+      }
+
+      const language = String(examination.language || '').trim().toLowerCase();
+      const templateLanguage = language === 'english' || language === 'en'
+        ? 'en'
+        : language === 'hindi' || language === 'hi' ? 'hi' : null;
+      if (!templateLanguage) {
+        return c.json({ error: 'Canonical templates currently support only explicitly identified English or Hindi examinations.' }, 409);
+      }
+
+      const existing = await db.prepare(
+        'SELECT id, slug, name, language, is_active FROM exam_templates WHERE legacy_exam_id = ?'
+      ).bind(examination.id).first();
+      if (existing) {
+        return c.json({
+          error: 'A canonical template already references this examination.',
+          template: existing
+        }, 409);
+      }
+
+      const slugBase = String(examination.code || examination.name || '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const slug = slugBase + '-' + templateLanguage + '-canonical';
+      const slugCollision = await db.prepare('SELECT id FROM exam_templates WHERE slug = ?')
+        .bind(slug).first();
+      if (slugCollision) return c.json({ error: 'A canonical template already uses this slug.' }, 409);
+
+      const templateId = crypto.randomUUID();
+      const durationSec = Math.max(1, Number(examination.duration_minutes || 10) * 60);
+      const backspace = Number(examination.backspace_allowed) === 1 || examination.backspace_allowed === true
+        ? 'full' : 'disabled';
+      const passageLayout = ['continuous', 'paragraph', 'tabbed'].includes(examination.passage_format)
+        ? examination.passage_format : 'continuous';
+      const scoring = {
+        evaluationMode: examination.evaluation_mode || 'character',
+        errorPenalty: Number(examination.error_penalty ?? 1),
+        maxErrors: examination.max_errors === null || examination.max_errors === undefined
+          ? null : Number(examination.max_errors),
+        passingWpm: Number(examination.passing_wpm ?? 30),
+        passingAccuracy: Number(examination.passing_accuracy ?? 90),
+        keyboard: examination.keyboard,
+        inputMode: examination.input_mode || 'paper-to-screen',
+        backspaceAllowed: backspace === 'full',
+        deleteAllowed: Number(examination.delete_allowed) === 1 || examination.delete_allowed === true,
+        arrowKeysAllowed: Number(examination.arrow_keys_allowed) === 1 || examination.arrow_keys_allowed === true,
+        pasteDisabled: Number(examination.paste_disabled) === 1 || examination.paste_disabled === true,
+        showErrorsLive: Number(examination.show_errors_live) === 1 || examination.show_errors_live === true,
+        passageFormat: passageLayout
+      };
+
+      const insertTemplate = db.prepare(`INSERT INTO exam_templates
+        (id, slug, name, language, is_active, duration_sec, display_mode, backspace, scoring,
+         description, passage_layout, enter_key_policy, tab_key_policy, font_size_pt,
+         passage_font_family, passage_alignment, passage_line_spacing, passage_paragraph_spacing,
+         print_page_size, category, legacy_exam_id, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`).bind(
+          templateId, slug, examination.name, templateLanguage, 1, durationSec,
+          'highlighted', backspace, JSON.stringify(scoring), examination.description || null,
+          passageLayout, 'newline', 'blocked', 12, 'system', 'left', 1.5, 8, 'A4',
+          'TypingSkillZone canonical examination', examination.id
+        );
+      const audit = db.prepare(`INSERT INTO admin_audit_logs
+        (actor_user_id, action, resource_type, resource_id, before_data, after_data, ip_address, user_agent, correlation_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`).bind(
+          c.get('user').userId,
+          'create_canonical_exam_template',
+          'exam_template',
+          templateId,
+          null,
+          JSON.stringify({
+            templateId, slug, name: examination.name, language: templateLanguage,
+            examinationId: examination.id, examinationCode: examination.code,
+            scoring, durationSec, passageLayout, backspace
+          }),
+          c.req.header('cf-connecting-ip') || null,
+          c.req.header('user-agent') || null,
+          c.get('requestId') || null
+        );
+
+      await db.batch([insertTemplate, audit]);
+      const template = await db.prepare(`SELECT t.id, t.slug, t.name, t.language, t.is_active,
+        t.legacy_exam_id, e.code AS examination_code, e.status AS examination_status
+        FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id
+        WHERE t.id = ?`).bind(templateId).first();
+      return c.json({ success: true, template }, 201);
+    });
+
   app.patch('/api/admin/ar-exam-profiles/:slug', authMiddleware, adminMiddleware,
     zValidator('json', reviewSchema), async c => {
       const db = c.get('db');
@@ -155,11 +255,12 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         if (next.verification_status !== 'verified' || compatibility.blockers.length) {
           return c.json({ error: 'A canonical template can only be linked after the source profile is verified and all blockers are resolved.', blockers: compatibility.blockers }, 409);
         }
-        const template = await db.prepare('SELECT id, language, is_active FROM exam_templates WHERE id = ?').bind(next.canonical_template_id).first();
+        const template = await db.prepare(`SELECT t.id, t.language, t.is_active, t.legacy_exam_id, e.status AS examination_status FROM exam_templates t LEFT JOIN examinations e ON e.id = t.legacy_exam_id WHERE t.id = ?`).bind(next.canonical_template_id).first();
         if (!template) return c.json({ error: 'The selected canonical template does not exist.' }, 400);
         const templateIsActive = template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true';
-        if (!templateIsActive) {
-          return c.json({ error: 'The selected canonical template is inactive. Activate or create an approved template before linking this source profile.' }, 409);
+        if (!templateIsActive || (template.legacy_exam_id !== null && template.legacy_exam_id !== undefined
+          && String(template.examination_status || '').toLowerCase() !== 'active')) {
+          return c.json({ error: 'The selected canonical template or its linked examination is inactive.' }, 409);
         }
         const sourceLanguage = String(next.language || '').toLowerCase();
         const requiredLanguage = sourceLanguage.includes('english') ? 'en' : sourceLanguage.includes('hindi') ? 'hi' : null;
