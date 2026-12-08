@@ -215,6 +215,14 @@ test('AR catalogue route and page aliases are registered without replacing exist
 });
 
 
+test('catalogue identity migration brands every profile and group as TypingSkillZone', async () => {
+  const migration = await read('migrations/0012_typingskillzone_brand_identity.sql');
+  assert.match(migration, /UPDATE exam_popular_groups/);
+  assert.match(migration, /UPDATE exam_source_profiles/);
+  assert.equal((migration.match(/source_platform = 'TypingSkillZone'/g) || []).length, 2);
+  assert.doesNotMatch(migration, /DELETE FROM|DROP TABLE|TRUNCATE/i);
+});
+
 test('AIIMS CRE migration updates exactly the two AIIMS source profiles and does not touch other groups', async () => {
   const migration = await read('migrations/0011_aiims_cre_verified_typing_rules.sql');
   assert.equal((migration.match(/UPDATE exam_source_profiles/g) || []).length, 2);
