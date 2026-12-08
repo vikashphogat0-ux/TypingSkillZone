@@ -335,7 +335,7 @@ test('AR source profile cannot link when its duration differs from the canonical
     id: TEMPLATE_ID, slug: 'ssc-cgl-en-canonical', name: 'SSC CGL',
     language: 'en', is_active: 1, legacy_exam_id: 1, examination_status: 'active',
     duration_sec: 300, display_mode: 'highlighted', backspace: 'full',
-    scoring: { evaluationMode: 'word', keyboard: 'QWERTY' }, passage_layout: 'continuous'
+    scoring: { unit: 'words', evaluationMode: 'character', keyboard: 'QWERTY', inputMode: 'paper-to-screen' }, passage_layout: 'continuous'
   };
   const db = createDatabase({ profile, template }), app = createApp(db);
   const response = await app.request('/api/admin/ar-exam-profiles/english-test', {
@@ -363,7 +363,7 @@ test('AR source profile cannot link when scoring units conflict with canonical t
   });
   assert.equal(response.status, 409);
   const body = await response.json();
-  assert.match(body.blockers.join(' '), //scoring unit does not match/i/i);
+  assert.match(body.blockers.join(' '), /scoring unit does not match/i);
   assert.equal(db.profile.canonical_template_id, null);
   assert.equal(db.batches, 0);
   assert.equal(db.audit.length, 0);
