@@ -386,9 +386,10 @@ function calculateResults(){
   const scored=evaluateAiimsCreTyping({
    typedKeystrokes:units(state.typedText).length,
    analysis,
-   durationSeconds:testConfig.duration
+   durationSeconds:testConfig.duration,
+   penaltyStrokesPerMistake:testConfig.aiimsCreConfig?.penaltyStrokesPerMistake??50
   });
-  return applyAiimsCreQualification(scored,testConfig.examCode);
+  return applyAiimsCreQualification(scored,{code:testConfig.examCode,aiims_cre_config:testConfig.aiimsCreConfig});
  }
  return evaluateTyping({
   expectedText:passageContent,
@@ -623,11 +624,11 @@ async function loadTest(){
    passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,containerWidth:1180,...stored};
   } catch { passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180}; }
   applyPassageFormatter();
-  const aiimsCreProfile=getAiimsCreProfile(passage.exam_code);
+  const aiimsCreProfile=getAiimsCreProfile(passage);
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
    examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,
-   aiimsCre:Boolean(aiimsCreProfile),minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??null,
+   aiimsCre:Boolean(aiimsCreProfile),aiimsCreConfig:aiimsCreProfile,minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??null,
    duration:aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
    requiredNetWPM:aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0),
    minAccuracy:aiimsCreProfile?0:Number(passage.passing_accuracy||0),
