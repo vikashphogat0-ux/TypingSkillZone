@@ -72,7 +72,8 @@ export function assessArPracticeCompatibility(profile) {
   }
   if (isUnstated(config.scoring_formula)) blockers.push('The source scoring formula is not stated.');
   if (isUnstated(config.backspace_rule)) blockers.push('Backspace treatment is not stated.');
-  if (isUnstated(config.error_limit_percentage) || Number(config.error_limit_percentage) === 0) {
+  const explicitNoRelaxationPolicy = /no automatic error relaxation specified/i.test(String(config.error_relaxation_policy ?? ''));
+  if ((isUnstated(config.error_limit_percentage) || Number(config.error_limit_percentage) === 0) && !explicitNoRelaxationPolicy) {
     blockers.push('The error-limit value is absent or ambiguous; zero is not interpreted as unlimited or zero-tolerance.');
   }
   if (isUnstated(config.full_half_ignored_errors)) blockers.push('Full, half and ignored-error treatment is not stated.');
@@ -101,6 +102,9 @@ export function assessArPracticeCompatibility(profile) {
     keyboardOptions: String(profile?.language ?? '').split('|').map(value => value.trim()).filter(Boolean),
     retypingRequired: config.retyping_required === true,
     paragraphsEnabled: config.paragraphs_enabled === true,
+    passageFormats: Array.isArray(config.passage_formats) ? config.passage_formats : [],
+    postSpecificRequirements: config.post_specific_requirements && typeof config.post_specific_requirements === 'object'
+      ? config.post_specific_requirements : {},
     verificationStatus,
     officialRulesStatus: String(officialRules.status ?? 'not stated'),
     blockers,
