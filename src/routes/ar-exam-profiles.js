@@ -172,7 +172,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         arPracticeConfiguration: jsonObject(current.ar_practice_configuration),
         officialRules: jsonObject(current.official_rules)
       };
-      await db.prepare(`UPDATE exam_source_profiles SET ar_practice_configuration = ?,
+      const updateStatement = db.prepare(`UPDATE exam_source_profiles SET ar_practice_configuration = ?,
         official_rules = ?, verification_status = ?, canonical_template_id = ?,
         updated_at = CURRENT_TIMESTAMP WHERE id = ?`).bind(
           JSON.stringify(next.ar_practice_configuration),
@@ -180,16 +180,8 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
           next.verification_status,
           next.canonical_template_id,
           current.id
-        ).run();
-      const after = {
-        verificationStatus: next.verification_status,
-        canonicalTemplateId: next.canonical_template_id,
-        arPracticeConfiguration: next.ar_practice_configuration,
-        officialRules: next.official_rules,
-        reviewNote: changes.reviewNote || null,
-        compatibility
-      };
-      await db.prepare(`INSERT INTO admin_audit_logs
+        );
+      const auditStatement = db.prepare(`INSERT INTO admin_audit_logs
         (actor_user_id, action, resource_type, resource_id, before_data, after_data, ip_address, user_agent, correlation_id, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`).bind(
           c.get('user').userId,
@@ -201,7 +193,10 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
           c.req.header('cf-connecting-ip') || null,
           c.req.header('user-agent') || null,
           c.get('requestId') || null
-        ).run();
+        );
+
+      // D1 batch and the Neon adapter both execute these statements atomically.
+      await db.batch([updateStatement, auditStatement]);
       const updated = await db.prepare(profileSelect + ' WHERE p.id = ?').bind(current.id).first();
       return c.json({ success: true, profile: normalizeArSourceProfile(updated) });
     });
