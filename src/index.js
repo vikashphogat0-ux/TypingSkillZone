@@ -1774,7 +1774,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   }
   const allowed = await isPassageAvailableToStudent(db, data.passageId, profile, userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
-  const aiimsConfig = getAiimsCreProfile(profile.exam_code);
+  const aiimsConfig = getAiimsCreProfile(profile);
   if (aiimsConfig) {
     const availableKeystrokes = countKeystrokes(passage.content || '');
     if (availableKeystrokes < aiimsConfig.minimumKeystrokes) {
@@ -1914,7 +1914,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     ? applyAiimsCreQualification(evaluateAiimsCreTyping({
         typedKeystrokes: countKeystrokes(transcript),
         analysis,
-        durationSeconds: aiimsProfile.durationSeconds
+        durationSeconds: aiimsProfile.durationSeconds,
+        penaltyStrokesPerMistake: aiimsProfile.penaltyStrokesPerMistake
       }), record)
     : evaluateTyping({
         expectedText: source,
