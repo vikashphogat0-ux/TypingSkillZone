@@ -122,6 +122,25 @@ function lifecycleDb() {
           return { meta: { changes: 1, last_row_id: 1 } };
         },
         async all() {
+          if (sql.includes('FROM results r') && state.result) {
+            return {
+              results: [{
+                ...state.result,
+                typed_text: state.session.typed_text,
+                input_metrics: state.session.input_metrics,
+                passage_title: 'Integration fixture',
+                reference_text: referenceText,
+                passage_language: 'English',
+                exam_name: 'Test Exam',
+                exam_language: 'English',
+                evaluation_mode: 'character',
+                error_penalty: 1,
+                max_errors: null,
+                passing_wpm: 0,
+                passing_accuracy: 0
+              }]
+            };
+          }
           return { results: [] };
         }
       };
@@ -202,6 +221,22 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(db.state.result.practice_session_id, 41);
   assert.equal(db.state.result.total_errors, 1);
   assert.equal(db.state.result.qualification, 'Qualified');
+
+  const history = await authorizedRequest('/api/results?limit=250', { method: 'GET' }, db);
+  assert.equal(history.status, 200);
+  const historyBody = await history.json();
+  assert.equal(historyBody.results.length, 1);
+  assert.equal(historyBody.results[0].id, 55);
+  assert.equal(historyBody.results[0].typed_text_available, true);
+  assert.equal(historyBody.results[0].typed_keystrokes, 500);
+  assert.equal(historyBody.results[0].words_at_keystrokes, 100);
+  assert.equal(historyBody.results[0].gross_wpm, 10);
+  assert.equal(historyBody.results[0].net_wpm, 9);
+  assert.equal(historyBody.results[0].total_errors, 1);
+  assert.equal(historyBody.results[0].qualification, 'Qualified');
+  assert.equal(historyBody.results[0].time_taken, 600);
+  assert.equal(Object.hasOwn(historyBody.results[0], 'typed_text'), false);
+  assert.equal(Object.hasOwn(historyBody.results[0], 'reference_text'), false);
 
   const report = await authorizedRequest('/api/results/55/analysis', { method: 'GET' }, db);
   assert.equal(report.status, 200);
