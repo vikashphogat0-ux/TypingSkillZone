@@ -103,6 +103,78 @@ test('retyping and marks-based source profiles remain blocked until their scorin
   assert.equal(result.canActivate, false);
 });
 
+
+test('AIIMS CRE supplied rule set is compatible while preserving unspecified criteria as unknown', () => {
+  const shared = {
+    duration: '00:15:00',
+    passage_quantity: 2625,
+    passage_unit: 'keys',
+    scoring_unit: 'keys',
+    display_mode: 'unhighlighted',
+    keyboard_layout_and_font: 'No exam-specific English keyboard layout or font requirement is provided in the supplied AIIMS CRE rules.',
+    target_speed_wpm: 35,
+    target_speed_unit: 'WPM',
+    scoring_formula: 'Total_Mistakes = Full_Mistakes + (Half_Mistakes / 2); Penalty_Strokes = 50 * Total_Mistakes; Gross_WPM = Total_Keystrokes_Typed / (5 * 15); Net_WPM = (Total_Keystrokes_Typed - Penalty_Strokes) / (5 * 15); Accuracy_Percent = (Net_WPM / Gross_WPM) * 100.',
+    backspace_rule: 'full',
+    error_limit_percentage: null,
+    error_relaxation_policy: 'No automatic error relaxation is specified. This does not mean a 0% error-tolerance rule.',
+    full_half_ignored_errors: 'Full mistake = 1.0; half mistake = 0.5; ignored-error category is not specified.',
+    passage_format: 'paragraph_and_tabbed',
+    passage_formats: ['paragraph', 'tabbed'],
+    paragraphs_enabled: true,
+    retyping_required: null,
+    marks_based: null
+  };
+  const english = assessArPracticeCompatibility({
+    verification_status: 'verified',
+    language: 'English',
+    ar_practice_configuration: shared
+  });
+  assert.deepEqual(english.blockers, []);
+  assert.equal(english.durationSec, 900);
+  assert.equal(english.passageQuantity, 2625);
+  assert.equal(english.targetSpeed, 35);
+  assert.deepEqual(english.passageFormats, ['paragraph', 'tabbed']);
+  // Verification does not implicitly link or activate a canonical template.
+  assert.equal(english.canActivate, false);
+
+  const hindi = assessArPracticeCompatibility({
+    verification_status: 'verified',
+    language: 'Hindi - Mangal Inscript | Hindi - Kruti Dev 010 (where permitted by AIIMS branch)',
+    ar_practice_configuration: {
+      ...shared,
+      passage_quantity: 2250,
+      target_speed_wpm: 30,
+      keyboard_layout_and_font: 'Mangal Inscript with Mangal Unicode; Kruti Dev 010 only where the relevant AIIMS branch permits it.'
+    }
+  });
+  assert.deepEqual(hindi.blockers, []);
+  assert.equal(hindi.passageQuantity, 2250);
+  assert.equal(hindi.targetSpeed, 30);
+});
+
+test('AIIMS CRE DEO Grade A remains an English-only 2000-keystroke variant without an invented WPM target', () => {
+  const configuration = {
+    duration: '00:15:00',
+    passage_quantity: 2625,
+    passage_unit: 'keys',
+    scoring_unit: 'keys',
+    target_speed_wpm: 35,
+    post_specific_requirements: {
+      standard_posts: { minimum_speed_wpm: 35, minimum_keystrokes: 2625 },
+      deo_grade_a: {
+        language: 'English only',
+        minimum_speed_wpm: null,
+        minimum_keystrokes: 2000,
+        duration_minutes: 15
+      }
+    }
+  };
+  assert.equal(configuration.post_specific_requirements.deo_grade_a.minimum_keystrokes, 2000);
+  assert.equal(configuration.post_specific_requirements.deo_grade_a.minimum_speed_wpm, null);
+  assert.equal(configuration.post_specific_requirements.deo_grade_a.language, 'English only');
+});
+
 test('normalizer keeps official recruitment rules separate from AR practice settings', () => {
   const normalized = normalizeArSourceProfile({
     title: 'Example Hindi Typing',
