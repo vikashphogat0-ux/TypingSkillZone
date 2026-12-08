@@ -35,6 +35,8 @@ SET
     '$.passage_formats', json('["paragraph","tabbed"]'),
     '$.paragraphs_enabled', json('true'),
     '$.tabbed_passage_enabled', json('true'),
+    '$.marks_based', NULL,
+    '$.retyping_required', NULL,
     '$.paragraph_indent', NULL,
     '$.paragraph_target_chars', NULL,
     '$.keyboard_layout_and_font', 'No exam-specific English keyboard layout or font requirement is provided in the supplied AIIMS CRE rules.',
