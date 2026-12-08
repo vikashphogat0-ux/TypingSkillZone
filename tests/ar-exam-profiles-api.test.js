@@ -34,8 +34,20 @@ class FakeStatement {
     if (this.sql.includes('FROM exam_source_profiles p')) {
       return this.db.profile.source_profile_slug === this.values[0] || this.db.profile.id === this.values[0] ? structuredClone(this.db.profile) : null;
     }
+    if (this.sql.includes('FROM examinations')) {
+      return structuredClone(this.db.examinations.find(item => String(item.id) === String(this.values[0])) || null);
+    }
     if (this.sql.includes('FROM exam_templates')) {
-      return this.db.template?.id === this.values[0] ? structuredClone(this.db.template) : null;
+      const value = String(this.values[0] ?? '');
+      const template = this.db.templates.find(item =>
+        String(item.id) === value || String(item.legacy_exam_id ?? '') === value || String(item.slug) === value
+      );
+      if (!template) return null;
+      const exam = this.db.examinations.find(item => String(item.id) === String(template.legacy_exam_id));
+      return structuredClone({
+        ...template,
+        examination_status: template.examination_status || exam?.status || null
+      });
     }
     return null;
   }
@@ -52,29 +64,57 @@ class FakeStatement {
       group_name: 'Group A'
     }] };
     if (this.sql.includes('FROM exam_popular_group_profiles')) return { results: [] };
-    if (this.sql.includes('FROM exam_templates')) return { results: this.db.template ? [structuredClone(this.db.template)] : [] };
+    if (this.sql.includes('FROM exam_templates')) return { results: this.db.templates.map(template => {
+      const exam = this.db.examinations.find(item => String(item.id) === String(template.legacy_exam_id));
+      return structuredClone({ ...template, examination_status: template.examination_status || exam?.status || null });
+    }) };
     return { results: [] };
   }
 }
 
-function createDatabase({ profile = createProfile(), template = null, failAudit = false } = {}) {
+function createDatabase({
+  profile = createProfile(), template = null, templates = null, examinations = null, failAudit = false
+} = {}) {
   return {
-    profile: structuredClone(profile), template: structuredClone(template),
+    profile: structuredClone(profile),
+    templates: structuredClone(templates || (template ? [template] : [])),
+    examinations: structuredClone(examinations || [{
+      id: 1, code: 'SSC_CGL', name: 'SSC CGL', description: 'SSC CGL English typing',
+      language: 'English', keyboard: 'QWERTY', duration_minutes: 10, passing_wpm: 35,
+      passing_accuracy: 90, evaluation_mode: 'character', error_penalty: 1, max_errors: null,
+      backspace_allowed: 1, delete_allowed: 0, arrow_keys_allowed: 0, paste_disabled: 1,
+      show_errors_live: 1, passage_format: 'continuous', input_mode: 'paper-to-screen', status: 'active'
+    }]),
     audit: [], batches: 0,
     prepare(sql) { return new FakeStatement(this, sql); },
     async batch(statements) {
       this.batches += 1;
       const update = statements.find(item => item.sql.includes('UPDATE exam_source_profiles'));
+      const insertTemplate = statements.find(item => item.sql.includes('INSERT INTO exam_templates'));
       const audit = statements.find(item => item.sql.includes('INSERT INTO admin_audit_logs'));
-      assert.ok(update, 'profile update statement must be included in batch');
       assert.ok(audit, 'audit insert statement must be included in batch');
       if (failAudit) throw new Error('simulated audit insert failure');
-      const [configuration, rules, status, templateId] = update.values;
-      this.profile = {
-        ...this.profile, ar_practice_configuration: JSON.parse(configuration),
-        official_rules: JSON.parse(rules), verification_status: status,
-        canonical_template_id: templateId
-      };
+      if (update) {
+        const [configuration, rules, status, templateId] = update.values;
+        this.profile = {
+          ...this.profile, ar_practice_configuration: JSON.parse(configuration),
+          official_rules: JSON.parse(rules), verification_status: status,
+          canonical_template_id: templateId
+        };
+      }
+      if (insertTemplate) {
+        const [id, slug, name, language, isActive, durationSec, displayMode, backspace,
+          scoring, description, passageLayout, enterKeyPolicy, tabKeyPolicy, fontSize,
+          fontFamily, alignment, lineSpacing, paragraphSpacing, pageSize, category, examId] = insertTemplate.values;
+        this.templates.push({
+          id, slug, name, language, is_active: isActive, duration_sec: durationSec,
+          display_mode: displayMode, backspace, scoring: JSON.parse(scoring), description,
+          passage_layout: passageLayout, enter_key_policy: enterKeyPolicy, tab_key_policy: tabKeyPolicy,
+          font_size_pt: fontSize, passage_font_family: fontFamily, passage_alignment: alignment,
+          passage_line_spacing: lineSpacing, passage_paragraph_spacing: paragraphSpacing,
+          print_page_size: pageSize, category, legacy_exam_id: examId, examination_status: 'active'
+        });
+      }
       this.audit.push({ values: audit.values });
       return [];
     }
@@ -206,6 +246,81 @@ test('AR review rejects malformed payload fields without database writes', async
     body: JSON.stringify({ unexpectedField: true })
   });
   assert.equal(response.status, 400);
+  assert.equal(db.batches, 0);
+  assert.equal(db.audit.length, 0);
+});
+
+
+test('admin can create a canonical template from an existing active examination without changing that examination', async () => {
+  const db = createDatabase(), app = createApp(db);
+  const before = structuredClone(db.examinations[0]);
+  const response = await app.request('/api/admin/ar-exam-profiles/templates/from-examination', {
+    method: 'POST', headers: adminHeaders, body: JSON.stringify({ examinationId: 1 })
+  });
+  assert.equal(response.status, 201);
+  const body = await response.json();
+  assert.equal(body.success, true);
+  assert.equal(body.template.slug, 'ssc-cgl-en-canonical');
+  assert.equal(body.template.language, 'en');
+  assert.equal(body.template.legacy_exam_id, 1);
+  assert.equal(body.template.is_active, 1);
+  assert.equal(body.template.duration_sec, 600);
+  assert.equal(body.template.scoring.evaluationMode, 'character');
+  assert.deepEqual(db.examinations[0], before);
+  assert.equal(db.profile.canonical_template_id, null);
+  assert.equal(db.batches, 1);
+  assert.equal(db.audit.length, 1);
+  assert.equal(db.audit[0].values[1], 'create_canonical_exam_template');
+});
+
+test('canonical template creation rejects inactive examinations without writes', async () => {
+  const db = createDatabase({ examinations: [{ ...createDatabase().examinations[0], status: 'inactive' }] });
+  const app = createApp(db);
+  const response = await app.request('/api/admin/ar-exam-profiles/templates/from-examination', {
+    method: 'POST', headers: adminHeaders, body: JSON.stringify({ examinationId: 1 })
+  });
+  assert.equal(response.status, 409);
+  assert.equal(db.templates.length, 0);
+  assert.equal(db.batches, 0);
+  assert.equal(db.audit.length, 0);
+});
+
+test('canonical template creation rejects a second template for the same examination', async () => {
+  const existing = { id: TEMPLATE_ID, slug: 'ssc-cgl-en-canonical', name: 'SSC CGL', language: 'en', is_active: 1, legacy_exam_id: 1 };
+  const db = createDatabase({ template: existing }), app = createApp(db);
+  const response = await app.request('/api/admin/ar-exam-profiles/templates/from-examination', {
+    method: 'POST', headers: adminHeaders, body: JSON.stringify({ examinationId: 1 })
+  });
+  assert.equal(response.status, 409);
+  assert.equal(db.templates.length, 1);
+  assert.equal(db.batches, 0);
+});
+
+test('verified compatible AR source profile can be manually linked to an active same-language canonical template', async () => {
+  const profile = createProfile({ verification_status: 'verified' });
+  const template = {
+    id: TEMPLATE_ID, slug: 'ssc-cgl-en-canonical', name: 'SSC CGL',
+    language: 'en', is_active: 1, legacy_exam_id: 1, examination_status: 'active'
+  };
+  const db = createDatabase({ profile, template }), app = createApp(db);
+  const response = await app.request('/api/admin/ar-exam-profiles/english-test', {
+    method: 'PATCH', headers: adminHeaders, body: JSON.stringify({ canonicalTemplateId: TEMPLATE_ID })
+  });
+  assert.equal(response.status, 200);
+  assert.equal(db.profile.canonical_template_id, TEMPLATE_ID);
+  assert.equal(db.audit.length, 1);
+  assert.equal(db.audit[0].values[1], 'review_ar_exam_source_profile');
+});
+
+test('AR source profile cannot link to a canonical template for another language', async () => {
+  const profile = createProfile({ verification_status: 'verified' });
+  const template = { id: TEMPLATE_ID, slug: 'hindi-canonical', name: 'Hindi', language: 'hi', is_active: 1 };
+  const db = createDatabase({ profile, template }), app = createApp(db);
+  const response = await app.request('/api/admin/ar-exam-profiles/english-test', {
+    method: 'PATCH', headers: adminHeaders, body: JSON.stringify({ canonicalTemplateId: TEMPLATE_ID })
+  });
+  assert.equal(response.status, 409);
+  assert.equal(db.profile.canonical_template_id, null);
   assert.equal(db.batches, 0);
   assert.equal(db.audit.length, 0);
 });
