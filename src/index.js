@@ -2007,7 +2007,8 @@ app.get('/api/results/:resultId/analysis', async (c) => {
             e.error_penalty,
             e.max_errors,
             e.passing_wpm,
-            e.passing_accuracy
+            e.passing_accuracy,
+            e.profile_configuration
        FROM results r
        LEFT JOIN practice_sessions ps
          ON ps.id = r.practice_session_id
