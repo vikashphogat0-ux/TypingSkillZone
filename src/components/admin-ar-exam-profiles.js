@@ -130,7 +130,7 @@
         body: JSON.stringify({ examinationId })
       });
       await load();
-      setMessage('Canonical template created for ' + data.template.name + '. No AR source profile was linked.', true);
+      setMessage('Canonical template created for ' + data.template.name + '. No other examination profile was linked.', true);
     } catch (error) {
       setMessage(error.message);
     } finally {
