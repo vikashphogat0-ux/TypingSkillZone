@@ -38,6 +38,22 @@
     addRow(practice, 'Paragraphs enabled', yesNo(config.paragraphs_enabled));
     addRow(practice, 'Marks-based setting', yesNo(config.marks_based));
     addRow(practice, 'Keyboard / font', config.keyboard_layout_and_font);
+    if (String(profile.source_profile_slug || '').startsWith('aiims-cre-')) {
+      const postRules = config.post_specific_requirements || {};
+      const standard = postRules.standard_posts || {};
+      const deo = postRules.deo_grade_a || {};
+      addRow(practice, 'Covered posts', 'LDC, UDC, JAA, SAA; English DEO Grade A has a separate keystroke gate');
+      addRow(practice, 'Post-wise minimums', 'LDC / UDC / JAA / SAA: ' + (standard.minimum_speed_wpm || '—') + ' WPM and ' + (standard.minimum_keystrokes || '—') + ' keystrokes; DEO Grade A: English only, ' + (deo.minimum_keystrokes || '—') + ' keystrokes, no WPM target supplied');
+      addRow(practice, 'Minimum attempt gate', config.minimum_keystroke_gate + ' keystrokes; below gate = Insufficient Attempt');
+      addRow(practice, 'Mistake penalty', config.penalty_strokes_per_full_mistake + ' keystrokes per total mistake (10 standard words)');
+      addRow(practice, 'Mistake weights', config.full_half_ignored_errors);
+      addRow(practice, 'Scoring formula', config.scoring_formula);
+      addRow(practice, 'Passage formats', (config.passage_formats || []).join(' + '));
+      addRow(practice, 'Backspace', config.backspace_rule);
+      addRow(practice, 'Auto-scroll', yesNo(config.auto_scroll_enabled));
+      addRow(practice, 'Word / error highlighting', yesNo(config.word_highlighting_enabled) + ' / ' + yesNo(config.error_highlighting_enabled));
+      addRow(practice, 'Error relaxation', config.error_relaxation_policy);
+    }
     const official = $('#ar-official-details'); official.replaceChildren();
     addRow(official, 'Official-rule status', rules.status);
     addRow(official, 'Recruitment authority notice', rules.authority_post);
@@ -45,6 +61,11 @@
     addRow(official, 'Typing guide', rules.guide_url || profile.guide_url);
     addRow(official, 'Keyboard layout and font', rules.keyboard_layout_and_font);
     addRow(official, 'Interface / backspace rule', rules.interface_display_backspace);
+    if (String(profile.source_profile_slug || '').startsWith('aiims-cre-')) {
+      addRow(official, 'Rule-set scope', rules.verification_scope);
+      addRow(official, 'Formula reference', rules.formula_instructions_url);
+      addRow(official, 'Recruitment notice reference', rules.recruitment_notice_url);
+    }
     const blockers = $('#ar-profile-blockers'); blockers.replaceChildren();
     if (compatibility.blockers && compatibility.blockers.length) {
       compatibility.blockers.forEach(item => { const li = document.createElement('li'); li.textContent = item; blockers.append(li); });
