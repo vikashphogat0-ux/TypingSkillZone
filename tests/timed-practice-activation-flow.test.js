@@ -19,8 +19,8 @@ test('source examination profiles link every native variant to account-level tim
 test('student passage discovery and timed-session creation share the same eligibility gate', async () => {
   const api = await read('src/index.js');
   assert.match(api, /formatter_config, difficulty, word_count, status, display_order/);
-  assert.match(api, /availability\.draftPassages/);
-  assert.match(api, /availability\.restrictedPassages/);
+  assert.match(api, /draftPassages:/);
+  assert.match(api, /restrictedPassages:/);
   assert.match(api, /validateTimedPracticePassage\(profile, passage\)/);
   assert.match(api, /validateTimedPracticePassage\(result, result\)/);
   assert.match(api, /rejectionReasons/);
