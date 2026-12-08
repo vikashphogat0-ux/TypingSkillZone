@@ -1646,12 +1646,13 @@ app.get('/api/practice/passages', async (c) => {
     duration_seconds: aiimsConfig.durationSeconds,
     minimum_keystrokes: aiimsConfig.minimumKeystrokes,
     minimum_net_wpm: aiimsConfig.minimumNetWpm,
+    penalty_strokes_per_mistake: aiimsConfig.penaltyStrokesPerMistake,
     keyboard_options: aiimsConfig.keyboardOptions,
     passage_formats: aiimsConfig.passageFormats,
-    word_highlighting_enabled: false,
-    error_highlighting_enabled: false,
-    auto_scroll_enabled: false,
-    backspace_allowed: true
+    word_highlighting_enabled: aiimsConfig.wordHighlightingEnabled,
+    error_highlighting_enabled: aiimsConfig.errorHighlightingEnabled,
+    auto_scroll_enabled: aiimsConfig.autoScrollEnabled,
+    backspace_allowed: aiimsConfig.backspaceAllowed
   };
   const visible = [];
   for (const passage of rows.results || []) {
@@ -1718,8 +1719,14 @@ app.get('/api/exams', async (c) => {
           duration_seconds: config.durationSeconds,
           minimum_keystrokes: config.minimumKeystrokes,
           minimum_net_wpm: config.minimumNetWpm,
+          penalty_strokes_per_mistake: config.penaltyStrokesPerMistake,
           keyboard_options: config.keyboardOptions,
-          passage_formats: config.passageFormats
+          passage_formats: config.passageFormats,
+          posts: config.posts,
+          word_highlighting_enabled: config.wordHighlightingEnabled,
+          error_highlighting_enabled: config.errorHighlightingEnabled,
+          auto_scroll_enabled: config.autoScrollEnabled,
+          backspace_allowed: config.backspaceAllowed
         }
       } : {})
     };
@@ -1732,6 +1739,16 @@ app.get('/api/exams/:code', async (c) => {
     "SELECT * FROM examinations WHERE code = ? AND status = 'active'"
   ).bind(c.req.param('code')).first();
   if (!exam) return c.json({ error: 'Exam not found.' }, 404);
+  const config = getAiimsCreProfile(exam);
+  if (config) exam.aiims_cre_config = {
+    ...config,
+    duration_seconds: config.durationSeconds,
+    minimum_keystrokes: config.minimumKeystrokes,
+    minimum_net_wpm: config.minimumNetWpm,
+    penalty_strokes_per_mistake: config.penaltyStrokesPerMistake,
+    keyboard_options: config.keyboardOptions,
+    passage_formats: config.passageFormats
+  };
   return c.json({ success: true, exam });
 });
 
