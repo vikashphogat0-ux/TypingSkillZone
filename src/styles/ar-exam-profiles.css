@@ -74,3 +74,10 @@
 @media(max-width:1000px){.ar-exam-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.ar-admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){.ar-exams-section__heading,.ar-exams-toolbar{align-items:stretch;flex-direction:column}.ar-exam-source-note{text-align:left}.ar-exam-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.ar-profile-grid{grid-template-columns:1fr}.ar-admin-toolbar{flex-direction:column}.ar-admin-toolbar input,.ar-admin-toolbar select{width:100%}.ar-admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.ar-exam-cards{grid-template-columns:1fr}.ar-profile-shell{width:min(100% - 24px,1100px)}.ar-profile-hero,.ar-profile-panel{padding:16px}.ar-profile-row{grid-template-columns:1fr;gap:4px}.ar-admin-form-grid{grid-template-columns:1fr}.ar-admin-form-grid .form-field--full{grid-column:auto}.ar-admin-review-summary{grid-template-columns:1fr}}
+
+.ar-admin-template-tools .data-panel__body>p { margin:0 0 12px; color:#718198; font-size:11px; line-height:1.6; }
+.ar-admin-template-tools .ar-admin-toolbar { align-items:center; margin:0 0 12px; }
+.ar-admin-template-tools .ar-admin-toolbar select { flex:1; min-width:220px; }
+.ar-admin-template-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 0; border-top:1px solid #EDF1F6; color:#31445F; font-size:11px; }
+.ar-admin-template-row span { color:#718198; text-align:right; }
+@media(max-width:720px){.ar-admin-template-tools .ar-admin-toolbar{align-items:stretch}.ar-admin-template-row{align-items:flex-start;flex-direction:column;gap:4px}.ar-admin-template-row span{text-align:left}}
