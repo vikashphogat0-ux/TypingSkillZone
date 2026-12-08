@@ -54,14 +54,12 @@
     const official = $('#ar-official-details'); official.replaceChildren();
     addRow(official, 'Official-rule status', rules.status);
     addRow(official, 'Recruitment authority notice', rules.authority_post);
-    addRow(official, 'Official rule source', rules.source_url);
-    addRow(official, 'Typing guide', rules.guide_url || profile.guide_url);
     addRow(official, 'Keyboard layout and font', rules.keyboard_layout_and_font);
     addRow(official, 'Interface / backspace rule', rules.interface_display_backspace);
     if (String(profile.source_profile_slug || '').startsWith('aiims-cre-')) {
       addRow(official, 'Rule-set scope', rules.verification_scope);
-      addRow(official, 'Formula reference', rules.formula_instructions_url);
-      addRow(official, 'Recruitment notice reference', rules.recruitment_notice_url);
+      addRow(official, 'Scoring instructions', rules.formula_instructions_url);
+      addRow(official, 'Recruitment notice', rules.recruitment_notice_url);
     }
     const blockers = $('#ar-profile-blockers'); blockers.replaceChildren();
     if (compatibility.blockers && compatibility.blockers.length) {
