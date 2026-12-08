@@ -72,7 +72,7 @@ export function assessArPracticeCompatibility(profile) {
   }
   if (isUnstated(config.scoring_formula)) blockers.push('The source scoring formula is not stated.');
   if (isUnstated(config.backspace_rule)) blockers.push('Backspace treatment is not stated.');
-  const explicitNoRelaxationPolicy = /no automatic error relaxation specified/i.test(String(config.error_relaxation_policy ?? ''));
+  const explicitNoRelaxationPolicy = /no automatic error relaxation (?:is )?specified/i.test(String(config.error_relaxation_policy ?? ''));
   if ((isUnstated(config.error_limit_percentage) || Number(config.error_limit_percentage) === 0) && !explicitNoRelaxationPolicy) {
     blockers.push('The error-limit value is absent or ambiguous; zero is not interpreted as unlimited or zero-tolerance.');
   }
