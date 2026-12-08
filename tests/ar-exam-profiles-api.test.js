@@ -161,6 +161,7 @@ test('public TypingSkillZone catalogue returns branded profiles without third-pa
   assert.equal(body.profiles[0].slug, 'english-test');
   assert.equal(body.source, 'TypingSkillZone');
   assert.equal(body.profiles[0].sourceUrl, undefined);
+  assert.equal(body.profiles[0].source_platform, undefined);
   assert.deepEqual(body.profiles[0].groups, [{ slug: 'group-a', name: 'Group A' }]);
 });
 
