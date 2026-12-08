@@ -2054,7 +2054,7 @@ const pageAliases = {
   '/admin/institutes': '/admin-institutes.html',
   '/admin/exams': '/admin-exams.html',
   '/admin/exam-profiles': '/admin-exam-profiles.html',
-  '/admin/ar-exam-profiles': '/admin-ar-exam-profiles.html',
+  '/admin/exam-profile-configuration': '/admin-ar-exam-profiles.html',
   '/admin/passages': '/admin-passages.html',
   '/admin/roles': '/admin-roles.html',
   '/admin/content': '/admin-content.html',
