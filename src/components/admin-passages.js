@@ -188,7 +188,7 @@ function renderPreview(){
  const m=metrics(source);$('#preview-metrics').textContent=m.words+' words · '+m.chars+' characters · '+m.paragraphs+' paragraphs';
 }
 function updateAiimsGuidance(){
- const node=$('#aiims-profile-guidance'),exam=currentExam(),profile=getAiimsCreProfile(exam?.code);
+ const node=$('#aiims-profile-guidance'),exam=currentExam(),profile=getAiimsCreProfile(exam);
  node.replaceChildren();
  if(!profile){node.hidden=true;return;}
  const strokes=countKeystrokes(examText());
@@ -206,7 +206,7 @@ function validate(){
  if(source.trim().length<40)errors.push('Original Source must contain at least 40 characters.');
  if(content.trim().length<40)errors.push('Examination Text must contain at least 40 characters.');
  if(exam&&String($('#passage-language').value).toLowerCase()!==String(exam.language).toLowerCase())errors.push('Passage language must match the examination.');
- const aiimsProfile=getAiimsCreProfile(exam?.code);
+ const aiimsProfile=getAiimsCreProfile(exam);
  if(aiimsProfile){
   const keystrokes=countKeystrokes(content);
   if(!aiimsProfile.passageFormats.includes(format()))errors.push('AIIMS CRE passages must use paragraph or tabbed formatting.');
@@ -443,7 +443,7 @@ async function loadExams(){
  main.replaceChildren(new Option('Select examination',''));filter.replaceChildren(new Option('All examinations','0'));
  const aiimsGroup=document.createElement('optgroup');aiimsGroup.label='AIIMS CRE timed practice profiles';
  const otherGroup=document.createElement('optgroup');otherGroup.label='Other examination profiles';
- exams.forEach(e=>{const option=new Option(e.name+' · '+e.code,e.id);(getAiimsCreProfile(e.code)?aiimsGroup:otherGroup).append(option);filter.add(new Option(e.name+' · '+e.code,e.id));});
+ exams.forEach(e=>{const option=new Option(e.name+' · '+e.code,e.id);(getAiimsCreProfile(e)?aiimsGroup:otherGroup).append(option);filter.add(new Option(e.name+' · '+e.code,e.id));});
  if(aiimsGroup.children.length)main.add(aiimsGroup);
  if(otherGroup.children.length)main.add(otherGroup);
  if(exams.length)main.value=String(exams[0].id);
@@ -626,7 +626,7 @@ function bind(){
  $('#passage-exam').addEventListener('change',async()=>{
   $('#passage-language').value=currentExam()?.language||'';
   $('#passage-number').value='';
-  const profile=getAiimsCreProfile(currentExam()?.code);
+  const profile=getAiimsCreProfile(currentExam());
   if(profile&&!profile.passageFormats.includes(format())){
    radio('paragraph');
    if(textSource().trim())$('#passage-content').value=applyFormatToText(textSource(),'paragraph');
