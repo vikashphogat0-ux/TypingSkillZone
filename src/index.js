@@ -1245,7 +1245,6 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
   for (const [fileIndex, file] of data.files.entries()) {
     let candidateNumber = nextNumber;
     try {
-      const aiimsConfig = getAiimsCreProfile(exam.code);
       const fileFormat = file.format || data.format;
       const aiimsValidationError = validateAiimsCrePassage(exam, file.content, fileFormat);
       if (aiimsValidationError) throw new Error(aiimsValidationError);
