@@ -1123,6 +1123,16 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
   const examId = Number(c.req.param('examId'));
   if (!Number.isSafeInteger(examId) || examId <= 0) return c.json({ error: 'Invalid examination ID.' }, 400);
   const data = c.req.valid('json');
+  if (data.profileConfiguration !== undefined) {
+    const current = await c.get('db').prepare('SELECT code FROM examinations WHERE id = ?').bind(examId).first();
+    if (!current) return c.json({ error: 'Examination not found.' }, 404);
+    if (String(current.code).startsWith('AIIMS_CRE_')) {
+      const candidate = getAiimsCreProfile({ code: current.code, profile_configuration: data.profileConfiguration });
+      if (!candidate || !Number.isInteger(candidate.durationSeconds) || candidate.durationSeconds < 60 || candidate.durationSeconds % 60 !== 0 || !Number.isInteger(candidate.minimumKeystrokes) || candidate.minimumKeystrokes < 1 || (candidate.minimumNetWpm !== null && (!Number.isFinite(candidate.minimumNetWpm) || candidate.minimumNetWpm < 0 || candidate.minimumNetWpm > 500)) || !Number.isFinite(candidate.penaltyStrokesPerMistake) || candidate.penaltyStrokesPerMistake < 0 || !candidate.passageFormats.length || candidate.passageFormats.some(value => !['paragraph', 'tabbed'].includes(value)) || !Array.isArray(candidate.keyboardOptions) || !Array.isArray(candidate.posts)) {
+        return c.json({ error: 'AIIMS CRE configuration is invalid. Check duration, keystroke/WPM gates, penalty, keyboard options and passage formats.' }, 400);
+      }
+    }
+  }
   const columns = { code: 'code', name: 'name', description: 'description', language: 'language', keyboard: 'keyboard', durationMinutes: 'duration_minutes', passingWpm: 'passing_wpm', passingAccuracy: 'passing_accuracy', evaluationMode: 'evaluation_mode', errorPenalty: 'error_penalty', maxErrors: 'max_errors', backspaceAllowed: 'backspace_allowed', deleteAllowed: 'delete_allowed', arrowKeysAllowed: 'arrow_keys_allowed', pasteDisabled: 'paste_disabled', showErrorsLive: 'show_errors_live', passageFormat: 'passage_format', inputMode: 'input_mode', status: 'status', displayOrder: 'display_order', profileConfiguration: 'profile_configuration' };
   const booleanFields = new Set(['backspaceAllowed', 'deleteAllowed', 'arrowKeysAllowed', 'pasteDisabled', 'showErrorsLive']);
   const assignments = []; const values = [];
