@@ -204,13 +204,16 @@ class NeonStatement {
 }
 
 export function createNeonAdapter(query) {
-  if (!query || typeof query.query !== 'function' || typeof query.transaction !== 'function') {
-    throw new TypeError('A Neon query client with transaction support is required.');
+  if (!query || typeof query.query !== 'function') {
+    throw new TypeError('A Neon query client is required.');
   }
   return {
     batch(statements) {
       if (!Array.isArray(statements) || statements.some(statement => !(statement instanceof NeonStatement))) {
         throw new TypeError('Neon batch expects prepared statements from this adapter.');
+      }
+      if (typeof query.transaction !== 'function') {
+        throw new Error('This Neon query client does not support atomic transactions.');
       }
       return query.transaction(statements.map(statement => statement.toQuery()), { fullResults: true });
     },
