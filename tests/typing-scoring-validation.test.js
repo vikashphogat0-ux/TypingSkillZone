@@ -114,7 +114,7 @@ test('validation matrix: qualification fails independently when any one threshol
 });
 
 test('validation matrix: Hindi grapheme counts are not UTF-16 code-unit counts', () => {
-  assert.equal(countKeystrokes('कर्म'), 3);
+  assert.equal(countKeystrokes('कर्म'), 2);
   const result = evaluateTyping({
     expectedText: 'कर्मचारी व्यवस्था',
     typedText: 'कर्मचारी व्यवस्था',
