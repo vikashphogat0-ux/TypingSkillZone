@@ -8,6 +8,7 @@ import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluat
 import { registerArExamProfileRoutes } from './routes/ar-exam-profiles.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
+import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
 
 const app = new Hono();
 
@@ -389,7 +390,18 @@ function validateExamPassageRules(exam, content, format, formatterConfig) {
     const keystrokes = countKeystrokes(content);
     if (keystrokes < profile.minimumKeystrokes) return 'AIIMS CRE requires at least ' + profile.minimumKeystrokes.toLocaleString('en-IN') + ' examination-text keystrokes; this passage has ' + keystrokes.toLocaleString('en-IN') + '.';
   }
-  return validateAhcTypingPassage(exam, content, format, formatterConfig);
+  const ahcError = validateAhcTypingPassage(exam, content, format, formatterConfig);
+  if (ahcError) return ahcError;
+  return validateConfiguredTimedPracticePassage(exam, content, format, formatterConfig);
+}
+
+function validateTimedPracticePassage(profile, passage) {
+  const expectedLanguage = String(profile?.exam_language ?? profile?.language ?? '').trim().toLowerCase();
+  const passageLanguage = String(passage?.language ?? '').trim().toLowerCase();
+  if (expectedLanguage && passageLanguage && expectedLanguage !== passageLanguage) {
+    return 'Passage language does not match the selected examination profile.';
+  }
+  return validateExamPassageRules(profile, passage?.content, passage?.format, passage?.formatter_config);
 }
 
 function passageTextMetrics(value) {
@@ -1662,10 +1674,23 @@ app.get('/api/practice/passages', async (c) => {
   const userId = c.get('user').userId;
   const profile = await c.get('db').prepare("SELECT sp.id AS profile_id, sp.exam_id, sp.plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, sp.progress, e.code AS exam_code, e.name AS exam_name, e.language AS exam_language, e.keyboard AS exam_keyboard, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format, e.input_mode, e.profile_configuration FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'").bind(profileId, userId).first();
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
-  const rows = await c.get('db').prepare("SELECT id, exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, month, year, character_count, estimated_duration_seconds FROM passages WHERE exam_id = ? AND status = 'published' ORDER BY display_order, passage_number LIMIT 500").bind(profile.exam_id).all();
+  const rows = await c.get('db').prepare("SELECT id, exam_id, passage_number, title, content, language, format, formatter_config, difficulty, word_count, status, display_order, month, year, character_count, estimated_duration_seconds FROM passages WHERE exam_id = ? ORDER BY display_order, passage_number LIMIT 500").bind(profile.exam_id).all();
   const profileAccess = { id: profile.profile_id, exam_id: profile.exam_id, plan: profile.plan || 'free' };
   const aiimsConfig = getAiimsCreProfile(profile);
   const ahcConfig = getAhcTypingProfile(profile);
+  const allPassages = rows.results || [];
+  const availability = {
+    totalPassages: allPassages.length,
+    publishedPassages: allPassages.filter(item => item.status === 'published').length,
+    draftPassages: allPassages.filter(item => item.status === 'draft').length,
+    scheduledPassages: allPassages.filter(item => item.status === 'scheduled').length,
+    archivedPassages: allPassages.filter(item => item.status === 'archived').length,
+    restrictedPassages: 0,
+    incompatiblePassages: 0,
+    eligiblePassages: 0,
+    rejectionReasons: []
+  };
+  const rejectionCounts = new Map();
   if (ahcConfig) profile.ahc_typing_config = { duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, word_highlighting_enabled: ahcConfig.wordHighlightingEnabled, error_highlighting_enabled: ahcConfig.errorHighlightingEnabled, auto_scroll_enabled: ahcConfig.autoScrollEnabled, backspace_allowed: ahcConfig.backspaceAllowed, input_mode: ahcConfig.inputMode };
   if (aiimsConfig) profile.aiims_cre_config = {
     duration_seconds: aiimsConfig.durationSeconds,
@@ -1680,12 +1705,20 @@ app.get('/api/practice/passages', async (c) => {
     backspace_allowed: aiimsConfig.backspaceAllowed
   };
   const visible = [];
-  for (const passage of rows.results || []) {
-    if (!(await isPassageAvailableToStudent(c.get('db'), passage.id, profileAccess, userId))) continue;
+  for (const passage of allPassages) {
+    if (passage.status !== 'published') continue;
+    if (!(await isPassageAvailableToStudent(c.get('db'), passage.id, profileAccess, userId))) {
+      availability.restrictedPassages += 1;
+      continue;
+    }
+    const validationError = validateTimedPracticePassage(profile, passage);
+    if (validationError) {
+      availability.incompatiblePassages += 1;
+      rejectionCounts.set(validationError, (rejectionCounts.get(validationError) || 0) + 1);
+      continue;
+    }
     const keystrokeCount = countKeystrokes(passage.content || '');
-    if (aiimsConfig && keystrokeCount < aiimsConfig.minimumKeystrokes) continue;
-    if (ahcConfig && countPassageWords(passage.content || '') < ahcConfig.targetWords) continue;
-    if (ahcConfig && validateAhcTypingPassage(profile, passage.content, passage.format, passage.formatter_config)) continue;
+    const passageWordCount = countPassageWords(passage.content || '');
     const { content, ...summary } = passage;
     visible.push({
       ...summary,
@@ -1695,36 +1728,31 @@ app.get('/api/practice/passages', async (c) => {
         duration_seconds: aiimsConfig.durationSeconds,
         qualifying_net_wpm: aiimsConfig.minimumNetWpm
       } : {}),
-      ...(ahcConfig ? { target_words: ahcConfig.targetWords, passage_word_count: countPassageWords(passage.content || ''), duration_seconds: ahcConfig.durationSeconds, qualifying_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks } : {})
+      ...(ahcConfig ? {
+        target_words: ahcConfig.targetWords,
+        passage_word_count: passageWordCount,
+        duration_seconds: ahcConfig.durationSeconds,
+        qualifying_net_wpm: ahcConfig.minimumNetWpm,
+        maximum_marks: ahcConfig.maximumMarks,
+        minimum_marks: ahcConfig.minimumMarks
+      } : {})
     });
   }
-  return c.json({ success: true, profile, passages: visible });
+  availability.eligiblePassages = visible.length;
+  availability.rejectionReasons = [...rejectionCounts.entries()].map(([message, count]) => ({ message, count }));
+  return c.json({ success: true, profile, passages: visible, availability });
 });
 
 app.get('/api/practice/passages/:passageId', async (c) => {
   const passageId = Number(c.req.param('passageId'));
   const profileId = Number(c.req.query('profileId'));
   if (!Number.isSafeInteger(passageId) || passageId <= 0 || !Number.isSafeInteger(profileId) || profileId <= 0) return c.json({ error: 'Invalid passage or examination profile.' }, 400);
-  const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, p.formatter_config, p.character_count, p.paragraph_count, sp.id AS profile_id, sp.plan AS profile_plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, e.code AS exam_code, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode, e.profile_configuration FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
+  const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, p.formatter_config, p.character_count, p.paragraph_count, sp.id AS profile_id, sp.plan AS profile_plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, e.code AS exam_code, e.language AS exam_language, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode, e.profile_configuration FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
   if (!result) return c.json({ error: 'Passage not found for the selected examination profile.' }, 404);
   const allowed = await isPassageAvailableToStudent(c.get('db'), passageId, { id: result.profile_id, exam_id: result.exam_id, plan: result.profile_plan || 'free' }, c.get('user').userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
-  const aiimsConfig = getAiimsCreProfile(result);
-  if (aiimsConfig) {
-    const keystrokeCount = countKeystrokes(result.content || '');
-    if (keystrokeCount < aiimsConfig.minimumKeystrokes) {
-      return c.json({
-        error: 'This AIIMS CRE passage is too short for the configured minimum keystroke requirement.',
-        requiredKeystrokes: aiimsConfig.minimumKeystrokes,
-        availableKeystrokes: keystrokeCount
-      }, 409);
-    }
-    if (!aiimsConfig.passageFormats.includes(result.format)) {
-      return c.json({ error: 'AIIMS CRE timed practice accepts paragraph and tabbed passage formats only.' }, 409);
-    }
-  }
-  const ahcValidationError = validateAhcTypingPassage(result, result.content, result.format, result.formatter_config);
-  if (ahcValidationError) return c.json({ error: ahcValidationError }, 409);
+  const passageValidationError = validateTimedPracticePassage(result, result);
+  if (passageValidationError) return c.json({ error: passageValidationError }, 409);
   return c.json({ success: true, passage: result });
 });
 
@@ -1823,34 +1851,20 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const data = c.req.valid('json');
 
   const profile = await db.prepare(
-    "SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code, e.profile_configuration FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
+    "SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code, e.language AS exam_language, e.profile_configuration FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
   ).bind(data.examProfileId, userId).first();
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
 
   const passage = await db.prepare(
-    "SELECT id, passage_number, content, format, formatter_config FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
+    "SELECT id, passage_number, content, language, format, formatter_config FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
   ).bind(data.passageId, profile.exam_id).first();
   if (!passage || Number(passage.passage_number) !== data.passageNumber) {
     return c.json({ error: 'Published passage does not belong to the selected examination profile.' }, 404);
   }
   const allowed = await isPassageAvailableToStudent(db, data.passageId, profile, userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
-  const aiimsConfig = getAiimsCreProfile(profile);
-  const ahcValidationError = validateAhcTypingPassage(profile, passage.content, passage.format, passage.formatter_config);
-  if (ahcValidationError) return c.json({ error: ahcValidationError }, 409);
-  if (aiimsConfig) {
-    const availableKeystrokes = countKeystrokes(passage.content || '');
-    if (availableKeystrokes < aiimsConfig.minimumKeystrokes) {
-      return c.json({
-        error: 'This AIIMS CRE passage is shorter than the minimum keystroke gate.',
-        requiredKeystrokes: aiimsConfig.minimumKeystrokes,
-        availableKeystrokes
-      }, 409);
-    }
-    if (!aiimsConfig.passageFormats.includes(passage.format)) {
-      return c.json({ error: 'AIIMS CRE timed sessions require a paragraph or tabbed passage.' }, 409);
-    }
-  }
+  const passageValidationError = validateTimedPracticePassage(profile, passage);
+  if (passageValidationError) return c.json({ error: passageValidationError }, 409);
 
   const inserted = await db.prepare(
     "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, status) VALUES (?, ?, ?, ?, datetime('now'), 'active')"
