@@ -13,6 +13,49 @@ const profileSelect = `SELECT p.id, p.source_platform, p.source_profile_slug, p.
   p.title, p.language, p.ar_practice_configuration, p.official_rules, p.guide_url,
   p.canonical_template_id, p.verification_status, p.source_notes, p.created_at, p.updated_at
   FROM exam_source_profiles p`;
+
+async function getNativeAiimsPracticeRuntime(db, profile) {
+  const slug = String(profile?.source_profile_slug || profile?.slug || '');
+  if (!slug.startsWith('aiims-cre-')) return { nativePracticeEngine: false, nativePracticeProfiles: [] };
+  const isEnglish = slug.includes('english');
+  const expected = isEnglish ? ['AIIMS_CRE_LDC_UDC_JAA_SAA_EN', 'AIIMS_CRE_DEO_GRADE_A_EN'] : ['AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL', 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI'];
+  const rows = await db.prepare("SELECT id, code, name, language, status, profile_configuration FROM examinations WHERE code LIKE 'AIIMS_CRE_%' AND status = 'active' ORDER BY id").all();
+  const byCode = new Map((rows.results || []).map(row => [row.code, row]));
+  const source = jsonObject(profile.ar_practice_configuration);
+  const postRules = jsonObject(source.post_specific_requirements);
+  const standard = jsonObject(postRules.standard_posts);
+  const deo = jsonObject(postRules.deo_grade_a);
+  const expectedDuration = parseArDurationSeconds(source.duration);
+  const expectedPenalty = Number(source.penalty_strokes_per_total_mistake);
+  const formats = Array.isArray(source.passage_formats) ? source.passage_formats : [];
+  const profiles = [];
+  for (const code of expected) {
+    const exam = byCode.get(code);
+    if (!exam) continue;
+    const stored = jsonObject(exam.profile_configuration);
+    const config = jsonObject(stored.aiims_cre_config);
+    const isDeo = code === 'AIIMS_CRE_DEO_GRADE_A_EN';
+    const requiredKeys = Number(isDeo ? deo.minimum_keystrokes : standard.minimum_keystrokes);
+    const requiredWpm = isDeo ? null : Number(standard.minimum_speed_wpm);
+    const nativeWpm = config.minimumNetWpm === null ? null : Number(config.minimumNetWpm);
+    const nativeFormats = Array.isArray(config.passageFormats) ? config.passageFormats : [];
+    const keyboardOptions = Array.isArray(config.keyboardOptions) ? config.keyboardOptions : [];
+    const keyboardCompatible = keyboardOptions.every(option => String(source.keyboard_layout_and_font || '').toLowerCase().includes(String(option).toLowerCase().replace(' (branch-permitted only)', '')));
+    const valid = Number(config.durationSeconds) === expectedDuration
+      && Number(config.minimumKeystrokes) === requiredKeys
+      && nativeWpm === requiredWpm
+      && Number(config.penaltyStrokesPerMistake) === expectedPenalty
+      && config.backspaceAllowed === true
+      && config.wordHighlightingEnabled === false
+      && config.errorHighlightingEnabled === false
+      && config.autoScrollEnabled === false
+      && formats.every(format => nativeFormats.includes(format))
+      && keyboardCompatible;
+    if (valid) profiles.push({ id: Number(exam.id), code: exam.code, name: exam.name, language: exam.language });
+  }
+  return { nativePracticeEngine: profiles.length === expected.length, nativePracticeProfiles: profiles };
+}
+
 const activeGroupFilter = "LOWER(CAST(g.is_active AS TEXT)) IN ('1','true','t')";
 function normalizeBackspaceRule(value) {
   const normalized = String(value ?? '').trim().toLowerCase();
@@ -116,7 +159,8 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
     for (const row of profileRows.results || []) {
       let item = uniqueProfiles.get(row.id);
       if (!item) {
-        const normalized = normalizeArSourceProfile(row);
+        const runtime = await getNativeAiimsPracticeRuntime(db, row);
+        const normalized = normalizeArSourceProfile({ ...row, ...runtime });
         item = {
           id: normalized.id,
           // The catalogue SELECT aliases source_profile_slug/source_profile_url.
@@ -158,7 +202,8 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       JOIN exam_popular_groups g ON g.id = gp.group_id
       WHERE gp.source_profile_id = ? AND ${activeGroupFilter}
       ORDER BY g.display_order, gp.display_order`).bind(profile.id).all();
-    const normalized = normalizeArSourceProfile(profile);
+    const runtime = await getNativeAiimsPracticeRuntime(c.get('db'), profile);
+    const normalized = normalizeArSourceProfile({ ...profile, ...runtime });
     const publicProfile = { ...normalized, source_platform: 'TypingSkillZone' };
     delete publicProfile.source_profile_url;
     delete publicProfile.source_platform_url;
@@ -185,8 +230,9 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       list.push({ slug: item.group_slug, name: item.group_name });
       byProfile.set(item.source_profile_id, list);
     }
-    const profiles = (profileRows.results || []).map(row => {
-      const normalized = normalizeArSourceProfile(row);
+    const profiles = await Promise.all((profileRows.results || []).map(async row => {
+      const runtime = await getNativeAiimsPracticeRuntime(db, row);
+      const normalized = normalizeArSourceProfile({ ...row, ...runtime });
       const safeProfile = { ...normalized, source_platform: 'TypingSkillZone', groups: byProfile.get(row.id) || [] };
       delete safeProfile.source_profile_url;
       delete safeProfile.source_platform_url;
@@ -195,7 +241,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       delete safeProfile.official_rules.source_url;
       delete safeProfile.official_rules.guide_url;
       return safeProfile;
-    });
+    }));
     return c.json({
       success: true,
       groups: groupRows.results || [],
@@ -323,6 +369,8 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         verification_status: changes.verificationStatus ?? current.verification_status,
         canonical_template_id: changes.canonicalTemplateId === undefined ? current.canonical_template_id : changes.canonicalTemplateId
       };
+      const runtime = await getNativeAiimsPracticeRuntime(db, next);
+      Object.assign(next, runtime);
       const compatibility = assessArPracticeCompatibility(next);
       if (next.verification_status === 'verified' && compatibility.blockers.length) {
         return c.json({ error: 'This profile cannot be verified while practice-configuration blockers remain.', blockers: compatibility.blockers }, 409);
@@ -409,6 +457,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       // D1 batch and the Neon adapter both execute these statements atomically.
       await db.batch([updateStatement, auditStatement]);
       const updated = await db.prepare(profileSelect + ' WHERE p.id = ?').bind(current.id).first();
-      return c.json({ success: true, profile: normalizeArSourceProfile(updated) });
+      const updatedRuntime = await getNativeAiimsPracticeRuntime(db, updated);
+      return c.json({ success: true, profile: normalizeArSourceProfile({ ...updated, ...updatedRuntime }) });
     });
 }
