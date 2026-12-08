@@ -27,8 +27,33 @@ export const AIIMS_CRE_PROFILES = Object.freeze({
   })
 });
 
-export function getAiimsCreProfile(examCode) {
-  return AIIMS_CRE_PROFILES[String(examCode ?? '').trim().toUpperCase()] || null;
+function parseProfileConfiguration(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try { const parsed = JSON.parse(value); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}; }
+    catch { return {}; }
+  }
+  return {};
+}
+
+export function getAiimsCreProfile(examOrCode) {
+  const exam = examOrCode && typeof examOrCode === 'object' ? examOrCode : null;
+  const code = String(exam ? (exam.code ?? exam.exam_code ?? '') : (examOrCode ?? '')).trim().toUpperCase();
+  const base = AIIMS_CRE_PROFILES[code];
+  if (!base) return null;
+  const stored = parseProfileConfiguration(exam?.profile_configuration ?? exam?.exam_profile_configuration);
+  const directOverride = exam?.aiims_cre_config;
+  const override = directOverride && typeof directOverride === 'object'
+    ? directOverride
+    : stored.aiims_cre_config && typeof stored.aiims_cre_config === 'object' ? stored.aiims_cre_config : {};
+  const profile = { ...base, ...override };
+  profile.durationSeconds = Number(profile.durationSeconds ?? (exam?.duration_minutes ? Number(exam.duration_minutes) * 60 : base.durationSeconds));
+  profile.minimumKeystrokes = Number(profile.minimumKeystrokes);
+  profile.minimumNetWpm = profile.minimumNetWpm === null || profile.minimumNetWpm === '' ? null : Number(profile.minimumNetWpm);
+  profile.penaltyStrokesPerMistake = Number(profile.penaltyStrokesPerMistake ?? 50);
+  profile.keyboardOptions = Array.isArray(profile.keyboardOptions) ? profile.keyboardOptions.map(String) : [];
+  profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
+  return profile;
 }
 
 /**
@@ -36,17 +61,17 @@ export function getAiimsCreProfile(examCode) {
  * Full mistakes count as 1; half mistakes count as 0.5; no ignored-error
  * category or automatic error relaxation is inferred.
  */
-export function evaluateAiimsCreTyping({ typedKeystrokes, analysis, durationSeconds = 900 }) {
+export function evaluateAiimsCreTyping({ typedKeystrokes, analysis, durationSeconds = 900, penaltyStrokesPerMistake = 50 }) {
   const duration = Number(durationSeconds);
-  if (!Number.isFinite(duration) || duration !== 900) {
-    throw new RangeError('AIIMS CRE timed sessions must use the configured 15-minute duration.');
+  if (!Number.isFinite(duration) || duration <= 0 || duration % 60 !== 0) {
+    throw new RangeError('AIIMS CRE timed sessions require a valid whole-minute duration.');
   }
   const typed = Math.max(0, Math.floor(Number(typedKeystrokes) || 0));
   const fullMistakes = Math.max(0, Number(analysis?.summary?.fullMistakes) || 0);
   const halfMistakes = Math.max(0, Number(analysis?.summary?.halfMistakes) || 0);
   const totalMistakes = fullMistakes + halfMistakes / 2;
-  const penaltyStrokes = 50 * totalMistakes;
-  const denominator = 5 * 15;
+  const penaltyStrokes = Math.max(0, Number(penaltyStrokesPerMistake) || 0) * totalMistakes;
+  const denominator = 5 * (duration / 60);
   const grossWpm = Number((typed / denominator).toFixed(2));
   const netWpm = Number((Math.max(0, typed - penaltyStrokes) / denominator).toFixed(2));
   const accuracy = grossWpm > 0 ? Number((netWpm / grossWpm * 100).toFixed(1)) : 0;
@@ -66,8 +91,8 @@ export function evaluateAiimsCreTyping({ typedKeystrokes, analysis, durationSeco
   };
 }
 
-export function applyAiimsCreQualification(result, examCode) {
-  const profile = getAiimsCreProfile(examCode);
+export function applyAiimsCreQualification(result, examOrCode) {
+  const profile = getAiimsCreProfile(examOrCode);
   if (!profile) return result;
   const keystrokeGateMet = result.typedLength >= profile.minimumKeystrokes;
   const speedGateMet = profile.minimumNetWpm === null || result.netWPM >= profile.minimumNetWpm;
