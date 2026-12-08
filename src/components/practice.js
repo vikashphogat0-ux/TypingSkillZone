@@ -25,9 +25,12 @@ function renderProfiles(){
   const title=document.createElement('h3');title.textContent=exam?.name||'Examination profile';
   const status=document.createElement('span');status.className='student-status';status.textContent=profile.status||'active';
   top.append(title,status);
-  const summary=document.createElement('p');summary.textContent=(profile.language||exam?.language||'')+' · '+(profile.keyboard||exam?.keyboard||'')+' · '+(exam?.duration_minutes||10)+' minute test';
+  const aiims=exam?.aiims_cre_config;
+  const summary=document.createElement('p');summary.textContent=(profile.language||exam?.language||'')+' · '+(profile.keyboard||exam?.keyboard||'')+' · '+(aiims?'15-minute timed session':(exam?.duration_minutes||10)+' minute test');
   const meta=document.createElement('div');meta.className='student-card-meta';
-  const facts=[(exam?.passing_wpm??'—')+' WPM qualifying speed',(exam?.passing_accuracy??'—')+'% accuracy',Number(profile.progress||0)+'% stored progress'];
+  const facts=aiims
+   ? ['Minimum '+aiims.minimum_keystrokes+' keystrokes',aiims.minimum_net_wpm===null?'No WPM threshold':aiims.minimum_net_wpm+' net WPM','Backspace enabled','No live word/error highlighting','No automatic passage scrolling',Number(profile.progress||0)+'% stored progress']
+   : [(exam?.passing_wpm??'—')+' WPM qualifying speed',(exam?.passing_accuracy??'—')+'% accuracy',Number(profile.progress||0)+'% stored progress'];
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions';
   const link=document.createElement('a');link.className='btn btn-primary btn-sm';link.href='/passages?profileId='+encodeURIComponent(profile.id);link.textContent='Open passage library';

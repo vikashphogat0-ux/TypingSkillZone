@@ -6,6 +6,7 @@ import { createDb } from './db.js';
 import { authMiddleware, adminMiddleware, signJWT } from './middleware/auth.js';
 import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluator.js';
 import { registerArExamProfileRoutes } from './routes/ar-exam-profiles.js';
+import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 
 const app = new Hono();
 
@@ -117,7 +118,7 @@ const sessionUpdateSchema = z.object({
   grossWPM: z.number().finite().min(0).max(1000).optional(),
   netWPM: z.number().finite().min(0).max(1000).optional(),
   accuracy: z.number().finite().min(0).max(100).optional(),
-  errors: z.number().int().min(0).max(100000).optional(),
+  errors: z.number().finite().min(0).max(100000).optional(),
   typedText: z.string().max(200000).optional(),
   inputMetrics: z.object({
     textInputEvents: z.number().int().min(0).max(200000),
@@ -125,8 +126,15 @@ const sessionUpdateSchema = z.object({
     deletePresses: z.number().int().min(0).max(200000),
     enterPresses: z.number().int().min(0).max(200000),
     tabPresses: z.number().int().min(0).max(200000),
-    displayMode: z.enum(['screen-to-screen', 'highlighted', 'paper-to-screen']).optional(),
-    attemptMode: z.enum(['exam', 'mock', 'practice']).optional()
+    displayMode: z.enum(['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted']).optional(),
+    attemptMode: z.enum(['exam', 'mock', 'practice']).optional(),
+    scoringProfile: z.enum(['AIIMS_CRE_15_MIN_50_STROKE']).nullable().optional(),
+    typedKeystrokes: z.number().int().min(0).max(200000).nullable().optional(),
+    fullMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
+    halfMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
+    totalMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
+    penaltyStrokes: z.number().finite().min(0).max(1000000).nullable().optional(),
+    minimumKeystrokes: z.number().int().positive().nullable().optional()
   }).strict().optional(),
   status: z.enum(['active', 'completed', 'abandoned']).optional()
 }).strict();
@@ -140,7 +148,7 @@ const resultSchema = z.object({
   grossWPM: z.number().finite().min(0).max(1000),
   netWPM: z.number().finite().min(0).max(1000),
   accuracy: z.number().finite().min(0).max(100),
-  errors: z.number().int().min(0).max(100000),
+  errors: z.number().finite().min(0).max(100000),
   qualification: z.string().trim().min(1).max(40),
   timeTaken: z.number().int().positive().max(86400),
   source: z.enum(['mock', 'practice', 'exam']).optional()
@@ -1228,6 +1236,11 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
   for (const [fileIndex, file] of data.files.entries()) {
     let candidateNumber = nextNumber;
     try {
+      const aiimsConfig = getAiimsCreProfile(exam.code);
+      const fileFormat = file.format || data.format;
+      if (aiimsConfig && !aiimsConfig.passageFormats.includes(fileFormat)) {
+        throw new Error('AIIMS CRE passages must use paragraph or tabbed formatting.');
+      }
       let passage = null;
       // The unique database constraint is the final concurrency guard. If
       // another administrator wins the same number, retry the next one.
@@ -1496,9 +1509,12 @@ app.post('/api/admin/passages/:passageId/restore-source/:versionId', authMiddlew
 app.post('/api/admin/passages', authMiddleware, adminMiddleware, zValidator('json', passageSchema), async (c) => {
   const db = c.get('db');
   const data = c.req.valid('json');
-  const exam = await db.prepare('SELECT id, language FROM examinations WHERE id = ?').bind(data.examId).first();
+  const exam = await db.prepare('SELECT id, language, name, code FROM examinations WHERE id = ?').bind(data.examId).first();
   if (!exam) return c.json({ error: 'Examination not found.' }, 404);
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
+  if (getAiimsCreProfile(exam.code) && !getAiimsCreProfile(exam.code).passageFormats.includes(data.format)) {
+    return c.json({ error: 'AIIMS CRE passages must use paragraph or tabbed formatting.' }, 400);
+  }
   try {
     const passage = await insertPassage(db, data, c.get('user').userId, exam, data.passageNumber);
     return c.json({ success: true, passage }, 201);
@@ -1513,10 +1529,14 @@ app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zVa
   if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
   const db = c.get('db');
   const data = c.req.valid('json');
-  const current = await db.prepare('SELECT p.*, e.language AS exam_language FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  const current = await db.prepare('SELECT p.*, e.language AS exam_language, e.code AS exam_code FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
   if (!current) return c.json({ error: 'Passage not found.' }, 404);
   const language = data.language ?? current.language;
   if (String(language).toLowerCase() !== String(current.exam_language).toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
+  const aiimsConfig = getAiimsCreProfile(current.exam_code);
+  if (aiimsConfig && !aiimsConfig.passageFormats.includes(data.format ?? current.format)) {
+    return c.json({ error: 'AIIMS CRE passages must use paragraph or tabbed formatting.' }, 400);
+  }
 
   if (data.originalContent !== undefined) {
     if (!data.replaceSource || !data.sourceChangeReason) {
@@ -1589,11 +1609,35 @@ app.get('/api/practice/passages', async (c) => {
   const userId = c.get('user').userId;
   const profile = await c.get('db').prepare("SELECT sp.id AS profile_id, sp.exam_id, sp.plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, sp.progress, e.code AS exam_code, e.name AS exam_name, e.language AS exam_language, e.keyboard AS exam_keyboard, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format, e.input_mode FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'").bind(profileId, userId).first();
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
-  const rows = await c.get('db').prepare("SELECT id, exam_id, passage_number, title, language, format, difficulty, word_count, status, display_order, month, year, character_count, estimated_duration_seconds FROM passages WHERE exam_id = ? AND status = 'published' ORDER BY display_order, passage_number LIMIT 500").bind(profile.exam_id).all();
+  const rows = await c.get('db').prepare("SELECT id, exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, month, year, character_count, estimated_duration_seconds FROM passages WHERE exam_id = ? AND status = 'published' ORDER BY display_order, passage_number LIMIT 500").bind(profile.exam_id).all();
   const profileAccess = { id: profile.profile_id, exam_id: profile.exam_id, plan: profile.plan || 'free' };
+  const aiimsConfig = getAiimsCreProfile(profile.exam_code);
+  if (aiimsConfig) profile.aiims_cre_config = {
+    duration_seconds: aiimsConfig.durationSeconds,
+    minimum_keystrokes: aiimsConfig.minimumKeystrokes,
+    minimum_net_wpm: aiimsConfig.minimumNetWpm,
+    keyboard_options: aiimsConfig.keyboardOptions,
+    passage_formats: aiimsConfig.passageFormats,
+    word_highlighting_enabled: false,
+    error_highlighting_enabled: false,
+    auto_scroll_enabled: false,
+    backspace_allowed: true
+  };
   const visible = [];
   for (const passage of rows.results || []) {
-    if (await isPassageAvailableToStudent(c.get('db'), passage.id, profileAccess, userId)) visible.push(passage);
+    if (!(await isPassageAvailableToStudent(c.get('db'), passage.id, profileAccess, userId))) continue;
+    const keystrokeCount = countKeystrokes(passage.content || '');
+    if (aiimsConfig && keystrokeCount < aiimsConfig.minimumKeystrokes) continue;
+    const { content, ...summary } = passage;
+    visible.push({
+      ...summary,
+      ...(aiimsConfig ? {
+        keystroke_count: keystrokeCount,
+        minimum_keystrokes: aiimsConfig.minimumKeystrokes,
+        duration_seconds: aiimsConfig.durationSeconds,
+        qualifying_net_wpm: aiimsConfig.minimumNetWpm
+      } : {})
+    });
   }
   return c.json({ success: true, profile, passages: visible });
 });
@@ -1606,6 +1650,20 @@ app.get('/api/practice/passages/:passageId', async (c) => {
   if (!result) return c.json({ error: 'Passage not found for the selected examination profile.' }, 404);
   const allowed = await isPassageAvailableToStudent(c.get('db'), passageId, { id: result.profile_id, exam_id: result.exam_id, plan: result.profile_plan || 'free' }, c.get('user').userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
+  const aiimsConfig = getAiimsCreProfile(result.exam_code);
+  if (aiimsConfig) {
+    const keystrokeCount = countKeystrokes(result.content || '');
+    if (keystrokeCount < aiimsConfig.minimumKeystrokes) {
+      return c.json({
+        error: 'This AIIMS CRE passage is too short for the configured minimum keystroke requirement.',
+        requiredKeystrokes: aiimsConfig.minimumKeystrokes,
+        availableKeystrokes: keystrokeCount
+      }, 409);
+    }
+    if (!aiimsConfig.passageFormats.includes(result.format)) {
+      return c.json({ error: 'AIIMS CRE timed practice accepts paragraph and tabbed passage formats only.' }, 409);
+    }
+  }
   return c.json({ success: true, passage: result });
 });
 
@@ -1621,7 +1679,22 @@ app.get('/api/exams', async (c) => {
   const exams = await c.get('db').prepare(
     "SELECT * FROM examinations WHERE status = 'active' ORDER BY display_order"
   ).all();
-  return c.json({ success: true, exams: exams.results || [] });
+  const items = (exams.results || []).map(exam => {
+    const config = getAiimsCreProfile(exam.code);
+    return {
+      ...exam,
+      ...(config ? {
+        aiims_cre_config: {
+          duration_seconds: config.durationSeconds,
+          minimum_keystrokes: config.minimumKeystrokes,
+          minimum_net_wpm: config.minimumNetWpm,
+          keyboard_options: config.keyboardOptions,
+          passage_formats: config.passageFormats
+        }
+      } : {})
+    };
+  });
+  return c.json({ success: true, exams: items });
 });
 
 app.get('/api/exams/:code', async (c) => {
@@ -1669,18 +1742,32 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const data = c.req.valid('json');
 
   const profile = await db.prepare(
-    "SELECT id, exam_id, plan FROM student_profiles WHERE id = ? AND user_id = ? AND status = 'active'"
+    "SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
   ).bind(data.examProfileId, userId).first();
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
 
   const passage = await db.prepare(
-    "SELECT id, passage_number FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
+    "SELECT id, passage_number, content, format FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
   ).bind(data.passageId, profile.exam_id).first();
   if (!passage || Number(passage.passage_number) !== data.passageNumber) {
     return c.json({ error: 'Published passage does not belong to the selected examination profile.' }, 404);
   }
   const allowed = await isPassageAvailableToStudent(db, data.passageId, profile, userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
+  const aiimsConfig = getAiimsCreProfile(profile.exam_code);
+  if (aiimsConfig) {
+    const availableKeystrokes = countKeystrokes(passage.content || '');
+    if (availableKeystrokes < aiimsConfig.minimumKeystrokes) {
+      return c.json({
+        error: 'This AIIMS CRE passage is shorter than the minimum keystroke gate.',
+        requiredKeystrokes: aiimsConfig.minimumKeystrokes,
+        availableKeystrokes
+      }, 409);
+    }
+    if (!aiimsConfig.passageFormats.includes(passage.format)) {
+      return c.json({ error: 'AIIMS CRE timed sessions require a paragraph or tabbed passage.' }, 409);
+    }
+  }
 
   const inserted = await db.prepare(
     "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, status) VALUES (?, ?, ?, ?, datetime('now'), 'active')"
@@ -1748,6 +1835,8 @@ app.get('/api/results', async (c) => {
   const rows = await c.get('db').prepare(
     `SELECT r.*,
             ps.typed_text,
+            ps.input_metrics,
+            e.code AS exam_code,
             p.content AS reference_text,
             p.title AS passage_title,
             e.name AS exam_name,
@@ -1799,16 +1888,23 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const source = String(referenceText);
   const transcript = String(typedText);
   const analysis = analyzeTyping(source, transcript);
-  const score = evaluateTyping({
-    expectedText: source,
-    typedText: transcript,
-    elapsedSeconds: Number(record.time_taken) || 1,
-    evaluationMode: record.evaluation_mode || 'character',
-    errorPenalty: record.error_penalty ?? 1,
-    maxErrors: record.max_errors ?? null,
-    requiredNetWPM: Number(record.passing_wpm) || 0,
-    minAccuracy: Number(record.passing_accuracy) || 0
-  });
+  const aiimsProfile = getAiimsCreProfile(record.exam_code);
+  const score = aiimsProfile
+    ? applyAiimsCreQualification(evaluateAiimsCreTyping({
+        typedKeystrokes: countKeystrokes(transcript),
+        analysis,
+        durationSeconds: aiimsProfile.durationSeconds
+      }), record.exam_code)
+    : evaluateTyping({
+        expectedText: source,
+        typedText: transcript,
+        elapsedSeconds: Number(record.time_taken) || 1,
+        evaluationMode: record.evaluation_mode || 'character',
+        errorPenalty: record.error_penalty ?? 1,
+        maxErrors: record.max_errors ?? null,
+        requiredNetWPM: Number(record.passing_wpm) || 0,
+        minAccuracy: Number(record.passing_accuracy) || 0
+      });
   const keystrokes = countKeystrokes(transcript);
   const result = {
     ...record,
@@ -1821,6 +1917,12 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     net_wpm: score.netWPM,
     accuracy: score.accuracy,
     total_errors: score.errorCount,
+    full_mistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
+    half_mistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
+    total_mistakes: score.totalMistakes ?? analysis.summary.totalMistakes,
+    penalty_strokes: score.penaltyStrokes ?? null,
+    minimum_keystrokes: score.minimumKeystrokes ?? null,
+    minimum_net_wpm: score.minimumNetWPM ?? null,
     qualification: score.qualified ? 'Qualified' : 'Not Qualified',
     typed_keystrokes: keystrokes,
     words_at_keystrokes: Math.round(keystrokes / 5),
@@ -1849,8 +1951,14 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       errors: score.errorCount,
       durationSeconds: score.elapsed,
       language: record.passage_language || record.exam_language || '—',
-      evaluationMode: record.evaluation_mode || 'character',
-      errorPenalty: Number(record.error_penalty ?? 1),
+      evaluationMode: aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : (record.evaluation_mode || 'character'),
+      errorPenalty: aiimsProfile ? 50 : Number(record.error_penalty ?? 1),
+      fullMistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
+      halfMistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
+      totalMistakes: score.totalMistakes ?? analysis.summary.totalMistakes,
+      penaltyStrokes: score.penaltyStrokes ?? null,
+      minimumKeystrokes: score.minimumKeystrokes ?? null,
+      minimumNetWPM: score.minimumNetWPM ?? null,
       qualified: score.qualified
     }
   };
@@ -1870,6 +1978,7 @@ app.get('/api/results/:resultId/analysis', async (c) => {
             p.title AS passage_title,
             p.content AS reference_text,
             p.language AS passage_language,
+            e.code AS exam_code,
             e.name AS exam_name,
             e.language AS exam_language,
             e.evaluation_mode,
