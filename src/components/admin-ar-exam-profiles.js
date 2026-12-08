@@ -2,7 +2,7 @@
   'use strict';
   const $ = selector => document.querySelector(selector);
   const token = (() => { try { return localStorage.getItem('tsz_auth_token'); } catch { return null; } })();
-  let profiles = [], groups = [], templates = [], examinations = [], selected = null, nativeProfiles = [], selectedNative = null;
+  let profiles = [], groups = [], templates = [], examinations = [], selected = null, nativeProfiles = [], selectedNative = null, ahcProfiles = [], selectedAhc = null;
   const api = async (url, options = {}) => {
     const response = await fetch(url, { ...options, headers: { Authorization: 'Bearer ' + token, Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } });
     const data = await response.json().catch(() => ({}));
@@ -24,7 +24,7 @@
       const name = document.createElement('td'), title = document.createElement('strong'), slug = document.createElement('small');
       title.textContent = profile.title; slug.textContent = profile.source_profile_slug; name.append(title, slug);
       const language = document.createElement('td'); language.textContent = profile.language || 'Not stated';
-      const groupCell = document.createElement('td'); groupCell.textContent = (profile.groups || []).map(item => item.name).join(', ') || '—';
+      const groupCell = document.createElement('td'); groupCell.textContent = (profile.groups || []).map(item => item.name).join(', ') || 'â€”';
       const statusCell = document.createElement('td'); statusCell.textContent = profile.verification_status;
       const action = document.createElement('td'), button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-outline btn-sm'; button.textContent = 'Review'; button.addEventListener('click', () => selectProfile(profile.source_profile_slug)); action.append(button);
       row.append(name, language, groupCell, statusCell, action); body.append(row);
@@ -43,7 +43,7 @@
     $('#ar-admin-editor-slug').textContent = profile.source_profile_slug;
     $('#ar-admin-status-select').value = profile.verification_status || 'needs_review';
     $('#ar-admin-template').replaceChildren(new Option('No canonical template linked', ''));
-    templates.forEach(template => { const active = (template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true') && Boolean(template.legacy_exam_id) && String(template.examination_status || '').toLowerCase() === 'active'; const label = (template.examination_name || template.name) + ' · ' + (template.examination_code || template.slug) + (active ? '' : ' · inactive'); const option = new Option(label, template.id); option.disabled = !active; $('#ar-admin-template').add(option); });
+    templates.forEach(template => { const active = (template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true') && Boolean(template.legacy_exam_id) && String(template.examination_status || '').toLowerCase() === 'active'; const label = (template.examination_name || template.name) + ' Â· ' + (template.examination_code || template.slug) + (active ? '' : ' Â· inactive'); const option = new Option(label, template.id); option.disabled = !active; $('#ar-admin-template').add(option); });
     $('#ar-admin-template').value = profile.canonical_template_id || '';
     $('#ar-admin-config').value = pretty(profile.ar_practice_configuration);
     $('#ar-admin-official').value = pretty(profile.official_rules);
@@ -53,7 +53,7 @@
     const blockers = profile.practiceCompatibility?.blockers || [];
     if (blockers.length) blockers.forEach(message => { const li = document.createElement('li'); li.textContent = message; $('#ar-admin-blockers').append(li); });
     else { const li = document.createElement('li'); li.textContent = 'No compatibility blockers detected.'; $('#ar-admin-blockers').append(li); }
-    $('#ar-admin-activation-note').textContent = profile.practiceCompatibility?.canActivate ? (profile.practiceCompatibility.activationMode === 'native_aiims_cre' ? 'Active through the native AIIMS CRE timed-practice engine. Passage upload is not required for activation.' : 'Eligible for canonical template use.') : 'Not eligible for activation until the configured practice engine is available and all required practice settings are valid.';
+    $('#ar-admin-activation-note').textContent = profile.practiceCompatibility?.canActivate ? (profile.practiceCompatibility.activationMode === 'native_aiims_cre' ? 'Active through the native AIIMS CRE timed-practice engine. Passage upload is not required for activation.' : profile.practiceCompatibility.activationMode === 'native_ahc_typing' ? 'Active through the TypingSkillZone AHC timed-practice engine. Passage upload is not required for activation.' : 'Eligible for canonical template use.') : 'Not eligible for activation until the configured practice engine is available and all required practice settings are valid.';
     $('#ar-admin-editor').hidden = false;
   }
   function selectProfile(slug) {
@@ -69,7 +69,7 @@
     const available = examinations.filter(exam =>
       String(exam.status || '').toLowerCase() === 'active' && !linked.has(String(exam.id))
     );
-    available.forEach(exam => select.add(new Option(exam.code + ' · ' + exam.name + ' · ' + exam.language, String(exam.id))));
+    available.forEach(exam => select.add(new Option(exam.code + ' Â· ' + exam.name + ' Â· ' + exam.language, String(exam.id))));
     $('#ar-admin-template-count').textContent = templates.length + ' canonical template' + (templates.length === 1 ? '' : 's');
     if (!templates.length) {
       const empty = document.createElement('p');
@@ -83,8 +83,8 @@
       const name = document.createElement('strong');
       name.textContent = template.examination_name || template.name;
       const detail = document.createElement('span');
-      detail.textContent = (template.examination_code || template.slug) + ' · ' + String(template.examination_language || template.language || '').toUpperCase() +
-        ' · ' + ((template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true') &&
+      detail.textContent = (template.examination_code || template.slug) + ' Â· ' + String(template.examination_language || template.language || '').toUpperCase() +
+        ' Â· ' + ((template.is_active === true || template.is_active === 1 || String(template.is_active).toLowerCase() === 'true') &&
           Boolean(template.legacy_exam_id) && String(template.examination_status || '').toLowerCase() === 'active' ? 'Active' : 'Inactive');
       row.append(name, detail);
       list.append(row);
@@ -95,6 +95,50 @@
       list.append(note);
     }
   }
+  function readAhcConfig(exam) {
+    let stored = exam.profile_configuration || {};
+    if (typeof stored === 'string') { try { stored = JSON.parse(stored); } catch { stored = {}; } }
+    return stored.ahc_typing_config && typeof stored.ahc_typing_config === 'object' ? stored.ahc_typing_config : {};
+  }
+  function renderAhcProfiles() {
+    const body = $('#ahc-native-table'); body.replaceChildren();
+    $('#ahc-native-count').textContent = ahcProfiles.length + ' AHC profiles';
+    if (!ahcProfiles.length) { const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=8;cell.className='empty-row';cell.textContent='No AHC profiles are registered.';row.append(cell);body.append(row);return; }
+    ahcProfiles.forEach(exam => {
+      const config=readAhcConfig(exam),row=document.createElement('tr');
+      const name=document.createElement('td'),title=document.createElement('strong'),code=document.createElement('small');title.textContent=exam.name;code.textContent=exam.code;name.append(title,code);
+      const language=document.createElement('td');language.textContent=(config.language||exam.language)+' / '+((config.keyboardOptions||[]).join(', ')||exam.keyboard);
+      const duration=document.createElement('td');duration.textContent=(Number(config.durationSeconds||exam.duration_minutes*60)/60)+' min';
+      const words=document.createElement('td');words.textContent=Number(config.targetWords||0).toLocaleString('en-IN');
+      const speed=document.createElement('td');speed.textContent=String(config.minimumNetWpm??exam.passing_wpm)+' net WPM';
+      const marks=document.createElement('td');marks.textContent=String(config.minimumMarks??'Ã¢â‚¬â€')+' / '+String(config.maximumMarks??'Ã¢â‚¬â€');
+      const status=document.createElement('td');status.textContent=exam.status||'Ã¢â‚¬â€';
+      const action=document.createElement('td'),button=document.createElement('button');button.type='button';button.className='btn btn-outline btn-sm';button.textContent='Edit configuration';button.addEventListener('click',()=>editAhcProfile(exam));action.append(button);
+      row.append(name,language,duration,words,speed,marks,status,action);body.append(row);
+    });
+  }
+  function editAhcProfile(exam) {
+    selectedAhc=exam;$('#ahc-native-editor-title').textContent=exam.name;$('#ahc-native-editor-code').textContent=exam.code;
+    $('#ahc-native-config').value=pretty(readAhcConfig(exam));$('#ahc-native-message').textContent='';
+    $('#ahc-native-editor').hidden=false;$('#ahc-native-editor').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function validateAhcConfig(config) {
+    if(!config||typeof config!=='object'||Array.isArray(config))throw new Error('Configuration must be a JSON object.');
+    if(!Number.isInteger(Number(config.durationSeconds))||Number(config.durationSeconds)<60||Number(config.durationSeconds)%60!==0)throw new Error('durationSeconds must be a whole-minute duration in seconds.');
+    if(!Number.isInteger(Number(config.targetWords))||Number(config.targetWords)<1)throw new Error('targetWords must be a positive integer.');
+    if(!Number.isFinite(Number(config.minimumNetWpm))||Number(config.minimumNetWpm)<0||Number(config.minimumNetWpm)>500)throw new Error('minimumNetWpm must be between 0 and 500.');
+    if(!Number.isFinite(Number(config.maximumMarks))||Number(config.maximumMarks)<=0||!Number.isFinite(Number(config.minimumMarks))||Number(config.minimumMarks)<0||Number(config.minimumMarks)>Number(config.maximumMarks))throw new Error('Marks configuration is invalid.');
+    if(!Array.isArray(config.keyboardOptions)||!config.keyboardOptions.every(x=>typeof x==='string'))throw new Error('keyboardOptions must be an array of strings.');
+    if(selectedAhc?.language==='Hindi'&&(config.keyboardOptions.length!==1||config.keyboardOptions[0]!=='Mangal Inscript'))throw new Error('AHC Hindi must use Mangal Inscript only.');
+    if(config.language!==selectedAhc?.language)throw new Error('AHC profile language cannot be changed in its practice configuration.');
+    if(!Array.isArray(config.passageFormats)||!config.passageFormats.length||!config.passageFormats.every(x=>['normal','continuous','paragraph','tabbed'].includes(x)))throw new Error('passageFormats must use continuous, paragraph or tabbed.');
+    for(const field of ['wordHighlightingEnabled','errorHighlightingEnabled','autoScrollEnabled','backspaceAllowed'])if(typeof config[field]!=='boolean')throw new Error(field+' must be true or false.');
+    if(config.inputMode!=='screen-to-screen')throw new Error('AHC inputMode must remain screen-to-screen.');
+    if(config.wordHighlightingEnabled!==false||config.errorHighlightingEnabled!==false||config.autoScrollEnabled!==false||config.backspaceAllowed!==true)throw new Error('AHC interface rules are fixed: no highlighting, no auto-scroll and Backspace enabled.');
+    if(String(selectedAhc?.code||'').startsWith('AHC_STENO_')&&(config.shorthandComponent?.status!=='pending'||config.shorthandComponent?.maximumMarks!==50))throw new Error('Stenographer shorthand stays pending until its separate rules are supplied.');
+    return config;
+  }
+
   function readNativeConfig(exam) {
     let stored = exam.profile_configuration || {};
     if (typeof stored === 'string') { try { stored = JSON.parse(stored); } catch { stored = {}; } }
@@ -115,11 +159,11 @@
       const name = document.createElement('td'), title = document.createElement('strong'), code = document.createElement('small');
       title.textContent = exam.name; code.textContent = exam.code; name.append(title, code);
       const language = document.createElement('td');
-      language.textContent = (config.language || exam.language || '—') + ' / ' + ((config.keyboardOptions || []).join(', ') || exam.keyboard || '—');
+      language.textContent = (config.language || exam.language || 'â€”') + ' / ' + ((config.keyboardOptions || []).join(', ') || exam.keyboard || 'â€”');
       const duration = document.createElement('td'); duration.textContent = Math.round(Number(config.durationSeconds || exam.duration_minutes * 60) / 60) + ' min';
       const keys = document.createElement('td'); keys.textContent = Number(config.minimumKeystrokes || 0).toLocaleString('en-IN');
-      const speed = document.createElement('td'); speed.textContent = config.minimumNetWpm === null ? 'Not specified' : String(config.minimumNetWpm ?? exam.passing_wpm ?? '—') + ' WPM';
-      const status = document.createElement('td'); status.textContent = exam.status || '—';
+      const speed = document.createElement('td'); speed.textContent = config.minimumNetWpm === null ? 'Not specified' : String(config.minimumNetWpm ?? exam.passing_wpm ?? 'â€”') + ' WPM';
+      const status = document.createElement('td'); status.textContent = exam.status || 'â€”';
       const action = document.createElement('td'), button = document.createElement('button');
       button.type = 'button'; button.className = 'btn btn-outline btn-sm'; button.textContent = 'Edit configuration';
       button.addEventListener('click', () => editNativeProfile(exam));
@@ -159,7 +203,9 @@
       profiles = data.profiles || []; groups = data.groups || []; templates = data.templates || [];
       examinations = examData.exams || [];
       nativeProfiles = examinations.filter(exam => String(exam.code || '').toUpperCase().startsWith('AIIMS_CRE_'));
+      ahcProfiles = examinations.filter(exam => String(exam.code || '').toUpperCase().startsWith('AHC_'));
       renderNativeProfiles();
+      renderAhcProfiles();
       renderTemplates();
       renderSummary(data.summary || { groups: groups.length, profiles: profiles.length, needsReview: 0, verified: 0, activatable: 0 });
       const filter = $('#ar-admin-group'); filter.replaceChildren(new Option('All popular groups', 'all'));
@@ -199,6 +245,7 @@
   $('#ar-admin-refresh').addEventListener('click', load);
   $('#ar-admin-cancel').addEventListener('click', () => { $('#ar-admin-editor').hidden = true; selected = null; });
   $('#aiims-native-cancel').addEventListener('click', () => { $('#aiims-native-editor').hidden = true; selectedNative = null; });
+  $('#ahc-native-cancel').addEventListener('click', () => { $('#ahc-native-editor').hidden = true; selectedAhc = null; });
   $('#aiims-native-form').addEventListener('submit', async event => {
     event.preventDefault();
     if (!selectedNative) return;
@@ -218,6 +265,16 @@
       await load();
     } catch (error) { $('#aiims-native-message').textContent = error.message; }
     finally { button.disabled = false; }
+  });
+  $('#ahc-native-form').addEventListener('submit', async event => {
+    event.preventDefault(); if(!selectedAhc)return;
+    const button=$('#ahc-native-save');button.disabled=true;$('#ahc-native-message').textContent='';
+    try {
+      const config=validateAhcConfig(JSON.parse($('#ahc-native-config').value));
+      await api('/api/admin/exams/'+selectedAhc.id,{method:'PATCH',body:JSON.stringify({durationMinutes:Number(config.durationSeconds)/60,passingWpm:Number(config.minimumNetWpm),profileConfiguration:{ahc_typing_config:config}})});
+      $('#ahc-native-message').textContent='AHC TypingSkillZone practice configuration saved.';selectedAhc=null;$('#ahc-native-editor').hidden=true;await load();
+    } catch(error) { $('#ahc-native-message').textContent=error.message; }
+    finally { button.disabled=false; }
   });
   $('#ar-admin-form').addEventListener('submit', async event => {
     event.preventDefault();

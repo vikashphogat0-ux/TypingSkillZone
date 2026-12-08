@@ -7,6 +7,7 @@ import { authMiddleware, adminMiddleware, signJWT } from './middleware/auth.js';
 import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluator.js';
 import { registerArExamProfileRoutes } from './routes/ar-exam-profiles.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
+import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
 
 const app = new Hono();
 
@@ -128,13 +129,20 @@ const sessionUpdateSchema = z.object({
     tabPresses: z.number().int().min(0).max(200000),
     displayMode: z.enum(['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted']).optional(),
     attemptMode: z.enum(['exam', 'mock', 'practice']).optional(),
-    scoringProfile: z.enum(['AIIMS_CRE_15_MIN_50_STROKE']).nullable().optional(),
+    scoringProfile: z.enum(['AIIMS_CRE_15_MIN_50_STROKE','AHC_WORD_MARKS']).nullable().optional(),
     typedKeystrokes: z.number().int().min(0).max(200000).nullable().optional(),
     fullMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
     halfMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
     totalMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
     penaltyStrokes: z.number().finite().min(0).max(1000000).nullable().optional(),
-    minimumKeystrokes: z.number().int().positive().nullable().optional()
+    minimumKeystrokes: z.number().int().positive().nullable().optional(),
+    marksObtained: z.number().finite().min(0).max(100).nullable().optional(),
+    maximumMarks: z.number().finite().min(1).max(100).nullable().optional(),
+    minimumMarks: z.number().finite().min(0).max(100).nullable().optional(),
+    wrongWords: z.number().int().min(0).max(100000).nullable().optional(),
+    omittedWords: z.number().int().min(0).max(100000).nullable().optional(),
+    correctWords: z.number().int().min(0).max(100000).nullable().optional(),
+    minimumNetWPM: z.number().finite().min(0).max(1000).nullable().optional()
   }).strict().optional(),
   status: z.enum(['active', 'completed', 'abandoned']).optional()
 }).strict();
@@ -374,13 +382,14 @@ function timestampAfterSeconds(seconds) {
   return new Date(Date.now() + seconds * 1000).toISOString().slice(0, 19).replace('T', ' ');
 }
 
-function validateAiimsCrePassage(exam, content, format) {
+function validateExamPassageRules(exam, content, format, formatterConfig) {
   const profile = getAiimsCreProfile(exam);
-  if (!profile) return null;
-  if (!profile.passageFormats.includes(format)) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
-  const keystrokes = countKeystrokes(content);
-  if (keystrokes < profile.minimumKeystrokes) return 'AIIMS CRE requires at least ' + profile.minimumKeystrokes.toLocaleString('en-IN') + ' examination-text keystrokes; this passage has ' + keystrokes.toLocaleString('en-IN') + '.';
-  return null;
+  if (profile) {
+    if (!profile.passageFormats.includes(format)) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
+    const keystrokes = countKeystrokes(content);
+    if (keystrokes < profile.minimumKeystrokes) return 'AIIMS CRE requires at least ' + profile.minimumKeystrokes.toLocaleString('en-IN') + ' examination-text keystrokes; this passage has ' + keystrokes.toLocaleString('en-IN') + '.';
+  }
+  return validateAhcTypingPassage(exam, content, format, formatterConfig);
 }
 
 function passageTextMetrics(value) {
@@ -1124,8 +1133,14 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
   if (!Number.isSafeInteger(examId) || examId <= 0) return c.json({ error: 'Invalid examination ID.' }, 400);
   const data = c.req.valid('json');
   if (data.profileConfiguration !== undefined) {
-    const current = await c.get('db').prepare('SELECT code FROM examinations WHERE id = ?').bind(examId).first();
+    const current = await c.get('db').prepare('SELECT code, language FROM examinations WHERE id = ?').bind(examId).first();
     if (!current) return c.json({ error: 'Examination not found.' }, 404);
+    if (String(current.code).startsWith('AHC_')) {
+      const candidate = getAhcTypingProfile({ code: current.code, profile_configuration: data.profileConfiguration });
+      if (!candidate || candidate.language !== current.language || candidate.inputMode !== 'screen-to-screen' || (current.language === 'Hindi' && (candidate.keyboardOptions.length !== 1 || candidate.keyboardOptions[0] !== 'Mangal Inscript')) || candidate.wordHighlightingEnabled !== false || candidate.errorHighlightingEnabled !== false || candidate.autoScrollEnabled !== false || candidate.backspaceAllowed !== true || (String(current.code).startsWith('AHC_STENO_') && (candidate.shorthandComponent?.status !== 'pending' || candidate.shorthandComponent?.maximumMarks !== 50)) || !Number.isInteger(candidate.durationSeconds) || candidate.durationSeconds < 60 || candidate.durationSeconds % 60 !== 0 || !Number.isInteger(candidate.targetWords) || candidate.targetWords < 1 || !Number.isFinite(candidate.minimumNetWpm) || candidate.minimumNetWpm < 0 || candidate.minimumNetWpm > 500 || !Number.isFinite(candidate.maximumMarks) || candidate.maximumMarks <= 0 || !Number.isFinite(candidate.minimumMarks) || candidate.minimumMarks < 0 || candidate.minimumMarks > candidate.maximumMarks || !candidate.passageFormats.length || candidate.passageFormats.some(value => !['normal','continuous','paragraph','tabbed'].includes(value)) || !Array.isArray(candidate.keyboardOptions) || ['wordHighlightingEnabled','errorHighlightingEnabled','autoScrollEnabled','backspaceAllowed'].some(field => typeof candidate[field] !== 'boolean')) {
+        return c.json({ error: 'AHC TypingSkillZone practice configuration is invalid. Check duration, target words, speed, marks, keyboard and interface settings.' }, 400);
+      }
+    }
     if (String(current.code).startsWith('AIIMS_CRE_')) {
       const candidate = getAiimsCreProfile({ code: current.code, profile_configuration: data.profileConfiguration });
       if (!candidate || !Number.isInteger(candidate.durationSeconds) || candidate.durationSeconds < 60 || candidate.durationSeconds % 60 !== 0 || !Number.isInteger(candidate.minimumKeystrokes) || candidate.minimumKeystrokes < 1 || (candidate.minimumNetWpm !== null && (!Number.isFinite(candidate.minimumNetWpm) || candidate.minimumNetWpm < 0 || candidate.minimumNetWpm > 500)) || !Number.isFinite(candidate.penaltyStrokesPerMistake) || candidate.penaltyStrokesPerMistake < 0 || !candidate.passageFormats.length || candidate.passageFormats.some(value => !['paragraph', 'tabbed'].includes(value)) || !Array.isArray(candidate.keyboardOptions) || !Array.isArray(candidate.posts) || ['wordHighlightingEnabled', 'errorHighlightingEnabled', 'autoScrollEnabled', 'backspaceAllowed'].some(field => typeof candidate[field] !== 'boolean')) {
@@ -1246,7 +1261,7 @@ app.get('/api/admin/passages/next-number', authMiddleware, adminMiddleware, asyn
 app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidator('json', passageImportSchema), async (c) => {
   const db = c.get('db');
   const data = c.req.valid('json');
-  const exam = await db.prepare('SELECT id, language, name, code FROM examinations WHERE id = ?').bind(data.examId).first();
+  const exam = await db.prepare('SELECT id, language, name, code, profile_configuration FROM examinations WHERE id = ?').bind(data.examId).first();
   if (!exam) return c.json({ error: 'Examination not found.' }, 404);
   if (String(exam.code || '').startsWith('AIIMS_CRE_')) {
     const storedConfiguration = await db.prepare('SELECT profile_configuration FROM examinations WHERE id = ?').bind(data.examId).first();
@@ -1261,7 +1276,7 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
     let candidateNumber = nextNumber;
     try {
       const fileFormat = file.format || data.format;
-      const aiimsValidationError = validateAiimsCrePassage(exam, file.content, fileFormat);
+      const aiimsValidationError = validateExamPassageRules(exam, file.content, fileFormat, file.formatterConfig || data.formatterConfig);
       if (aiimsValidationError) throw new Error(aiimsValidationError);
       let passage = null;
       // The unique database constraint is the final concurrency guard. If
@@ -1323,9 +1338,9 @@ app.post('/api/admin/passages/bulk-status', authMiddleware, adminMiddleware, zVa
   const { passageIds, status } = c.req.valid('json');
   const placeholders = passageIds.map(() => '?').join(',');
   if (status === 'published') {
-    const selected = await db.prepare('SELECT p.id, p.content, p.format, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id IN (' + placeholders + ')').bind(...passageIds).all();
-    const rejected = (selected.results || []).map(p => ({ passageId: Number(p.id), error: validateAiimsCrePassage({ code: p.exam_code, profile_configuration: p.profile_configuration }, p.content, p.format) })).filter(item => item.error);
-    if (rejected.length) return c.json({ error: 'One or more AIIMS CRE passages do not meet publication requirements.', rejected }, 400);
+    const selected = await db.prepare('SELECT p.id, p.content, p.format, p.formatter_config, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id IN (' + placeholders + ')').bind(...passageIds).all();
+    const rejected = (selected.results || []).map(p => ({ passageId: Number(p.id), error: validateExamPassageRules({ code: p.exam_code, profile_configuration: p.profile_configuration }, p.content, p.format, p.formatter_config) })).filter(item => item.error);
+    if (rejected.length) return c.json({ error: 'One or more examination passages do not meet their profile requirements.', rejected }, 400);
   }
   const publishedAt = status === 'published' ? ", published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL" : ", scheduled_at = NULL";
   const result = await db.prepare(
@@ -1408,9 +1423,9 @@ app.post('/api/admin/passages/memberships', authMiddleware, adminMiddleware, zVa
 app.post('/api/admin/passages/:passageId/publish', authMiddleware, adminMiddleware, async (c) => {
   const passageId = Number(c.req.param('passageId'));
   const db = c.get('db');
-  const passage = await db.prepare('SELECT p.content, p.format, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  const passage = await db.prepare('SELECT p.content, p.format, p.formatter_config, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
   if (!passage) return c.json({ error: 'Passage not found.' }, 404);
-  const aiimsValidationError = validateAiimsCrePassage({ code: passage.exam_code, profile_configuration: passage.profile_configuration }, passage.content, passage.format);
+  const aiimsValidationError = validateExamPassageRules({ code: passage.exam_code, profile_configuration: passage.profile_configuration }, passage.content, passage.format, passage.formatter_config);
   if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
   const result = await db.prepare(
     "UPDATE passages SET status = 'published', published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL, updated_at = datetime('now') WHERE id = ?"
@@ -1431,9 +1446,9 @@ app.post('/api/admin/passages/:passageId/unpublish', authMiddleware, adminMiddle
 app.post('/api/admin/passages/:passageId/schedule', authMiddleware, adminMiddleware, async (c) => {
   const passageId = Number(c.req.param('passageId'));
   const db = c.get('db');
-  const passage = await db.prepare('SELECT p.content, p.format, e.code AS exam_code FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  const passage = await db.prepare('SELECT p.content, p.format, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
   if (!passage) return c.json({ error: 'Passage not found.' }, 404);
-  const aiimsValidationError = validateAiimsCrePassage({ code: passage.exam_code }, passage.content, passage.format);
+  const aiimsValidationError = validateExamPassageRules({ code: passage.exam_code, profile_configuration: passage.profile_configuration }, passage.content, passage.format, passage.formatter_config);
   if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
   const body = await c.req.json().catch(() => ({}));
   const scheduledAt = typeof body.scheduledAt === 'string' && !Number.isNaN(Date.parse(body.scheduledAt)) ? dateForSql(body.scheduledAt) : null;
@@ -1553,7 +1568,7 @@ app.post('/api/admin/passages', authMiddleware, adminMiddleware, zValidator('jso
     exam.profile_configuration = storedConfiguration?.profile_configuration || '{}';
   }
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
-  const aiimsValidationError = validateAiimsCrePassage(exam, data.content, data.format);
+  const aiimsValidationError = validateExamPassageRules(exam, data.content, data.format, data.formatterConfig);
   if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
   try {
     const passage = await insertPassage(db, data, c.get('user').userId, exam, data.passageNumber);
@@ -1573,7 +1588,7 @@ app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zVa
   if (!current) return c.json({ error: 'Passage not found.' }, 404);
   const language = data.language ?? current.language;
   if (String(language).toLowerCase() !== String(current.exam_language).toLowerCase()) return c.json({ error: 'Passage language must match the examination language.' }, 400);
-  const aiimsValidationError = validateAiimsCrePassage({ code: current.exam_code, profile_configuration: current.profile_configuration }, data.content ?? current.content, data.format ?? current.format);
+  const aiimsValidationError = validateExamPassageRules({ code: current.exam_code, profile_configuration: current.profile_configuration }, data.content ?? current.content, data.format ?? current.format, data.formatterConfig ?? current.formatter_config);
   if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
 
   if (data.originalContent !== undefined) {
@@ -1650,6 +1665,8 @@ app.get('/api/practice/passages', async (c) => {
   const rows = await c.get('db').prepare("SELECT id, exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, month, year, character_count, estimated_duration_seconds FROM passages WHERE exam_id = ? AND status = 'published' ORDER BY display_order, passage_number LIMIT 500").bind(profile.exam_id).all();
   const profileAccess = { id: profile.profile_id, exam_id: profile.exam_id, plan: profile.plan || 'free' };
   const aiimsConfig = getAiimsCreProfile(profile);
+  const ahcConfig = getAhcTypingProfile(profile);
+  if (ahcConfig) profile.ahc_typing_config = { duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, word_highlighting_enabled: ahcConfig.wordHighlightingEnabled, error_highlighting_enabled: ahcConfig.errorHighlightingEnabled, auto_scroll_enabled: ahcConfig.autoScrollEnabled, backspace_allowed: ahcConfig.backspaceAllowed, input_mode: ahcConfig.inputMode };
   if (aiimsConfig) profile.aiims_cre_config = {
     duration_seconds: aiimsConfig.durationSeconds,
     minimum_keystrokes: aiimsConfig.minimumKeystrokes,
@@ -1667,6 +1684,8 @@ app.get('/api/practice/passages', async (c) => {
     if (!(await isPassageAvailableToStudent(c.get('db'), passage.id, profileAccess, userId))) continue;
     const keystrokeCount = countKeystrokes(passage.content || '');
     if (aiimsConfig && keystrokeCount < aiimsConfig.minimumKeystrokes) continue;
+    if (ahcConfig && countPassageWords(passage.content || '') < ahcConfig.targetWords) continue;
+    if (ahcConfig && validateAhcTypingPassage(profile, passage.content, passage.format, passage.formatter_config)) continue;
     const { content, ...summary } = passage;
     visible.push({
       ...summary,
@@ -1675,7 +1694,8 @@ app.get('/api/practice/passages', async (c) => {
         minimum_keystrokes: aiimsConfig.minimumKeystrokes,
         duration_seconds: aiimsConfig.durationSeconds,
         qualifying_net_wpm: aiimsConfig.minimumNetWpm
-      } : {})
+      } : {}),
+      ...(ahcConfig ? { target_words: ahcConfig.targetWords, passage_word_count: countPassageWords(passage.content || ''), duration_seconds: ahcConfig.durationSeconds, qualifying_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks } : {})
     });
   }
   return c.json({ success: true, profile, passages: visible });
@@ -1703,6 +1723,8 @@ app.get('/api/practice/passages/:passageId', async (c) => {
       return c.json({ error: 'AIIMS CRE timed practice accepts paragraph and tabbed passage formats only.' }, 409);
     }
   }
+  const ahcValidationError = validateAhcTypingPassage(result, result.content, result.format, result.formatter_config);
+  if (ahcValidationError) return c.json({ error: ahcValidationError }, 409);
   return c.json({ success: true, passage: result });
 });
 
@@ -1720,6 +1742,7 @@ app.get('/api/exams', async (c) => {
   ).all();
   const items = (exams.results || []).map(exam => {
     const config = getAiimsCreProfile(exam);
+    const ahcConfig = getAhcTypingProfile(exam);
     return {
       ...exam,
       ...(config ? {
@@ -1736,7 +1759,8 @@ app.get('/api/exams', async (c) => {
           auto_scroll_enabled: config.autoScrollEnabled,
           backspace_allowed: config.backspaceAllowed
         }
-      } : {})
+      } : {}),
+      ...(ahcConfig ? { ahc_typing_config: { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode } } : {})
     };
   });
   return c.json({ success: true, exams: items });
@@ -1748,6 +1772,8 @@ app.get('/api/exams/:code', async (c) => {
   ).bind(c.req.param('code')).first();
   if (!exam) return c.json({ error: 'Exam not found.' }, 404);
   const config = getAiimsCreProfile(exam);
+  const ahcConfig = getAhcTypingProfile(exam);
+  if (ahcConfig) exam.ahc_typing_config = { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode };
   if (config) exam.aiims_cre_config = {
     ...config,
     duration_seconds: config.durationSeconds,
@@ -1802,7 +1828,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
 
   const passage = await db.prepare(
-    "SELECT id, passage_number, content, format FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
+    "SELECT id, passage_number, content, format, formatter_config FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
   ).bind(data.passageId, profile.exam_id).first();
   if (!passage || Number(passage.passage_number) !== data.passageNumber) {
     return c.json({ error: 'Published passage does not belong to the selected examination profile.' }, 404);
@@ -1810,6 +1836,8 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const allowed = await isPassageAvailableToStudent(db, data.passageId, profile, userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
   const aiimsConfig = getAiimsCreProfile(profile);
+  const ahcValidationError = validateAhcTypingPassage(profile, passage.content, passage.format, passage.formatter_config);
+  if (ahcValidationError) return c.json({ error: ahcValidationError }, 409);
   if (aiimsConfig) {
     const availableKeystrokes = countKeystrokes(passage.content || '');
     if (availableKeystrokes < aiimsConfig.minimumKeystrokes) {
@@ -1945,7 +1973,10 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const transcript = String(typedText);
   const analysis = analyzeTyping(source, transcript);
   const aiimsProfile = getAiimsCreProfile(record);
-  const score = aiimsProfile
+  const ahcProfile = getAhcTypingProfile(record);
+  const score = ahcProfile
+    ? evaluateAhcTyping({ analysis, durationSeconds: Number(record.time_taken) || ahcProfile.durationSeconds, profile: ahcProfile })
+    : aiimsProfile
     ? applyAiimsCreQualification(evaluateAiimsCreTyping({
         typedKeystrokes: countKeystrokes(transcript),
         analysis,
@@ -1980,12 +2011,17 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     penalty_strokes: score.penaltyStrokes ?? null,
     minimum_keystrokes: score.minimumKeystrokes ?? null,
     minimum_net_wpm: score.minimumNetWPM ?? null,
+    marks_obtained: score.marksObtained ?? null,
+    maximum_marks: score.maximumMarks ?? null,
+    minimum_marks: score.minimumMarks ?? null,
+    wrong_words: score.wrongWords ?? null,
+    omitted_words: score.omittedWords ?? null,
+    correct_words: score.correctWords ?? null,
     qualification: score.qualified ? 'Qualified' : 'Not Qualified',
     typed_keystrokes: keystrokes,
     words_at_keystrokes: Math.round(keystrokes / 5),
     tentative_wpm: score.grossWPM,
     typed_words: analysis.wordStats.typedWords,
-    correct_words: analysis.wordStats.exactWords,
     word_mistakes: analysis.summary.wordErrorCount,
     unattempted_words: analysis.wordStats.unattemptedWords,
     typed_text_available: true
@@ -2008,7 +2044,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       errors: score.errorCount,
       durationSeconds: score.elapsed,
       language: record.passage_language || record.exam_language || '—',
-      evaluationMode: aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : (record.evaluation_mode || 'character'),
+      evaluationMode: ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : (record.evaluation_mode || 'character'),
       errorPenalty: aiimsProfile ? 50 : Number(record.error_penalty ?? 1),
       fullMistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
       halfMistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
@@ -2016,6 +2052,11 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       penaltyStrokes: score.penaltyStrokes ?? null,
       minimumKeystrokes: score.minimumKeystrokes ?? null,
       minimumNetWPM: score.minimumNetWPM ?? null,
+      marksObtained: score.marksObtained ?? null,
+      maximumMarks: score.maximumMarks ?? null,
+      minimumMarks: score.minimumMarks ?? null,
+      wrongWords: score.wrongWords ?? null,
+      omittedWords: score.omittedWords ?? null,
       qualified: score.qualified
     }
   };

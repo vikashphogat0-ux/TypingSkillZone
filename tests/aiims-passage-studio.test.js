@@ -22,10 +22,10 @@ test('Passage Studio blocks AIIMS passages below the profile keystroke and forma
 });
 
 test('API enforces AIIMS passage requirements across import, create, update, publish and schedule', () => {
-  assert.match(api, /function validateAiimsCrePassage/);
-  assert.match(api, /validateAiimsCrePassage\(exam, file\.content, fileFormat\)/);
-  assert.match(api, /validateAiimsCrePassage\(exam, data\.content, data\.format\)/);
+  assert.match(api, /function validateExamPassageRules/);
+  assert.match(api, /validateExamPassageRules\(exam, file\.content, fileFormat, file\.formatterConfig \|\| data\.formatterConfig\)/);
+  assert.match(api, /validateExamPassageRules\(exam, data\.content, data\.format, data\.formatterConfig\)/);
   assert.match(api, /data\.content \?\? current\.content/);
-  assert.match(api, /One or more AIIMS CRE passages do not meet publication requirements/);
-  assert.match(api, /validateAiimsCrePassage\(\{ code: passage\.exam_code \}, passage\.content, passage\.format\)/);
+  assert.match(api, /One or more examination passages do not meet their profile requirements/);
+  assert.match(api, /validateExamPassageRules\(\{ code: passage\.exam_code, profile_configuration: passage\.profile_configuration \}, passage\.content, passage\.format, passage\.formatter_config\)/);
 });

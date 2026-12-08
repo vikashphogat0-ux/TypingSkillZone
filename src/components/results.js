@@ -63,7 +63,7 @@ function render(){
  if(!list.length){
   const tr=document.createElement('tr');
   const td=makeCell(tr,records.length?'No attempts match the current filters.':'No stored results yet.','empty-row');
-  td.colSpan=12;
+  td.colSpan=13;
   body.append(tr);
   return;
  }
@@ -82,6 +82,7 @@ function render(){
   makeCell(row,number(result.total_errors).toLocaleString('en-IN'));
   makeCell(row,fmtNumber(result.net_wpm)+' WPM','result-actual-speed');
   makeCell(row,number(result.accuracy).toFixed(1)+'%');
+  makeCell(row,result.maximum_marks===null||result.maximum_marks===undefined?'â€”':fmtNumber(result.marks_obtained)+' / '+fmtNumber(result.maximum_marks));
   makeCell(row,duration(result.time_taken));
   const outcomeCell=makeCell(row,result.isQualified?'Qualified':'Not Qualified');
   const pill=document.createElement('span');
@@ -102,12 +103,12 @@ function render(){
 }
 
 function csv(){
- const headings=['Date','Exam code','Exam name','Passage number','Total keystrokes','Words at 5 strokes','Tentative WPM','Mistakes','Actual WPM','Accuracy','Duration seconds','Outcome','Source'];
+ const headings=['Date','Exam code','Exam name','Passage number','Total keystrokes','Words at 5 strokes','Tentative WPM','Mistakes','Actual WPM','Accuracy','Marks obtained','Maximum marks','Duration seconds','Outcome','Source'];
  const rows=[headings];
  filtered().forEach(result=>rows.push([
   result.created_at,result.examination_code,result.examName,result.passage_number,
   result.typed_keystrokes,result.words_at_keystrokes,result.tentative_wpm,
-  result.total_errors,result.net_wpm,result.accuracy,result.time_taken,
+  result.total_errors,result.net_wpm,result.accuracy,result.marks_obtained,result.maximum_marks,result.time_taken,
   result.qualification,result.source
  ]));
  const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
@@ -144,6 +145,6 @@ $('#result-export').addEventListener('click',csv);
 init().catch(error=>{
  const notice=$('#student-notice');
  notice.hidden=false;notice.dataset.kind='error';notice.textContent=error.message;
- $('#result-table').innerHTML='<tr><td class="empty-row" colspan="12">Result history is unavailable.</td></tr>';
+ $('#result-table').innerHTML='<tr><td class="empty-row" colspan="13">Result history is unavailable.</td></tr>';
 });
 })();

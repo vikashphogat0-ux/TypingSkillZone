@@ -99,6 +99,10 @@ function reportSummaryTable(analysis, inputMetrics) {
   const grossWpm = inputMetrics.grossWPM ?? inputMetrics.tentativeWPM ?? inputMetrics.gross_wpm;
   const netWpm = inputMetrics.netWPM ?? inputMetrics.actualWPM ?? inputMetrics.net_wpm;
   const accuracy = inputMetrics.accuracy;
+  const marksObtained = inputMetrics.marksObtained ?? inputMetrics.marks_obtained;
+  const maximumMarks = inputMetrics.maximumMarks ?? inputMetrics.maximum_marks;
+  const wrongWords = inputMetrics.wrongWords ?? inputMetrics.wrong_words;
+  const omittedWords = inputMetrics.omittedWords ?? inputMetrics.omitted_words;
   const errors = inputMetrics.errors ?? inputMetrics.total_errors ?? summary.wordErrorCount;
   const duration = inputMetrics.durationSeconds ?? inputMetrics.elapsed ?? inputMetrics.time_taken;
   const outcome = inputMetrics.qualification ||
@@ -112,6 +116,7 @@ function reportSummaryTable(analysis, inputMetrics) {
     ['Tentative speed', grossWpm === undefined ? '—' : Number(grossWpm).toFixed(2) + ' WPM'],
     ['Actual speed', netWpm === undefined ? '—' : Number(netWpm).toFixed(2) + ' WPM'],
     ['Accuracy', accuracy === undefined ? '—' : Number(accuracy).toFixed(1) + '%'],
+    ...(marksObtained === undefined || marksObtained === null ? [] : [['Marks obtained', Number(marksObtained).toFixed(2) + ' / ' + String(maximumMarks ?? '—')], ['Wrong words', formatCount(wrongWords)], ['Omitted words', formatCount(omittedWords)]]),
     ['Total scoring errors', errors === undefined ? '—' : formatCount(errors)],
     ['Test duration', duration === undefined ? '—' : reportDuration(duration)],
     ['Outcome', outcome]

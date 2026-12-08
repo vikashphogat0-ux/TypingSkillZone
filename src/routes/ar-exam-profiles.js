@@ -1,4 +1,5 @@
 import { assessArPracticeCompatibility, normalizeArSourceProfile, parseArDurationSeconds } from '../ar-exam-profile-config.js';
+import { getAhcTypingProfile } from '../ahc-typing-config.js';
 
 const jsonObject = value => {
   if (value && typeof value === 'object' && !Array.isArray(value)) return value;
@@ -62,6 +63,58 @@ async function getNativeAiimsPracticeRuntime(db, profile) {
     if (valid) profiles.push({ id: Number(exam.id), code: exam.code, name: exam.name, language: exam.language });
   }
   return { nativePracticeEngine: profiles.length === expected.length, nativePracticeProfiles: profiles };
+}
+
+export async function getNativeAhcPracticeRuntime(db, profile) {
+  const slug = String(profile?.source_profile_slug || profile?.slug || '');
+  const expectedBySlug = {
+    'allahabad-high-court-english-typing-ahc': ['AHC_JA_PA_EN', 'AHC_STENO_EN'],
+    'allahabad-high-court-hindi-typing-ahc': ['AHC_JA_PA_HI_MANGAL', 'AHC_STENO_HI_MANGAL'],
+    'allahabad-high-court-ro-aro-english-typing-ahc': ['AHC_RO_ARO_CA_EN']
+  };
+  const expected = expectedBySlug[slug];
+  if (!expected) return { nativePracticeEngine: false, nativePracticeProfiles: [] };
+  const rows = await db.prepare("SELECT id, code, name, language, status, profile_configuration FROM examinations WHERE code LIKE 'AHC_%' AND status = 'active' ORDER BY id").all();
+  const byCode = new Map((rows.results || []).map(row => [row.code, row]));
+  const source = jsonObject(profile.ar_practice_configuration);
+  const expectedDuration = parseArDurationSeconds(source.duration);
+  const sourceSettingsCompatible = source.passage_unit === 'words' && source.scoring_unit === 'words'
+    && source.display_mode === 'unhighlighted' && String(source.backspace_rule || '').toLowerCase() === 'full'
+    && String(source.input_mode || '').toLowerCase() === 'screen-to-screen'
+    && Number(source.passage_quantity) === Number(source.target_words)
+    && Number(source.maximum_marks) > 0 && Number(source.minimum_marks) >= 0
+    && Number(source.minimum_marks) <= Number(source.maximum_marks)
+    && Number(source.target_speed_wpm) > 0;
+  const isHindi = String(profile.language || '').toLowerCase().includes('hindi');
+  const keyboardCompatible = !isHindi || String(source.keyboard_layout_and_font || '').includes('Mangal Inscript');
+  const profiles = [];
+  for (const code of expected) {
+    const exam = byCode.get(code);
+    if (!exam) continue;
+    const config = getAhcTypingProfile(exam);
+    if (!config) continue;
+    const valid = sourceSettingsCompatible && keyboardCompatible
+      && config.durationSeconds === expectedDuration
+      && config.targetWords === Number(source.target_words)
+      && config.minimumNetWpm === Number(source.minimum_net_wpm)
+      && config.maximumMarks === Number(source.maximum_marks)
+      && config.minimumMarks === Number(source.minimum_marks)
+      && config.inputMode === 'screen-to-screen'
+      && config.backspaceAllowed === true
+      && config.wordHighlightingEnabled === false
+      && config.errorHighlightingEnabled === false
+      && config.autoScrollEnabled === false
+      && (!isHindi || config.keyboardOptions.includes('Mangal Inscript'));
+    if (valid) profiles.push({ id: Number(exam.id), code: exam.code, name: exam.name, language: exam.language });
+  }
+  return { nativePracticeEngine: profiles.length === expected.length, nativePracticeProfiles: profiles };
+}
+
+async function getNativePracticeRuntime(db, profile) {
+  const aiims = await getNativeAiimsPracticeRuntime(db, profile);
+  if (aiims.nativePracticeEngine) return aiims;
+  const ahc = await getNativeAhcPracticeRuntime(db, profile);
+  return ahc.nativePracticeEngine ? ahc : aiims;
 }
 
 const activeGroupFilter = "LOWER(CAST(g.is_active AS TEXT)) IN ('1','true','t')";
@@ -167,7 +220,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
     for (const row of profileRows.results || []) {
       let item = uniqueProfiles.get(row.id);
       if (!item) {
-        const runtime = await getNativeAiimsPracticeRuntime(db, row);
+        const runtime = await getNativePracticeRuntime(db, row);
         const normalized = normalizeArSourceProfile({ ...row, ...runtime });
         item = {
           id: normalized.id,
@@ -210,7 +263,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       JOIN exam_popular_groups g ON g.id = gp.group_id
       WHERE gp.source_profile_id = ? AND ${activeGroupFilter}
       ORDER BY g.display_order, gp.display_order`).bind(profile.id).all();
-    const runtime = await getNativeAiimsPracticeRuntime(c.get('db'), profile);
+    const runtime = await getNativePracticeRuntime(c.get('db'), profile);
     const normalized = normalizeArSourceProfile({ ...profile, ...runtime });
     const publicProfile = { ...normalized, source_platform: 'TypingSkillZone' };
     delete publicProfile.source_profile_url;
@@ -239,7 +292,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       byProfile.set(item.source_profile_id, list);
     }
     const profiles = await Promise.all((profileRows.results || []).map(async row => {
-      const runtime = await getNativeAiimsPracticeRuntime(db, row);
+      const runtime = await getNativePracticeRuntime(db, row);
       const normalized = normalizeArSourceProfile({ ...row, ...runtime });
       const safeProfile = { ...normalized, source_platform: 'TypingSkillZone', groups: byProfile.get(row.id) || [] };
       delete safeProfile.source_profile_url;
@@ -377,7 +430,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
         verification_status: changes.verificationStatus ?? current.verification_status,
         canonical_template_id: changes.canonicalTemplateId === undefined ? current.canonical_template_id : changes.canonicalTemplateId
       };
-      const runtime = await getNativeAiimsPracticeRuntime(db, next);
+      const runtime = await getNativePracticeRuntime(db, next);
       Object.assign(next, runtime);
       const compatibility = assessArPracticeCompatibility(next);
       if (next.verification_status === 'verified' && compatibility.blockers.length) {
@@ -465,7 +518,7 @@ export function registerArExamProfileRoutes(app, { authMiddleware, adminMiddlewa
       // D1 batch and the Neon adapter both execute these statements atomically.
       await db.batch([updateStatement, auditStatement]);
       const updated = await db.prepare(profileSelect + ' WHERE p.id = ?').bind(current.id).first();
-      const updatedRuntime = await getNativeAiimsPracticeRuntime(db, updated);
+      const updatedRuntime = await getNativePracticeRuntime(db, updated);
       return c.json({ success: true, profile: normalizeArSourceProfile({ ...updated, ...updatedRuntime }) });
     });
 }
