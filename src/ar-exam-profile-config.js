@@ -37,7 +37,63 @@ function readOfficialRules(profile) {
  * recruitment rules. This function deliberately refuses to infer missing
  * simulator semantics.
  */
-export function assessArPracticeCompatibility(profile) {
+function parseNativeAiimsConfiguration(exam) {
+  const value = exam?.profile_configuration ?? {};
+  if (typeof value === 'string') {
+    try { return JSON.parse(value)?.aiims_cre_config || {}; } catch { return {}; }
+  }
+  return value && typeof value === 'object' ? (value.aiims_cre_config || {}) : {};
+}
+
+export function resolveAiimsTimedPracticeProfiles(profile, nativeExams = []) {
+  const slug = String(profile?.source_profile_slug ?? profile?.slug ?? '').toLowerCase();
+  if (!slug.startsWith('aiims-cre-')) return [];
+  const isHindi = slug.includes('hindi');
+  const codes = isHindi
+    ? ['AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL', 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI']
+    : ['AIIMS_CRE_LDC_UDC_JAA_SAA_EN', 'AIIMS_CRE_DEO_GRADE_A_EN'];
+  const source = readConfig(profile);
+  const standard = source.post_specific_requirements?.standard_posts || {};
+  const deo = source.post_specific_requirements?.deo_grade_a || {};
+  const duration = parseArDurationSeconds(source.duration);
+  const penalty = Number(source.penalty_strokes_per_total_mistake);
+  const mapped = codes.map(code => {
+    const exam = nativeExams.find(item => String(item.code || '').toUpperCase() === code);
+    if (!exam || String(exam.status || '').toLowerCase() !== 'active') return null;
+    const stored = parseNativeAiimsConfiguration(exam);
+    const isDeo = code === 'AIIMS_CRE_DEO_GRADE_A_EN';
+    const expectedKeys = Number(isDeo ? deo.minimum_keystrokes : (standard.minimum_keystrokes ?? source.minimum_keystroke_gate ?? source.passage_quantity));
+    const expectedWpm = isDeo ? null : Number(standard.minimum_speed_wpm ?? source.target_speed_wpm);
+    const options = Array.isArray(stored.keyboardOptions) ? stored.keyboardOptions : [];
+    const keyboardMatches = isHindi
+      ? (code.endsWith('_MANGAL') ? options.some(value => /mangal inscript/i.test(value))
+        : options.some(value => /kruti dev 010/i.test(value)))
+      : options.length === 0;
+    const matches = Number(stored.durationSeconds) === duration
+      && Number(stored.minimumKeystrokes) === expectedKeys
+      && (expectedWpm === null ? stored.minimumNetWpm === null : Number(stored.minimumNetWpm) === expectedWpm)
+      && Number(stored.penaltyStrokesPerMistake) === penalty
+      && Array.isArray(stored.passageFormats)
+      && stored.passageFormats.length === 2
+      && stored.passageFormats.includes('paragraph') && stored.passageFormats.includes('tabbed')
+      && stored.wordHighlightingEnabled === false
+      && stored.errorHighlightingEnabled === false
+      && stored.autoScrollEnabled === false
+      && stored.backspaceAllowed === true
+      && keyboardMatches;
+    if (!matches) return null;
+    return {
+      id: Number(exam.id), code: exam.code, name: exam.name, language: exam.language,
+      keyboardOptions: options, durationSeconds: Number(stored.durationSeconds),
+      minimumKeystrokes: Number(stored.minimumKeystrokes),
+      minimumNetWpm: stored.minimumNetWpm === null ? null : Number(stored.minimumNetWpm),
+      passageFormats: stored.passageFormats, passagesRequired: true
+    };
+  });
+  return mapped.every(Boolean) ? mapped : [];
+}
+
+export function assessArPracticeCompatibility(profile, { nativeExams = [] } = {}) {
   const config = readConfig(profile);
   const officialRules = readOfficialRules(profile);
   const blockers = [];
@@ -89,7 +145,14 @@ export function assessArPracticeCompatibility(profile) {
 
   const verificationStatus = String(profile?.verification_status ?? profile?.verificationStatus ?? 'needs_review');
   const canonicalTemplateId = profile?.canonical_template_id ?? profile?.canonicalTemplateId ?? null;
-  const canActivate = verificationStatus === 'verified' && blockers.length === 0 && Boolean(canonicalTemplateId);
+  const isAiims = String(profile?.source_profile_slug ?? profile?.slug ?? '').toLowerCase().startsWith('aiims-cre-');
+  const timedPracticeProfiles = isAiims ? resolveAiimsTimedPracticeProfiles(profile, nativeExams) : [];
+  const activationBlockers = isAiims && !timedPracticeProfiles.length
+    ? ['The required native AIIMS timed-practice profiles are missing, inactive, or do not match the configured practice rules.']
+    : [];
+  const canActivate = verificationStatus === 'verified' && blockers.length === 0
+    && activationBlockers.length === 0
+    && (isAiims ? timedPracticeProfiles.length > 0 : Boolean(canonicalTemplateId));
 
   return {
     durationSec,
@@ -107,18 +170,21 @@ export function assessArPracticeCompatibility(profile) {
       ? config.post_specific_requirements : {},
     verificationStatus,
     officialRulesStatus: String(officialRules.status ?? 'not stated'),
+    activationMode: isAiims ? 'native_aiims_profiles' : (canonicalTemplateId ? 'canonical_template' : null),
+    timedPracticeProfiles,
+    activationBlockers,
     blockers,
     canActivate
   };
 }
 
-export function normalizeArSourceProfile(profile) {
+export function normalizeArSourceProfile(profile, options = {}) {
   const config = readConfig(profile);
   const officialRules = readOfficialRules(profile);
   return {
     ...profile,
     ar_practice_configuration: config,
     official_rules: officialRules,
-    practiceCompatibility: assessArPracticeCompatibility(profile)
+    practiceCompatibility: assessArPracticeCompatibility(profile, options)
   };
 }
