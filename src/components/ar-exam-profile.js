@@ -45,7 +45,7 @@
       addRow(practice, 'Covered posts', 'LDC, UDC, JAA, SAA; English DEO Grade A has a separate keystroke gate');
       addRow(practice, 'Post-wise minimums', 'LDC / UDC / JAA / SAA: ' + (standard.minimum_speed_wpm || '—') + ' WPM and ' + (standard.minimum_keystrokes || '—') + ' keystrokes; DEO Grade A: English only, ' + (deo.minimum_keystrokes || '—') + ' keystrokes, no WPM target supplied');
       addRow(practice, 'Minimum attempt gate', config.minimum_keystroke_gate + ' keystrokes; below gate = Insufficient Attempt');
-      addRow(practice, 'Mistake penalty', config.penalty_strokes_per_full_mistake + ' keystrokes per total mistake (10 standard words)');
+      addRow(practice, 'Mistake penalty', config.penalty_strokes_per_total_mistake + ' keystrokes per total mistake (10 standard words)');
       addRow(practice, 'Mistake weights', config.full_half_ignored_errors);
       addRow(practice, 'Scoring formula', config.scoring_formula);
       addRow(practice, 'Passage formats', (config.passage_formats || []).join(' + '));
