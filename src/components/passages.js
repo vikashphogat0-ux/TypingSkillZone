@@ -22,7 +22,7 @@ function renderPassages(payload){
   empty.append(h,p);grid.append(empty);return;
  }
  items.forEach(passage=>{
-  const card=document.createElement('article');card.className='student-card';
+  const card=document.createElement('article');card.className='student-card';card.id='passage-'+passage.id;
   const top=document.createElement('div');top.className='student-card-top';
   const title=document.createElement('h3');title.textContent=passage.title;
   const badge=document.createElement('span');badge.className='student-status';badge.textContent='Passage '+passage.passage_number;
@@ -61,6 +61,7 @@ async function init(){
  const savedMode=params.get('displayMode');
  if(['screen-to-screen','highlighted','paper-to-screen'].includes(savedMode))$('#practice-display-mode').value=savedMode;
  renderPassages(payload);show('');
+ const requestedPassage=params.get('passageId');if(requestedPassage){const target=document.getElementById('passage-'+requestedPassage);if(target)target.scrollIntoView({behavior:'smooth',block:'center'});}
  $('#practice-display-mode').addEventListener('change',()=>renderPassages(passagesPayload));
 }
 init().catch(error=>show(error.message,'error'));
