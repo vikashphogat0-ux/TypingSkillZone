@@ -132,8 +132,8 @@ function applyTypingMode(value){
 function applyDisplayMode(value){
  displayMode=resolvePracticeInputMode({input_mode:inputPolicy.examMode},value,mode);
  const picker=$('.display-mode-picker');
- if(picker){picker.hidden=mode!=='practice'&&!inputPolicy.userMayChoose;picker.setAttribute('aria-hidden',String(picker.hidden));}
- document.querySelectorAll('input[name="display-mode"]').forEach(radio=>{const allowed=mode==='practice'||inputPolicy.allowedModes.includes(radio.value);radio.closest('label').hidden=!allowed;radio.disabled=!allowed;});
+ if(picker){picker.hidden=mode!=='practice';picker.setAttribute('aria-hidden',String(picker.hidden));}
+ document.querySelectorAll('input[name="display-mode"]').forEach(radio=>{const allowed=mode==='practice'||radio.value===inputPolicy.examMode;radio.closest('label').hidden=!allowed;radio.disabled=!allowed;});
  const radio=document.querySelector('input[name="display-mode"][value="'+displayMode+'"]');
  if(radio)radio.checked=true;
  elements.layout.dataset.displayMode=displayMode;
@@ -447,7 +447,7 @@ function startTimer(){
  },250);
 }
 function pauseTimer(){if(state.timerInterval){clearInterval(state.timerInterval);state.timerInterval=null;}}
-async function startTest(){
+async function startTest({automatic=false}={}){
  if(state.status!=='ready')return;
  elements.confirmStart.disabled=true;
  try{
@@ -459,7 +459,7 @@ async function startTest(){
   if(elements.submitTest){elements.submitTest.hidden=false;elements.submitTest.textContent=mode==='practice'?'Finish Practice':'Submit Test';}
   elements.typingInput.focus({preventScroll:true});renderTyped();
   toast(mode==='practice'?'Free practice is ready. Click the typing box and begin.':'Timed exam is ready. Click the typing box and begin; the timer starts with your first character.');
- }catch(error){toast(error.message||'Could not start the typing session.');}
+ }catch(error){if(automatic)showStartModal();toast(error.message||'Could not start the typing session.');}
  finally{elements.confirmStart.disabled=false;}
 }
 function pauseTest(){
@@ -639,8 +639,9 @@ async function loadTest(){
   applyPassageFormatter();
   const aiimsCreProfile=getAiimsCreProfile(passage);
   const ahcTypingProfile=getAhcTypingProfile(passage);
-  inputPolicy=getPracticeInputPolicy({...passage,ahc_typing_config:ahcTypingProfile?{input_mode:ahcTypingProfile.inputMode}:undefined});
-  displayMode=resolvePracticeInputMode(passage,displayMode,mode);
+  const practiceInputExam={...passage,ahc_typing_config:ahcTypingProfile?{input_mode:ahcTypingProfile.inputMode}:undefined,aiims_cre_config:aiimsCreProfile?{input_mode:aiimsCreProfile.inputMode}:undefined};
+  inputPolicy=getPracticeInputPolicy(practiceInputExam);
+  displayMode=resolvePracticeInputMode(practiceInputExam,mode==='practice'?displayMode:inputPolicy.examMode,mode);
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
    examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,
@@ -655,19 +656,20 @@ async function loadTest(){
    evaluationMode:(aiimsCreProfile||ahcTypingProfile)?'word':passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
-  if(ahcTypingProfile){displayMode=resolvePracticeInputMode(passage,inputPolicy.examMode,'exam');mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
+  if(ahcTypingProfile){displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
   if(aiimsCreProfile){
-   displayMode=resolvePracticeInputMode(passage,inputPolicy.examMode,'exam');
+   displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');
    mode='exam';
    const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');
    if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}
   }
   setModalConfig();applyTypingMode(mode==='practice'?'practice':'exam');applyDisplayMode(displayMode);state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
   $('result-save-status').textContent='';$('retry-result-save').hidden=true;
-  showStartModal();
+  if(mode==='practice')showStartModal();
+  else{hideStartModal();await startTest({automatic:true});}
  }catch(error){showSplash('Unable to load this typing test',error.message||'The passage could not be loaded for this examination profile.');}
 }
-elements.confirmStart.addEventListener('click',startTest);
+elements.confirmStart.addEventListener('click',()=>startTest());
 document.querySelectorAll('input[name="typing-mode"]').forEach(input=>input.addEventListener('change',()=>applyTypingMode(input.value)));
 document.querySelectorAll('input[name="display-mode"]').forEach(input=>input.addEventListener('change',()=>applyDisplayMode(input.value)));
 async function downloadReferenceSheet(button){

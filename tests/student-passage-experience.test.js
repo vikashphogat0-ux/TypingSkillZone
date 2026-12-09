@@ -319,7 +319,7 @@ test('typing analysis data migration is additive and preserves historic results'
 });
 
 
-test('the three visual interfaces appear first in the launch dialog and use one ES-module engine loader', () => {
+test('interface and timing controls remain available only for free practice while timed attempts auto-start', () => {
   const modePosition = testPage.indexOf('id="display-mode-heading"');
   const configPosition = testPage.indexOf('class="test-config-summary"');
   assert.ok(modePosition > 0 && configPosition > 0 && modePosition < configPosition);
@@ -329,7 +329,9 @@ test('the three visual interfaces appear first in the launch dialog and use one 
   assert.doesNotMatch(engineScripts[0], /\bdefer\b/);
   assert.match(testPage, /Choose Your Typing Interface/);
   assert.match(testPage, /Choose test timing/);
-  assert.match(testPage, /:has\(input:checked\)/);
+  assert.match(testEngine, /if\(mode==='practice'\)showStartModal\(\)/);
+  assert.match(testEngine, /await startTest\(\{automatic:true\}\)/);
+  assert.match(testEngine, /mode==='practice'\?displayMode:inputPolicy\.examMode/);
 });
 
 test('changing the visual mode updates the active panel visibility and selected-mode start action', () => {
@@ -343,7 +345,7 @@ test('changing the visual mode updates the active panel visibility and selected-
 test('typing test document and engine modules bypass stale service-worker caches', () => {
   assert.match(indexSource, /if \(path === '\/test\.html'\)/);
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261209-profile-mode-r1/);
+  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261209-auto-timed-launch-r2/);
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
   assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r13/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v3'/);

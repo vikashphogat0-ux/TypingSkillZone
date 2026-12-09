@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getPracticeInputPolicy, resolvePracticeInputMode, getEvaluationPresentation } from '../src/practice-profile-policy.js';
 
-test('paper-to-screen profiles permit only paper-to-screen and screen-to-screen timed interfaces', () => {
-  const policy = getPracticeInputPolicy({ code: 'GENERIC_PAPER', input_mode: 'paper-to-screen' });
-  assert.equal(policy.userMayChoose, true);
-  assert.deepEqual(policy.allowedModes, ['paper-to-screen', 'screen-to-screen']);
-  assert.equal(resolvePracticeInputMode({ input_mode: 'paper-to-screen' }, 'highlighted', 'exam'), 'paper-to-screen');
-  assert.equal(resolvePracticeInputMode({ input_mode: 'paper-to-screen' }, 'screen-to-screen', 'exam'), 'screen-to-screen');
+test('paper-to-screen profiles lock timed attempts to the configured paper interface', () => {
+  const exam = { code: 'GENERIC_PAPER', input_mode: 'paper-to-screen' };
+  const policy = getPracticeInputPolicy(exam);
+  assert.equal(policy.userMayChoose, false);
+  assert.deepEqual(policy.allowedModes, ['paper-to-screen']);
+  assert.equal(resolvePracticeInputMode(exam, 'highlighted', 'exam'), 'paper-to-screen');
+  assert.equal(resolvePracticeInputMode(exam, 'screen-to-screen', 'exam'), 'paper-to-screen');
+  assert.equal(resolvePracticeInputMode(exam, 'screen-to-screen', 'practice'), 'screen-to-screen');
 });
 
 test('screen-to-screen profiles lock timed interface to the configured examination pattern', () => {
@@ -90,5 +92,7 @@ test('switching between free practice and timed exam reapplies the profile mode 
   const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
   const applyTypingMode = engine.match(/function applyTypingMode\(value\)\{([\s\S]*?)\n\}/)?.[1] || '';
   assert.match(applyTypingMode, /applyDisplayMode\(displayMode\)/);
-  assert.match(engine, /mode!=='practice'&&!inputPolicy.userMayChoose/);
+  assert.match(engine, /picker.hidden=mode!=='practice'/);
+  assert.match(engine, /await startTest\(\{automatic:true\}\)/);
+  assert.match(engine, /mode==='practice'\?displayMode:inputPolicy\.examMode/);
 });

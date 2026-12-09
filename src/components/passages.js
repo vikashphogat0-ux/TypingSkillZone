@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s);
 const api=window.TSZStudent.api,show=window.TSZStudent.showNotice;
 let profile=null,exam=null,passagesPayload=null;
 const formatLabels={normal:'Normal English',continuous:'Continuous',paragraph:'Paragraph format',tabbed:'Tab & paragraph',linebreak:'Line breaks',custom:'Custom'};
-function getModePolicy(){const ahc=exam.ahc_typing_config||{};const configured=String(ahc.input_mode||exam.input_mode||'screen-to-screen').toLowerCase();const examMode=configured==='paper-to-screen'?'paper-to-screen':'screen-to-screen';return {examMode,allowed:examMode==='paper-to-screen'?['paper-to-screen','screen-to-screen']:[examMode],choose:examMode==='paper-to-screen'};}
+function getModePolicy(){const ahc=exam.ahc_typing_config||{},aiims=exam.aiims_cre_config||{};const configured=String(ahc.input_mode||ahc.inputMode||aiims.input_mode||aiims.inputMode||exam.input_mode||'screen-to-screen').toLowerCase();const examMode=configured==='paper-to-screen'?'paper-to-screen':'screen-to-screen';return {examMode,allowed:[examMode],choose:false};}
 function renderPassages(payload){
  const grid=$('#student-passages');grid.replaceChildren();
  const items=payload.passages||[];
@@ -68,7 +68,7 @@ async function init(){
  passagesPayload=payload;
  const policy=getModePolicy();
  const policyNote=$('#practice-mode-policy');
- if(policyNote)policyNote.textContent=policy.choose?'This examination permits Paper-to-Screen or Screen-to-Screen. You will choose between these two permitted modes when starting the timed test.':'Timed tests are fixed to the required '+(policy.examMode==='paper-to-screen'?'Paper-to-Screen':'Screen-to-Screen')+' pattern.';
+ if(policyNote)policyNote.textContent='Timed tests automatically use the required '+(policy.examMode==='paper-to-screen'?'Paper-to-Screen':'Screen-to-Screen')+' pattern.';
  renderPassages(payload);show('');
  const requestedPassage=params.get('passageId');if(requestedPassage){const target=document.getElementById('passage-'+requestedPassage);if(target)target.scrollIntoView({behavior:'smooth',block:'center'});}
 
