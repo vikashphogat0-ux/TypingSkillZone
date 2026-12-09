@@ -205,7 +205,7 @@ test('AR catalogue route and page aliases are registered without replacing exist
   assert.match(route, /requiredLanguage/);
   assert.match(route, /canonical template is inactive/);
   assert.match(route, /language does not match the source profile language/);
-  assert.match(html, /id="ar-exam-catalogue"/);
+  assert.doesNotMatch(html, /id="ar-exam-catalogue"/);
   assert.match(html, /id="exam-grid"/);
   assert.match(admin, /id="ar-admin-config"/);
   assert.match(await read('src/components/admin-ar-exam-profiles.js'), /option\.disabled = !active/);
