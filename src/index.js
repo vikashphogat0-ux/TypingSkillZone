@@ -1821,6 +1821,20 @@ app.get('/api/student/profiles', async (c) => {
   return c.json({ success: true, profiles: profiles.results || [] });
 });
 
+app.post('/api/student/profiles/ensure', zValidator('json', z.object({ examId: z.number().int().positive() }).strict()), async (c) => {
+  const db = c.get('db');
+  const userId = c.get('user').userId;
+  const { examId } = c.req.valid('json');
+  const exam = await db.prepare("SELECT id, language, keyboard FROM examinations WHERE id = ? AND status = 'active'").bind(examId).first();
+  if (!exam) return c.json({ error: 'Active examination not found.' }, 404);
+  let profile = await db.prepare("SELECT * FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, examId).first();
+  if (!profile) {
+    const inserted = await db.prepare("INSERT INTO student_profiles (user_id, exam_id, language, keyboard, priority, progress, status, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 0, 'active', datetime('now'), datetime('now'))").bind(userId, examId, exam.language, exam.keyboard).run();
+    profile = await db.prepare("SELECT * FROM student_profiles WHERE id = ? AND user_id = ?").bind(inserted.meta.last_row_id, userId).first();
+  }
+  return c.json({ success: true, profile }, profile ? 200 : 500);
+});
+
 app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) => {
   const db = c.get('db');
   const userId = c.get('user').userId;
