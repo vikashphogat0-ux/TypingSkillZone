@@ -288,7 +288,7 @@
       }).catch(() => {});
     }
   </script>
-  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261209-auto-timed-launch-r2"></script>
+  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261209-reference-layouts-r1"></script>
 
   <style>
   /* ========================================
@@ -1459,6 +1459,181 @@
     }
     #word-progress { min-width:92px; text-align:right; }
     .passage-document-paper-tag { letter-spacing:.06em; }
+  </style>
+
+
+  <style id="reference-matched-exam-layouts">
+    /* Shared exam shell: the selected profile controls presentation only.
+       Scoring, timing, passage formatting and result handling remain in the engine. */
+    .test-layout[data-display-mode="screen-to-screen"],
+    .test-layout[data-display-mode="highlighted"],
+    .test-layout[data-display-mode="paper-to-screen"] {
+      min-height:100vh !important; height:100vh !important; overflow:hidden !important;
+      background:#F4F6F9 !important; color:#26364B !important;
+    }
+    .test-layout[data-display-mode] .test-header {
+      min-height:66px; flex-wrap:nowrap; padding:10px clamp(14px,2.4vw,30px);
+      background:#fff !important; border-bottom:1px solid #DCE3EC !important;
+      box-shadow:0 2px 8px rgba(22,38,61,.05) !important;
+    }
+    .test-layout[data-display-mode] .test-exam-name { color:#1C2B43 !important; }
+    .test-layout[data-display-mode] .test-passage-title { color:#687991 !important; }
+    .test-layout[data-display-mode] .test-timer {
+      min-width:100px; padding:7px 13px; border:0; border-radius:5px;
+      background:#D94B55 !important; box-shadow:none;
+    }
+    .test-layout[data-display-mode] .timer-label { display:none; }
+    .test-layout[data-display-mode] .timer-value {
+      color:#fff !important; font:700 27px/1.1 "IBM Plex Sans",Arial,sans-serif !important;
+    }
+    .test-layout[data-display-mode] #test-stats { display:none !important; }
+    .test-layout[data-display-mode] .test-header-right { gap:10px; }
+    .test-layout[data-display-mode] .test-passage-area {
+      order:1; flex:0 1 43vh; min-height:190px; max-height:43vh;
+      overflow:auto; padding:12px clamp(14px,3vw,34px) 8px;
+      background:#F4F6F9 !important;
+    }
+    .test-layout[data-display-mode] .passage-document {
+      display:flex; flex-direction:column; width:min(100%,1220px);
+      min-height:0; margin:0 auto; padding:0; border:0; border-radius:0;
+      background:transparent; box-shadow:none;
+    }
+    .test-layout[data-display-mode] .passage-document-brand {
+      display:block; padding:0; border:0; background:#3158C9;
+    }
+    .test-layout[data-display-mode] .passage-document-brand-mark,
+    .test-layout[data-display-mode] .passage-document-brand>div,
+    .test-layout[data-display-mode] .passage-document-heading,
+    .test-layout[data-display-mode] .passage-document-metrics { display:none !important; }
+    .test-layout[data-display-mode] .passage-document-paper-tag {
+      display:block; width:100%; margin:0; padding:10px 15px;
+      border:0; border-radius:0; background:#3158C9; color:#fff;
+      font:500 12px/1.3 "IBM Plex Sans",Arial,sans-serif;
+      letter-spacing:0; text-align:left;
+    }
+    .test-layout[data-display-mode] .passage-container {
+      box-sizing:border-box; width:100%; max-width:none !important;
+      min-height:190px !important; max-height:calc(43vh - 42px);
+      margin:0 !important; padding:15px 18px !important;
+      overflow:auto; border:1px solid #D8E0EA !important;
+      border-top:0 !important; border-radius:0 0 5px 5px !important;
+      background:#fff !important; box-shadow:0 2px 7px rgba(22,38,61,.035) !important;
+      color:#35445A !important; font-size:clamp(14px,1.05vw,16px) !important;
+      line-height:1.65 !important; white-space:pre-wrap;
+    }
+    .test-layout[data-display-mode] .test-input-area {
+      order:2; position:relative; flex:1 1 auto; min-height:0; max-height:none;
+      overflow:auto; padding:8px clamp(14px,3vw,34px) 58px !important;
+      border:0 !important; background:#F4F6F9 !important; box-shadow:none !important;
+    }
+    .test-layout[data-display-mode] .input-header {
+      max-width:1220px; margin:0 auto 7px !important; align-items:center;
+    }
+    .test-layout[data-display-mode] .input-title-group { display:block; }
+    .test-layout[data-display-mode] .input-label {
+      color:#66758B !important; font:500 12px/1.4 "IBM Plex Sans",Arial,sans-serif !important;
+    }
+    .test-layout[data-display-mode] .input-subtitle,
+    .test-layout[data-display-mode] .input-header-tools,
+    .test-layout[data-display-mode] .input-footer .progress-bar-container,
+    .test-layout[data-display-mode] #word-progress { display:none !important; }
+    .test-layout[data-display-mode] #input-wrapper {
+      width:min(100%,1220px); min-height:145px !important; height:145px !important;
+      margin:0 auto; border:1px solid #C9D2DE !important; border-radius:4px !important;
+      background:#fff !important; box-shadow:none !important;
+    }
+    .test-layout[data-display-mode] #typing-input {
+      min-height:145px !important; padding:13px 15px !important;
+      color:#34445B !important; -webkit-text-fill-color:#34445B !important;
+      font:15px/1.65 "IBM Plex Mono","Noto Sans Devanagari",monospace !important;
+      caret-color:#3158C9 !important;
+    }
+    .test-layout[data-display-mode] .input-footer {
+      position:absolute; right:clamp(14px,3vw,34px); bottom:10px;
+      display:flex !important; justify-content:flex-end; max-width:none;
+      margin:0 !important;
+    }
+    .test-layout[data-display-mode] #submit-test-btn {
+      min-height:38px; padding:8px 20px !important; border-radius:4px !important;
+      background:#249B68 !important; color:#fff !important;
+      box-shadow:none !important; font-size:13px !important;
+    }
+    .test-layout[data-display-mode] #submit-test-btn[hidden] { display:none !important; }
+
+    /* Highlighted reference: a clear yellow current-word marker; no layout change. */
+    .test-layout[data-display-mode="highlighted"] .passage-word.current-word,
+    .test-layout[data-display-mode="highlighted"] .passage-char.current-word {
+      color:#26364B !important; background:#FFF19A !important;
+      outline:0 !important; border-radius:2px; box-shadow:0 0 0 1px rgba(180,142,0,.12);
+    }
+    .test-layout[data-display-mode="highlighted"] .passage-word.error,
+    .test-layout[data-display-mode="highlighted"] .passage-char.error {
+      color:#B42318 !important; background:#FCE5E3 !important;
+    }
+    .test-layout[data-display-mode="highlighted"] .passage-word.current-word.typing-error {
+      color:#B42318 !important; background:#FCE5E3 !important;
+    }
+
+    /* Screen-to-screen is a clean reference copy: no active-word or character cursor tint. */
+    .test-layout[data-display-mode="screen-to-screen"] .passage-word,
+    .test-layout[data-display-mode="screen-to-screen"] .passage-char {
+      color:inherit !important; background:transparent !important;
+      outline:0 !important; box-shadow:none !important;
+    }
+    .test-layout[data-display-mode="screen-to-screen"] .passage-word.correct,
+    .test-layout[data-display-mode="screen-to-screen"] .passage-word.error,
+    .test-layout[data-display-mode="screen-to-screen"] .passage-word.partial {
+      color:inherit !important; background:transparent !important;
+    }
+
+    /* Paper-to-screen keeps the reference hidden and gives the typing surface the page. */
+    .test-layout[data-display-mode="paper-to-screen"] .test-passage-area { display:none !important; }
+    .test-layout[data-display-mode="paper-to-screen"] .paper-to-screen-notice {
+      order:1; display:block !important; flex:0 0 auto; min-height:0;
+      padding:0 clamp(14px,3vw,34px) !important; background:#F4F6F9 !important;
+    }
+    .test-layout[data-display-mode="paper-to-screen"] .paper-to-screen-card {
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+      width:min(100%,1220px); margin:0 auto; padding:10px 14px;
+      border:0; border-radius:0; background:#3158C9; box-shadow:none;
+    }
+    .test-layout[data-display-mode="paper-to-screen"] .paper-to-screen-eyebrow,
+    .test-layout[data-display-mode="paper-to-screen"] .paper-to-screen-card h2,
+    .test-layout[data-display-mode="paper-to-screen"] .paper-to-screen-card p { display:none !important; }
+    .test-layout[data-display-mode="paper-to-screen"] #download-paper-reference-active {
+      margin-left:auto; border-color:rgba(255,255,255,.65);
+      background:#fff; color:#24499F;
+    }
+    .test-layout[data-display-mode="paper-to-screen"] .test-input-area {
+      display:flex; flex-direction:column; flex:1 1 auto; min-height:0; padding-top:14px !important;
+    }
+    .test-layout[data-display-mode="paper-to-screen"] .input-header { flex:0 0 auto; }
+    .test-layout[data-display-mode="paper-to-screen"] #input-wrapper {
+      flex:1 1 auto; height:auto !important; min-height:260px !important;
+    }
+    .test-layout[data-display-mode="paper-to-screen"] #typing-input {
+      height:100% !important; min-height:0 !important;
+    }
+
+    /* Results, pause and save/retry overlays retain their existing DOM and behavior. */
+    .test-layout[data-display-mode] .modal-overlay:not([hidden]) { z-index:1000; }
+    @media(max-width:760px) {
+      .test-layout[data-display-mode] { height:auto !important; min-height:100dvh !important; overflow:visible !important; }
+      .test-layout[data-display-mode] .test-header { position:sticky; top:0; z-index:40; flex-wrap:wrap; }
+      .test-layout[data-display-mode] .test-header-left { flex:1 1 100%; }
+      .test-layout[data-display-mode] .test-header-center { position:absolute; top:10px; right:14px; }
+      .test-layout[data-display-mode] .test-header-right { display:none !important; }
+      .test-layout[data-display-mode] .test-passage-area { flex:none; max-height:44vh; min-height:190px; }
+      .test-layout[data-display-mode] .passage-container { min-height:180px !important; max-height:calc(44vh - 42px); padding:12px !important; font-size:13px !important; }
+      .test-layout[data-display-mode] .test-input-area { min-height:230px; padding-bottom:62px !important; }
+      .test-layout[data-display-mode] #input-wrapper,
+      .test-layout[data-display-mode] #typing-input { min-height:145px !important; height:145px !important; }
+      .test-layout[data-display-mode] .input-footer { position:absolute; bottom:10px; right:14px; }
+      .test-layout[data-display-mode] .paper-to-screen-card { padding:9px; }
+      .test-layout[data-display-mode="paper-to-screen"] .test-input-area { min-height:65vh; }
+      .test-layout[data-display-mode="paper-to-screen"] #input-wrapper,
+      .test-layout[data-display-mode="paper-to-screen"] #typing-input { min-height:55vh !important; height:55vh !important; }
+    }
   </style>
 
 </body>

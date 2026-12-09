@@ -345,11 +345,30 @@ test('changing the visual mode updates the active panel visibility and selected-
 test('typing test document and engine modules bypass stale service-worker caches', () => {
   assert.match(indexSource, /if \(path === '\/test\.html'\)/);
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261209-auto-timed-launch-r2/);
+  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261209-reference-layouts-r1/);
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
   assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r13/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v3'/);
   const precacheEntries = serviceWorkerSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] || '';
   assert.doesNotMatch(precacheEntries, /\/test\.html/);
   assert.match(serviceWorkerSource, /path\.startsWith\('\/test\/'\)/);
+});
+
+
+test('reference-matched exam layouts keep each configured typing mode visually distinct', () => {
+  assert.ok(testPage.includes('id="reference-matched-exam-layouts"'));
+  assert.ok(testPage.includes('.test-layout[data-display-mode="highlighted"] .passage-word.current-word'));
+  assert.ok(testPage.includes('background:#FFF19A'));
+  assert.ok(testPage.includes('.test-layout[data-display-mode="screen-to-screen"] .passage-word'));
+  assert.ok(testPage.includes('.test-layout[data-display-mode="paper-to-screen"] .test-passage-area'));
+  assert.ok(testPage.includes('height:145px !important'));
+  assert.ok(testEngine.includes('examActionFooter.append(elements.submitTest)'));
+  assert.ok(testEngine.includes("displayModeBadge.textContent='Language: '"));
+});
+
+test('the selected typing layout is presentation-only and preserves the exam result pipeline', () => {
+  assert.ok(testEngine.includes('inputMetrics:{...state.inputMetrics,displayMode,attemptMode:mode'));
+  assert.ok(testEngine.includes("await api('/api/practice/sessions/'+state.sessionId"));
+  assert.ok(testEngine.includes("renderTypingAnalysis($('result-analysis'),analysis,passageContent,state.typedText"));
+  assert.ok(testEngine.includes('finishTest()'));
 });
