@@ -353,3 +353,21 @@ test('typing test document and engine modules bypass stale service-worker caches
   assert.doesNotMatch(precacheEntries, /\/test\.html/);
   assert.match(serviceWorkerSource, /path\.startsWith\('\/test\/'\)/);
 });
+
+
+test('reference-matched exam layouts keep each configured typing mode visually distinct', () => {
+  assert.match(testPage, /id="reference-matched-exam-layouts"/);
+  assert.match(testPage, /data-display-mode="highlighted"[\\s\\S]*?background:#FFF19A/);
+  assert.match(testPage, /data-display-mode="screen-to-screen"[\\s\\S]*?background:transparent !important/);
+  assert.match(testPage, /data-display-mode="paper-to-screen"[\\s\\S]*?display:none !important/);
+  assert.match(testPage, /#input-wrapper[\\s\\S]*?height:145px !important/);
+  assert.match(testEngine, /examActionFooter\\.append\\(elements\\.submitTest\\)/);
+  assert.match(testEngine, /displayModeBadge\\.textContent='Language: '/);
+});
+
+test('the selected typing layout is presentation-only and does not replace the exam scoring or result pipeline', () => {
+  assert.match(testEngine, /inputMetrics:\\{\\.\\.\\.state\\.inputMetrics,displayMode,attemptMode:mode/);
+  assert.match(testEngine, /await api\\('\\/api\\/practice\\/sessions\\/\'\\+state\\.sessionId/);
+  assert.match(testEngine, /renderTypingAnalysis\\(\\$\\('result-analysis'\\),analysis,passageContent,state\\.typedText/);
+  assert.match(testEngine, /finishTest\\(\\)/);
+});
