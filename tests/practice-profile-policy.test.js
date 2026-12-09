@@ -62,7 +62,7 @@ test('timed exam UI and API enforce the profile input-mode policy', async () => 
   assert.match(passages, /getModePolicy/);
   assert.doesNotMatch(html, /id="practice-display-mode"/);
   assert.match(engine, /resolvePracticeInputMode/);
-  assert.match(engine, /inputPolicy.allowedModes/);
+  assert.match(engine, /radio.value===inputPolicy.examMode/);
   assert.match(api, /policy.allowedModes.includes\(data.inputMetrics.displayMode\)/);
 });
 
