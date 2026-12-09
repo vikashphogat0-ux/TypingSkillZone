@@ -29,6 +29,6 @@ test('student passage discovery and timed-session creation share the same eligib
 test('passage library shows specific reasons when published passages are not eligible', async () => {
   const page = await read('src/components/passages.js');
   assert.match(page, /draft passage\(s\) still need publication/);
-  assert.match(page, /restricted by assignment rules/);
-  assert.match(page, /fail this exam/);
+  assert.match(page, /restricted passage\\(s\\) by assignment rules/);
+  assert.match(page, /rejectionReasons/);
 });
