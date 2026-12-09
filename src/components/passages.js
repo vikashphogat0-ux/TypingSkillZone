@@ -17,8 +17,10 @@ function renderPassages(payload){
   const p=document.createElement('p'),reasons=[];
   if(availability.draftPassages)reasons.push(availability.draftPassages+' draft passage(s) need publication');
   if(availability.scheduledPassages)reasons.push(availability.scheduledPassages+' scheduled passage(s)');
+  if(availability.restrictedPassages)reasons.push(availability.restrictedPassages+' published passage(s) are restricted by assignment rules');
   if(availability.incompatiblePassages)reasons.push(availability.incompatiblePassages+' published passage(s) do not meet the configured requirements');
-  p.textContent=reasons.length?reasons.join('; ')+'. An administrator can review these in Passage Studio.':'Your administrator has not uploaded and published a passage for this examination yet. You can return after it is published.';
+  const rejectionDetails=(availability.rejectionReasons||[]).map(item=>item.message+' ('+item.count+')');
+  p.textContent=reasons.concat(rejectionDetails).length?reasons.concat(rejectionDetails).join('; ')+'. An administrator can review these in Passage Studio.':'Your administrator has not uploaded and published a passage for this examination yet. You can return after it is published.';
   empty.append(h,p);grid.append(empty);return;
  }
  items.forEach(passage=>{
