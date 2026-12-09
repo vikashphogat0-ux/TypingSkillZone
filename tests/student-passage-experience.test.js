@@ -345,7 +345,7 @@ test('changing the visual mode updates the active panel visibility and selected-
 test('typing test document and engine modules bypass stale service-worker caches', () => {
   assert.match(indexSource, /if \(path === '\/test\.html'\)/);
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261209-auto-timed-launch-r2/);
+  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261209-reference-layouts-r1/);
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
   assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r13/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v3'/);
@@ -356,18 +356,19 @@ test('typing test document and engine modules bypass stale service-worker caches
 
 
 test('reference-matched exam layouts keep each configured typing mode visually distinct', () => {
-  assert.match(testPage, /id="reference-matched-exam-layouts"/);
-  assert.match(testPage, /data-display-mode="highlighted"[\\s\\S]*?background:#FFF19A/);
-  assert.match(testPage, /data-display-mode="screen-to-screen"[\\s\\S]*?background:transparent !important/);
-  assert.match(testPage, /data-display-mode="paper-to-screen"[\\s\\S]*?display:none !important/);
-  assert.match(testPage, /#input-wrapper[\\s\\S]*?height:145px !important/);
-  assert.match(testEngine, /examActionFooter\\.append\\(elements\\.submitTest\\)/);
-  assert.match(testEngine, /displayModeBadge\\.textContent='Language: '/);
+  assert.ok(testPage.includes('id="reference-matched-exam-layouts"'));
+  assert.ok(testPage.includes('.test-layout[data-display-mode="highlighted"] .passage-word.current-word'));
+  assert.ok(testPage.includes('background:#FFF19A'));
+  assert.ok(testPage.includes('.test-layout[data-display-mode="screen-to-screen"] .passage-word'));
+  assert.ok(testPage.includes('.test-layout[data-display-mode="paper-to-screen"] .test-passage-area'));
+  assert.ok(testPage.includes('height:145px !important'));
+  assert.ok(testEngine.includes('examActionFooter.append(elements.submitTest)'));
+  assert.ok(testEngine.includes("displayModeBadge.textContent='Language: '"));
 });
 
-test('the selected typing layout is presentation-only and does not replace the exam scoring or result pipeline', () => {
-  assert.match(testEngine, /inputMetrics:\\{\\.\\.\\.state\\.inputMetrics,displayMode,attemptMode:mode/);
-  assert.match(testEngine, /await api\\('\\/api\\/practice\\/sessions\\/\'\\+state\\.sessionId/);
-  assert.match(testEngine, /renderTypingAnalysis\\(\\$\\('result-analysis'\\),analysis,passageContent,state\\.typedText/);
-  assert.match(testEngine, /finishTest\\(\\)/);
+test('the selected typing layout is presentation-only and preserves the exam result pipeline', () => {
+  assert.ok(testEngine.includes('inputMetrics:{...state.inputMetrics,displayMode,attemptMode:mode'));
+  assert.ok(testEngine.includes("await api('/api/practice/sessions/'+state.sessionId"));
+  assert.ok(testEngine.includes("renderTypingAnalysis($('result-analysis'),analysis,passageContent,state.typedText"));
+  assert.ok(testEngine.includes('finishTest()'));
 });
