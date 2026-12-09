@@ -36,7 +36,7 @@ test('published passages retain exam-specific modes and the same passage identit
   assert.match(script, /highlighted/);
   assert.match(script, /paper-to-screen/);
   assert.match(script, /\/test\//);
-  assert.match(script, /passage-\+passage\.id/);
+  assert.match(script, /passage-'\+passage\.id/);
   assert.match(script, /params\.get\('passageId'\)/);
 });
 
