@@ -9,6 +9,7 @@ import { registerArExamProfileRoutes } from './routes/ar-exam-profiles.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
 import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
+import { getPracticeInputPolicy } from './practice-profile-policy.js';
 
 const app = new Hono();
 
@@ -1899,6 +1900,17 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
   }
 
   const data = c.req.valid('json');
+  if (data.inputMetrics?.displayMode && data.inputMetrics?.attemptMode !== 'practice') {
+    const sessionProfile = await db.prepare(
+      "SELECT e.code, e.input_mode, e.profile_configuration FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id WHERE ps.id = ? AND ps.student_id = ?"
+    ).bind(sessionId, userId).first();
+    if (!sessionProfile) return c.json({ error: 'Practice session not found.' }, 404);
+    const ahcConfig = getAhcTypingProfile(sessionProfile);
+    const policy = getPracticeInputPolicy({ ...sessionProfile, ahc_typing_config: ahcConfig ? { input_mode: ahcConfig.inputMode } : undefined });
+    if (!policy.allowedModes.includes(data.inputMetrics.displayMode)) {
+      return c.json({ error: 'Selected typing interface is not permitted by this examination profile. Use ' + policy.examMode + '.' }, 400);
+    }
+  }
   const columns = {
     grossWPM: 'gross_wpm',
     netWPM: 'net_wpm',

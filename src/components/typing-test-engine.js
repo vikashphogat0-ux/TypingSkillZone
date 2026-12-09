@@ -1,3 +1,4 @@
+import { getPracticeInputPolicy, resolvePracticeInputMode } from '../practice-profile-policy.js';
 import { evaluateTyping, analyzeTyping, createLiveWordAligner } from '../typing-evaluator.js?v=tsz-simulator-20261207-r13';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from '../aiims-cre-config.js?v=aiims-cre-20261208-r1';
 import { getAhcTypingProfile, evaluateAhcTyping } from '../ahc-typing-config.js?v=ahc-20261208-r1';
@@ -17,6 +18,7 @@ const layout=$('test-layout');
 const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',keystrokes:[],isComposing:false,sessionId:null,sessionSaved:false,resultSaved:false,savedResultId:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0}};
 let passageContent='';
 let testConfig=null;
+let inputPolicy={examMode:'screen-to-screen',allowedModes:['screen-to-screen'],userMayChoose:false};
 let passage=null;
 let passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180};
 let passageWordRanges=[];
@@ -119,15 +121,19 @@ function applyTypingMode(value){
  const values=document.querySelectorAll('.config-list dd');
  if(values[0])values[0].textContent=practice?'No time limit':formatTime(testConfig.duration);
  if(values[4])values[4].textContent=practice?'Practice target · '+(testConfig.aiimsCre&&testConfig.requiredNetWPM===0?'Stroke gate only':testConfig.requiredNetWPM+' WPM'):(testConfig.aiimsCre&&testConfig.requiredNetWPM===0?'No WPM threshold':testConfig.requiredNetWPM+' WPM');
- elements.confirmStart.textContent=practice?'Start free practice':'Start selected interface';
- $('start-modal-title').textContent='Choose Your Typing Interface';
+ elements.confirmStart.textContent=practice?'Start free practice':('Start '+(displayMode==='paper-to-screen'?'Paper-to-Screen':'Screen-to-Screen')+' timed practice');
+ $('start-modal-title').textContent=practice?'Choose practice settings':(inputPolicy.userMayChoose?'Choose permitted typing interface':'Confirm examination pattern');
  $('typing-mode-description').textContent=practice
   ? 'Free practice has no countdown. Your elapsed time is recorded, and you finish when you are ready.'
   : 'Timed exam uses the examination duration and qualification rules. The countdown begins with your first keystroke.';
  if(elements.submitTest)elements.submitTest.textContent=practice?'Finish Practice':'Submit Test';
+ applyDisplayMode(displayMode);
 }
 function applyDisplayMode(value){
- displayMode=['screen-to-screen','highlighted','paper-to-screen','unhighlighted'].includes(value)?value:'screen-to-screen';
+ displayMode=resolvePracticeInputMode({input_mode:inputPolicy.examMode},value,mode);
+ const picker=$('.display-mode-picker');
+ if(picker){picker.hidden=mode!=='practice'&&!inputPolicy.userMayChoose;picker.setAttribute('aria-hidden',String(picker.hidden));}
+ document.querySelectorAll('input[name="display-mode"]').forEach(radio=>{const allowed=mode==='practice'||inputPolicy.allowedModes.includes(radio.value);radio.closest('label').hidden=!allowed;radio.disabled=!allowed;});
  const radio=document.querySelector('input[name="display-mode"][value="'+displayMode+'"]');
  if(radio)radio.checked=true;
  elements.layout.dataset.displayMode=displayMode;
@@ -633,6 +639,8 @@ async function loadTest(){
   applyPassageFormatter();
   const aiimsCreProfile=getAiimsCreProfile(passage);
   const ahcTypingProfile=getAhcTypingProfile(passage);
+  inputPolicy=getPracticeInputPolicy({...passage,ahc_typing_config:ahcTypingProfile?{input_mode:ahcTypingProfile.inputMode}:undefined});
+  displayMode=resolvePracticeInputMode(passage,displayMode,mode);
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
    examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,
@@ -647,9 +655,9 @@ async function loadTest(){
    evaluationMode:(aiimsCreProfile||ahcTypingProfile)?'word':passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
-  if(ahcTypingProfile){displayMode='unhighlighted';mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
+  if(ahcTypingProfile){displayMode=resolvePracticeInputMode(passage,inputPolicy.examMode,'exam');mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
   if(aiimsCreProfile){
-   displayMode=aiimsCreProfile.errorHighlightingEnabled?'highlighted':'unhighlighted';
+   displayMode=resolvePracticeInputMode(passage,inputPolicy.examMode,'exam');
    mode='exam';
    const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');
    if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}

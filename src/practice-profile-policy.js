@@ -1,0 +1,72 @@
+export function getPracticeInputPolicy(exam = {}) {
+  const ahc = exam.ahc_typing_config || exam.ahcTypingConfig || {};
+  const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || {};
+  const configured = String(ahc.input_mode || ahc.inputMode || aiims.input_mode || aiims.inputMode || exam.input_mode || exam.inputMode || '').trim().toLowerCase();
+  const examMode = configured === 'paper-to-screen' ? 'paper-to-screen' : 'screen-to-screen';
+  return {
+    examMode,
+    allowedModes: examMode === 'paper-to-screen' ? ['paper-to-screen', 'screen-to-screen'] : ['screen-to-screen'],
+    userMayChoose: examMode === 'paper-to-screen'
+  };
+}
+
+export function resolvePracticeInputMode(exam, requestedMode, attemptMode = 'exam') {
+  const policy = getPracticeInputPolicy(exam);
+  if (attemptMode === 'practice') {
+    return ['paper-to-screen', 'screen-to-screen', 'highlighted', 'unhighlighted'].includes(requestedMode)
+      ? requestedMode : policy.examMode;
+  }
+  return policy.allowedModes.includes(requestedMode) ? requestedMode : policy.examMode;
+}
+
+export function getEvaluationPresentation(exam = {}) {
+  const code = String(exam.code || exam.exam_code || '').toUpperCase();
+  const ahc = exam.ahc_typing_config || exam.ahcTypingConfig;
+  const aiims = exam.aiims_cre_config || exam.aiimsCreConfig;
+  if (ahc || code.startsWith('AHC_')) {
+    const c = ahc || {};
+    const max = Number(c.maximum_marks ?? c.maximumMarks ?? 25);
+    const min = Number(c.minimum_marks ?? c.minimumMarks ?? 10);
+    const speed = Number(c.minimum_net_wpm ?? c.minimumNetWpm ?? 30);
+    const targetWords = Number(c.target_words ?? c.targetWords ?? 0);
+    return [
+      ['Evaluation', 'AHC word-level marks evaluation'],
+      ['Scoring unit', 'Each wrong or omitted reference word counts once'],
+      ['Marks deduction', max + ' ÷ actual passage word count for each wrong or omitted word'],
+      ['Marks formula', 'Marks = max(0, ' + max + ' − (wrong + omitted words) × (' + max + ' ÷ actual passage words))'],
+      ['Extra words', 'No marks deduction'],
+      ['Net speed', 'Correct reference words ÷ elapsed minutes'],
+      ['Passage target', targetWords ? targetWords + ' words minimum' : 'Use the configured passage word-count gate'],
+      ['Maximum marks', String(max)],
+      ['Minimum qualifying marks', String(min)],
+      ['Minimum net speed', speed + ' WPM'],
+      ['Qualification', 'Both minimum marks and minimum net speed must be met'],
+      ['Error display during test', 'Hidden; detailed errors appear in the result']
+    ];
+  }
+  if (aiims || code.startsWith('AIIMS_CRE_')) {
+    const c = aiims || {};
+    const penalty = Number(c.penalty_strokes_per_mistake ?? c.penaltyStrokesPerMistake ?? 50);
+    const minimum = Number(c.minimum_keystrokes ?? c.minimumKeystrokes ?? 0);
+    const speed = c.minimum_net_wpm ?? c.minimumNetWpm;
+    return [
+      ['Evaluation', 'AIIMS CRE full/half mistake evaluation'],
+      ['Scoring unit', 'Full mistake = 1; half mistake = 0.5'],
+      ['Mistake penalty', penalty + ' strokes per total mistake (10 standard words)'],
+      ['Penalty calculation', 'Penalty strokes = (' + penalty + ' × full mistakes) + (' + (penalty / 2) + ' × half mistakes)'],
+      ['Net speed formula', 'max(0, typed strokes − penalty strokes) ÷ (5 × test minutes)'],
+      ['Minimum keystrokes', minimum.toLocaleString('en-IN')],
+      ['Minimum net speed', speed == null ? 'No WPM threshold for this post' : Number(speed) + ' WPM'],
+      ['Qualification', 'Minimum keystroke gate' + (speed == null ? '' : ' and minimum net-speed gate')],
+      ['Error display during test', 'Hidden; detailed errors appear in the result']
+    ];
+  }
+  const mode = String(exam.evaluation_mode || '').toLowerCase();
+  return [
+    ['Evaluation', mode === 'word' ? 'Whole-word evaluation' : mode === 'character' ? 'Character-level evaluation' : 'Not configured'],
+    ['Penalty per error', exam.error_penalty == null ? 'Not configured' : String(exam.error_penalty)],
+    ['Maximum errors', exam.max_errors == null ? 'No configured limit' : String(exam.max_errors)],
+    ['Minimum accuracy', exam.passing_accuracy == null ? 'Not configured' : String(exam.passing_accuracy) + '%'],
+    ['Show errors during test', exam.show_errors_live === true || exam.show_errors_live === 1 ? 'Allowed' : 'Not allowed']
+  ];
+}

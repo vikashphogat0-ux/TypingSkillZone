@@ -1,3 +1,4 @@
+import { getEvaluationPresentation, getPracticeInputPolicy } from '../practice-profile-policy.js';
 (() => {
   'use strict';
 
@@ -141,10 +142,14 @@
   function renderExam(exam) {
     const name = String(exam.name || exam.code || 'Examination');
     const code = String(exam.code || examCode).toUpperCase();
-    const duration = valueOrUnknown(exam.duration_minutes, ' minutes');
-    const speed = valueOrUnknown(exam.passing_wpm, ' WPM');
-    const accuracy = valueOrUnknown(exam.passing_accuracy, '%');
-    const maxErrors = exam.max_errors === null || exam.max_errors === undefined ? 'No configured limit' : String(exam.max_errors);
+    const ahc = exam.ahc_typing_config || null;
+    const aiims = exam.aiims_cre_config || null;
+    const durationMinutes = ahc ? Number(ahc.duration_seconds) / 60 : aiims ? Number(aiims.duration_seconds) / 60 : Number(exam.duration_minutes);
+    const duration = Number.isFinite(durationMinutes) && durationMinutes > 0 ? durationMinutes + ' minutes' : 'Not configured';
+    const configuredSpeed = ahc ? ahc.minimum_net_wpm : aiims ? aiims.minimum_net_wpm : exam.passing_wpm;
+    const speed = configuredSpeed === null || configuredSpeed === undefined || configuredSpeed === 0 ? (aiims ? 'No WPM threshold' : 'Not configured') : String(configuredSpeed) + ' WPM';
+    const accuracy = ahc ? 'Marks-based qualification' : aiims ? 'Keystroke and speed gates' : Number(exam.passing_accuracy) > 0 ? String(exam.passing_accuracy) + '%' : 'Not configured';
+    const maxErrors = ahc ? 'Wrong/omitted-word marks formula' : aiims ? 'Full/half mistake penalty' : exam.max_errors === null || exam.max_errors === undefined ? 'No configured limit' : String(exam.max_errors);
 
     document.title = name + ' typing practice | Typing Skill Zone';
     const description = String(exam.description || '').trim();
@@ -171,16 +176,13 @@
       ['Typing language', valueOrUnknown(exam.language)],
       ['Keyboard layout', valueOrUnknown(exam.keyboard)]
     ]);
+    const inputPolicy = getPracticeInputPolicy(exam);
     renderPairs('#exam-passage-details', [
       ['Passage format', formatLabel(exam.passage_format)],
-      ['Input mode', inputModeLabel(exam.input_mode)]
+      ['Examination input pattern', inputModeLabel(inputPolicy.examMode)],
+      ['Timed-test mode selection', inputPolicy.userMayChoose ? 'Paper-to-screen or screen-to-screen' : 'Fixed to ' + inputModeLabel(inputPolicy.examMode)]
     ]);
-    renderPairs('#exam-evaluation-details', [
-      ['Evaluation', modeLabel(exam.evaluation_mode)],
-      ['Penalty per error', valueOrUnknown(exam.error_penalty)],
-      ['Maximum errors', maxErrors],
-      ['Show errors during test', displayBoolean(exam.show_errors_live)]
-    ]);
+    renderPairs('#exam-evaluation-details', getEvaluationPresentation(exam));
     renderPairs('#exam-keyboard-details', [
       ['Backspace', displayBoolean(exam.backspace_allowed)],
       ['Delete', displayBoolean(exam.delete_allowed)],

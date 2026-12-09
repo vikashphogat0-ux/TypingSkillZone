@@ -30,9 +30,9 @@
 <div class="student-content">
 <div class="student-info-banner" id="student-notice" role="status" hidden></div>
 <section class="student-page-heading"><span class="student-eyebrow">PRACTICE LIBRARY</span><h2>Published typing passages</h2><p>Choose a passage published for your selected examination profile. The test uses the exam duration, scoring method, keyboard controls and qualification settings configured by the administrator.</p></section>
-<section class="student-panel"><div class="student-panel-header"><h3 id="selected-exam-name">Selected examination</h3><a href="/exams" class="btn btn-outline btn-sm">All examinations</a></div><div class="student-panel-body"><p id="selected-profile-summary" class="student-muted">Loading the examination configuration…</p><div class="student-form-grid"><div class="student-field student-field-full"><label for="practice-display-mode">Typing interface</label><select id="practice-display-mode"><option value="screen-to-screen">Screen-to-screen</option><option value="highlighted">Highlighted mode</option><option value="paper-to-screen">Paper-to-screen</option></select></div></div></div></section>
+<section class="student-panel"><div class="student-panel-header"><h3 id="selected-exam-name">Selected examination</h3><a href="/exams" class="btn btn-outline btn-sm">All examinations</a></div><div class="student-panel-body"><p id="selected-profile-summary" class="student-muted">Loading the examination configuration…</p><p id="practice-mode-policy" class="student-muted" aria-live="polite">Timed-test interface is determined by the examination pattern.</p></div></section>
 <div class="student-panel"><div class="student-panel-header"><h3>Available passages</h3><span id="passage-results-count" class="student-muted">Loading…</span></div><div class="student-panel-body"><div class="student-grid" id="student-passages"><div class="student-empty"><h3>Loading passages</h3><p>Checking which passages have been published for this examination.</p></div></div></div></div>
 </div></main></div>
 <script src="/src/components/student-shell.js" defer></script>
-<script src="/src/components/passages.js" defer></script>
+<script src="/src/components/passages.js?v=20261209-mode-policy" defer></script>
 </body></html>
