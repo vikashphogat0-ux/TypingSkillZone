@@ -39,6 +39,8 @@ async function init(){
  outcomeElement.classList.toggle('result-outcome-qualified',String(outcome).toLowerCase()==='qualified');
  outcomeElement.classList.toggle('result-outcome-failed',String(outcome).toLowerCase()!=='qualified');
 
+ const passagesLink=$('#result-detail-passages');
+ if(result.examination_code&&result.passage_id){passagesLink.href='/passages?examCode='+encodeURIComponent(result.examination_code)+'&passageId='+encodeURIComponent(result.passage_id)+'#passage-'+encodeURIComponent(result.passage_id);passagesLink.hidden=false;}
  const retake=$('#result-detail-retake');
  if(result.examination_profile_id&&result.passage_id){
   const profileId=Number(result.examination_profile_id);
