@@ -277,7 +277,7 @@ test('AHC admin and student interfaces expose the native practice profiles', () 
   assert.match(adminJs, /AHC TypingSkillZone practice configuration saved/);
   assert.match(practiceJs, /ahc_typing_config/);
   assert.match(passagesJs, /ahc_typing_config/);
-  assert.match(passagesJs, /!aiims&&!ahc/);
+  assert.match(passagesJs, /!exam\.aiims_cre_config&&!exam\.ahc_typing_config/);
   assert.match(passageStudioJs, /TypingSkillZone AHC requires at least/);
   assert.match(passageStudioJs, /Mangal Unicode/);
   assert.match(passageStudioJs, /applyAhcFontRule/);

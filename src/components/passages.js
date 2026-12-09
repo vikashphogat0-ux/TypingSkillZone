@@ -2,80 +2,69 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const api=window.TSZStudent.api,show=window.TSZStudent.showNotice;
-let profiles=[];
-const formatLabels={normal:'Normal English',continuous:'Continuous',paragraph:'Para format',tabbed:'Tab & Para',linebreak:'Line breaks',custom:'Custom'};
-function renderPassages(profile,payload){
+let profile=null,exam=null,passagesPayload=null;
+const formatLabels={normal:'Normal English',continuous:'Continuous',paragraph:'Paragraph format',tabbed:'Tab & paragraph',linebreak:'Line breaks',custom:'Custom'};
+function renderPassages(payload){
  const grid=$('#student-passages');grid.replaceChildren();
- const examName=profile.exam_name||'Selected examination';
- $('#selected-profile-summary').textContent=examName+' · '+(profile.profile_language||profile.exam_language||'')+' · '+(profile.profile_keyboard||'')+' · '+profile.duration_minutes+' minutes · '+profile.passing_wpm+' WPM';
- const items=payload.passages||[];$('#passage-results-count').textContent=items.length+' published passages';
+ const items=payload.passages||[];
+ $('#selected-exam-name').textContent=exam.name||exam.code;
+ $('#selected-profile-summary').textContent=[exam.language,exam.keyboard,(profile.duration_minutes||exam.duration_minutes)+' minutes',(profile.passing_wpm||exam.passing_wpm)+' WPM qualifying speed'].filter(Boolean).join(' · ');
+ $('#passage-results-count').textContent=items.length+' published passages';
  if(!items.length){
   const availability=payload.availability||{};
   const empty=document.createElement('div');empty.className='student-empty';
-  const h=document.createElement('h3');h.textContent=availability.publishedPassages?'No published passage currently meets this profile’s timed-test requirements':'No published passages for this profile';
+  const h=document.createElement('h3');h.textContent=availability.publishedPassages?'No published passage currently meets this exam’s timed-test requirements':'No published passages yet';
   const p=document.createElement('p'),reasons=[];
-  if(availability.draftPassages)reasons.push(availability.draftPassages+' draft passage(s) still need publication');
-  if(availability.scheduledPassages)reasons.push(availability.scheduledPassages+' passage(s) are scheduled for later');
-  if(availability.archivedPassages)reasons.push(availability.archivedPassages+' passage(s) are archived');
+  if(availability.draftPassages)reasons.push(availability.draftPassages+' draft passage(s) need publication');
+  if(availability.scheduledPassages)reasons.push(availability.scheduledPassages+' scheduled passage(s)');
   if(availability.restrictedPassages)reasons.push(availability.restrictedPassages+' published passage(s) are restricted by assignment rules');
-  if(availability.incompatiblePassages)reasons.push(availability.incompatiblePassages+' published passage(s) fail this exam’s length, format, language or keyboard requirements');
-  p.textContent=reasons.length?reasons.join('; ')+'. Ask your administrator to review these items in Passage Studio.':'Your administrator has not published a qualifying passage for this examination yet. Upload and publish a passage that meets the profile requirements.';
-  const link=document.createElement('a');link.className='btn btn-outline btn-sm';link.href='/practice';link.textContent='Choose another profile';empty.append(h,p,link);grid.append(empty);return;
+  if(availability.incompatiblePassages)reasons.push(availability.incompatiblePassages+' published passage(s) do not meet the configured requirements');
+  const rejectionDetails=(availability.rejectionReasons||[]).map(item=>item.message+' ('+item.count+')');
+  p.textContent=reasons.concat(rejectionDetails).length?reasons.concat(rejectionDetails).join('; ')+'. An administrator can review these in Passage Studio.':'Your administrator has not uploaded and published a passage for this examination yet. You can return after it is published.';
+  empty.append(h,p);grid.append(empty);return;
  }
  items.forEach(passage=>{
-  const card=document.createElement('article');card.className='student-card';
+  const card=document.createElement('article');card.className='student-card';card.id='passage-'+passage.id;
   const top=document.createElement('div');top.className='student-card-top';
   const title=document.createElement('h3');title.textContent=passage.title;
   const badge=document.createElement('span');badge.className='student-status';badge.textContent='Passage '+passage.passage_number;
   top.append(title,badge);
-  const desc=document.createElement('p');desc.textContent=passage.language+' · '+(formatLabels[passage.format]||passage.format)+' · '+passage.difficulty;
+  const desc=document.createElement('p');desc.textContent=[passage.language,formatLabels[passage.format]||passage.format,passage.difficulty].filter(Boolean).join(' · ');
   const meta=document.createElement('div');meta.className='student-card-meta';
-  const aiims=profile.aiims_cre_config;
-  const ahc=profile.ahc_typing_config;
-  const facts=aiims
-   ? [aiims.duration_seconds/60+' min timed session',passage.keystroke_count+' / '+aiims.minimum_keystrokes+' minimum strokes',aiims.minimum_net_wpm===null?'No WPM threshold':aiims.minimum_net_wpm+' net WPM',profile.profile_keyboard||profile.exam_keyboard||'Keyboard not specified']
-   : ahc
-    ? [ahc.duration_seconds/60+' min timed session',passage.passage_word_count+' / '+ahc.target_words+' minimum words',ahc.minimum_net_wpm+' net WPM',ahc.maximum_marks+' maximum marks',profile.profile_keyboard||profile.exam_keyboard||'Keyboard not specified']
-    : [passage.word_count+' words',profile.duration_minutes+' min test',profile.passing_wpm+' WPM qualifying speed'];
+  const facts=exam.aiims_cre_config
+   ? [exam.aiims_cre_config.duration_seconds/60+' min',passage.keystroke_count+' / '+exam.aiims_cre_config.minimum_keystrokes+' minimum strokes',exam.aiims_cre_config.minimum_net_wpm===null?'No WPM threshold':exam.aiims_cre_config.minimum_net_wpm+' net WPM']
+   : exam.ahc_typing_config
+    ? [exam.ahc_typing_config.duration_seconds/60+' min',passage.passage_word_count+' / '+exam.ahc_typing_config.target_words+' minimum words',exam.ahc_typing_config.minimum_net_wpm+' net WPM',exam.ahc_typing_config.maximum_marks+' maximum marks']
+    : [passage.word_count+' words',(exam.duration_minutes||10)+' min test',(exam.passing_wpm||0)+' WPM'];
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions passage-card-actions';
-  const route='/test/'+encodeURIComponent(profile.profile_id)+'/'+encodeURIComponent(passage.id);
-  const start=document.createElement('a');start.className='btn btn-primary btn-sm';start.href=route+'?mode=exam';start.textContent='Start timed test';
-  const practice=document.createElement('a');practice.className='btn btn-secondary btn-sm';practice.href=route+'?mode=practice';practice.textContent='Free practice';
+  const mode=$('#practice-display-mode').value;
+  const route='/test/'+encodeURIComponent(profile.id)+'/'+encodeURIComponent(passage.id)+'?mode=exam&displayMode='+encodeURIComponent(mode);
+  const start=document.createElement('a');start.className='btn btn-primary btn-sm';start.href=route;start.textContent='Start timed test';
+  const practice=document.createElement('a');practice.className='btn btn-secondary btn-sm';practice.href=route.replace('mode=exam','mode=practice');practice.textContent='Free practice';
   const download=document.createElement('button');download.className='btn btn-outline btn-sm';download.type='button';download.textContent='Download A4 PDF';
-  download.addEventListener('click',async()=>{
-   if(download.disabled)return;
-   download.disabled=true;const originalLabel=download.textContent;download.textContent='Preparing PDF…';
-   try{
-    const detail=await api('/api/practice/passages/'+encodeURIComponent(passage.id)+'?profileId='+encodeURIComponent(profile.profile_id));
-    const pdf=await import('/src/components/passage-pdf.js');
-    await pdf.downloadPassageA4Pdf(detail.passage,payload.profile);
-    show('');
-   }catch(error){show('Could not download this passage PDF: '+(error.message||'Please try again.'),'error');}
-   finally{download.disabled=false;download.textContent=originalLabel;}
-  });
-  if(!aiims&&!ahc)actions.append(practice);
+  download.addEventListener('click',async()=>{download.disabled=true;const label=download.textContent;download.textContent='Preparing PDF…';try{const detail=await api('/api/practice/passages/'+encodeURIComponent(passage.id)+'?profileId='+encodeURIComponent(profile.id));const pdf=await import('/src/components/passage-pdf.js');await pdf.downloadPassageA4Pdf(detail.passage,profile);}catch(error){show('Could not download this passage PDF: '+error.message,'error');}finally{download.disabled=false;download.textContent=label;}});
+  if(!exam.aiims_cre_config&&!exam.ahc_typing_config)actions.append(practice);
   actions.prepend(start);actions.append(download);card.append(top,desc,meta,actions);grid.append(card);
  });
 }
-async function loadForProfile(profileId){
- if(!profileId){show('Choose an examination profile to view its passages.');$('#student-passages').replaceChildren();return;}
- show('Loading published passages…');
- const payload=await api('/api/practice/passages?profileId='+encodeURIComponent(profileId));
- renderPassages(payload.profile,payload);show('');
-}
 async function init(){
- const data=await api('/api/student/profiles');profiles=(data.profiles||[]).filter(x=>x.status==='active');
- const select=$('#passage-profile-select');select.replaceChildren();
- if(!profiles.length){
-  select.add(new Option('No active examination profile',''));show('Create an examination profile before selecting passages.');$('#student-passages').replaceChildren();
-  const empty=document.createElement('div');empty.className='student-empty';const h=document.createElement('h3');h.textContent='No active profiles';const p=document.createElement('p');p.textContent='Add an examination profile to your account before opening the passage library.';const a=document.createElement('a');a.className='btn btn-primary';a.href='/practice';a.textContent='Go to practice centre';empty.append(h,p,a);$('#student-passages').append(empty);return;
- }
- profiles.forEach(profile=>select.add(new Option('Exam profile #'+profile.id+' · '+profile.language,profile.id)));
- const requested=new URLSearchParams(location.search).get('profileId');
- const selected=profiles.find(p=>String(p.id)===requested)||profiles[0];select.value=String(selected.id);
- await loadForProfile(selected.id);
- select.addEventListener('change',()=>{const profile=profiles.find(p=>String(p.id)===select.value);if(profile){const url=new URL(location.href);url.searchParams.set('profileId',profile.id);history.replaceState({},'',url);loadForProfile(profile.id).catch(e=>show(e.message,'error'));}});
+ const params=new URLSearchParams(location.search);
+ const examCode=params.get('examCode')||params.get('code');
+ if(!examCode){location.replace('/exams');return;}
+ show('Loading examination and preparing your practice workspace…');
+ const examData=await api('/api/exams/'+encodeURIComponent(examCode));
+ exam=examData.exam;
+ if(!exam)throw new Error('Active examination not found.');
+ const ensured=await api('/api/student/profiles/ensure',{method:'POST',body:JSON.stringify({examId:Number(exam.id)})});
+ profile=ensured.profile;
+ const payload=await api('/api/practice/passages?profileId='+encodeURIComponent(profile.id));
+ passagesPayload=payload;
+ const savedMode=params.get('displayMode');
+ if(['screen-to-screen','highlighted','paper-to-screen'].includes(savedMode))$('#practice-display-mode').value=savedMode;
+ renderPassages(payload);show('');
+ const requestedPassage=params.get('passageId');if(requestedPassage){const target=document.getElementById('passage-'+requestedPassage);if(target)target.scrollIntoView({behavior:'smooth',block:'center'});}
+ $('#practice-display-mode').addEventListener('change',()=>renderPassages(passagesPayload));
 }
 init().catch(error=>show(error.message,'error'));
 })();

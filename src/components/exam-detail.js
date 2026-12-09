@@ -114,8 +114,8 @@
   function updatePracticeLinks(exam) {
     let token = null;
     try { token = localStorage.getItem('tsz_auth_token'); } catch {}
-    const destination = token ? '/practice' : '/register';
-    const label = token ? 'Choose this profile in practice' : 'Create an account to practise';
+    const destination = token ? '/passages?examCode=' + encodeURIComponent(exam.code) : '/login?redirect=' + encodeURIComponent('/passages?examCode=' + exam.code);
+    const label = token ? 'View published passages' : 'Sign in to practise';
     ['#exam-practice-link', '#exam-bottom-practice-link'].forEach(selector => {
       const link = $(selector);
       if (!link) return;
