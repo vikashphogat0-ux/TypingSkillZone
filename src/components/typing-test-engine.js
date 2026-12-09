@@ -49,6 +49,9 @@ const elements={
  passageSheetNumber:$('passage-sheet-number'),passageSheetRecordId:$('passage-sheet-record-id'),
  passageSheetWordCount:$('passage-sheet-word-count'),passageSheetCharacterCount:$('passage-sheet-character-count')
 };
+// Keep the existing submit action in the workspace footer, matching exam-room layouts.
+const examActionFooter=$('.input-footer');
+if(examActionFooter&&elements.submitTest)examActionFooter.append(elements.submitTest);
 let splash=null;
 function showSplash(title,description,actionUrl='/passages'){
  if(!splash){splash=document.createElement('div');splash.className='test-boot-screen';document.body.appendChild(splash);}
@@ -149,7 +152,7 @@ function applyDisplayMode(value){
   unhighlighted:'UNHIGHLIGHTED MODE'
  };
  if(elements.displayModeBadge){
-  elements.displayModeBadge.textContent=labels[displayMode];
+  elements.displayModeBadge.textContent='Language: '+String(testConfig?.language||passage?.language||'English');
   elements.displayModeBadge.dataset.mode=displayMode;
  }
  const descriptions={
