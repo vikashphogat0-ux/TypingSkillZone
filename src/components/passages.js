@@ -4,11 +4,16 @@ const $=s=>document.querySelector(s);
 const api=window.TSZStudent.api,show=window.TSZStudent.showNotice;
 let profile=null,exam=null,passagesPayload=null;
 const formatLabels={normal:'Normal English',continuous:'Continuous',paragraph:'Paragraph format',tabbed:'Tab & paragraph',linebreak:'Line breaks',custom:'Custom'};
+function getModePolicy(){const ahc=exam.ahc_typing_config||{};const configured=String(ahc.input_mode||exam.input_mode||'screen-to-screen').toLowerCase();const examMode=configured==='paper-to-screen'?'paper-to-screen':'screen-to-screen';return {examMode,allowed:examMode==='paper-to-screen'?['paper-to-screen','screen-to-screen']:[examMode],choose:examMode==='paper-to-screen'};}
 function renderPassages(payload){
  const grid=$('#student-passages');grid.replaceChildren();
  const items=payload.passages||[];
  $('#selected-exam-name').textContent=exam.name||exam.code;
- $('#selected-profile-summary').textContent=[exam.language,exam.keyboard,(profile.duration_minutes||exam.duration_minutes)+' minutes',(profile.passing_wpm||exam.passing_wpm)+' WPM qualifying speed'].filter(Boolean).join(' · ');
+ const ahc=exam.ahc_typing_config||null,aiims=exam.aiims_cre_config||null;
+ const duration=ahc?Number(ahc.duration_seconds)/60:aiims?Number(aiims.duration_seconds)/60:Number(profile.duration_minutes||exam.duration_minutes);
+ const speed=ahc?ahc.minimum_net_wpm:aiims?aiims.minimum_net_wpm:(profile.passing_wpm??exam.passing_wpm);
+ const qualification=aiims?(speed==null?'Keystroke gate only':speed+' net WPM + keystroke gate'):ahc?speed+' net WPM + marks gate':(speed==null||Number(speed)<=0?'Speed not configured':speed+' WPM qualifying speed');
+ $('#selected-profile-summary').textContent=[exam.language,exam.keyboard,Number.isFinite(duration)&&duration>0?duration+' minutes':'Duration not configured',qualification].filter(Boolean).join(' · ');
  $('#passage-results-count').textContent=items.length+' published passages';
  if(!items.length){
   const availability=payload.availability||{};
@@ -38,7 +43,8 @@ function renderPassages(payload){
     : [passage.word_count+' words',(exam.duration_minutes||10)+' min test',(exam.passing_wpm||0)+' WPM'];
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions passage-card-actions';
-  const mode=$('#practice-display-mode').value;
+  const policy=getModePolicy();
+  const mode=policy.examMode;
   const route='/test/'+encodeURIComponent(profile.id)+'/'+encodeURIComponent(passage.id)+'?mode=exam&displayMode='+encodeURIComponent(mode);
   const start=document.createElement('a');start.className='btn btn-primary btn-sm';start.href=route;start.textContent='Start timed test';
   const practice=document.createElement('a');practice.className='btn btn-secondary btn-sm';practice.href=route.replace('mode=exam','mode=practice');practice.textContent='Free practice';
@@ -60,11 +66,12 @@ async function init(){
  profile=ensured.profile;
  const payload=await api('/api/practice/passages?profileId='+encodeURIComponent(profile.id));
  passagesPayload=payload;
- const savedMode=params.get('displayMode');
- if(['screen-to-screen','highlighted','paper-to-screen'].includes(savedMode))$('#practice-display-mode').value=savedMode;
+ const policy=getModePolicy();
+ const policyNote=$('#practice-mode-policy');
+ if(policyNote)policyNote.textContent=policy.choose?'This examination permits Paper-to-Screen or Screen-to-Screen. You will choose between these two permitted modes when starting the timed test.':'Timed tests are fixed to the required '+(policy.examMode==='paper-to-screen'?'Paper-to-Screen':'Screen-to-Screen')+' pattern.';
  renderPassages(payload);show('');
  const requestedPassage=params.get('passageId');if(requestedPassage){const target=document.getElementById('passage-'+requestedPassage);if(target)target.scrollIntoView({behavior:'smooth',block:'center'});}
- $('#practice-display-mode').addEventListener('change',()=>renderPassages(passagesPayload));
+
 }
 init().catch(error=>show(error.message,'error'));
 })();

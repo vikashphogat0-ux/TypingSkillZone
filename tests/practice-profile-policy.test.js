@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getPracticeInputPolicy, resolvePracticeInputMode, getEvaluationPresentation } from '../src/practice-profile-policy.js';
+
+test('paper-to-screen profiles permit only paper-to-screen and screen-to-screen timed interfaces', () => {
+  const policy = getPracticeInputPolicy({ code: 'GENERIC_PAPER', input_mode: 'paper-to-screen' });
+  assert.equal(policy.userMayChoose, true);
+  assert.deepEqual(policy.allowedModes, ['paper-to-screen', 'screen-to-screen']);
+  assert.equal(resolvePracticeInputMode({ input_mode: 'paper-to-screen' }, 'highlighted', 'exam'), 'paper-to-screen');
+  assert.equal(resolvePracticeInputMode({ input_mode: 'paper-to-screen' }, 'screen-to-screen', 'exam'), 'screen-to-screen');
+});
+
+test('screen-to-screen profiles lock timed interface to the configured examination pattern', () => {
+  const exam = { code: 'AHC_JA_PA_EN', input_mode: 'paper-to-screen', ahc_typing_config: { input_mode: 'screen-to-screen' } };
+  const policy = getPracticeInputPolicy(exam);
+  assert.equal(policy.userMayChoose, false);
+  assert.deepEqual(policy.allowedModes, ['screen-to-screen']);
+  assert.equal(resolvePracticeInputMode(exam, 'paper-to-screen', 'exam'), 'screen-to-screen');
+  assert.equal(resolvePracticeInputMode(exam, 'highlighted', 'exam'), 'screen-to-screen');
+});
+
+test('dedicated AHC evaluation display uses the actual marks formula, not generic zero penalty', () => {
+  const rows = getEvaluationPresentation({ code: 'AHC_JA_PA_EN', error_penalty: 0, ahc_typing_config: { maximum_marks: 25, minimum_marks: 10, minimum_net_wpm: 30 } });
+  assert.equal(rows[0][1], 'AHC word-level marks evaluation');
+  assert.match(rows[2][1], /25 ÷ actual passage word count/);
+  assert.match(rows[3][1], /wrong \+ omitted words/);
+  assert.equal(rows[7][1], '25');
+  assert.equal(rows[8][1], '10');
+});
+
+test('dedicated AIIMS evaluation display exposes full/half mistake and keystroke penalties', () => {
+  const rows = getEvaluationPresentation({ code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN', error_penalty: 0, aiims_cre_config: { penalty_strokes_per_mistake: 50, minimum_keystrokes: 2625, minimum_net_wpm: 35 } });
+  assert.equal(rows[0][1], 'AIIMS CRE full/half mistake evaluation');
+  assert.equal(rows[2][1], '50 strokes per total mistake (10 standard words)');
+  assert.match(rows[3][1], /full mistakes/);
+  assert.match(rows[4][1], /typed strokes/);
+});
+
+test('generic profiles continue to display their configured character or word scoring rules', () => {
+  const rows = getEvaluationPresentation({ code: 'GENERIC', evaluation_mode: 'word', error_penalty: 1, max_errors: 5, passing_accuracy: 90 });
+  assert.equal(rows[0][1], 'Whole-word evaluation');
+  assert.equal(rows[1][1], '1');
+  assert.equal(rows[2][1], '5');
+});
+
+test('exam profile UI uses dedicated scoring metadata and a high-contrast hero title', async () => {
+  const fs = await import('node:fs/promises');
+  const page = await fs.readFile(new URL('../src/components/exam-detail.js', import.meta.url), 'utf8');
+  const css = await fs.readFile(new URL('../src/styles/exam-detail.css', import.meta.url), 'utf8');
+  assert.match(page, /getEvaluationPresentation\(exam\)/);
+  assert.match(css, /#exam-name \{ color:#FFFFFF !important/);
+});
+
+test('timed exam UI and API enforce the profile input-mode policy', async () => {
+  const fs = await import('node:fs/promises');
+  const passages = await fs.readFile(new URL('../src/components/passages.js', import.meta.url), 'utf8');
+  const html = await fs.readFile(new URL('../passages.html', import.meta.url), 'utf8');
+  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  const api = await fs.readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(passages, /getModePolicy/);
+  assert.doesNotMatch(html, /id="practice-display-mode"/);
+  assert.match(engine, /resolvePracticeInputMode/);
+  assert.match(engine, /inputPolicy.allowedModes/);
+  assert.match(api, /policy.allowedModes.includes\(data.inputMetrics.displayMode\)/);
+});
+
+test('native profile summary avoids displaying zero as a qualifying speed', async () => {
+  const fs = await import('node:fs/promises');
+  const detail = await fs.readFile(new URL('../src/components/exam-detail.js', import.meta.url), 'utf8');
+  const passages = await fs.readFile(new URL('../src/components/passages.js', import.meta.url), 'utf8');
+  assert.match(detail, /configuredSpeed === null || configuredSpeed === undefined || configuredSpeed === 0/);
+  assert.match(detail, /No WPM threshold/);
+  assert.match(passages, /Keystroke gate only/);
+  assert.match(passages, /marks gate/);
+});
+
+test('server validates display-mode metadata inside the practice-session update route', async () => {
+  const fs = await import('node:fs/promises');
+  const api = await fs.readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  const route = api.indexOf("app.patch('/api/practice/sessions/:sessionId'");
+  const validation = api.indexOf('if (data.inputMetrics?.displayMode', route);
+  const profileUpdate = api.indexOf("app.put('/api/user/profile'");
+  assert.ok(route >= 0 && validation > route && profileUpdate >= 0 && profileUpdate < route);
+  assert.match(api.slice(route), /JOIN student_profiles sp ON sp.id = ps.exam_profile_id/);
+  assert.doesNotMatch(api.slice(profileUpdate, route), /inputMetrics/);
+});
+
+test('switching between free practice and timed exam reapplies the profile mode restrictions', async () => {
+  const fs = await import('node:fs/promises');
+  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  const applyTypingMode = engine.match(/function applyTypingMode\(value\)\{([\s\S]*?)\n\}/)?.[1] || '';
+  assert.match(applyTypingMode, /applyDisplayMode\(displayMode\)/);
+  assert.match(engine, /mode!=='practice'&&!inputPolicy.userMayChoose/);
+});

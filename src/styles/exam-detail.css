@@ -190,3 +190,6 @@
 .exam-detail-footer-brand span { color:#AFC8FF; }
 .exam-detail-footer a:not(.exam-detail-footer-brand) { color:#C8D3E3; }
 .exam-detail-footer a:hover { color:#FFFFFF; }
+
+/* High-contrast exam title: protect against global heading/theme overrides. */
+.exam-detail-page .exam-detail-hero #exam-name { color:#FFFFFF !important; opacity:1 !important; -webkit-text-fill-color:#FFFFFF; text-shadow:0 1px 1px rgba(0,0,0,.12); }
