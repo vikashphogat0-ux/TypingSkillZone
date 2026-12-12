@@ -1172,6 +1172,7 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
         || candidate.durationSeconds !== 600
         || candidate.minimumWords !== (expectedLanguage === 'Hindi' ? 350 : 400)
         || candidate.minimumNetWpm !== (expectedLanguage === 'Hindi' ? 25 : 30)
+        || candidate.minimumKeystrokes !== (expectedLanguage === 'Hindi' ? 1750 : 2000)
         || candidate.maximumMarks !== 25 || candidate.minimumMarks !== 10
         || candidate.inputMode !== 'paper-to-screen'
         || candidate.backspaceAllowed !== true || candidate.retypeAllowed !== true
