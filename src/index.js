@@ -8,6 +8,7 @@ import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluat
 import { registerArExamProfileRoutes } from './routes/ar-exam-profiles.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
+import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping, validateDelhiPoliceHcmPassage } from './delhi-police-hcm-config.js';
 import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
 import { getPracticeInputPolicy } from './practice-profile-policy.js';
 
@@ -131,7 +132,7 @@ const sessionUpdateSchema = z.object({
     tabPresses: z.number().int().min(0).max(200000),
     displayMode: z.enum(['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted']).optional(),
     attemptMode: z.enum(['exam', 'mock', 'practice']).optional(),
-    scoringProfile: z.enum(['AIIMS_CRE_15_MIN_50_STROKE','AHC_WORD_MARKS']).nullable().optional(),
+    scoringProfile: z.enum(['AIIMS_CRE_15_MIN_50_STROKE','AHC_WORD_MARKS','DELHI_POLICE_HCM_MARKS']).nullable().optional(),
     typedKeystrokes: z.number().int().min(0).max(200000).nullable().optional(),
     fullMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
     halfMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
@@ -144,7 +145,9 @@ const sessionUpdateSchema = z.object({
     wrongWords: z.number().int().min(0).max(100000).nullable().optional(),
     omittedWords: z.number().int().min(0).max(100000).nullable().optional(),
     correctWords: z.number().int().min(0).max(100000).nullable().optional(),
-    minimumNetWPM: z.number().finite().min(0).max(1000).nullable().optional()
+    minimumNetWPM: z.number().finite().min(0).max(1000).nullable().optional(),
+    deductionPerError: z.number().finite().min(0).max(100).nullable().optional(),
+    qualification: z.enum(['Qualified','Not Qualified']).nullable().optional()
   }).strict().optional(),
   status: z.enum(['active', 'completed', 'abandoned']).optional()
 }).strict();
@@ -385,6 +388,8 @@ function timestampAfterSeconds(seconds) {
 }
 
 function validateExamPassageRules(exam, content, format, formatterConfig) {
+  const delhiPoliceHcmError = validateDelhiPoliceHcmPassage(exam, content);
+  if (delhiPoliceHcmError) return delhiPoliceHcmError;
   const profile = getAiimsCreProfile(exam);
   if (profile) {
     if (!profile.passageFormats.includes(format)) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
@@ -1160,6 +1165,21 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
         return c.json({ error: 'AIIMS CRE configuration is invalid. Check duration, keystroke/WPM gates, penalty, keyboard options and passage formats.' }, 400);
       }
     }
+    if (String(current.code).startsWith('DELHI_POLICE_HCM_')) {
+      const candidate = getDelhiPoliceHcmProfile({ code: current.code, profile_configuration: data.profileConfiguration });
+      const expectedLanguage = String(current.code).endsWith('_HI') ? 'Hindi' : 'English';
+      if (!candidate || candidate.language !== expectedLanguage || !candidate.configurationValid
+        || candidate.durationSeconds !== 600
+        || candidate.minimumWords !== (expectedLanguage === 'Hindi' ? 350 : 400)
+        || candidate.minimumNetWpm !== (expectedLanguage === 'Hindi' ? 25 : 30)
+        || candidate.minimumKeystrokes !== (expectedLanguage === 'Hindi' ? 1750 : 2000)
+        || candidate.maximumMarks !== 25 || candidate.minimumMarks !== 10
+        || candidate.inputMode !== 'paper-to-screen'
+        || candidate.backspaceAllowed !== true || candidate.retypeAllowed !== true
+        || candidate.evaluationMode !== 'whole-word' || candidate.errorPenaltyWpm !== 1) {
+        return c.json({ error: 'Delhi Police HCM configuration is invalid. Check language, 10-minute duration, passage minimum, net-WPM threshold, marks, input mode, editing and whole-word scoring rules.' }, 400);
+      }
+    }
   }
   const columns = { code: 'code', name: 'name', description: 'description', language: 'language', keyboard: 'keyboard', durationMinutes: 'duration_minutes', passingWpm: 'passing_wpm', passingAccuracy: 'passing_accuracy', evaluationMode: 'evaluation_mode', errorPenalty: 'error_penalty', maxErrors: 'max_errors', backspaceAllowed: 'backspace_allowed', deleteAllowed: 'delete_allowed', arrowKeysAllowed: 'arrow_keys_allowed', pasteDisabled: 'paste_disabled', showErrorsLive: 'show_errors_live', passageFormat: 'passage_format', inputMode: 'input_mode', status: 'status', displayOrder: 'display_order', profileConfiguration: 'profile_configuration' };
   const booleanFields = new Set(['backspaceAllowed', 'deleteAllowed', 'arrowKeysAllowed', 'pasteDisabled', 'showErrorsLive']);
@@ -1772,6 +1792,7 @@ app.get('/api/exams', async (c) => {
   const items = (exams.results || []).map(exam => {
     const config = getAiimsCreProfile(exam);
     const ahcConfig = getAhcTypingProfile(exam);
+    const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
     return {
       ...exam,
       ...(config ? {
@@ -1789,7 +1810,8 @@ app.get('/api/exams', async (c) => {
           backspace_allowed: config.backspaceAllowed
         }
       } : {}),
-      ...(ahcConfig ? { ahc_typing_config: { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode } } : {})
+      ...(ahcConfig ? { ahc_typing_config: { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode } } : {}),
+      ...(delhiPoliceHcmConfig ? { delhi_police_hcm_config: { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode } } : {})
     };
   });
   return c.json({ success: true, exams: items });
@@ -1802,6 +1824,8 @@ app.get('/api/exams/:code', async (c) => {
   if (!exam) return c.json({ error: 'Exam not found.' }, 404);
   const config = getAiimsCreProfile(exam);
   const ahcConfig = getAhcTypingProfile(exam);
+  const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
+  if (delhiPoliceHcmConfig) exam.delhi_police_hcm_config = { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode };
   if (ahcConfig) exam.ahc_typing_config = { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode };
   if (config) exam.aiims_cre_config = {
     ...config,
@@ -1906,7 +1930,8 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
     ).bind(sessionId, userId).first();
     if (!sessionProfile) return c.json({ error: 'Practice session not found.' }, 404);
     const ahcConfig = getAhcTypingProfile(sessionProfile);
-    const policy = getPracticeInputPolicy({ ...sessionProfile, ahc_typing_config: ahcConfig ? { input_mode: ahcConfig.inputMode } : undefined });
+    const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(sessionProfile);
+    const policy = getPracticeInputPolicy({ ...sessionProfile, ahc_typing_config: ahcConfig ? { input_mode: ahcConfig.inputMode } : undefined, delhi_police_hcm_config: delhiPoliceHcmConfig || undefined });
     if (!policy.allowedModes.includes(data.inputMetrics.displayMode)) {
       return c.json({ error: 'Selected typing interface is not permitted by this examination profile. Use ' + policy.examMode + '.' }, 400);
     }
@@ -2014,7 +2039,10 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const analysis = analyzeTyping(source, transcript);
   const aiimsProfile = getAiimsCreProfile(record);
   const ahcProfile = getAhcTypingProfile(record);
-  const score = ahcProfile
+  const delhiPoliceHcmProfile = getDelhiPoliceHcmProfile(record);
+  const score = delhiPoliceHcmProfile
+    ? evaluateDelhiPoliceHcmTyping({ analysis, typedText: transcript, durationSeconds: delhiPoliceHcmProfile.durationSeconds, profile: delhiPoliceHcmProfile })
+    : ahcProfile
     ? evaluateAhcTyping({ analysis, durationSeconds: Number(record.time_taken) || ahcProfile.durationSeconds, profile: ahcProfile })
     : aiimsProfile
     ? applyAiimsCreQualification(evaluateAiimsCreTyping({
@@ -2084,7 +2112,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       errors: score.errorCount,
       durationSeconds: score.elapsed,
       language: record.passage_language || record.exam_language || '—',
-      evaluationMode: ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : (record.evaluation_mode || 'character'),
+      evaluationMode: delhiPoliceHcmProfile ? 'Delhi Police HCM one-word/one-WPM scoring' : ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : (record.evaluation_mode || 'character'),
       errorPenalty: aiimsProfile ? 50 : Number(record.error_penalty ?? 1),
       fullMistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
       halfMistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
@@ -2092,6 +2120,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       penaltyStrokes: score.penaltyStrokes ?? null,
       minimumKeystrokes: score.minimumKeystrokes ?? null,
       minimumNetWPM: score.minimumNetWPM ?? null,
+      deductionPerError: delhiPoliceHcmProfile ? 1 : null,
       marksObtained: score.marksObtained ?? null,
       maximumMarks: score.maximumMarks ?? null,
       minimumMarks: score.minimumMarks ?? null,
