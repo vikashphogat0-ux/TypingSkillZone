@@ -1163,6 +1163,20 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
         return c.json({ error: 'AIIMS CRE configuration is invalid. Check duration, keystroke/WPM gates, penalty, keyboard options and passage formats.' }, 400);
       }
     }
+    if (String(current.code).startsWith('DELHI_POLICE_HCM_')) {
+      const candidate = getDelhiPoliceHcmProfile({ code: current.code, profile_configuration: data.profileConfiguration });
+      const expectedLanguage = String(current.code).endsWith('_HI') ? 'Hindi' : 'English';
+      if (!candidate || candidate.language !== expectedLanguage || !candidate.configurationValid
+        || candidate.durationSeconds !== 600
+        || candidate.minimumWords !== (expectedLanguage === 'Hindi' ? 350 : 400)
+        || candidate.minimumNetWpm !== (expectedLanguage === 'Hindi' ? 25 : 30)
+        || candidate.maximumMarks !== 25 || candidate.minimumMarks !== 10
+        || candidate.inputMode !== 'paper-to-screen'
+        || candidate.backspaceAllowed !== true || candidate.retypeAllowed !== true
+        || candidate.evaluationMode !== 'whole-word' || candidate.errorPenaltyWpm !== 1) {
+        return c.json({ error: 'Delhi Police HCM configuration is invalid. Check language, 10-minute duration, passage minimum, net-WPM threshold, marks, input mode, editing and whole-word scoring rules.' }, 400);
+      }
+    }
   }
   const columns = { code: 'code', name: 'name', description: 'description', language: 'language', keyboard: 'keyboard', durationMinutes: 'duration_minutes', passingWpm: 'passing_wpm', passingAccuracy: 'passing_accuracy', evaluationMode: 'evaluation_mode', errorPenalty: 'error_penalty', maxErrors: 'max_errors', backspaceAllowed: 'backspace_allowed', deleteAllowed: 'delete_allowed', arrowKeysAllowed: 'arrow_keys_allowed', pasteDisabled: 'paste_disabled', showErrorsLive: 'show_errors_live', passageFormat: 'passage_format', inputMode: 'input_mode', status: 'status', displayOrder: 'display_order', profileConfiguration: 'profile_configuration' };
   const booleanFields = new Set(['backspaceAllowed', 'deleteAllowed', 'arrowKeysAllowed', 'pasteDisabled', 'showErrorsLive']);
