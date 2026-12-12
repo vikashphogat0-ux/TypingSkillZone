@@ -33,6 +33,7 @@ export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
   DELHI_POLICE_HCM_EN: Object.freeze({
     code: 'DELHI_POLICE_HCM_EN',
     language: 'English',
+    keyboardOptions: [],
     durationSeconds: 600,
     minimumNetWpm: 30,
     minimumWords: 400,
@@ -52,6 +53,7 @@ export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
   DELHI_POLICE_HCM_HI: Object.freeze({
     code: 'DELHI_POLICE_HCM_HI',
     language: 'Hindi',
+    keyboardOptions: ['Mangal Inscript', 'Remington GAIL', 'Kruti Dev'],
     durationSeconds: 600,
     minimumNetWpm: 25,
     minimumWords: 350,
@@ -86,7 +88,7 @@ export function getDelhiPoliceHcmProfile(examOrCode) {
   if (!base) return null;
   const stored = readObject(exam?.profile_configuration ?? exam?.exam_profile_configuration);
   const override = readObject(exam?.delhi_police_hcm_config ?? stored.delhi_police_hcm_config);
-  const profile = { ...base, ...override, code, marksSlabs: base.marksSlabs };
+  const profile = { ...base, ...override, code, marksSlabs: base.marksSlabs, keyboardOptions: base.keyboardOptions };
   profile.configurationErrors = [];
   if (Number(profile.durationSeconds) !== 600) profile.configurationErrors.push('Delhi Police HCM typing duration must be exactly 600 seconds.');
   if (Number(profile.minimumNetWpm) !== (base.language === 'English' ? 30 : 25)) profile.configurationErrors.push('The minimum net-WPM threshold does not match the configured language.');
