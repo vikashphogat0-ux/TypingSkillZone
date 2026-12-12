@@ -145,7 +145,9 @@ const sessionUpdateSchema = z.object({
     wrongWords: z.number().int().min(0).max(100000).nullable().optional(),
     omittedWords: z.number().int().min(0).max(100000).nullable().optional(),
     correctWords: z.number().int().min(0).max(100000).nullable().optional(),
-    minimumNetWPM: z.number().finite().min(0).max(1000).nullable().optional()
+    minimumNetWPM: z.number().finite().min(0).max(1000).nullable().optional(),
+    deductionPerError: z.number().finite().min(0).max(100).nullable().optional(),
+    qualification: z.enum(['Qualified','Not Qualified']).nullable().optional()
   }).strict().optional(),
   status: z.enum(['active', 'completed', 'abandoned']).optional()
 }).strict();
