@@ -115,3 +115,22 @@ test('Hindi profile exposes the configured keyboard choices without inventing an
   const rows = getEvaluationPresentation({code:'DELHI_POLICE_HCM_HI'});
   assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value.includes('Mangal Inscript')&&value.includes('Kruti Dev')));
 });
+
+test('capitalization, punctuation, spelling and spacing each count as one full HCM mistake', () => {
+  const expected = Array.from({length:400},(_,i)=>'word'+i);
+  const typed = [...expected];
+  typed[10] = 'WORD10';
+  typed[20] = 'word20!';
+  typed[30] = 'wrod30';
+  typed[40] = 'word40word41';
+  const analysis = analyzeTyping(expected.join(' '), typed.join(' '));
+  const result = evaluateDelhiPoliceHcmTyping({
+    analysis,
+    typedText: typed.join(' '),
+    durationSeconds: 600,
+    profile: english
+  });
+  assert.equal(result.errorCount, analysis.summary.wordErrorCount);
+  assert.ok(result.errorCount >= 4);
+  assert.equal(result.netWPM, Math.max(0, result.grossWPM - result.errorCount));
+});
