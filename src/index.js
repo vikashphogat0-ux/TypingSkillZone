@@ -1775,6 +1775,7 @@ app.get('/api/exams', async (c) => {
   const items = (exams.results || []).map(exam => {
     const config = getAiimsCreProfile(exam);
     const ahcConfig = getAhcTypingProfile(exam);
+    const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
     return {
       ...exam,
       ...(config ? {
@@ -1792,7 +1793,8 @@ app.get('/api/exams', async (c) => {
           backspace_allowed: config.backspaceAllowed
         }
       } : {}),
-      ...(ahcConfig ? { ahc_typing_config: { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode } } : {})
+      ...(ahcConfig ? { ahc_typing_config: { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode } } : {}),
+      ...(delhiPoliceHcmConfig ? { delhi_police_hcm_config: { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode } } : {})
     };
   });
   return c.json({ success: true, exams: items });
@@ -1806,7 +1808,7 @@ app.get('/api/exams/:code', async (c) => {
   const config = getAiimsCreProfile(exam);
   const ahcConfig = getAhcTypingProfile(exam);
   const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
-  if (delhiPoliceHcmConfig) exam.delhi_police_hcm_config = { ...delhiPoliceHcmConfig };
+  if (delhiPoliceHcmConfig) exam.delhi_police_hcm_config = { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode };
   if (ahcConfig) exam.ahc_typing_config = { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode };
   if (config) exam.aiims_cre_config = {
     ...config,
