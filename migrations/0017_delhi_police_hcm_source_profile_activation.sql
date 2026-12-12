@@ -25,7 +25,7 @@ SET
     "minimum_net_wpm":30,
     "input_mode":"paper-to-screen",
     "error_limit_percentage":null,
-    "error_relaxation_policy":"No separate automatic error relaxation is configured. Each detected whole-word error deducts one WPM.",
+    "error_relaxation_policy":"No automatic error relaxation is specified. Each detected whole-word error deducts one WPM.",
     "full_half_ignored_errors":"One affected whole word counts as one full error; no half-error scoring is used.",
     "passage_format":"continuous, paragraph or tabbed",
     "passage_formats":["normal","continuous","paragraph","tabbed"],
