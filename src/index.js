@@ -132,7 +132,7 @@ const sessionUpdateSchema = z.object({
     tabPresses: z.number().int().min(0).max(200000),
     displayMode: z.enum(['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted']).optional(),
     attemptMode: z.enum(['exam', 'mock', 'practice']).optional(),
-    scoringProfile: z.enum(['AIIMS_CRE_15_MIN_50_STROKE','AHC_WORD_MARKS']).nullable().optional(),
+    scoringProfile: z.enum(['AIIMS_CRE_15_MIN_50_STROKE','AHC_WORD_MARKS','DELHI_POLICE_HCM_MARKS']).nullable().optional(),
     typedKeystrokes: z.number().int().min(0).max(200000).nullable().optional(),
     fullMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
     halfMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
