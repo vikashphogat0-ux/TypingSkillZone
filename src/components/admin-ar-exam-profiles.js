@@ -170,7 +170,7 @@
   function validateHcmConfig(config) {
     if(!config||typeof config!=='object'||Array.isArray(config))throw new Error('Configuration must be a JSON object.');
     const hindi=String(selectedHcm?.code||'').endsWith('_HI');
-    const expected={durationSeconds:600,minimumNetWpm:hindi?25:30,minimumWords:hindi?350:400,maximumMarks:25,minimumMarks:10,errorPenaltyWpm:1};
+    const expected={durationSeconds:600,minimumNetWpm:hindi?25:30,minimumWords:hindi?350:400,minimumKeystrokes:hindi?1750:2000,maximumMarks:25,minimumMarks:10,errorPenaltyWpm:1};
     for(const [field,value] of Object.entries(expected))if(Number(config[field])!==value)throw new Error(field+' is fixed by the current Delhi Police HCM practice profile and cannot be changed here.');
     if(config.language!==(hindi?'Hindi':'English'))throw new Error('HCM profile language cannot be changed.');
     if(config.inputMode!=='paper-to-screen'||config.backspaceAllowed!==true||config.retypeAllowed!==true||config.evaluationMode!=='whole-word')throw new Error('HCM interface rules must remain paper-to-screen, Backspace enabled, retyping enabled and whole-word evaluation.');
