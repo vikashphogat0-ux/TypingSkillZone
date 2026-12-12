@@ -485,7 +485,7 @@ async function saveResult(result){
  if(state.resultSaved&&state.savedResultId)return state.savedResultId;
  if(!state.sessionId)throw new Error('No practice session is linked to this test.');
  if(!state.sessionSaved){
-  const sessionPayload={grossWPM:result.grossWPM,netWPM:result.netWPM,accuracy:result.accuracy,errors:result.errorCount,typedText:state.typedText,inputMetrics:{...state.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig.delhiPoliceHcm?'DELHI_POLICE_HCM_MARKS':testConfig.ahcTyping?'AHC_WORD_MARKS':testConfig.aiimsCre?'AIIMS_CRE_15_MIN_50_STROKE':null,typedKeystrokes:result.typedLength,fullMistakes:result.fullMistakes??null,halfMistakes:result.halfMistakes??null,totalMistakes:result.totalMistakes??null,penaltyStrokes:result.penaltyStrokes??null,minimumKeystrokes:result.minimumKeystrokes??null,marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,correctWords:result.correctWords??null,minimumNetWPM:result.minimumNetWPM??null},status:'completed'};
+  const sessionPayload={grossWPM:result.grossWPM,netWPM:result.netWPM,accuracy:result.accuracy,errors:result.errorCount,typedText:state.typedText,inputMetrics:{...state.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig.delhiPoliceHcm?'DELHI_POLICE_HCM_MARKS':testConfig.ahcTyping?'AHC_WORD_MARKS':testConfig.aiimsCre?'AIIMS_CRE_15_MIN_50_STROKE':null,typedKeystrokes:result.typedLength,fullMistakes:result.fullMistakes??null,halfMistakes:result.halfMistakes??null,totalMistakes:result.totalMistakes??null,penaltyStrokes:result.penaltyStrokes??null,minimumKeystrokes:result.minimumKeystrokes??null,marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,correctWords:result.correctWords??null,minimumNetWPM:result.minimumNetWPM??null,deductionPerError:testConfig.delhiPoliceHcm?1:null,qualification:result.qualified?'Qualified':'Not Qualified'},status:'completed'};
   await api('/api/practice/sessions/'+state.sessionId,{method:'PATCH',body:JSON.stringify(sessionPayload)});
   state.sessionSaved=true;
  }
@@ -523,6 +523,7 @@ async function finishTest(){
   accuracy:result.accuracy,errors:result.errorCount,
   marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,correctWords:result.correctWords??null,
   durationSeconds:result.elapsed,qualified:result.qualified,
+  minimumNetWPM:result.minimumNetWPM??null,deductionPerError:testConfig.delhiPoliceHcm?1:null,
   language:passage?.language||testConfig.language||'—'
  });
  updateStats();showEndModal(result);
@@ -540,7 +541,7 @@ function showEndModal(result){
   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='netWPM'?'Minimum Net WPM':key==='marks'?'Minimum Marks':key==='accuracy'?'Minimum Accuracy':key==='keystrokes'?'Minimum Keystrokes':'Maximum Errors';
   dd.textContent=String(item.achieved)+' / '+String(item.required)+' '+(item.met?'✓ Met':'✗ Not met');list.append(dt,dd);
  });
- if(testConfig?.ahcTyping){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent='Marks Obtained';dd.textContent=String(result.marksObtained)+' / '+String(result.maximumMarks);list.append(dt,dd);}
+ if(testConfig?.ahcTyping || testConfig?.delhiPoliceHcm){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent='Marks Obtained';dd.textContent=String(result.marksObtained)+' / '+String(result.maximumMarks);list.append(dt,dd);}
 }
 async function retrySave(){
  if(!state.finishedResults)return;const button=$('retry-result-save');button.disabled=true;
@@ -665,6 +666,7 @@ async function loadTest(){
    evaluationMode:(aiimsCreProfile||ahcTypingProfile||delhiPoliceHcmProfile)?'word':passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
+  if(delhiPoliceHcmProfile){displayMode='paper-to-screen';mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
   if(ahcTypingProfile){displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
   if(aiimsCreProfile){
    displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');
