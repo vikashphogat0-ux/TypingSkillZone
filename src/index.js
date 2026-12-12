@@ -2103,6 +2103,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       penaltyStrokes: score.penaltyStrokes ?? null,
       minimumKeystrokes: score.minimumKeystrokes ?? null,
       minimumNetWPM: score.minimumNetWPM ?? null,
+      deductionPerError: delhiPoliceHcmProfile ? 1 : null,
       marksObtained: score.marksObtained ?? null,
       maximumMarks: score.maximumMarks ?? null,
       minimumMarks: score.minimumMarks ?? null,
