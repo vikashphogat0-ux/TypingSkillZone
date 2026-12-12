@@ -1911,7 +1911,8 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
     ).bind(sessionId, userId).first();
     if (!sessionProfile) return c.json({ error: 'Practice session not found.' }, 404);
     const ahcConfig = getAhcTypingProfile(sessionProfile);
-    const policy = getPracticeInputPolicy({ ...sessionProfile, ahc_typing_config: ahcConfig ? { input_mode: ahcConfig.inputMode } : undefined });
+    const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(sessionProfile);
+    const policy = getPracticeInputPolicy({ ...sessionProfile, ahc_typing_config: ahcConfig ? { input_mode: ahcConfig.inputMode } : undefined, delhi_police_hcm_config: delhiPoliceHcmConfig || undefined });
     if (!policy.allowedModes.includes(data.inputMetrics.displayMode)) {
       return c.json({ error: 'Selected typing interface is not permitted by this examination profile. Use ' + policy.examMode + '.' }, 400);
     }
