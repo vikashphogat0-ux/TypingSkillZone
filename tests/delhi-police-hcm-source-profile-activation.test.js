@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import {
+  DELHI_POLICE_HCM_PROFILES,
+  getDelhiPoliceHcmProfile
+} from '../src/delhi-police-hcm-config.js';
+import { getNativeDelhiPoliceHcmPracticeRuntime } from '../src/routes/ar-exam-profiles.js';
+import { assessArPracticeCompatibility } from '../src/ar-exam-profile-config.js';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+
+function sourceConfig(language) {
+  const hindi = language === 'Hindi';
+  return {
+    duration: '00:10:00',
+    passage_quantity: hindi ? 350 : 400,
+    target_words: hindi ? 350 : 400,
+    passage_unit: 'words',
+    scoring_unit: 'words',
+    display_mode: 'unhighlighted',
+    keyboard_layout_and_font: hindi
+      ? 'Mangal Inscript, Remington GAIL and Kruti Dev; recruitment-cycle eligibility pending.'
+      : 'English keyboard layout is not specifically prescribed in the supplied practice configuration.',
+    backspace_rule: 'full',
+    scoring_formula: 'Gross WPM = typed words / 10 minutes; Net WPM = max(0, Gross WPM - whole-word errors); marks are assigned by the configured net-WPM slabs.',
+    marks_based: true,
+    maximum_marks: 25,
+    minimum_marks: 10,
+    target_speed_wpm: hindi ? 25 : 30,
+    minimum_net_wpm: hindi ? 25 : 30,
+    input_mode: 'paper-to-screen',
+    error_limit_percentage: null,
+    error_relaxation_policy: 'No separate automatic error relaxation is configured. Each detected whole-word error deducts one WPM.',
+    full_half_ignored_errors: 'One affected whole word counts as one full error; no half-error scoring is used.',
+    passage_format: 'continuous, paragraph or tabbed',
+    passage_formats: ['normal', 'continuous', 'paragraph', 'tabbed'],
+    paragraphs_enabled: true,
+    retyping_required: false,
+    error_penalty_wpm: 1,
+    practice_configuration_status: 'verified'
+  };
+}
+
+function createDb() {
+  const rows = Object.entries(DELHI_POLICE_HCM_PROFILES).map(([code, config], index) => ({
+    id: index + 1,
+    code,
+    name: code,
+    language: config.language,
+    status: 'active',
+    profile_configuration: JSON.stringify({ delhi_police_hcm_config: config })
+  }));
+  return { prepare: () => ({ all: async () => ({ results: rows }) }) };
+}
+
+test('registers both Delhi Police HCM language variants with fixed timed-practice rules', () => {
+  assert.deepEqual(Object.keys(DELHI_POLICE_HCM_PROFILES).sort(), ['DELHI_POLICE_HCM_EN', 'DELHI_POLICE_HCM_HI']);
+  assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').durationSeconds, 600);
+  assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').minimumWords, 400);
+  assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_HI').minimumWords, 350);
+  assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_HI').inputMode, 'paper-to-screen');
+});
+
+test('activates existing Delhi Police HCM English and Hindi source profiles through native runtime', async () => {
+  const db = createDb();
+  const cases = [
+    ['delhi-police-hcm-english-typing-skill-test', 'English', 'DELHI_POLICE_HCM_EN'],
+    ['delhi-police-hcm-hindi-typing-skill-test', 'Hindi - Mangal Inscript / Remington GAIL / Kruti Dev', 'DELHI_POLICE_HCM_HI']
+  ];
+  for (const [slug, language, code] of cases) {
+    const runtime = await getNativeDelhiPoliceHcmPracticeRuntime(db, {
+      source_profile_slug: slug,
+      language,
+      ar_practice_configuration: sourceConfig(code.endsWith('_HI') ? 'Hindi' : 'English')
+    });
+    assert.equal(runtime.nativePracticeEngine, true, slug);
+    assert.deepEqual(runtime.nativePracticeProfiles.map(item => item.code), [code]);
+  }
+});
+
+test('Delhi Police HCM source profiles can activate provisionally without claiming official verification', () => {
+  for (const [slug, language] of [
+    ['delhi-police-hcm-english-typing-skill-test', 'English'],
+    ['delhi-police-hcm-hindi-typing-skill-test', 'Hindi']
+  ]) {
+    const config = sourceConfig(language);
+    const compatibility = assessArPracticeCompatibility({
+      source_profile_slug: slug,
+      verification_status: 'provisional',
+      source_notes: { practice_configuration_status: 'verified' },
+      nativePracticeEngine: true,
+      nativePracticeProfiles: [{ code: language === 'Hindi' ? 'DELHI_POLICE_HCM_HI' : 'DELHI_POLICE_HCM_EN' }],
+      ar_practice_configuration: config,
+      official_rules: { status: 'pending_official_notice' }
+    });
+    assert.equal(compatibility.canActivate, true, slug);
+    assert.equal(compatibility.activationMode, 'native_delhi_police_hcm');
+    assert.equal(compatibility.verificationStatus, 'provisional');
+    assert.deepEqual(compatibility.blockers, []);
+  }
+});
+
+test('HCM source profiles remain blocked if their native examination profile is unavailable', () => {
+  const compatibility = assessArPracticeCompatibility({
+    source_profile_slug: 'delhi-police-hcm-english-typing-skill-test',
+    verification_status: 'provisional',
+    source_notes: { practice_configuration_status: 'verified' },
+    nativePracticeEngine: false,
+    ar_practice_configuration: sourceConfig('English')
+  });
+  assert.equal(compatibility.canActivate, false);
+  assert.ok(compatibility.blockers.some(item => item.includes('native Delhi Police HCM')));
+});
+
+test('Admin profile screen exposes native HCM configuration and save workflow', async () => {
+  const html = await read('admin-ar-exam-profiles.html');
+  const controller = await read('src/components/admin-ar-exam-profiles.js');
+  const api = await read('src/index.js');
+  assert.match(html, /Delhi Police HCM · Native examination profiles/);
+  assert.match(html, /hcm-native-form/);
+  assert.match(controller, /hcmProfiles = examinations\.filter/);
+  assert.match(controller, /validateHcmConfig/);
+  assert.match(controller, /delhi_police_hcm_config:config/);
+  assert.match(api, /Delhi Police HCM configuration is invalid/);
+});
+
+test('HCM source-profile migration preserves the existing Delhi Police group and keeps official verification pending', async () => {
+  const migration = await read('migrations/0017_delhi_police_hcm_source_profile_activation.sql');
+  assert.match(migration, /75b54f21-7780-4788-8457-c2615e9e7a0c/);
+  assert.match(migration, /a6a13260-4175-4122-b252-a84431433239/);
+  assert.match(migration, /practice_configuration_status/);
+  assert.match(migration, /pending_official_notice/);
+  assert.match(migration, /verification_status = 'provisional'/);
+  assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
+});
