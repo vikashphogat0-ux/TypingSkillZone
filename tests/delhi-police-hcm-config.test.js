@@ -108,3 +108,10 @@ test('profile rejects invalid duration, minimum speed and editing policy overrid
   assert.equal(invalid.configurationValid,false);
   assert.ok(invalid.configurationErrors.length>=4);
 });
+
+test('Hindi profile exposes the configured keyboard choices without inventing an English layout', () => {
+  assert.deepEqual(hindi.keyboardOptions, ['Mangal Inscript', 'Remington GAIL', 'Kruti Dev']);
+  assert.deepEqual(english.keyboardOptions, []);
+  const rows = getEvaluationPresentation({code:'DELHI_POLICE_HCM_HI'});
+  assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value.includes('Mangal Inscript')&&value.includes('Kruti Dev')));
+});
