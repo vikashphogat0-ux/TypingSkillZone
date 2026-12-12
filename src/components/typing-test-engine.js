@@ -99,9 +99,9 @@ function setModalConfig(){
  const values=[
   formatTime(testConfig.duration),testConfig.language,
   testConfig.backspaceAllowed?'Allowed':'Not allowed',
-  testConfig.aiimsCre?'Full + half mistake scoring':(testConfig.evaluationMode==='word'?'Whole-word':'Character-level'),
-  testConfig.aiimsCre?(testConfig.requiredNetWPM>0?testConfig.requiredNetWPM+' WPM':'No WPM threshold'):testConfig.requiredNetWPM+' WPM',
-  testConfig.aiimsCre?'Formula-based':testConfig.minAccuracy+'%'
+  testConfig.delhiPoliceHcm?'Whole-word · 1 WPM deducted per affected word':testConfig.aiimsCre?'Full + half mistake scoring':(testConfig.evaluationMode==='word'?'Whole-word':'Character-level'),
+  (testConfig.aiimsCre&&testConfig.requiredNetWPM===0)?'No WPM threshold':testConfig.requiredNetWPM+' WPM',
+  testConfig.delhiPoliceHcm?'25 marks · minimum 10':testConfig.aiimsCre?'Formula-based':testConfig.minAccuracy+'%'
  ];
  document.querySelectorAll('.config-list dd').forEach((node,index)=>{if(values[index]!==undefined)node.textContent=values[index];});
  elements.backspaceHint.hidden=false;
@@ -538,7 +538,7 @@ function showEndModal(result){
  const badge=$('qualification-badge');badge.textContent=result.qualified?'Qualified':'Not Qualified';badge.className='qualification-badge '+(result.qualified?'success':'danger');
  const list=$('requirements-list');list.replaceChildren();
  Object.entries(result.requirements).forEach(([key,item])=>{
-  const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='netWPM'?'Minimum Net WPM':key==='marks'?'Minimum Marks':key==='accuracy'?'Minimum Accuracy':key==='keystrokes'?'Minimum Keystrokes':'Maximum Errors';
+  const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='netWPM'?'Minimum Net WPM':key==='marks'?'Minimum Marks':key==='accuracy'?'Minimum Accuracy':key==='keystrokes'?'Minimum Keystrokes':key==='passageWords'?'Passage Words':key==='durationSeconds'?'Test Duration':'Maximum Errors';
   dd.textContent=String(item.achieved)+' / '+String(item.required)+' '+(item.met?'✓ Met':'✗ Not met');list.append(dt,dd);
  });
  if(testConfig?.ahcTyping || testConfig?.delhiPoliceHcm){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent='Marks Obtained';dd.textContent=String(result.marksObtained)+' / '+String(result.maximumMarks);list.append(dt,dd);}
