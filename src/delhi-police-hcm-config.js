@@ -1,0 +1,161 @@
+/**
+ * Delhi Police Head Constable (Ministerial) typing simulator profile.
+ *
+ * This profile implements the user-supplied examination policy. Marks slabs
+ * and passage-size targets are practice configuration inputs, not represented
+ * here as independently source-verified recruitment rules.
+ */
+export const DELHI_POLICE_HCM_RULESET_ID = 'DELHI_POLICE_HCM_TYPING_2025_USER_SUPPLIED_V1';
+export const DELHI_POLICE_HCM_SCORING_STRATEGY = 'delhi_police_hcm_marks_v1';
+
+const MARKS_SLABS = Object.freeze({
+  English: Object.freeze([
+    { min: 0, maxExclusive: 30, marks: 0, qualified: false },
+    { min: 30, maxExclusive: 31, marks: 10, qualified: true },
+    { min: 31, maxExclusive: 36, marks: 12, qualified: true },
+    { min: 36, maxExclusive: 41, marks: 15, qualified: true },
+    { min: 41, maxExclusive: 46, marks: 18, qualified: true },
+    { min: 46, maxExclusive: 51, marks: 21, qualified: true },
+    { min: 51, maxExclusive: Infinity, marks: 25, qualified: true }
+  ]),
+  Hindi: Object.freeze([
+    { min: 0, maxExclusive: 25, marks: 0, qualified: false },
+    { min: 25, maxExclusive: 26, marks: 10, qualified: true },
+    { min: 26, maxExclusive: 31, marks: 12, qualified: true },
+    { min: 31, maxExclusive: 36, marks: 15, qualified: true },
+    { min: 36, maxExclusive: 41, marks: 18, qualified: true },
+    { min: 41, maxExclusive: 46, marks: 21, qualified: true },
+    { min: 46, maxExclusive: Infinity, marks: 25, qualified: true }
+  ])
+});
+
+export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
+  DELHI_POLICE_HCM_EN: Object.freeze({
+    code: 'DELHI_POLICE_HCM_EN',
+    language: 'English',
+    durationSeconds: 600,
+    minimumNetWpm: 30,
+    minimumWords: 400,
+    minimumKeystrokes: 2000,
+    maximumMarks: 25,
+    minimumMarks: 10,
+    inputMode: 'paper-to-screen',
+    allowedInputModes: ['paper-to-screen'],
+    backspaceAllowed: true,
+    retypeAllowed: true,
+    evaluationMode: 'whole-word',
+    errorPenaltyWpm: 1,
+    scoringStrategy: DELHI_POLICE_HCM_SCORING_STRATEGY,
+    scoringPolicyId: DELHI_POLICE_HCM_RULESET_ID,
+    marksSlabs: MARKS_SLABS.English
+  }),
+  DELHI_POLICE_HCM_HI: Object.freeze({
+    code: 'DELHI_POLICE_HCM_HI',
+    language: 'Hindi',
+    durationSeconds: 600,
+    minimumNetWpm: 25,
+    minimumWords: 350,
+    minimumKeystrokes: 1750,
+    maximumMarks: 25,
+    minimumMarks: 10,
+    inputMode: 'paper-to-screen',
+    allowedInputModes: ['paper-to-screen'],
+    backspaceAllowed: true,
+    retypeAllowed: true,
+    evaluationMode: 'whole-word',
+    errorPenaltyWpm: 1,
+    scoringStrategy: DELHI_POLICE_HCM_SCORING_STRATEGY,
+    scoringPolicyId: DELHI_POLICE_HCM_RULESET_ID,
+    marksSlabs: MARKS_SLABS.Hindi
+  })
+});
+
+function readObject(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try { const parsed = JSON.parse(value); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}; }
+    catch { return {}; }
+  }
+  return {};
+}
+
+export function getDelhiPoliceHcmProfile(examOrCode) {
+  const exam = examOrCode && typeof examOrCode === 'object' ? examOrCode : null;
+  const code = String(exam ? (exam.code ?? exam.exam_code ?? '') : (examOrCode ?? '')).trim().toUpperCase();
+  const base = DELHI_POLICE_HCM_PROFILES[code];
+  if (!base) return null;
+  const stored = readObject(exam?.profile_configuration ?? exam?.exam_profile_configuration);
+  const override = readObject(exam?.delhi_police_hcm_config ?? stored.delhi_police_hcm_config);
+  const profile = { ...base, ...override, code, marksSlabs: base.marksSlabs };
+  profile.configurationErrors = [];
+  if (Number(profile.durationSeconds) !== 600) profile.configurationErrors.push('Delhi Police HCM typing duration must be exactly 600 seconds.');
+  if (Number(profile.minimumNetWpm) !== (base.language === 'English' ? 30 : 25)) profile.configurationErrors.push('The minimum net-WPM threshold does not match the configured language.');
+  if (Number(profile.minimumWords) !== base.minimumWords) profile.configurationErrors.push('The minimum passage word count does not match the configured language.');
+  if (profile.inputMode !== 'paper-to-screen') profile.configurationErrors.push('Delhi Police HCM timed attempts must use paper-to-screen mode.');
+  if (profile.backspaceAllowed !== true) profile.configurationErrors.push('Backspace must remain enabled for this configured profile.');
+  if (profile.retypeAllowed !== true) profile.configurationErrors.push('Retyping must remain enabled for this configured profile.');
+  profile.configurationValid = profile.configurationErrors.length === 0;
+  return profile;
+}
+
+export function countDelhiPoliceHcmWords(text) {
+  const source = String(text ?? '').trim();
+  return source ? source.split(/\s+/u).length : 0;
+}
+
+export function validateDelhiPoliceHcmPassage(examOrCode, content) {
+  const profile = getDelhiPoliceHcmProfile(examOrCode);
+  if (!profile) return null;
+  if (!profile.configurationValid) return 'Delhi Police HCM profile is invalid: ' + profile.configurationErrors.join(' ');
+  const words = countDelhiPoliceHcmWords(content);
+  if (words < profile.minimumWords) {
+    return 'Delhi Police HCM ' + profile.language + ' passage requires at least ' +
+      profile.minimumWords.toLocaleString('en-IN') + ' words; this passage has ' +
+      words.toLocaleString('en-IN') + '.';
+  }
+  return null;
+}
+
+export function evaluateDelhiPoliceHcmTyping({ analysis, typedText, durationSeconds = 600, profile }) {
+  if (!profile || !analysis || !profile.configurationValid) {
+    throw new TypeError('Delhi Police HCM scoring requires a valid language profile and typing analysis.');
+  }
+  const duration = Number(durationSeconds);
+  if (duration !== 600) throw new RangeError('Delhi Police HCM timed scoring requires exactly 600 seconds.');
+  const typedWords = Math.max(0, Number(analysis.wordStats?.typedWords) || 0);
+  const detectedMistakes = Math.max(0, Number(analysis.summary?.wordErrorCount) || 0);
+  const grossWpm = Number((typedWords / 10).toFixed(2));
+  const netWpm = Number(Math.max(0, grossWpm - detectedMistakes).toFixed(2));
+  const slab = profile.marksSlabs.find(item => netWpm >= item.min && netWpm < item.maxExclusive);
+  const marksObtained = slab?.marks ?? 0;
+  const qualified = netWpm >= profile.minimumNetWpm && marksObtained >= profile.minimumMarks;
+  const accuracy = typedWords ? Number((Math.max(0, typedWords - detectedMistakes) / typedWords * 100).toFixed(2)) : 0;
+  return {
+    grossWPM: grossWpm,
+    netWPM: netWpm,
+    accuracy,
+    errorCount: detectedMistakes,
+    typedWords,
+    correctWords: Math.max(0, Number(analysis.wordStats?.exactWords) || 0),
+    wrongWords: Math.max(0, Number(analysis.wordStats?.substitutions) || 0) + Math.max(0, Number(analysis.wordStats?.spellingErrors) || 0),
+    omittedWords: Math.max(0, Number(analysis.wordStats?.omissions) || 0),
+    extraWords: Math.max(0, Number(analysis.wordStats?.extraWords) || 0),
+    marksObtained,
+    maximumMarks: profile.maximumMarks,
+    minimumMarks: profile.minimumMarks,
+    minimumNetWPM: profile.minimumNetWpm,
+    elapsed: duration,
+    durationSeconds: duration,
+    qualified,
+    qualification: qualified ? 'Qualified' : 'Not Qualified',
+    scoringPolicyId: profile.scoringPolicyId,
+    scoringStrategy: profile.scoringStrategy,
+    mistakePolicy: 'One whole-word mistake = one WPM deducted; no half mistakes.',
+    requirements: {
+      netWPM: { required: profile.minimumNetWpm, achieved: netWpm, met: netWpm >= profile.minimumNetWpm },
+      marks: { required: profile.minimumMarks, achieved: marksObtained, met: marksObtained >= profile.minimumMarks },
+      durationSeconds: { required: 600, achieved: duration, met: true },
+      passageWords: { required: profile.minimumWords, achieved: Number(analysis.wordStats?.referenceWords) || 0, met: (Number(analysis.wordStats?.referenceWords) || 0) >= profile.minimumWords }
+    }
+  };
+}
