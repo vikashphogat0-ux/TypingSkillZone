@@ -8,6 +8,7 @@ import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluat
 import { registerArExamProfileRoutes } from './routes/ar-exam-profiles.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
+import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping, validateDelhiPoliceHcmPassage } from './delhi-police-hcm-config.js';
 import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
 import { getPracticeInputPolicy } from './practice-profile-policy.js';
 
@@ -385,6 +386,8 @@ function timestampAfterSeconds(seconds) {
 }
 
 function validateExamPassageRules(exam, content, format, formatterConfig) {
+  const delhiPoliceHcmError = validateDelhiPoliceHcmPassage(exam, content);
+  if (delhiPoliceHcmError) return delhiPoliceHcmError;
   const profile = getAiimsCreProfile(exam);
   if (profile) {
     if (!profile.passageFormats.includes(format)) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
@@ -1802,6 +1805,8 @@ app.get('/api/exams/:code', async (c) => {
   if (!exam) return c.json({ error: 'Exam not found.' }, 404);
   const config = getAiimsCreProfile(exam);
   const ahcConfig = getAhcTypingProfile(exam);
+  const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
+  if (delhiPoliceHcmConfig) exam.delhi_police_hcm_config = { ...delhiPoliceHcmConfig };
   if (ahcConfig) exam.ahc_typing_config = { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode };
   if (config) exam.aiims_cre_config = {
     ...config,
@@ -2014,7 +2019,10 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const analysis = analyzeTyping(source, transcript);
   const aiimsProfile = getAiimsCreProfile(record);
   const ahcProfile = getAhcTypingProfile(record);
-  const score = ahcProfile
+  const delhiPoliceHcmProfile = getDelhiPoliceHcmProfile(record);
+  const score = delhiPoliceHcmProfile
+    ? evaluateDelhiPoliceHcmTyping({ analysis, typedText: transcript, durationSeconds: delhiPoliceHcmProfile.durationSeconds, profile: delhiPoliceHcmProfile })
+    : ahcProfile
     ? evaluateAhcTyping({ analysis, durationSeconds: Number(record.time_taken) || ahcProfile.durationSeconds, profile: ahcProfile })
     : aiimsProfile
     ? applyAiimsCreQualification(evaluateAiimsCreTyping({
@@ -2084,7 +2092,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       errors: score.errorCount,
       durationSeconds: score.elapsed,
       language: record.passage_language || record.exam_language || '—',
-      evaluationMode: ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : (record.evaluation_mode || 'character'),
+      evaluationMode: delhiPoliceHcmProfile ? 'Delhi Police HCM one-word/one-WPM scoring' : ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : (record.evaluation_mode || 'character'),
       errorPenalty: aiimsProfile ? 50 : Number(record.error_penalty ?? 1),
       fullMistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
       halfMistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
