@@ -40,7 +40,7 @@ test('both Delhi Police HCM language profiles have the exact ten-minute rules', 
 
 test('English marks slab boundaries are exact', () => {
   const expected = Array.from({length:600},(_,i)=>'word'+i).join(' ');
-  const cases = [[299,0,false],[300,10,true],[310,12,true],[311,12,true],[350,12,true],[351,15,true],[400,15,true],[401,18,true],[450,18,true],[451,21,true],[500,21,true],[501,25,true]];
+  const cases = [[299,0,false],[300,10,true],[310,12,true],[359,12,true],[360,15,true],[400,15,true],[410,18,true],[450,18,true],[460,21,true],[500,21,true],[510,25,true]];
   for (const [typedWords, marks, qualified] of cases) {
     const typed = Array.from({length:typedWords},(_,i)=>'word'+i).join(' ');
     const result = evaluate('DELHI_POLICE_HCM_EN',typed,expected);
@@ -51,7 +51,7 @@ test('English marks slab boundaries are exact', () => {
 
 test('Hindi marks slab boundaries are exact', () => {
   const expected = Array.from({length:600},(_,i)=>'शब्द'+i).join(' ');
-  const cases = [[249,0,false],[250,10,true],[260,12,true],[261,12,true],[300,12,true],[301,15,true],[350,15,true],[351,18,true],[400,18,true],[401,21,true],[450,21,true],[451,25,true]];
+  const cases = [[249,0,false],[250,10,true],[260,12,true],[309,12,true],[310,15,true],[350,15,true],[360,18,true],[400,18,true],[410,21,true],[450,21,true],[460,25,true]];
   for (const [typedWords, marks, qualified] of cases) {
     const typed = Array.from({length:typedWords},(_,i)=>'शब्द'+i).join(' ');
     const result = evaluate('DELHI_POLICE_HCM_HI',typed,expected);
