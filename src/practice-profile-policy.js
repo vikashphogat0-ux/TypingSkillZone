@@ -46,6 +46,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['English / Hindi marks slabs', bands],
       ['Passage requirement', passageWords + ' words minimum (user-supplied configuration)'],
       ['Backspace and retyping', 'Allowed; candidate may correct/retype within the 10-minute limit'],
+      ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev; confirm applicable recruitment-cycle instructions' : 'No specific English keyboard layout configured'],
       ['Policy provenance', 'Simulator configuration from user-supplied rules; official notice verification pending']
     ];
   }
