@@ -69,22 +69,24 @@ export function assessArPracticeCompatibility(profile) {
   }
   const sourceSlug = String(profile?.source_profile_slug ?? profile?.slug ?? '');
   const isAhcSourceProfile = sourceSlug.startsWith('allahabad-high-court-');
+  const isDelhiPoliceHcmSourceProfile = sourceSlug.startsWith('delhi-police-hcm-');
   const nativePracticeEngine = profile?.nativePracticeEngine === true;
   const notesValue = profile?.source_notes ?? profile?.sourceNotes ?? {};
   const sourceNotes = typeof notesValue === 'string' ? (() => { try { return JSON.parse(notesValue); } catch { return {}; } })() : notesValue;
   const practiceConfigurationVerified = sourceNotes.practice_configuration_status === 'verified';
   const nativeAhcPractice = isAhcSourceProfile && nativePracticeEngine && practiceConfigurationVerified;
+  const nativeDelhiPoliceHcmPractice = isDelhiPoliceHcmSourceProfile && nativePracticeEngine && practiceConfigurationVerified;
 
-  if (config.marks_based === true && !nativeAhcPractice) {
+  if (config.marks_based === true && !nativeAhcPractice && !nativeDelhiPoliceHcmPractice) {
     blockers.push('Marks-based scoring is indicated, but its formula is not specified.');
   }
-  if (isUnstated(config.scoring_formula) && !nativeAhcPractice) blockers.push('The source scoring formula is not stated.');
+  if (isUnstated(config.scoring_formula) && !nativeAhcPractice && !nativeDelhiPoliceHcmPractice) blockers.push('The source scoring formula is not stated.');
   if (isUnstated(config.backspace_rule)) blockers.push('Backspace treatment is not stated.');
   const explicitNoRelaxationPolicy = /no automatic error relaxation (?:is )?specified/i.test(String(config.error_relaxation_policy ?? ''));
   if ((isUnstated(config.error_limit_percentage) || Number(config.error_limit_percentage) === 0) && !explicitNoRelaxationPolicy) {
     blockers.push('The error-limit value is absent or ambiguous; zero is not interpreted as unlimited or zero-tolerance.');
   }
-  if (isUnstated(config.full_half_ignored_errors) && !nativeAhcPractice) blockers.push('Full, half and ignored-error treatment is not stated.');
+  if (isUnstated(config.full_half_ignored_errors) && !nativeAhcPractice && !nativeDelhiPoliceHcmPractice) blockers.push('Full, half and ignored-error treatment is not stated.');
   if (isUnstated(config.passage_format) && config.paragraphs_enabled !== false) {
     blockers.push('Passage formatting rules are not stated.');
   }
@@ -100,10 +102,11 @@ export function assessArPracticeCompatibility(profile) {
   const isAiimsSourceProfile = sourceSlug.startsWith('aiims-cre-');
   if (isAiimsSourceProfile && !nativePracticeEngine && !canonicalTemplateId) blockers.push('The native AIIMS CRE timed-practice profiles are not fully configured or active.');
   if (isAhcSourceProfile && !nativePracticeEngine && !canonicalTemplateId) blockers.push('The native TypingSkillZone AHC timed-practice profiles are not fully configured or active.');
+  if (isDelhiPoliceHcmSourceProfile && !nativePracticeEngine && !canonicalTemplateId) blockers.push('The native Delhi Police HCM English/Hindi timed-practice profiles are not fully configured or active.');
   const activationMode = nativePracticeEngine
-    ? (isAhcSourceProfile ? 'native_ahc_typing' : isAiimsSourceProfile ? 'native_aiims_cre' : 'native_timed_practice')
+    ? (isAhcSourceProfile ? 'native_ahc_typing' : isAiimsSourceProfile ? 'native_aiims_cre' : isDelhiPoliceHcmSourceProfile ? 'native_delhi_police_hcm' : 'native_timed_practice')
     : canonicalTemplateId ? 'canonical_template' : null;
-  const sourceVerificationSatisfied = verificationStatus === 'verified' || (nativeAhcPractice && verificationStatus === 'provisional');
+  const sourceVerificationSatisfied = verificationStatus === 'verified' || ((nativeAhcPractice || nativeDelhiPoliceHcmPractice) && verificationStatus === 'provisional');
   const canActivate = sourceVerificationSatisfied && blockers.length === 0 && Boolean(activationMode);
 
   return {
