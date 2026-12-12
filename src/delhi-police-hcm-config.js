@@ -123,7 +123,8 @@ export function evaluateDelhiPoliceHcmTyping({ analysis, typedText, durationSeco
   const duration = Number(durationSeconds);
   if (duration !== 600) throw new RangeError('Delhi Police HCM timed scoring requires exactly 600 seconds.');
   const typedWords = Math.max(0, Number(analysis.wordStats?.typedWords) || 0);
-  const detectedMistakes = Math.max(0, Number(analysis.summary?.wordErrorCount) || 0);
+  const rows = Array.isArray(analysis.rows) ? analysis.rows : [];
+  const detectedMistakes = rows.filter(row => row.status !== 'correct' || row.spacingError).length;
   const grossWpm = Number((typedWords / 10).toFixed(2));
   const netWpm = Number(Math.max(0, grossWpm - detectedMistakes).toFixed(2));
   const slab = profile.marksSlabs.find(item => netWpm >= item.min && netWpm < item.maxExclusive);
@@ -151,6 +152,7 @@ export function evaluateDelhiPoliceHcmTyping({ analysis, typedText, durationSeco
     scoringPolicyId: profile.scoringPolicyId,
     scoringStrategy: profile.scoringStrategy,
     mistakePolicy: 'One whole-word mistake = one WPM deducted; no half mistakes.',
+    deductionPerError: 1,
     requirements: {
       netWPM: { required: profile.minimumNetWpm, achieved: netWpm, met: netWpm >= profile.minimumNetWpm },
       marks: { required: profile.minimumMarks, achieved: marksObtained, met: marksObtained >= profile.minimumMarks },
