@@ -1,5 +1,6 @@
 import { assessArPracticeCompatibility, normalizeArSourceProfile, parseArDurationSeconds } from '../ar-exam-profile-config.js';
 import { getAhcTypingProfile } from '../ahc-typing-config.js';
+import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
 
 const jsonObject = value => {
   if (value && typeof value === 'object' && !Array.isArray(value)) return value;
@@ -110,11 +111,65 @@ export async function getNativeAhcPracticeRuntime(db, profile) {
   return { nativePracticeEngine: profiles.length === expected.length, nativePracticeProfiles: profiles };
 }
 
+
+export async function getNativeDelhiPoliceHcmPracticeRuntime(db, profile) {
+  const slug = String(profile?.source_profile_slug || profile?.slug || '');
+  const expectedBySlug = {
+    'delhi-police-hcm-english-typing-skill-test': ['DELHI_POLICE_HCM_EN'],
+    'delhi-police-hcm-hindi-typing-skill-test': ['DELHI_POLICE_HCM_HI']
+  };
+  const expected = expectedBySlug[slug];
+  if (!expected) return { nativePracticeEngine: false, nativePracticeProfiles: [] };
+  const rows = await db.prepare("SELECT id, code, name, language, status, profile_configuration FROM examinations WHERE code LIKE 'DELHI_POLICE_HCM_%' AND status = 'active' ORDER BY id").all();
+  const byCode = new Map((rows.results || []).map(row => [row.code, row]));
+  const source = jsonObject(profile.ar_practice_configuration);
+  const expectedDuration = parseArDurationSeconds(source.duration);
+  const sourceKeyboard = String(source.keyboard_layout_and_font || '').toLowerCase();
+  const sourceSettingsCompatible = source.passage_unit === 'words'
+    && source.scoring_unit === 'words'
+    && source.display_mode === 'unhighlighted'
+    && String(source.backspace_rule || '').toLowerCase() === 'full'
+    && String(source.input_mode || '').toLowerCase() === 'paper-to-screen'
+    && Number(source.passage_quantity) === Number(source.target_words)
+    && Number(source.maximum_marks) === 25
+    && Number(source.minimum_marks) === 10
+    && Number(source.error_penalty_wpm) === 1
+    && Number(source.minimum_net_wpm) > 0
+    && Array.isArray(source.passage_formats) && source.passage_formats.length > 0;
+  const isHindi = slug.endsWith('-hindi-typing-skill-test');
+  const profiles = [];
+  for (const code of expected) {
+    const exam = byCode.get(code);
+    if (!exam) continue;
+    const config = getDelhiPoliceHcmProfile(exam);
+    if (!config) continue;
+    const keyboardCompatible = config.keyboardOptions.every(option => sourceKeyboard.includes(String(option).toLowerCase()));
+    const valid = sourceSettingsCompatible
+      && Number(config.durationSeconds) === expectedDuration
+      && Number(config.minimumWords) === Number(source.target_words)
+      && Number(config.minimumNetWpm) === Number(source.minimum_net_wpm)
+      && Number(config.maximumMarks) === Number(source.maximum_marks)
+      && Number(config.minimumMarks) === Number(source.minimum_marks)
+      && config.inputMode === 'paper-to-screen'
+      && config.backspaceAllowed === true
+      && config.retypeAllowed === true
+      && config.evaluationMode === 'whole-word'
+      && Number(config.errorPenaltyWpm) === Number(source.error_penalty_wpm)
+      && config.configurationValid === true
+      && keyboardCompatible
+      && (isHindi ? config.language === 'Hindi' : config.language === 'English');
+    if (valid) profiles.push({ id: Number(exam.id), code: exam.code, name: exam.name, language: exam.language });
+  }
+  return { nativePracticeEngine: profiles.length === expected.length, nativePracticeProfiles: profiles };
+}
+
 async function getNativePracticeRuntime(db, profile) {
   const aiims = await getNativeAiimsPracticeRuntime(db, profile);
   if (aiims.nativePracticeEngine) return aiims;
   const ahc = await getNativeAhcPracticeRuntime(db, profile);
-  return ahc.nativePracticeEngine ? ahc : aiims;
+  if (ahc.nativePracticeEngine) return ahc;
+  const hcm = await getNativeDelhiPoliceHcmPracticeRuntime(db, profile);
+  return hcm.nativePracticeEngine ? hcm : aiims;
 }
 
 const activeGroupFilter = "LOWER(CAST(g.is_active AS TEXT)) IN ('1','true','t')";
