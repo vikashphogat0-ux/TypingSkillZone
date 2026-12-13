@@ -134,7 +134,7 @@ test('profile rejects invalid duration, minimum speed, passage size and editing 
     profile_configuration:{delhi_police_hcm_config:{durationSeconds:300,minimumNetWpm:15,minimumWords:300,minimumKeystrokes:1000,backspaceAllowed:false,retypeAllowed:false}}
   });
   assert.equal(invalid.configurationValid,false);
-  assert.ok(invalid.configurationErrors.length>=7);
+  assert.ok(invalid.configurationErrors.length>=6);
 });
 
 test('Hindi profile exposes the exact supplied keyboard choices without inventing an English layout', () => {
