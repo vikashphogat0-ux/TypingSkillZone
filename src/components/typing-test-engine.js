@@ -270,6 +270,15 @@ function normalizeLiveWord(value){
 }
 function updatePassageWordStates(){
  if(!passageWordElements.length)return;
+ // Exam profiles that suppress live error feedback must not leak correctness
+ // through the status counter or colored reference-word states.
+ if(testConfig?.showErrorsLive===false){
+  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
+  if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
+  if(elements.wordProgress)elements.wordProgress.hidden=false;
+  lastActivePassageWordIndex=-1;
+  return;
+ }
  if((testConfig?.aiimsCre&&!testConfig.aiimsCreConfig?.wordHighlightingEnabled)||(testConfig?.ahcTyping&&!testConfig.ahcTypingConfig?.wordHighlightingEnabled)){
   passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
   if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
