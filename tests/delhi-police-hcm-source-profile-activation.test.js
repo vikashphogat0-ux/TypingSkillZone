@@ -132,5 +132,9 @@ test('HCM source-profile migration preserves the existing Delhi Police group and
   assert.match(migration, /practice_configuration_status/);
   assert.match(migration, /pending_official_notice/);
   assert.match(migration, /verification_status = 'provisional'/);
+  assert.match(migration, /source_platform_ar_practice_configuration_before_native_hcm/);
+  assert.match(migration, /source_platform_official_rules_before_native_hcm/);
+  assert.match(migration, /official_rules = json_patch\\(COALESCE\\(official_rules/);
+  assert.match(migration, /json_type\\(COALESCE\\(source_notes/);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
 });
