@@ -202,7 +202,7 @@
       }
       const actions = document.createElement('div'); actions.className = 'profile-actions';
       const practice = document.createElement('a'); practice.className = 'btn btn-primary btn-sm';
-      practice.href = '/practice?profileId=' + encodeURIComponent(profile.id); practice.textContent = 'Open practice';
+      practice.href = '/practice?examId=' + encodeURIComponent(profile.exam_id); practice.textContent = 'Open practice';
       const history = document.createElement('a'); history.className = 'btn btn-outline btn-sm';
       history.href = '/results?profileId=' + encodeURIComponent(profile.id); history.textContent = 'View results';
       actions.append(practice, history);
