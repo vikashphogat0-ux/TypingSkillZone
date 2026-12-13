@@ -36,7 +36,7 @@ function sourceConfig(language) {
     error_display_during_test: 'hidden',
     retyping_allowed: true,
     error_categories: ['omissions','substitutions','extra words','punctuation','capitalization','spacing and gaps','paragraph errors'],
-    marks_slabs: (hindi ? [[25,26,10],[26,31,12],[31,36,15],[36,41,18],[41,46,21],[46,null,25]] : [[30,31,10],[31,36,12],[36,41,15],[41,46,18],[46,51,21],[51,null,25]]).map(([min,maxExclusive,marks]) => ({min,maxExclusive,marks})),
+    marks_slabs: (hindi ? [[0,25,0],[25,26,10],[26,31,12],[31,36,15],[36,41,18],[41,46,21],[46,null,25]] : [[0,30,0],[30,31,10],[31,36,12],[36,41,15],[41,46,18],[46,51,21],[51,null,25]]).map(([min,maxExclusive,marks]) => ({min,maxExclusive,marks})),
     input_mode: 'paper-to-screen',
     error_limit_percentage: null,
     error_relaxation_policy: 'No automatic error relaxation is specified. Each detected whole-word error deducts one WPM.',
