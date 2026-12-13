@@ -144,12 +144,13 @@ import { getEvaluationPresentation, getPracticeInputPolicy } from '../practice-p
     const code = String(exam.code || examCode).toUpperCase();
     const ahc = exam.ahc_typing_config || null;
     const aiims = exam.aiims_cre_config || null;
-    const durationMinutes = ahc ? Number(ahc.duration_seconds) / 60 : aiims ? Number(aiims.duration_seconds) / 60 : Number(exam.duration_minutes);
+    const delhiPoliceHcm = exam.delhi_police_hcm_config || null;
+    const durationMinutes = ahc ? Number(ahc.duration_seconds) / 60 : aiims ? Number(aiims.duration_seconds) / 60 : delhiPoliceHcm ? Number(delhiPoliceHcm.duration_seconds) / 60 : Number(exam.duration_minutes);
     const duration = Number.isFinite(durationMinutes) && durationMinutes > 0 ? durationMinutes + ' minutes' : 'Not configured';
-    const configuredSpeed = ahc ? ahc.minimum_net_wpm : aiims ? aiims.minimum_net_wpm : exam.passing_wpm;
+    const configuredSpeed = ahc ? ahc.minimum_net_wpm : aiims ? aiims.minimum_net_wpm : delhiPoliceHcm ? delhiPoliceHcm.minimum_net_wpm : exam.passing_wpm;
     const speed = configuredSpeed === null || configuredSpeed === undefined || configuredSpeed === 0 ? (aiims ? 'No WPM threshold' : 'Not configured') : String(configuredSpeed) + ' WPM';
-    const accuracy = ahc ? 'Marks-based qualification' : aiims ? 'Keystroke and speed gates' : Number(exam.passing_accuracy) > 0 ? String(exam.passing_accuracy) + '%' : 'Not configured';
-    const maxErrors = ahc ? 'Wrong/omitted-word marks formula' : aiims ? 'Full/half mistake penalty' : exam.max_errors === null || exam.max_errors === undefined ? 'No configured limit' : String(exam.max_errors);
+    const accuracy = ahc || delhiPoliceHcm ? 'Marks-based qualification' : aiims ? 'Keystroke and speed gates' : Number(exam.passing_accuracy) > 0 ? String(exam.passing_accuracy) + '%' : 'Not configured';
+    const maxErrors = ahc || delhiPoliceHcm ? 'Wrong/omitted-word marks formula' : aiims ? 'Full/half mistake penalty' : exam.max_errors === null || exam.max_errors === undefined ? 'No configured limit' : String(exam.max_errors);
 
     document.title = name + ' typing practice | Typing Skill Zone';
     const description = String(exam.description || '').trim();
