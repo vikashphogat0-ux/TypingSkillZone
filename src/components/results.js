@@ -121,8 +121,15 @@ function csv(){
 
 async function init(){
  if(!token){location.replace('/login?redirect='+encodeURIComponent('/results'));return;}
+ const params=new URLSearchParams(location.search);
+ const requestedProfileId=params.get('profileId')||params.get('examProfileId');
+ const profileId=requestedProfileId&&/^\\d+$/.test(requestedProfileId)?requestedProfileId:null;
+ if(requestedProfileId&&!profileId)throw new Error('Invalid examination profile filter.');
+ const resultsUrl=new URL('/api/results',location.origin);
+ resultsUrl.searchParams.set('limit','250');
+ if(profileId)resultsUrl.searchParams.set('profileId',profileId);
  const [resultData,examData]=await Promise.all([
-  api('/api/results?limit=250'),
+  api(resultsUrl.pathname+resultsUrl.search),
   api('/api/exams')
  ]);
  const names=new Map((examData.exams||[]).map(exam=>[String(exam.code).toUpperCase(),exam.name]));
