@@ -1069,3 +1069,16 @@
   .home-hero__lead { font-size:16px; }
   .home-preview__footer { flex-wrap:wrap; font-size:11px; }
 }
+
+
+/* Shared palette alignment with Phase 2 design tokens */
+:root {
+  --home-navy:#020923;
+  --home-navy-2:#141A32;
+  --home-blue:#2F6BFF;
+  --home-blue-dark:#2458DF;
+  --home-ink:#17243B;
+  --home-muted:#53647D;
+  --home-footer:#020923;
+  --home-radius:18px;
+}
