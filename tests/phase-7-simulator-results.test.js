@@ -15,7 +15,7 @@ test('exam profiles that disable live error feedback suppress counters and corre
 
 test('live correctness highlighting remains conditional on the selected exam profile', async () => {
   const engine = await read('src/components/typing-test-engine.js');
-  assert.match(engine, /if\(testConfig\?\.showErrorsLive===false\)[\s\S]*?return;[\s\S]*?const states=liveWordAligner\?\.getWordStates/);
+  assert.match(engine, /if\(testConfig&&!testConfig.showErrorsLive\)[\s\S]*?return;[\s\S]*?const states=liveWordAligner\?\.getWordStates/);
   assert.match(engine, /if\(elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=false/);
 });
 
@@ -27,7 +27,7 @@ test('result history table has a named keyboard-reachable scroll region', async 
 test('detailed result report returns to the passage library, not the generic exam catalogue', async () => {
   const html = await read('result-detail.html');
   const controller = await read('src/components/result-detail.js');
-  assert.match(html, /id="result-detail-passages"[^>]*href="\/passages"/);
+  assert.match(html, /<a href="\/passages"[^>]*id="result-detail-passages"/);
   assert.match(controller, /passagesLink\.href='\/passages\?examCode='/);
   assert.match(controller, /retake\.href='\/test\/'/);
 });
