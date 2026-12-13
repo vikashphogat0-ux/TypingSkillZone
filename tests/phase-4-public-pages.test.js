@@ -48,8 +48,8 @@ test('About, catalogue and exam-detail public pages retain responsive readable s
   const about = read('src/styles/about.css');
   const catalogue = read('src/styles/exams-page.css');
   const detail = read('src/styles/exam-detail.css');
-  assert.match(about, /\.about-value-card p\s*\{\s*font-size:\s*15px/);
-  assert.match(about, /@media\s*\(max-width:\s*700px\)[\s\S]*?\.about-value-card p[\s\S]*?font-size:\s*14px/);
+  assert.match(about, /\.about-hero p,[\s\S]*?\.about-value-card p,[\s\S]*?font-size:\s*15px/);
+  assert.match(about, /@media\s*\(max-width:\s*700px\)[\s\S]*?\.about-hero p,[\s\S]*?\.about-value-card p,[\s\S]*?font-size:\s*14px/);
   assert.match(catalogue, /\.catalogue-footer__group a\s*\{\s*font-size:\s*14px/);
   assert.match(detail, /\.exam-detail-info-row dt,[\s\S]*?font-size:\s*14px/);
   assert.match(detail, /@media\s*\(max-width:\s*620px\)[\s\S]*?\.exam-detail-description\s*\{\s*font-size:\s*14px/);
