@@ -54,6 +54,7 @@ SET
     '$.error_categories',
       json('["omissions","substitutions","extra words","punctuation","capitalization","spacing and gaps","paragraph errors"]'),
     '$.error_display_during_test', 'hidden',
+    '$.retyping_allowed', json('true'),
     '$.keyboard_layout_and_font', CASE
       WHEN source_profile_slug = 'delhi-police-hcm-hindi-typing-skill-test'
         THEN 'Mangal Inscript, Remington GAIL and Kruti Dev 010 (user-supplied simulator options).'
