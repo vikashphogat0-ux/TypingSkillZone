@@ -126,7 +126,7 @@ test('Admin profile screen exposes native HCM configuration and save workflow', 
 });
 
 test('HCM source-profile migration preserves the existing Delhi Police group and keeps official verification pending', async () => {
-  const migration = await read('migrations/0017_delhi_police_hcm_source_profile_activation.sql');
+  const migration = await read('migrations/0020_delhi_police_hcm_source_profile_activation.sql');
   assert.match(migration, /75b54f21-7780-4788-8457-c2615e9e7a0c/);
   assert.match(migration, /a6a13260-4175-4122-b252-a84431433239/);
   assert.match(migration, /practice_configuration_status/);
