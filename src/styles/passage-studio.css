@@ -385,3 +385,99 @@ body:not(.home-page) .passage-studio {
   -webkit-box-orient:vertical;
   -webkit-line-clamp:2;
 }
+
+
+/* Phase 6 — Passage Studio readability and responsive administration */
+#passage-studio .studio-hero p:last-child,
+#passage-studio .studio-section-heading p:not(.studio-kicker),
+#passage-studio .library-heading p:not(.studio-kicker),
+#passage-studio .metadata-note p,
+#passage-studio .source-meta,
+#passage-studio .validation-item,
+#passage-studio .release-footnote,
+#passage-studio .field-hint,
+#passage-studio .structured-block-text {
+  font-size: 12px;
+}
+#passage-studio .studio-kicker { font-size: 11px; }
+#passage-studio .studio-metric span,
+#passage-studio .studio-metric small,
+#passage-studio .workflow-step small,
+#passage-studio .studio-step-tag,
+#passage-studio .soft-tag,
+#passage-studio .source-lock,
+#passage-studio .studio-save-state,
+#passage-studio .queue-file-main small,
+#passage-studio .queue-file-status,
+#passage-studio .structured-block-confidence {
+  font-size: 11px;
+}
+#passage-studio .workflow-step strong,
+#passage-studio .panel-title strong,
+#passage-studio .studio-form-grid label,
+#passage-studio .formatter-settings label,
+#passage-studio .source-approval label,
+#passage-studio .assignment-target-grid label,
+#passage-studio .format-choice strong,
+#passage-studio .release-summary strong,
+#passage-studio .version-row strong,
+#passage-studio .queue-header strong,
+#passage-studio .queue-header span {
+  font-size: 12px;
+}
+#passage-studio .studio-form-grid input,
+#passage-studio .studio-form-grid select,
+#passage-studio .formatter-settings input,
+#passage-studio .formatter-settings select,
+#passage-studio .source-approval input,
+#passage-studio .assignment-target-grid input,
+#passage-studio .assignment-target-grid select,
+#passage-studio .library-toolbar input,
+#passage-studio .library-toolbar select,
+#passage-studio .bulk-toolbar select,
+#passage-studio .schedule-row input {
+  font-size: 13px;
+}
+#passage-studio .content-panel textarea { font-size: 13px; }
+#passage-studio .studio-table th { font-size: 11px; }
+#passage-studio .studio-table td { font-size: 12px; }
+#passage-studio .passage-title-cell strong { font-size: 12px; }
+#passage-studio .passage-title-cell small,
+#passage-studio .group-list-row > span,
+#passage-studio .existing-assignment-row > span,
+#passage-studio .version-row small,
+#passage-studio .release-summary span,
+#passage-studio .schedule-row label {
+  font-size: 11px;
+}
+#passage-studio .library-panel .table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#passage-studio .library-panel .table-wrapper:focus-visible {
+  outline: 3px solid #1769ff;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  #passage-studio .studio-hero { align-items: stretch; flex-direction: column; }
+  #passage-studio .studio-hero-actions { width: 100%; }
+  #passage-studio .studio-hero-actions .btn { flex: 1 1 auto; }
+  #passage-studio .studio-workflow { align-items: stretch; flex-direction: column; }
+  #passage-studio .workflow-connector { width: 100%; min-width: 0; height: 1px; flex: 0 0 1px; }
+  #passage-studio .workflow-step small { white-space: normal; }
+  #passage-studio .studio-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #passage-studio .studio-ingest-grid,
+  #passage-studio .content-integrity-grid,
+  #passage-studio .release-grid { grid-template-columns: minmax(0, 1fr); }
+  #passage-studio .formatter-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  #passage-studio .studio-metrics { grid-template-columns: minmax(0, 1fr); }
+  #passage-studio .formatter-settings,
+  #passage-studio .studio-form-grid { grid-template-columns: minmax(0, 1fr); }
+  #passage-studio .studio-form-grid .form-field--full { grid-column: auto; }
+  #passage-studio .panel-title,
+  #passage-studio .library-heading { align-items: flex-start; flex-direction: column; }
+}
