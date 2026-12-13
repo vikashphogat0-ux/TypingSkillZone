@@ -2359,7 +2359,7 @@ app.get('/faq', (c) => c.redirect('/#home-faq-title', 302));
 app.get('/about', (c) => serveStaticPage(c, '/about.html'));
 app.get('/exams/:examCode', (c) => serveStaticPage(c, '/exam-detail.html', { code: c.req.param('examCode') }));
 app.get('/exam-profiles/:slug', (c) => serveStaticPage(c, '/ar-exam-profile.html', { slug: c.req.param('slug') }));
-app.get('/test/:profileId/next', (c) => c.redirect('/passages?profileId=' + encodeURIComponent(c.req.param('profileId')), 302));
+app.get('/test/:profileId/next', (c) => c.redirect('/practice?profileId=' + encodeURIComponent(c.req.param('profileId')), 302));
 app.get('/test/:profileId/:passageId', (c) => {
   const profileId = c.req.param('profileId');
   const passageId = c.req.param('passageId');
