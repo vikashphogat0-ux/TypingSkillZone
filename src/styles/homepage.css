@@ -1050,3 +1050,22 @@
   .home-navigation__mobile-actions { border-top-color:rgba(255,255,255,.15); }
   .home-navigation__mobile-actions a:not(.home-button) { color:#FFFFFF; }
 }
+
+/* Phase 2 readability and responsive refinements */
+.home-hero { background:#020923; }
+.home-hero__notes span { font-size:13px; }
+.home-preview__passage p { font-size:13px; line-height:1.75; }
+.home-preview__typing p { font-size:12px; }
+.home-preview__footer { color:#53647d; font-size:11px; }
+.home-preview__footer span:first-child { color:#40516b; }
+.home-hero__notes span,
+.home-feature-card p,
+.home-step p,
+.home-faq-item p { color:#53647d; }
+.home-feature-card p { font-size:14px; line-height:1.7; }
+.home-hero__notes { gap:12px 18px; }
+@media (max-width:640px) {
+  .home-hero h1 { font-size:clamp(36px,10vw,48px); line-height:1.04; letter-spacing:-1.1px; }
+  .home-hero__lead { font-size:16px; }
+  .home-preview__footer { flex-wrap:wrap; font-size:11px; }
+}
