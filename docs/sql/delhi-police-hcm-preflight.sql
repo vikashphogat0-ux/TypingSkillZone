@@ -12,7 +12,7 @@ ORDER BY name;
 -- 2. Migration 0014 prerequisite: profile_configuration must exist.
 PRAGMA table_info(examinations);
 
--- 3. Migration 0017 source-profile columns.
+-- 3. Migration 0020 source-profile columns.
 PRAGMA table_info(exam_source_profiles);
 
 -- 4. Existing HCM examination rows; review any existing row before re-application.
@@ -52,7 +52,7 @@ WHERE g.source_group_slug = 'delhi-police'
 ORDER BY gp.display_order;
 
 -- 7. Report whether a Wrangler D1 migration ledger table exists.
--- Its presence/absence alone does not prove whether migrations 0016/0017 ran.
+-- Its presence/absence alone does not prove whether migrations 0019/0020 ran.
 SELECT name
 FROM sqlite_master
 WHERE type = 'table' AND name = 'd1_migrations';

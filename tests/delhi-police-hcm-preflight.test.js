@@ -30,6 +30,8 @@ test('HCM preflight checks both native exam codes and exact source-profile ident
     assert.ok(sql.includes(id));
   }
   assert.ok(sql.includes("g.source_group_slug = 'delhi-police'"));
+  assert.match(sql, /Migration 0020 source-profile columns/);
+  assert.match(sql, /migrations 0019\/0020/);
 });
 
 test('preflight documentation explicitly forbids inferring migration history from ledger absence', () => {
