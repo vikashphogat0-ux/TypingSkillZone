@@ -2339,14 +2339,16 @@ const pageAliases = {
   '/privacy': '/privacy.html',
   '/terms': '/terms.html',
   '/contact': '/contact.html',
-  '/guidelines': '/resources.html',
-  '/keyboard-layouts': '/resources.html',
-  '/help': '/resources.html'
+  '/resources': '/resources.html'
 };
 
 for (const [route, asset] of Object.entries(pageAliases)) {
   app.get(route, (c) => serveStaticPage(c, asset));
 }
+
+app.get('/guidelines', (c) => c.redirect('/resources#guidelines', 302));
+app.get('/keyboard-layouts', (c) => c.redirect('/resources#keyboard-layouts', 302));
+app.get('/help', (c) => c.redirect('/resources#faq', 302));
 
 app.get('/results/:resultId', (c) => {
   const resultId = Number(c.req.param('resultId'));
