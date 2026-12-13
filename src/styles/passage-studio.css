@@ -265,10 +265,10 @@ body:not(.home-page) .passage-studio {
 
 /* Passage Studio palette alignment */
 #passage-studio { color:#17243B; }
-#passage-studio .studio-kicker { color:#1769FF; }
+#passage-studio .studio-kicker { color:#2F6BFF; }
 #passage-studio .studio-panel { border-color:#E3E9F2; background:#FFFFFF; }
-#passage-studio .btn-primary { color:#FFFFFF; background:#1769FF; border-color:#1769FF; }
-#passage-studio .btn-secondary { color:#101C35; background:#EAF1FF; border-color:#D7E4FC; }
+#passage-studio .btn-primary { color:#FFFFFF; background:#2F6BFF; border-color:#2F6BFF; }
+#passage-studio .btn-secondary { color:#020923; background:#EAF1FF; border-color:#D7E4FC; }
 
 
 /* Paper preview — TypingSkillZone identity, inspired by paper-to-screen exam sheets */
@@ -296,21 +296,21 @@ body:not(.home-page) .passage-studio {
   flex:0 0 38px;
   place-items:center;
   border-radius:10px;
-  background:#101C35;
+  background:#020923;
   color:#fff;
   font:700 12px "IBM Plex Sans",sans-serif;
   letter-spacing:.04em;
 }
 .exam-paper-brand>div { display:grid; gap:2px; }
-.exam-paper-brand>div strong { color:#101C35; font-size:14px; letter-spacing:.01em; }
-.exam-paper-brand>div small { color:#66758B; font-size:9px; font-weight:700; letter-spacing:.11em; }
+.exam-paper-brand>div strong { color:#020923; font-size:14px; letter-spacing:.01em; }
+.exam-paper-brand>div small { color:#53647D; font-size:9px; font-weight:700; letter-spacing:.11em; }
 .exam-paper-brand-tag {
   margin-left:auto;
   padding:6px 9px;
   border:1px solid #E3E9F2;
   border-radius:6px;
   background:#F4F7FC;
-  color:#66758B;
+  color:#53647D;
   font-size:9px;
   font-weight:800;
   letter-spacing:.08em;
@@ -323,7 +323,7 @@ body:not(.home-page) .passage-studio {
 }
 .exam-paper-heading p {
   margin:0;
-  color:#1769FF;
+  color:#2F6BFF;
   font-size:10px;
   font-weight:800;
   letter-spacing:.08em;
@@ -336,7 +336,7 @@ body:not(.home-page) .passage-studio {
   line-height:1.35;
   overflow-wrap:anywhere;
 }
-.exam-paper-heading>span { color:#66758B; font:500 9px "IBM Plex Mono",monospace; letter-spacing:.035em; }
+.exam-paper-heading>span { color:#53647D; font:500 9px "IBM Plex Mono",monospace; letter-spacing:.035em; }
 .exam-paper-body {
   width:100%;
   max-width:100%;
@@ -356,7 +356,7 @@ body:not(.home-page) .passage-studio {
   gap:10px 22px;
   padding:11px 0 0;
   border-top:1px solid #E3E9F2;
-  color:#66758B;
+  color:#53647D;
   font-size:10px;
 }
 .exam-paper-metrics strong { color:#17243B; font:600 11px "IBM Plex Mono",monospace; }
