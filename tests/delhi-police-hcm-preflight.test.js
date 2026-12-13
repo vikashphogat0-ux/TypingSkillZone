@@ -33,7 +33,7 @@ test('HCM preflight checks both native exam codes and exact source-profile ident
 });
 
 test('preflight documentation explicitly forbids inferring migration history from ledger absence', () => {
-  assert.match(documentation, /does not prove that every repository migration ran in order/i);
+  assert.match(documentation, /cannot prove that every repository migration ran in order/i);
   assert.match(documentation, /Do not infer that an absent .*d1_migrations.* table means those migrations are pending/i);
   assert.match(documentation, /does not apply migrations or change data/i);
 });
