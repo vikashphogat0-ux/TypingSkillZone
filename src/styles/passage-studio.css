@@ -385,3 +385,34 @@ body:not(.home-page) .passage-studio {
   -webkit-box-orient:vertical;
   -webkit-line-clamp:2;
 }
+
+/* Phase 2 — Passage Studio readability and touch targets */
+.passage-studio { font-size:14px; }
+.studio-hero p:last-child { color:#53647d; font-size:14px; }
+.studio-save-state,
+.studio-metric small,
+.passage-title-cell small { color:#53647d; font-size:12px; }
+.studio-metric span { color:#53647d; font-size:12px; }
+.workflow-step,
+.workflow-step small { font-size:13px; }
+.studio-table th { color:#43536d; font-size:12px; }
+.studio-table td { color:#33445d; font-size:13px; }
+.passage-title-cell strong { font-size:13px; }
+.passage-period { font-size:11px; }
+.passage-actions button { min-height:36px !important; font-size:12px !important; }
+.bulk-toolbar span,
+.bulk-toolbar select { font-size:12px; }
+.studio-table input[type="checkbox"] { width:18px; height:18px; }
+.library-panel { overflow:visible; }
+.library-panel .table-wrapper { max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+@media (max-width:900px) {
+  .studio-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .studio-hero { align-items:flex-start; flex-direction:column; }
+  .studio-hero-actions { width:100%; }
+}
+@media (max-width:560px) {
+  .studio-metrics { grid-template-columns:1fr 1fr; gap:8px; }
+  .studio-metric { padding:12px; }
+  .studio-metric strong { font-size:22px; }
+  .studio-workflow { align-items:flex-start; flex-direction:column; }
+}
