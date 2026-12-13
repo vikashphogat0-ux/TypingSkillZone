@@ -135,8 +135,16 @@ export async function getNativeDelhiPoliceHcmPracticeRuntime(db, profile) {
     && Number(source.minimum_marks) === 10
     && Number(source.error_penalty_wpm) === 1
     && Number(source.minimum_net_wpm) > 0
+    && source.gross_wpm_formula === '(total keystrokes / 5) / 10'
+    && source.net_wpm_formula === 'gross WPM - whole-word error count'
+    && source.error_counting_unit === 'affected whole word'
+    && source.error_display_during_test === 'hidden'
+    && source.retyping_allowed === true
+    && Array.isArray(source.error_categories)
+    && ['omissions','substitutions','extra words','punctuation','capitalization','spacing and gaps','paragraph errors'].every(item => source.error_categories.includes(item))
     && Array.isArray(source.passage_formats) && source.passage_formats.length > 0;
   const isHindi = slug.endsWith('-hindi-typing-skill-test');
+  const sourceSlabs = Array.isArray(source.marks_slabs) ? source.marks_slabs : [];
   const profiles = [];
   for (const code of expected) {
     const exam = byCode.get(code);
@@ -147,6 +155,7 @@ export async function getNativeDelhiPoliceHcmPracticeRuntime(db, profile) {
     const valid = sourceSettingsCompatible
       && Number(config.durationSeconds) === expectedDuration
       && Number(config.minimumWords) === Number(source.target_words)
+      && Number(config.minimumKeystrokes) === Number(source.minimum_keystrokes)
       && Number(config.minimumNetWpm) === Number(source.minimum_net_wpm)
       && Number(config.maximumMarks) === Number(source.maximum_marks)
       && Number(config.minimumMarks) === Number(source.minimum_marks)
@@ -155,6 +164,7 @@ export async function getNativeDelhiPoliceHcmPracticeRuntime(db, profile) {
       && config.retypeAllowed === true
       && config.evaluationMode === 'whole-word'
       && Number(config.errorPenaltyWpm) === Number(source.error_penalty_wpm)
+      && JSON.stringify(sourceSlabs.map(item => ({ min: Number(item.min), maxExclusive: item.maxExclusive === null ? null : Number(item.maxExclusive), marks: Number(item.marks) }))) === JSON.stringify(config.marksSlabs.map(item => ({ min: item.min, maxExclusive: Number.isFinite(item.maxExclusive) ? item.maxExclusive : null, marks: item.marks })))
       && config.configurationValid === true
       && keyboardCompatible
       && (isHindi ? config.language === 'Hindi' : config.language === 'English');

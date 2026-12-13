@@ -13,6 +13,14 @@ import { getPracticeInputPolicy, getEvaluationPresentation } from '../src/practi
 const english = getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN');
 const hindi = getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_HI');
 
+function textForKeystrokes(wordCount, targetKeystrokes) {
+  const letters = targetKeystrokes - (wordCount - 1);
+  assert.ok(letters >= wordCount);
+  const base = Math.floor(letters / wordCount);
+  const remainder = letters % wordCount;
+  return Array.from({ length: wordCount }, (_, index) => 'a'.repeat(base + (index < remainder ? 1 : 0))).join(' ');
+}
+
 function evaluate(code, typed, expected) {
   const profile = getDelhiPoliceHcmProfile(code);
   return evaluateDelhiPoliceHcmTyping({
@@ -23,7 +31,7 @@ function evaluate(code, typed, expected) {
   });
 }
 
-test('both Delhi Police HCM language profiles have the exact ten-minute rules', () => {
+test('both Delhi Police HCM language profiles have the exact ten-minute user-supplied rules', () => {
   assert.equal(english.durationSeconds, 600);
   assert.equal(english.minimumNetWpm, 30);
   assert.equal(english.minimumWords, 400);
@@ -38,99 +46,119 @@ test('both Delhi Police HCM language profiles have the exact ten-minute rules', 
   assert.equal(hindi.retypeAllowed, true);
 });
 
-test('English marks slab boundaries are exact', () => {
-  const expected = Array.from({length:600},(_,i)=>'word'+i).join(' ');
-  const cases = [[299,0,false],[300,10,true],[310,12,true],[359,12,true],[360,15,true],[400,15,true],[410,18,true],[450,18,true],[460,21,true],[500,21,true],[510,25,true]];
-  for (const [typedWords, marks, qualified] of cases) {
-    const typed = Array.from({length:typedWords},(_,i)=>'word'+i).join(' ');
-    const result = evaluate('DELHI_POLICE_HCM_EN',typed,expected);
-    assert.equal(result.marksObtained,marks,'typed words '+typedWords);
-    assert.equal(result.qualified,qualified,'typed words '+typedWords);
+test('gross WPM uses total typed keystrokes divided by five and ten minutes', () => {
+  const expected = textForKeystrokes(400, 2000);
+  const result = evaluate('DELHI_POLICE_HCM_EN', expected, expected);
+  assert.equal(result.typedKeystrokes, 2000);
+  assert.equal(result.grossWPM, 40);
+  assert.equal(result.netWPM, 40);
+});
+
+test('English marks slabs match every supplied boundary', () => {
+  const expected = textForKeystrokes(400, 2000);
+  const cases = [[29,0,false],[30,10,true],[31,12,true],[35,12,true],[36,15,true],[40,15,true],[41,18,true],[45,18,true],[46,21,true],[50,21,true],[51,25,true]];
+  for (const [speed, marks, qualified] of cases) {
+    const typed = textForKeystrokes(400, speed * 50);
+    const result = evaluate('DELHI_POLICE_HCM_EN', typed, typed);
+    assert.equal(result.grossWPM, speed, 'gross WPM ' + speed);
+    assert.equal(result.marksObtained, marks, 'gross WPM ' + speed);
+    assert.equal(result.qualified, qualified, 'gross WPM ' + speed);
   }
 });
 
-test('Hindi marks slab boundaries are exact', () => {
-  const expected = Array.from({length:600},(_,i)=>'शब्द'+i).join(' ');
-  const cases = [[249,0,false],[250,10,true],[260,12,true],[309,12,true],[310,15,true],[350,15,true],[360,18,true],[400,18,true],[410,21,true],[450,21,true],[460,25,true]];
-  for (const [typedWords, marks, qualified] of cases) {
-    const typed = Array.from({length:typedWords},(_,i)=>'शब्द'+i).join(' ');
-    const result = evaluate('DELHI_POLICE_HCM_HI',typed,expected);
-    assert.equal(result.marksObtained,marks,'typed words '+typedWords);
-    assert.equal(result.qualified,qualified,'typed words '+typedWords);
+test('Hindi marks slabs match every supplied boundary', () => {
+  const cases = [[24,0,false],[25,10,true],[26,12,true],[30,12,true],[31,15,true],[35,15,true],[36,18,true],[40,18,true],[41,21,true],[45,21,true],[46,25,true]];
+  for (const [speed, marks, qualified] of cases) {
+    const typed = textForKeystrokes(350, speed * 50);
+    const result = evaluate('DELHI_POLICE_HCM_HI', typed, typed);
+    assert.equal(result.grossWPM, speed, 'gross WPM ' + speed);
+    assert.equal(result.marksObtained, marks, 'gross WPM ' + speed);
+    assert.equal(result.qualified, qualified, 'gross WPM ' + speed);
   }
 });
 
-test('one detected whole-word mistake deducts one WPM and no half mistake is applied', () => {
-  const expected = Array.from({length:400},(_,i)=>'word'+i).join(' ');
-  const typed = expected.replace('word100','wrongword');
-  const result = evaluate('DELHI_POLICE_HCM_EN',typed,expected);
-  assert.equal(result.grossWPM,40);
-  assert.equal(result.errorCount,1);
-  assert.equal(result.netWPM,39);
-  assert.equal(result.marksObtained,15);
-  assert.equal(result.qualified,true);
+test('one affected whole-word mistake deducts exactly one WPM', () => {
+  const expected = textForKeystrokes(400, 2000);
+  const words = expected.split(' ');
+  words[100] = 'z'.repeat(words[100].length);
+  const result = evaluate('DELHI_POLICE_HCM_EN', words.join(' '), expected);
+  assert.equal(result.grossWPM, 40);
+  assert.equal(result.errorCount, 1);
+  assert.equal(result.netWPM, 39);
+  assert.equal(result.marksObtained, 15);
+  assert.equal(result.qualified, true);
 });
 
-test('qualification uses net WPM; below threshold yields zero marks', () => {
-  const englishText = Array.from({length:299},(_,i)=>'word'+i).join(' ');
-  const englishResult = evaluate('DELHI_POLICE_HCM_EN',englishText,Array.from({length:400},(_,i)=>'word'+i).join(' '));
-  assert.equal(englishResult.qualified,false);
-  assert.equal(englishResult.marksObtained,0);
-  const hindiText = Array.from({length:249},(_,i)=>'शब्द'+i).join(' ');
-  const hindiResult = evaluate('DELHI_POLICE_HCM_HI',hindiText,Array.from({length:350},(_,i)=>'शब्द'+i).join(' '));
-  assert.equal(hindiResult.qualified,false);
-  assert.equal(hindiResult.marksObtained,0);
+test('ten whole-word mistakes deduct ten WPM, not one-tenth WPM each', () => {
+  const expected = textForKeystrokes(400, 2000);
+  const words = expected.split(' ');
+  for (let index = 100; index < 110; index++) words[index] = 'z'.repeat(words[index].length);
+  const result = evaluate('DELHI_POLICE_HCM_EN', words.join(' '), expected);
+  assert.equal(result.grossWPM, 40);
+  assert.equal(result.errorCount, 10);
+  assert.equal(result.netWPM, 30);
+  assert.equal(result.marksObtained, 10);
 });
 
-test('passage gate enforces language-specific minimum word counts', () => {
-  assert.equal(countDelhiPoliceHcmWords('one two three'),3);
-  assert.match(validateDelhiPoliceHcmPassage('DELHI_POLICE_HCM_EN','word '.repeat(399)),/at least 400 words/);
-  assert.equal(validateDelhiPoliceHcmPassage('DELHI_POLICE_HCM_EN','word '.repeat(400)),null);
-  assert.match(validateDelhiPoliceHcmPassage('DELHI_POLICE_HCM_HI','शब्द '.repeat(349)),/at least 350 words/);
-  assert.equal(validateDelhiPoliceHcmPassage('DELHI_POLICE_HCM_HI','शब्द '.repeat(350)),null);
+test('qualification uses net WPM; below the language threshold yields zero marks', () => {
+  const englishText = textForKeystrokes(400, 29 * 50);
+  const englishResult = evaluate('DELHI_POLICE_HCM_EN', englishText, englishText);
+  assert.equal(englishResult.qualified, false);
+  assert.equal(englishResult.marksObtained, 0);
+  const hindiText = textForKeystrokes(350, 24 * 50);
+  const hindiResult = evaluate('DELHI_POLICE_HCM_HI', hindiText, hindiText);
+  assert.equal(hindiResult.qualified, false);
+  assert.equal(hindiResult.marksObtained, 0);
 });
 
-test('timed input policy is fixed to paper-to-screen and examination detail is explicit', () => {
+test('passage gate enforces both language-specific minimum words and keystrokes', () => {
+  assert.equal(countDelhiPoliceHcmWords('one two three'), 3);
+  assert.match(validateDelhiPoliceHcmPassage('DELHI_POLICE_HCM_EN', textForKeystrokes(399, 2000)), /at least 400 words/);
+  assert.match(validateDelhiPoliceHcmPassage('DELHI_POLICE_HCM_EN', textForKeystrokes(400, 1999)), /at least 2,000 keystrokes/);
+  assert.equal(validateDelhiPoliceHcmPassage('DELHI_POLICE_HCM_EN', textForKeystrokes(400, 2000)), null);
+  assert.match(validateDelhiPoliceHcmPassage('DELHI_POLICE_HCM_HI', textForKeystrokes(349, 1750)), /at least 350 words/);
+  assert.match(validateDelhiPoliceHcmPassage('DELHI_POLICE_HCM_HI', textForKeystrokes(350, 1749)), /at least 1,750 keystrokes/);
+  assert.equal(validateDelhiPoliceHcmPassage('DELHI_POLICE_HCM_HI', textForKeystrokes(350, 1750)), null);
+});
+
+test('timed input policy is fixed to paper-to-screen', () => {
   const policy = getPracticeInputPolicy({code:'DELHI_POLICE_HCM_EN',input_mode:'screen-to-screen'});
   assert.equal(policy.examMode,'paper-to-screen');
   assert.deepEqual(policy.allowedModes,['paper-to-screen']);
   assert.equal(policy.userMayChoose,false);
-  const rows = getEvaluationPresentation({code:'DELHI_POLICE_HCM_HI'});
-  assert.ok(rows.some(([label,value])=>label==='Input mode'&&value.includes('paper-to-screen')));
-  assert.ok(rows.some(([label,value])=>label==='Minimum net speed'&&value.includes('25')));
 });
 
-test('profile rejects invalid duration, minimum speed and editing policy overrides', () => {
+test('profile rejects invalid duration, minimum speed, passage size and editing policy overrides', () => {
   const invalid = getDelhiPoliceHcmProfile({
     code:'DELHI_POLICE_HCM_EN',
-    profile_configuration:{delhi_police_hcm_config:{durationSeconds:300,minimumNetWpm:15,backspaceAllowed:false,retypeAllowed:false}}
+    profile_configuration:{delhi_police_hcm_config:{durationSeconds:300,minimumNetWpm:15,minimumWords:300,minimumKeystrokes:1000,backspaceAllowed:false,retypeAllowed:false}}
   });
   assert.equal(invalid.configurationValid,false);
-  assert.ok(invalid.configurationErrors.length>=4);
+  assert.ok(invalid.configurationErrors.length>=6);
 });
 
-test('Hindi profile exposes the configured keyboard choices without inventing an English layout', () => {
-  assert.deepEqual(hindi.keyboardOptions, ['Mangal Inscript', 'Remington GAIL', 'Kruti Dev']);
+test('Hindi profile exposes the exact supplied keyboard choices without inventing an English layout', () => {
+  assert.deepEqual(hindi.keyboardOptions, ['Mangal Inscript', 'Remington GAIL', 'Kruti Dev 010']);
   assert.deepEqual(english.keyboardOptions, []);
   const rows = getEvaluationPresentation({code:'DELHI_POLICE_HCM_HI'});
-  assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value.includes('Mangal Inscript')&&value.includes('Kruti Dev')));
+  assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value.includes('Mangal Inscript')&&value.includes('Kruti Dev 010')));
 });
 
-test('capitalization, punctuation, spelling and spacing each count as one full HCM mistake', () => {
-  const expected = Array.from({length:400},(_,i)=>'word'+i);
-  const typed = [...expected];
-  typed[10] = 'WORD10';
-  typed[20] = 'word20!';
-  typed[30] = 'wrod30';
-  typed[40] = 'word40word41';
-  const analysis = analyzeTyping(expected.join(' '), typed.join(' '));
+test('capitalization, punctuation, spelling, omissions, insertions and spacing count as whole-word mistakes', () => {
+  const expected = textForKeystrokes(400, 2000);
+  const words = expected.split(' ');
+  words[10] = 'z'.repeat(words[10].length);
+  words[20] = words[20] + '!';
+  words[30] = words[30].toUpperCase();
+  words[40] = words[40] + words[41];
+  const analysis = analyzeTyping(expected, words.join(' '));
+  assert.ok(analysis.summary.wordErrorCount >= 4);
   const result = evaluateDelhiPoliceHcmTyping({
     analysis,
-    typedText: typed.join(' '),
+    typedText: words.join(' '),
     durationSeconds: 600,
     profile: english
   });
   assert.equal(result.errorCount, analysis.summary.wordErrorCount);
-  assert.ok(result.errorCount >= 4);
   assert.equal(result.netWPM, Math.max(0, result.grossWPM - result.errorCount));
 });

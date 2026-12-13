@@ -39,15 +39,18 @@ export function getEvaluationPresentation(exam = {}) {
       ['Duration', '10 minutes (600 seconds)'],
       ['Input mode', 'Printed hard-copy passage · paper-to-screen'],
       ['Scoring unit', 'One wrong word = one WPM deduction; no half mistakes'],
-      ['Gross speed', '(typed words ÷ 10 minutes)'],
-      ['Net speed', 'Gross WPM − wrong-word count'],
+      ['Gross speed', '(total keystrokes ÷ 5) ÷ 10 minutes'],
+      ['Net speed', 'Gross WPM − total whole-word mistakes (1 mistake = 1 WPM)'],
       ['Minimum net speed', minimum + ' WPM; below threshold is disqualified'],
       ['Marks', 'Out of 25; minimum 10 marks to qualify'],
       ['English / Hindi marks slabs', bands],
-      ['Passage requirement', passageWords + ' words minimum (user-supplied configuration)'],
-      ['Backspace and retyping', 'Allowed; candidate may correct/retype within the 10-minute limit'],
-      ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev; confirm applicable recruitment-cycle instructions' : 'No specific English keyboard layout configured'],
-      ['Policy provenance', 'Simulator configuration from user-supplied rules; official notice verification pending']
+      ['Passage requirement', passageWords + ' words and ' + (hindi ? '1,750' : '2,000') + ' keystrokes minimum'],
+      ['Backspace and retyping', 'Backspace enabled; candidate may correct or retype from the beginning within the 10-minute limit'],
+      ['Error display', 'Hidden during the timed test; detailed errors shown in the result'],
+      ['Counted errors', 'Omissions, substitutions, extra words, punctuation, capitalization, spacing/gaps and paragraph errors; one affected whole word = one mistake'],
+      ['Passage formatting', 'Continuous, paragraph and tabbed formats are supported'],
+      ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev 010 (user-supplied simulator options)' : 'No specific English keyboard layout configured'],
+      ['Policy provenance', 'Verified against the user-supplied TypingSkillZone simulator specification; not an official recruitment certification']
     ];
   }
   const ahc = exam.ahc_typing_config || exam.ahcTypingConfig;

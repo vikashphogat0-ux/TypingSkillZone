@@ -5,6 +5,8 @@
  * and passage-size targets are practice configuration inputs, not represented
  * here as independently source-verified recruitment rules.
  */
+import { countKeystrokes } from './typing-evaluator.js';
+
 export const DELHI_POLICE_HCM_RULESET_ID = 'DELHI_POLICE_HCM_TYPING_2025_USER_SUPPLIED_V1';
 export const DELHI_POLICE_HCM_SCORING_STRATEGY = 'delhi_police_hcm_marks_v1';
 
@@ -53,7 +55,7 @@ export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
   DELHI_POLICE_HCM_HI: Object.freeze({
     code: 'DELHI_POLICE_HCM_HI',
     language: 'Hindi',
-    keyboardOptions: ['Mangal Inscript', 'Remington GAIL', 'Kruti Dev'],
+    keyboardOptions: ['Mangal Inscript', 'Remington GAIL', 'Kruti Dev 010'],
     durationSeconds: 600,
     minimumNetWpm: 25,
     minimumWords: 350,
@@ -93,6 +95,11 @@ export function getDelhiPoliceHcmProfile(examOrCode) {
   if (Number(profile.durationSeconds) !== 600) profile.configurationErrors.push('Delhi Police HCM typing duration must be exactly 600 seconds.');
   if (Number(profile.minimumNetWpm) !== (base.language === 'English' ? 30 : 25)) profile.configurationErrors.push('The minimum net-WPM threshold does not match the configured language.');
   if (Number(profile.minimumWords) !== base.minimumWords) profile.configurationErrors.push('The minimum passage word count does not match the configured language.');
+  if (Number(profile.minimumKeystrokes) !== base.minimumKeystrokes) profile.configurationErrors.push('The minimum passage keystroke count does not match the configured language.');
+  if (Number(profile.maximumMarks) !== 25 || Number(profile.minimumMarks) !== 10) profile.configurationErrors.push('The HCM marks range must be exactly 10 to 25 marks.');
+  if (profile.evaluationMode !== 'whole-word') profile.configurationErrors.push('HCM scoring must use whole-word error counting.');
+  if (Number(profile.errorPenaltyWpm) !== 1) profile.configurationErrors.push('Each affected whole-word mistake must deduct exactly one WPM.');
+  if (profile.scoringStrategy !== DELHI_POLICE_HCM_SCORING_STRATEGY) profile.configurationErrors.push('The HCM marks-slab scoring strategy is not configured.');
   if (profile.inputMode !== 'paper-to-screen') profile.configurationErrors.push('Delhi Police HCM timed attempts must use paper-to-screen mode.');
   if (profile.backspaceAllowed !== true) profile.configurationErrors.push('Backspace must remain enabled for this configured profile.');
   if (profile.retypeAllowed !== true) profile.configurationErrors.push('Retyping must remain enabled for this configured profile.');
@@ -110,10 +117,16 @@ export function validateDelhiPoliceHcmPassage(examOrCode, content) {
   if (!profile) return null;
   if (!profile.configurationValid) return 'Delhi Police HCM profile is invalid: ' + profile.configurationErrors.join(' ');
   const words = countDelhiPoliceHcmWords(content);
+  const keystrokes = countKeystrokes(content);
   if (words < profile.minimumWords) {
     return 'Delhi Police HCM ' + profile.language + ' passage requires at least ' +
       profile.minimumWords.toLocaleString('en-IN') + ' words; this passage has ' +
       words.toLocaleString('en-IN') + '.';
+  }
+  if (keystrokes < profile.minimumKeystrokes) {
+    return 'Delhi Police HCM ' + profile.language + ' passage requires at least ' +
+      profile.minimumKeystrokes.toLocaleString('en-IN') + ' keystrokes; this passage has ' +
+      keystrokes.toLocaleString('en-IN') + '.';
   }
   return null;
 }
@@ -125,8 +138,9 @@ export function evaluateDelhiPoliceHcmTyping({ analysis, typedText, durationSeco
   const duration = Number(durationSeconds);
   if (duration !== 600) throw new RangeError('Delhi Police HCM timed scoring requires exactly 600 seconds.');
   const typedWords = Math.max(0, Number(analysis.wordStats?.typedWords) || 0);
+  const typedKeystrokes = countKeystrokes(typedText);
   const detectedMistakes = Math.max(0, Number(analysis.summary?.wordErrorCount) || 0);
-  const grossWpm = Number((typedWords / 10).toFixed(2));
+  const grossWpm = Number(((typedKeystrokes / 5) / (duration / 60)).toFixed(2));
   const netWpm = Number(Math.max(0, grossWpm - detectedMistakes).toFixed(2));
   const slab = profile.marksSlabs.find(item => netWpm >= item.min && netWpm < item.maxExclusive);
   const marksObtained = slab?.marks ?? 0;
@@ -138,7 +152,8 @@ export function evaluateDelhiPoliceHcmTyping({ analysis, typedText, durationSeco
     accuracy,
     errorCount: detectedMistakes,
     typedWords,
-    typedLength: Array.from(String(typedText ?? '')).length,
+    typedKeystrokes,
+    typedLength: typedKeystrokes,
     correctWords: Math.max(0, Number(analysis.wordStats?.exactWords) || 0),
     wrongWords: Math.max(0, Number(analysis.wordStats?.substitutions) || 0) + Math.max(0, Number(analysis.wordStats?.spellingErrors) || 0),
     omittedWords: Math.max(0, Number(analysis.wordStats?.omissions) || 0),
@@ -159,6 +174,7 @@ export function evaluateDelhiPoliceHcmTyping({ analysis, typedText, durationSeco
       netWPM: { required: profile.minimumNetWpm, achieved: netWpm, met: netWpm >= profile.minimumNetWpm },
       marks: { required: profile.minimumMarks, achieved: marksObtained, met: marksObtained >= profile.minimumMarks },
       durationSeconds: { required: 600, achieved: duration, met: true },
+      keystrokes: { required: null, achieved: typedKeystrokes, met: true },
       passageWords: { required: profile.minimumWords, achieved: Number(analysis.wordStats?.referenceWords) || 0, met: (Number(analysis.wordStats?.referenceWords) || 0) >= profile.minimumWords }
     }
   };
