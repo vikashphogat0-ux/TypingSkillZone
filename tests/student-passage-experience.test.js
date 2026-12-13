@@ -118,7 +118,7 @@ test('live progress updates during typing while performance metrics remain hidde
 });
 
 test('completed attempt records keyboard metrics and links to its saved report', () => {
-  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig\.ahcTyping\?'AHC_WORD_MARKS':testConfig\.aiimsCre\?'AIIMS_CRE_15_MIN_50_STROKE':null/);
+  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig\.delhiPoliceHcm\?'DELHI_POLICE_HCM_MARKS':testConfig\.ahcTyping\?'AHC_WORD_MARKS':testConfig\.aiimsCre\?'AIIMS_CRE_15_MIN_50_STROKE':null/);
   assert.match(testEngine, /sessionId:state\.sessionId/);
   assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\)/);
   assert.match(testEngine, /savedResultId=Number\(saved\?\.result\?\.id\)/);
@@ -268,7 +268,7 @@ test('typing workspace displays the actual textarea transcript without a transpa
 test('result API accepts display mode and attempt mode metadata sent with saved sessions', () => {
   assert.match(indexSource, /displayMode: z\.enum\(\['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted'\]\)\.optional\(\)/);
   assert.match(indexSource, /attemptMode: z\.enum\(\['exam', 'mock', 'practice'\]\)\.optional\(\)/);
-  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig\.ahcTyping\?'AHC_WORD_MARKS':testConfig\.aiimsCre\?'AIIMS_CRE_15_MIN_50_STROKE':null/);
+  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig\.delhiPoliceHcm\?'DELHI_POLICE_HCM_MARKS':testConfig\.ahcTyping\?'AHC_WORD_MARKS':testConfig\.aiimsCre\?'AIIMS_CRE_15_MIN_50_STROKE':null/);
 });
 
 test('API validation errors are surfaced as useful text instead of object coercion', () => {

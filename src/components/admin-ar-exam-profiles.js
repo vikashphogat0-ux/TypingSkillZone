@@ -2,7 +2,7 @@
   'use strict';
   const $ = selector => document.querySelector(selector);
   const token = (() => { try { return localStorage.getItem('tsz_auth_token'); } catch { return null; } })();
-  let profiles = [], groups = [], templates = [], examinations = [], selected = null, nativeProfiles = [], selectedNative = null, ahcProfiles = [], selectedAhc = null;
+  let profiles = [], groups = [], templates = [], examinations = [], selected = null, nativeProfiles = [], selectedNative = null, ahcProfiles = [], selectedAhc = null, hcmProfiles = [], selectedHcm = null;
   const api = async (url, options = {}) => {
     const response = await fetch(url, { ...options, headers: { Authorization: 'Bearer ' + token, Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } });
     const data = await response.json().catch(() => ({}));
@@ -53,7 +53,7 @@
     const blockers = profile.practiceCompatibility?.blockers || [];
     if (blockers.length) blockers.forEach(message => { const li = document.createElement('li'); li.textContent = message; $('#ar-admin-blockers').append(li); });
     else { const li = document.createElement('li'); li.textContent = 'No compatibility blockers detected.'; $('#ar-admin-blockers').append(li); }
-    $('#ar-admin-activation-note').textContent = profile.practiceCompatibility?.canActivate ? (profile.practiceCompatibility.activationMode === 'native_aiims_cre' ? 'Active through the native AIIMS CRE timed-practice engine. Passage upload is not required for activation.' : profile.practiceCompatibility.activationMode === 'native_ahc_typing' ? 'Active through the TypingSkillZone AHC timed-practice engine. Passage upload is not required for activation.' : 'Eligible for canonical template use.') : 'Not eligible for activation until the configured practice engine is available and all required practice settings are valid.';
+    $('#ar-admin-activation-note').textContent = profile.practiceCompatibility?.canActivate ? (profile.practiceCompatibility.activationMode === 'native_aiims_cre' ? 'Active through the native AIIMS CRE timed-practice engine. Passage upload is not required for activation.' : profile.practiceCompatibility.activationMode === 'native_ahc_typing' ? 'Active through the TypingSkillZone AHC timed-practice engine. Passage upload is not required for activation.' : profile.practiceCompatibility.activationMode === 'native_delhi_police_hcm' ? 'Active through the native Delhi Police HCM English/Hindi timed-practice engine. Official recruitment notice verification remains pending. Passage upload is managed separately.' : 'Eligible for canonical template use.') : 'Not eligible for activation until the configured practice engine is available and all required practice settings are valid.';
     $('#ar-admin-editor').hidden = false;
   }
   function selectProfile(slug) {
@@ -139,6 +139,45 @@
     return config;
   }
 
+
+  function readHcmConfig(exam) {
+    let stored = exam.profile_configuration || {};
+    if (typeof stored === 'string') { try { stored = JSON.parse(stored); } catch { stored = {}; } }
+    return stored.delhi_police_hcm_config && typeof stored.delhi_police_hcm_config === 'object' ? stored.delhi_police_hcm_config : {};
+  }
+  function renderHcmProfiles() {
+    const body = $('#hcm-native-table'); body.replaceChildren();
+    $('#hcm-native-count').textContent = hcmProfiles.length + ' Delhi Police HCM profiles';
+    if (!hcmProfiles.length) { const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=8;cell.className='empty-row';cell.textContent='No Delhi Police HCM profiles are registered.';row.append(cell);body.append(row);return; }
+    hcmProfiles.forEach(exam => {
+      const config=readHcmConfig(exam),row=document.createElement('tr');
+      const name=document.createElement('td'),title=document.createElement('strong'),code=document.createElement('small');title.textContent=exam.name;code.textContent=exam.code;name.append(title,code);
+      const language=document.createElement('td');language.textContent=(config.language||exam.language)+' / '+((config.keyboardOptions||[]).join(', ')||exam.keyboard);
+      const duration=document.createElement('td');duration.textContent=(Number(config.durationSeconds||exam.duration_minutes*60)/60)+' min';
+      const words=document.createElement('td');words.textContent=Number(config.minimumWords||0).toLocaleString('en-IN');
+      const speed=document.createElement('td');speed.textContent=String(config.minimumNetWpm??exam.passing_wpm)+' net WPM';
+      const marks=document.createElement('td');marks.textContent=String(config.minimumMarks??10)+' / '+String(config.maximumMarks??25);
+      const status=document.createElement('td');status.textContent=exam.status||'—';
+      const action=document.createElement('td'),button=document.createElement('button');button.type='button';button.className='btn btn-outline btn-sm';button.textContent='Edit configuration';button.addEventListener('click',()=>editHcmProfile(exam));action.append(button);
+      row.append(name,language,duration,words,speed,marks,status,action);body.append(row);
+    });
+  }
+  function editHcmProfile(exam) {
+    selectedHcm=exam;$('#hcm-native-editor-title').textContent=exam.name;$('#hcm-native-editor-code').textContent=exam.code;
+    $('#hcm-native-config').value=pretty(readHcmConfig(exam));$('#hcm-native-message').textContent='';
+    $('#hcm-native-editor').hidden=false;$('#hcm-native-editor').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function validateHcmConfig(config) {
+    if(!config||typeof config!=='object'||Array.isArray(config))throw new Error('Configuration must be a JSON object.');
+    const hindi=String(selectedHcm?.code||'').endsWith('_HI');
+    const expected={durationSeconds:600,minimumNetWpm:hindi?25:30,minimumWords:hindi?350:400,minimumKeystrokes:hindi?1750:2000,maximumMarks:25,minimumMarks:10,errorPenaltyWpm:1};
+    for(const [field,value] of Object.entries(expected))if(Number(config[field])!==value)throw new Error(field+' is fixed by the current Delhi Police HCM practice profile and cannot be changed here.');
+    if(config.language!==(hindi?'Hindi':'English'))throw new Error('HCM profile language cannot be changed.');
+    if(config.inputMode!=='paper-to-screen'||config.backspaceAllowed!==true||config.retypeAllowed!==true||config.evaluationMode!=='whole-word')throw new Error('HCM interface rules must remain paper-to-screen, Backspace enabled, retyping enabled and whole-word evaluation.');
+    const keyboard=hindi?['Mangal Inscript','Remington GAIL','Kruti Dev']:[];
+    if(JSON.stringify(config.keyboardOptions)!==JSON.stringify(keyboard))throw new Error('HCM keyboard options must match the configured language profile.');
+    return config;
+  }
   function readNativeConfig(exam) {
     let stored = exam.profile_configuration || {};
     if (typeof stored === 'string') { try { stored = JSON.parse(stored); } catch { stored = {}; } }
@@ -204,8 +243,10 @@
       examinations = examData.exams || [];
       nativeProfiles = examinations.filter(exam => String(exam.code || '').toUpperCase().startsWith('AIIMS_CRE_'));
       ahcProfiles = examinations.filter(exam => String(exam.code || '').toUpperCase().startsWith('AHC_'));
+      hcmProfiles = examinations.filter(exam => String(exam.code || '').toUpperCase().startsWith('DELHI_POLICE_HCM_'));
       renderNativeProfiles();
       renderAhcProfiles();
+      renderHcmProfiles();
       renderTemplates();
       renderSummary(data.summary || { groups: groups.length, profiles: profiles.length, needsReview: 0, verified: 0, activatable: 0 });
       const filter = $('#ar-admin-group'); filter.replaceChildren(new Option('All popular groups', 'all'));
@@ -246,6 +287,7 @@
   $('#ar-admin-cancel').addEventListener('click', () => { $('#ar-admin-editor').hidden = true; selected = null; });
   $('#aiims-native-cancel').addEventListener('click', () => { $('#aiims-native-editor').hidden = true; selectedNative = null; });
   $('#ahc-native-cancel').addEventListener('click', () => { $('#ahc-native-editor').hidden = true; selectedAhc = null; });
+  $('#hcm-native-cancel').addEventListener('click', () => { $('#hcm-native-editor').hidden = true; selectedHcm = null; });
   $('#aiims-native-form').addEventListener('submit', async event => {
     event.preventDefault();
     if (!selectedNative) return;
@@ -274,6 +316,17 @@
       await api('/api/admin/exams/'+selectedAhc.id,{method:'PATCH',body:JSON.stringify({durationMinutes:Number(config.durationSeconds)/60,passingWpm:Number(config.minimumNetWpm),profileConfiguration:{ahc_typing_config:config}})});
       $('#ahc-native-message').textContent='AHC TypingSkillZone practice configuration saved.';selectedAhc=null;$('#ahc-native-editor').hidden=true;await load();
     } catch(error) { $('#ahc-native-message').textContent=error.message; }
+    finally { button.disabled=false; }
+  });
+
+  $('#hcm-native-form').addEventListener('submit', async event => {
+    event.preventDefault(); if(!selectedHcm)return;
+    const button=$('#hcm-native-save');button.disabled=true;$('#hcm-native-message').textContent='';
+    try {
+      const config=validateHcmConfig(JSON.parse($('#hcm-native-config').value));
+      await api('/api/admin/exams/'+selectedHcm.id,{method:'PATCH',body:JSON.stringify({durationMinutes:10,passingWpm:Number(config.minimumNetWpm),profileConfiguration:{delhi_police_hcm_config:config}})});
+      $('#hcm-native-message').textContent='Delhi Police HCM configuration saved. Source profiles and timed practice will use this configuration.';selectedHcm=null;$('#hcm-native-editor').hidden=true;await load();
+    } catch(error) { $('#hcm-native-message').textContent=error.message; }
     finally { button.disabled=false; }
   });
   $('#ar-admin-form').addEventListener('submit', async event => {

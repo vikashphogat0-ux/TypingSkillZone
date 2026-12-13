@@ -1,4 +1,8 @@
 export function getPracticeInputPolicy(exam = {}) {
+  const code = String(exam.code || exam.exam_code || '').toUpperCase();
+  if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI') {
+    return { examMode: 'paper-to-screen', allowedModes: ['paper-to-screen'], userMayChoose: false };
+  }
   const ahc = exam.ahc_typing_config || exam.ahcTypingConfig || {};
   const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || {};
   const configured = String(ahc.input_mode || ahc.inputMode || aiims.input_mode || aiims.inputMode || exam.input_mode || exam.inputMode || '').trim().toLowerCase();
@@ -23,6 +27,29 @@ export function resolvePracticeInputMode(exam, requestedMode, attemptMode = 'exa
 
 export function getEvaluationPresentation(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
+  if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI') {
+    const hindi = code.endsWith('_HI');
+    const minimum = hindi ? 25 : 30;
+    const passageWords = hindi ? 350 : 400;
+    const bands = hindi
+      ? '25 WPM = 10; 26–30 = 12; 31–35 = 15; 36–40 = 18; 41–45 = 21; above 45 = 25'
+      : '30 WPM = 10; 31–35 = 12; 36–40 = 15; 41–45 = 18; 46–50 = 21; above 50 = 25';
+    return [
+      ['Evaluation', 'Delhi Police HCM net-speed marks slabs'],
+      ['Duration', '10 minutes (600 seconds)'],
+      ['Input mode', 'Printed hard-copy passage · paper-to-screen'],
+      ['Scoring unit', 'One wrong word = one WPM deduction; no half mistakes'],
+      ['Gross speed', '(typed words ÷ 10 minutes)'],
+      ['Net speed', 'Gross WPM − wrong-word count'],
+      ['Minimum net speed', minimum + ' WPM; below threshold is disqualified'],
+      ['Marks', 'Out of 25; minimum 10 marks to qualify'],
+      ['English / Hindi marks slabs', bands],
+      ['Passage requirement', passageWords + ' words minimum (user-supplied configuration)'],
+      ['Backspace and retyping', 'Allowed; candidate may correct/retype within the 10-minute limit'],
+      ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev; confirm applicable recruitment-cycle instructions' : 'No specific English keyboard layout configured'],
+      ['Policy provenance', 'Simulator configuration from user-supplied rules; official notice verification pending']
+    ];
+  }
   const ahc = exam.ahc_typing_config || exam.ahcTypingConfig;
   const aiims = exam.aiims_cre_config || exam.aiimsCreConfig;
   if (ahc || code.startsWith('AHC_')) {

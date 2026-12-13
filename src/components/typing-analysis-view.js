@@ -117,6 +117,8 @@ function reportSummaryTable(analysis, inputMetrics) {
     ['Actual speed', netWpm === undefined ? '—' : Number(netWpm).toFixed(2) + ' WPM'],
     ['Accuracy', accuracy === undefined ? '—' : Number(accuracy).toFixed(1) + '%'],
     ...(marksObtained === undefined || marksObtained === null ? [] : [['Marks obtained', Number(marksObtained).toFixed(2) + ' / ' + String(maximumMarks ?? '—')], ['Wrong words', formatCount(wrongWords)], ['Omitted words', formatCount(omittedWords)]]),
+    ...(inputMetrics.minimumNetWPM === undefined || inputMetrics.minimumNetWPM === null ? [] : [['Minimum qualifying speed', Number(inputMetrics.minimumNetWPM) + ' WPM']]),
+    ...(inputMetrics.deductionPerError === undefined || inputMetrics.deductionPerError === null ? [] : [['Wrong-word penalty', Number(inputMetrics.deductionPerError) + ' WPM per mistake']]),
     ['Total scoring errors', errors === undefined ? '—' : formatCount(errors)],
     ['Test duration', duration === undefined ? '—' : reportDuration(duration)],
     ['Outcome', outcome]

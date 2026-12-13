@@ -23,6 +23,17 @@
 <small>Editable: durationSeconds, targetWords, minimumNetWpm, maximumMarks, minimumMarks, keyboardOptions, passageFormats, interface flags and inputMode. Hindi must remain Mangal Inscript only. Keep the Stenographer shorthand component pending until its own rules are supplied.</small></div>
 <div class="ar-admin-actions"><button class="btn btn-primary" id="ahc-native-save" type="submit">Save AHC configuration</button><button class="btn btn-secondary" id="ahc-native-cancel" type="button">Close</button><span id="ahc-native-message" role="status" aria-live="polite"></span></div></form></div></section>
 
+
+<section class="data-panel" id="hcm-native-profiles">
+<div class="data-panel__header"><strong>Delhi Police HCM · Native examination profiles</strong><span id="hcm-native-count" class="muted-text">Loading HCM profiles…</span></div>
+<div class="data-panel__body"><p class="muted-text">Manage the English and Hindi Delhi Police HCM practice profiles here. Both use the dedicated 10-minute paper-to-screen scoring engine. The practice configuration is based on user-supplied rules; official recruitment-cycle verification remains pending. Passage upload is separate from profile activation.</p>
+<div class="table-wrapper"><table><thead><tr><th>HCM profile</th><th>Language / keyboard</th><th>Duration</th><th>Minimum words</th><th>Net WPM</th><th>Marks</th><th>Status</th><th>Action</th></tr></thead><tbody id="hcm-native-table"><tr><td colspan="8" class="empty-row">Loading Delhi Police HCM profiles…</td></tr></tbody></table></div></div></section>
+<section class="data-panel ar-admin-editor" id="hcm-native-editor" hidden><div class="data-panel__header"><div><strong id="hcm-native-editor-title">Edit Delhi Police HCM profile</strong><small id="hcm-native-editor-code"></small></div></div>
+<div class="data-panel__body"><form id="hcm-native-form"><div class="form-field form-field--full"><label for="hcm-native-config">Delhi Police HCM practice configuration (JSON)</label>
+<textarea id="hcm-native-config" rows="16" spellcheck="false" required></textarea>
+<small>Language, 10-minute duration, minimum words, net-WPM threshold, 25-mark scale, whole-word deduction, paper-to-screen mode, Backspace and retyping rules are validated. Hindi keyboard choices are displayed as configured; confirm recruitment-cycle eligibility separately.</small></div>
+<div class="ar-admin-actions"><button class="btn btn-primary" id="hcm-native-save" type="submit">Save HCM configuration</button><button class="btn btn-secondary" id="hcm-native-cancel" type="button">Close</button><span id="hcm-native-message" role="status" aria-live="polite"></span></div></form></div></section>
+
 <section class="data-panel" id="aiims-native-profiles">
 <div class="data-panel__header"><strong>AIIMS CRE · Native examination profiles</strong><span id="aiims-native-count" class="muted-text">Loading…</span></div>
 <div class="data-panel__body">
