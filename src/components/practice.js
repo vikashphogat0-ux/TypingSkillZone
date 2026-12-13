@@ -36,7 +36,7 @@ function renderProfiles(){
     : [(exam?.passing_wpm??'—')+' WPM qualifying speed',(exam?.passing_accuracy??'—')+'% accuracy',Number(profile.progress||0)+'% stored progress'];
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions';
-  const link=document.createElement('a');link.className='btn btn-primary btn-sm';link.href='/passages?profileId='+encodeURIComponent(profile.id);link.textContent='Open passage library';
+  const link=document.createElement('a');link.className='btn btn-primary btn-sm';link.href=exam?.code?'/passages?examCode='+encodeURIComponent(exam.code):'/exams';link.textContent='Open passage library';
   actions.append(link);card.append(top,summary,meta,actions);grid.append(card);
  }
 }
