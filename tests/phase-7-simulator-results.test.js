@@ -7,7 +7,7 @@ const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 test('exam profiles that disable live error feedback suppress counters and correctness highlighting', async () => {
   const engine = await read('src/components/typing-test-engine.js');
   const html = await read('test.html');
-  assert.match(engine, /if\(testConfig\?\.showErrorsLive===false\)[\s\S]*?elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true/);
+  assert.match(engine, /if\(testConfig&&!testConfig.showErrorsLive\)[\s\S]*?elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true/);
   assert.match(engine, /testConfig\.showErrorsLive\)\{[\s\S]*?item\.hidden=true/);
   assert.match(html, /id="typing-live-status" data-errors="0" hidden/);
   assert.doesNotMatch(html, /id="typing-live-status"[^>]*>0 correct/);
