@@ -94,7 +94,7 @@
       renderActivity(results, examByCode);
       drawLine('speed-chart', results.slice(0, 30).reverse().map(result => number(result.net_wpm)), 'WPM');
       drawLine('accuracy-chart', results.slice(0, 30).reverse().map(result => number(result.accuracy)), '%');
-      renderErrorNotice();
+      renderErrorsUnavailable();
       const recent = results.filter(result => {
         const date = new Date(result.created_at);
         return !Number.isNaN(date.getTime()) && Date.now() - date.getTime() <= 7 * 86400000;
