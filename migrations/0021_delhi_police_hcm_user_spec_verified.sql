@@ -32,8 +32,8 @@ SET
     '$.delhi_police_hcm_config.verificationScope', 'user_supplied_practice_specification',
     '$.delhi_police_hcm_config.marksSlabs',
       CASE code
-        WHEN 'DELHI_POLICE_HCM_EN' THEN json('[{"min":30,"maxExclusive":31,"marks":10,"qualified":true},{"min":31,"maxExclusive":36,"marks":12,"qualified":true},{"min":36,"maxExclusive":41,"marks":15,"qualified":true},{"min":41,"maxExclusive":46,"marks":18,"qualified":true},{"min":46,"maxExclusive":51,"marks":21,"qualified":true},{"min":51,"maxExclusive":null,"marks":25,"qualified":true}]')
-        ELSE json('[{"min":25,"maxExclusive":26,"marks":10,"qualified":true},{"min":26,"maxExclusive":31,"marks":12,"qualified":true},{"min":31,"maxExclusive":36,"marks":15,"qualified":true},{"min":36,"maxExclusive":41,"marks":18,"qualified":true},{"min":41,"maxExclusive":46,"marks":21,"qualified":true},{"min":46,"maxExclusive":null,"marks":25,"qualified":true}]')
+        WHEN 'DELHI_POLICE_HCM_EN' THEN json('[{"min":0,"maxExclusive":30,"marks":0,"qualified":false},{"min":30,"maxExclusive":31,"marks":10,"qualified":true},{"min":31,"maxExclusive":36,"marks":12,"qualified":true},{"min":36,"maxExclusive":41,"marks":15,"qualified":true},{"min":41,"maxExclusive":46,"marks":18,"qualified":true},{"min":46,"maxExclusive":51,"marks":21,"qualified":true},{"min":51,"maxExclusive":null,"marks":25,"qualified":true}]')
+        ELSE json('[{"min":0,"maxExclusive":25,"marks":0,"qualified":false},{"min":25,"maxExclusive":26,"marks":10,"qualified":true},{"min":26,"maxExclusive":31,"marks":12,"qualified":true},{"min":31,"maxExclusive":36,"marks":15,"qualified":true},{"min":36,"maxExclusive":41,"marks":18,"qualified":true},{"min":41,"maxExclusive":46,"marks":21,"qualified":true},{"min":46,"maxExclusive":null,"marks":25,"qualified":true}]')
       END
   )
 WHERE code IN ('DELHI_POLICE_HCM_EN','DELHI_POLICE_HCM_HI');
@@ -63,8 +63,8 @@ SET
     '$.scoring_formula', '(total keystrokes / 5) / 10 minutes; net WPM = gross WPM - affected whole-word error count; one affected word deducts one WPM.',
     '$.marks_slabs', CASE
       WHEN source_profile_slug = 'delhi-police-hcm-english-typing-skill-test'
-        THEN json('[{"min":30,"maxExclusive":31,"marks":10},{"min":31,"maxExclusive":36,"marks":12},{"min":36,"maxExclusive":41,"marks":15},{"min":41,"maxExclusive":46,"marks":18},{"min":46,"maxExclusive":51,"marks":21},{"min":51,"maxExclusive":null,"marks":25}]')
-      ELSE json('[{"min":25,"maxExclusive":26,"marks":10},{"min":26,"maxExclusive":31,"marks":12},{"min":31,"maxExclusive":36,"marks":15},{"min":36,"maxExclusive":41,"marks":18},{"min":41,"maxExclusive":46,"marks":21},{"min":46,"maxExclusive":null,"marks":25}]')
+        THEN json('[{"min":0,"maxExclusive":30,"marks":0},{"min":30,"maxExclusive":31,"marks":10},{"min":31,"maxExclusive":36,"marks":12},{"min":36,"maxExclusive":41,"marks":15},{"min":41,"maxExclusive":46,"marks":18},{"min":46,"maxExclusive":51,"marks":21},{"min":51,"maxExclusive":null,"marks":25}]')
+      ELSE json('[{"min":0,"maxExclusive":25,"marks":0},{"min":25,"maxExclusive":26,"marks":10},{"min":26,"maxExclusive":31,"marks":12},{"min":31,"maxExclusive":36,"marks":15},{"min":36,"maxExclusive":41,"marks":18},{"min":41,"maxExclusive":46,"marks":21},{"min":46,"maxExclusive":null,"marks":25}]')
     END,
     '$.practice_configuration_status', 'verified',
     '$.practice_configuration_version', 'DELHI_POLICE_HCM_TYPING_2025_USER_SUPPLIED_V1'
