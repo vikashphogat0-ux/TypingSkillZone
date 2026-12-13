@@ -64,7 +64,7 @@ jobs:
             "JWT_SECRET=" + randomBytes(48).toString("base64url"),
             "RESEND_API_KEY=re_staging_disabled",
             "EMAIL_FROM=staging@typingskillzone.invalid"
-          ].join("\\n") + "\\n";
+          ].join("\n") + "\n";
           fs.writeFileSync(secretsPath, secrets, { mode: 0o600 });
           console.log("Generated ephemeral staging-only auth/email secrets; no production credentials used.");
           console.log("Generated staging-only config; production database and cron bindings excluded.");
