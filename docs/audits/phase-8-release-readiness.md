@@ -10,7 +10,7 @@ This phase adds repeatable release-readiness checks and a human-executable brows
 - CI installs locked dependencies and runs `npm test`.
 - Cloudflare Worker target, D1 binding and static asset binding are checked.
 - Canonical exam → passage → simulator → same-exam result-return contracts remain covered.
-- Delhi Police HCM qualification/input-policy regressions and Phase 7 live-feedback restrictions remain in the regression gate.
+- Delhi Police HCM qualification/input-policy regressions remain in this branch's regression gate. Phase 7 live-feedback enforcement and its dedicated regression test are tracked separately in draft PR #68; this PR intentionally does not assume that independent branch has already been merged.
 - Pull-request validation cannot trigger production deployment.
 
 ## Manual browser/device acceptance matrix
