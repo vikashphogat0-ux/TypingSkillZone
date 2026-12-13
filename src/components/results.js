@@ -3,6 +3,7 @@
 const $=selector=>document.querySelector(selector);
 const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
 let records=[];
+const requestedProfileId=new URLSearchParams(location.search).get('profileId');
 
 const api=async(url)=>{
  const response=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
@@ -134,7 +135,8 @@ async function init(){
    source:['mock','practice','exam'].includes(String(row.source))?String(row.source):'exam',
    isQualified:qualified(row.qualification)
   };
- }).sort((left,right)=>new Date(right.created_at)-new Date(left.created_at));
+ }).filter(row=>!requestedProfileId||String(row.examination_profile_id)===String(requestedProfileId))
+ .sort((left,right)=>new Date(right.created_at)-new Date(left.created_at));
  render();
 }
 ['result-search','result-status','result-type'].forEach(id=>{
