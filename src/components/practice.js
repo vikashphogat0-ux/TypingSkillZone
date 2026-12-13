@@ -36,7 +36,7 @@ function renderProfiles(){
     : [(exam?.passing_wpm??'—')+' WPM qualifying speed',(exam?.passing_accuracy??'—')+'% accuracy',Number(profile.progress||0)+'% stored progress'];
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions';
-  const link=document.createElement('a');link.className='btn btn-primary btn-sm';link.href='/passages?profileId='+encodeURIComponent(profile.id);link.textContent='Open passage library';
+  const link=document.createElement('a');link.className='btn btn-primary btn-sm';link.href=exam?.code?'/passages?examCode='+encodeURIComponent(exam.code):'/exams';link.textContent='Open passage library';
   actions.append(link);card.append(top,summary,meta,actions);grid.append(card);
  }
 }
@@ -47,7 +47,9 @@ async function load(){
  exams=examData.exams||[];examById=new Map(exams.map(x=>[Number(x.id),x]));
  const select=$('#profile-exam');select.replaceChildren(new Option('Select examination',''));
  exams.forEach(exam=>select.add(new Option(exam.name+' · '+exam.language,exam.id)));
- const params=new URLSearchParams(location.search),requestedExamId=Number(params.get('examId'));
+ const params=new URLSearchParams(location.search);
+ const requestedProfile=profiles.find(profile=>String(profile.id)===String(params.get('profileId')||''));
+ const requestedExamId=Number(params.get('examId'))||Number(requestedProfile?.exam_id);
  const requestedExam=examById.get(requestedExamId);
  if(requestedExam)select.value=String(requestedExamId);else if(exams.length)select.value=String(exams[0].id);
  setExamFields();renderProfiles();
