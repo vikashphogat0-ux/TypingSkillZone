@@ -58,6 +58,15 @@ jobs:
             throw new Error("Production cron triggers must not run in staging.");
           }
           fs.writeFileSync("wrangler.staging.toml", config);
+          const { randomBytes } = await import("node:crypto");
+          const secretsPath = process.env.RUNNER_TEMP + "/tsz-staging-secrets";
+          const secrets = [
+            "JWT_SECRET=" + randomBytes(48).toString("base64url"),
+            "RESEND_API_KEY=re_staging_disabled",
+            "EMAIL_FROM=staging@typingskillzone.invalid"
+          ].join("\\n") + "\\n";
+          fs.writeFileSync(secretsPath, secrets, { mode: 0o600 });
+          console.log("Generated ephemeral staging-only auth/email secrets; no production credentials used.");
           console.log("Generated staging-only config; production database and cron bindings excluded.");
           NODE
 
@@ -66,4 +75,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --config wrangler.staging.toml
+          command: deploy --config wrangler.staging.toml --secrets-file $RUNNER_TEMP/tsz-staging-secrets
