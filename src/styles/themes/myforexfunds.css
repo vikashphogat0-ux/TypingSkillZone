@@ -1,0 +1,70 @@
+/*
+ * TypingSkillZone — MyForexFunds-inspired theme foundation
+ *
+ * Reference tokens are scoped and opt-in. This file is intentionally NOT imported
+ * by global.css or any application page in Phase 2; adding data-theme="myforexfunds"
+ * and importing this file is reserved for a later, reviewed rollout phase.
+ *
+ * The MFF reference uses Poppins. TypingSkillZone keeps its existing IBM Plex and
+ * Noto Sans Devanagari stacks as the application-safe defaults until font loading
+ * and Hindi glyph coverage are validated in a later visual integration phase.
+ */
+:root[data-theme="myforexfunds"] {
+  /* Extracted core palette */
+  --mff-primary: #020923;
+  --mff-background: #020923;
+  --mff-surface: #141A32;
+  --mff-surface-deep: #081224;
+  --mff-input-background: #020A26;
+  --mff-text-primary: #FFFFFF;
+  --mff-text-muted: #B8BAC1;
+
+  /* The source extraction surfaced this link color, but it is too low-contrast
+     on the dark brand surfaces. Keep it as evidence only; use the derived token. */
+  --mff-link-extracted: #141A32;
+  --mff-link-accessible: #AFC8FF;
+  --mff-focus-ring: #AFC8FF;
+  --mff-input-border: rgba(255, 255, 255, 0.16);
+  --mff-green-shadow: rgba(120, 215, 36, 0.28);
+
+  /* Typography reference and application-safe stacks */
+  --mff-font-family-reference: 'Poppins', system-ui, sans-serif;
+  --mff-font-family: var(--font-sans, 'IBM Plex Sans', system-ui, sans-serif);
+  --mff-font-family-condensed: var(--font-sans-condensed, 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif);
+  --mff-font-family-mono: var(--font-mono, 'IBM Plex Mono', 'SF Mono', monospace);
+  --mff-font-family-devanagari: var(--font-devanagari, 'Noto Sans Devanagari', var(--font-sans, sans-serif));
+
+  /* Fluid type scale based on extracted page measurements */
+  --mff-font-size-h1-home: clamp(2.5rem, 5vw, 3.875rem);
+  --mff-font-size-h1-accelerated: clamp(2.25rem, 4.5vw, 3.25rem);
+  --mff-font-size-h2: clamp(1.75rem, 3vw, 2.375rem);
+  --mff-font-size-body: clamp(1rem, 1.25vw, 1.25rem);
+  --mff-font-size-body-compact: 1.0625rem;
+
+  /* Spacing, shape and elevation */
+  --mff-space-unit: 12px;
+  --mff-radius-card-home: 18px;
+  --mff-radius-card-program: 14px;
+  --mff-radius-card-accelerated: 16px;
+  --mff-radius-control: 14px;
+  --mff-radius-pill: 999px;
+  --mff-shadow-card: 0 16px 40px rgba(0, 0, 0, 0.22);
+  --mff-shadow-primary: 0 8px 24px var(--mff-green-shadow);
+  --mff-transition-fast: 140ms ease;
+  --mff-transition-normal: 220ms ease;
+
+  /* Controls */
+  --mff-button-primary-bg: #020923;
+  --mff-button-primary-color: #FFFFFF;
+  --mff-button-secondary-bg: #141A32;
+  --mff-button-secondary-color: #FFFFFF;
+  --mff-button-border: rgba(255, 255, 255, 0.16);
+}
+
+/* Reduced-motion contract for any future theme consumer. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="myforexfunds"] {
+    --mff-transition-fast: 0ms;
+    --mff-transition-normal: 0ms;
+  }
+}
