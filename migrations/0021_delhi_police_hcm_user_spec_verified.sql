@@ -1,4 +1,4 @@
--- Finalize Delhi Police HCM against the user's supplied TypingSkillZone simulator specification.
+-- Finalize Delhi Police HCM against the user-supplied TypingSkillZone simulator specification.
 -- "verified" here means verified against the user-defined practice rules, not an official recruitment certification.
 -- This migration is additive/update-only and preserves the original source configuration archive.
 
@@ -75,7 +75,7 @@ SET
       'status', 'not_required_for_user_supplied_practice',
       'verification_scope', 'user_supplied_practice_specification',
       'practice_configuration_status', 'verified',
-      'practice_configuration_note', 'Verified against the user's supplied TypingSkillZone simulator specification. This is not a claim of official recruitment-rule certification.'
+      'practice_configuration_note', 'Verified against the user-supplied TypingSkillZone simulator specification. This is not a claim of official recruitment-rule certification.'
     )
   ),
   verification_status = 'verified',
