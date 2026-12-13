@@ -83,7 +83,7 @@ function render(){
   makeCell(row,number(result.total_errors).toLocaleString('en-IN'));
   makeCell(row,fmtNumber(result.net_wpm)+' WPM','result-actual-speed');
   makeCell(row,number(result.accuracy).toFixed(1)+'%');
-  makeCell(row,result.maximum_marks===null||result.maximum_marks===undefined?'â€”':fmtNumber(result.marks_obtained)+' / '+fmtNumber(result.maximum_marks));
+  makeCell(row,result.maximum_marks===null||result.maximum_marks===undefined?'—':fmtNumber(result.marks_obtained)+' / '+fmtNumber(result.maximum_marks));
   makeCell(row,duration(result.time_taken));
   const outcomeCell=makeCell(row,result.isQualified?'Qualified':'Not Qualified');
   const pill=document.createElement('span');
