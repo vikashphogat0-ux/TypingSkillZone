@@ -128,6 +128,7 @@ test('HCM finalization migration marks only the user-supplied practice specifica
   assert.match(migration, /practice_configuration_status/);
   assert.match(migration, /user_supplied_practice_specification/);
   assert.match(migration, /not_required_for_user_supplied_practice/);
+  assert.doesNotMatch(migration, /the user's supplied/);
   assert.match(migration, /gross_wpm_formula/);
   assert.match(migration, /minimum_keystrokes/);
   assert.match(migration, /Kruti Dev 010/);
