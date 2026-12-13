@@ -23,7 +23,7 @@ function sourceConfig(language) {
       ? 'Mangal Inscript, Remington GAIL and Kruti Dev 010 (user-supplied simulator options).'
       : 'English keyboard layout is not specifically prescribed in the supplied practice configuration.',
     backspace_rule: 'full',
-    scoring_formula: 'Gross WPM = typed words / 10 minutes; Net WPM = max(0, Gross WPM - whole-word errors); marks are assigned by the configured net-WPM slabs.',
+    scoring_formula: '(total keystrokes / 5) / 10 minutes; net WPM = gross WPM - affected whole-word error count; one affected word deducts one WPM.',
     marks_based: true,
     maximum_marks: 25,
     minimum_marks: 10,
@@ -87,7 +87,7 @@ test('activates existing Delhi Police HCM English and Hindi source profiles thro
   }
 });
 
-test('Delhi Police HCM source profiles can activate provisionally without claiming official verification', () => {
+test('Delhi Police HCM source profiles are verified against user-supplied practice rules without requiring official recruitment verification', () => {
   for (const [slug, language] of [
     ['delhi-police-hcm-english-typing-skill-test', 'English'],
     ['delhi-police-hcm-hindi-typing-skill-test', 'Hindi']
