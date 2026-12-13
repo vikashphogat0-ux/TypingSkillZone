@@ -135,6 +135,10 @@ export async function getNativeDelhiPoliceHcmPracticeRuntime(db, profile) {
     && Number(source.minimum_marks) === 10
     && Number(source.error_penalty_wpm) === 1
     && Number(source.minimum_net_wpm) > 0
+    && source.gross_wpm_formula === '(total keystrokes / 5) / 10'
+    && source.net_wpm_formula === 'gross WPM - whole-word error count'
+    && source.error_counting_unit === 'affected whole word'
+    && source.error_display_during_test === 'hidden'
     && Array.isArray(source.passage_formats) && source.passage_formats.length > 0;
   const isHindi = slug.endsWith('-hindi-typing-skill-test');
   const profiles = [];
@@ -147,6 +151,7 @@ export async function getNativeDelhiPoliceHcmPracticeRuntime(db, profile) {
     const valid = sourceSettingsCompatible
       && Number(config.durationSeconds) === expectedDuration
       && Number(config.minimumWords) === Number(source.target_words)
+      && Number(config.minimumKeystrokes) === Number(source.minimum_keystrokes)
       && Number(config.minimumNetWpm) === Number(source.minimum_net_wpm)
       && Number(config.maximumMarks) === Number(source.maximum_marks)
       && Number(config.minimumMarks) === Number(source.minimum_marks)
