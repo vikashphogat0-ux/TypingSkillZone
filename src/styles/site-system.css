@@ -1815,3 +1815,52 @@ body:not(.home-page) .site-footer .site-brand__name span { color:#AFC8FF; }
   .analysis-report-summary-table { font-size:11px; }
   .result-detail-panel .student-panel-body { padding:12px; }
 }
+
+
+/* Phase 2 — MyForexFunds-inspired visual system. Keep language and simulator fonts intact. */
+:root {
+  --site-navy: #020923;
+  --site-navy-deep: #081224;
+  --site-blue: #2f6bff;
+  --site-blue-hover: #2458df;
+  --site-ink: #17243b;
+  --site-muted: #53647d;
+  --site-bg: #f4f7fc;
+  --site-border: #e3e9f2;
+  --site-surface: #ffffff;
+  --site-secondary: #eaf1ff;
+  --site-footer: #020923;
+  --site-radius: 18px;
+  --site-shadow: 0 14px 36px rgba(2,9,35,.09);
+}
+body:not(.home-page) p,
+body:not(.home-page) .section-description,
+body:not(.home-page) .dashboard-content .section-description,
+body:not(.home-page) .admin-content .section-description { color:#53647d; }
+body:not(.home-page) .site-header { background:rgba(255,255,255,.97); border-bottom-color:#e3e9f2; }
+body:not(.home-page) .site-brand__mark { color:#2f6bff; }
+body:not(.home-page) .site-brand__name { color:#020923; }
+body:not(.home-page) .site-button--primary,
+body:not(.home-page) .btn-primary { background:#2f6bff; border-color:#2f6bff; }
+body:not(.home-page) .site-button--primary:hover,
+body:not(.home-page) .btn-primary:hover { background:#2458df; border-color:#2458df; }
+body:not(.home-page) .dashboard-sidebar,
+body:not(.home-page) .admin-sidebar { background:linear-gradient(180deg,#081224 0%,#020923 100%); }
+body:not(.home-page) .dashboard-sidebar .nav-link,
+body:not(.home-page) .admin-sidebar .nav-link { font-size:13px; }
+body:not(.home-page) .dashboard-content,
+body:not(.home-page) .admin-content { padding-top:32px; }
+body:not(.home-page) .table thead th { color:#43536d; font-size:12px; }
+body:not(.home-page) .table td { font-size:14px; }
+body:not(.home-page) .form-input,
+body:not(.home-page) .form-select,
+body:not(.home-page) .form-textarea,
+body:not(.home-page) input,
+body:not(.home-page) select,
+body:not(.home-page) textarea { min-height:44px; }
+body:not(.home-page) :focus-visible { outline:3px solid rgba(47,107,255,.45); outline-offset:3px; }
+@media (max-width:768px) {
+  body:not(.home-page) .dashboard-content,
+  body:not(.home-page) .admin-content { padding:20px 16px 36px; }
+  body:not(.home-page) .table-wrapper { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+}
