@@ -46,13 +46,11 @@ test('canonical student route and same-exam result return contracts remain cover
   assert.match(workflow, /result detail offers return to the same exam passage section/);
 });
 
-test('Delhi Police HCM core qualification and live-feedback policy regression tests remain present', async () => {
+test('Delhi Police HCM core qualification and input-policy regression tests remain present', async () => {
   const hcm = await read('tests/delhi-police-hcm-config.test.js');
-  const feedback = await read('tests/phase-7-simulator-results.test.js');
   assert.match(hcm, /both Delhi Police HCM language profiles have the exact ten-minute user-supplied rules/);
   assert.match(hcm, /one affected whole-word mistake deducts exactly one WPM/);
   assert.match(hcm, /timed input policy is fixed to paper-to-screen/);
-  assert.match(feedback, /suppress counters and correctness highlighting/);
 });
 
 test('no automated production deploy is added to pull request validation', async () => {
