@@ -1,18 +1,6 @@
 name: Deploy Typing Skill Zone Worker
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'src/**'
-      - '*.html'
-      - 'service-worker.js'
-      - 'wrangler.toml'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tests/**'
-      - '.github/workflows/deploy-worker.yml'
   workflow_dispatch:
     inputs:
       confirm:
@@ -25,7 +13,7 @@ permissions:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'push' || inputs.confirm == 'deploy' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm == 'deploy' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
