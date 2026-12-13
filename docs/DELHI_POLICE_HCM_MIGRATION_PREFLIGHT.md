@@ -19,7 +19,7 @@ Do not apply migrations 0019/0020 unless all conditions are satisfied:
 3. Both Delhi Police source profiles exist with the expected IDs and slugs.
 4. Both source profiles retain their Delhi Police group memberships.
 5. Existing `DELHI_POLICE_HCM_EN` and `DELHI_POLICE_HCM_HI` rows are understood. If either exists with different settings, stop and investigate.
-6. The archive markers in `source_notes` are consistent. Both absent is expected before migration 0017; both present is expected after it. A partial or unexpected state requires investigation.
+6. The archive markers in `source_notes` are consistent. Both absent is expected before migration 0020; both present is expected after it. A partial or unexpected state requires investigation.
 
 ## Migration sequence
 
@@ -27,6 +27,6 @@ The HCM migration files use sequence numbers `0019` and `0020`. The earlier prop
 
 ## Migration-history limitation
 
-The SQL reports current database state; it cannot prove that every repository migration ran in order. This repository does not yet have a complete production migration runner/ledger for 0016 and 0017. Do not infer that an absent `d1_migrations` table means those migrations are pending. Establish the actual migration history before deciding whether to apply them.
+The SQL reports current database state; it cannot prove that every repository migration ran in order. This repository does not yet have a complete production migration runner/ledger for 0019 and 0020. Do not infer that an absent `d1_migrations` table means those migrations are pending. Establish the actual migration history before deciding whether to apply them.
 
 The preflight deliberately does not execute either migration. Official recruitment-cycle rules and Hindi keyboard eligibility also remain provisional; this database check cannot verify recruitment requirements.
