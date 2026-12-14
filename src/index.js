@@ -108,6 +108,7 @@ const profileSchema = z.object({
   examId: z.number().int().positive(),
   language: z.string().trim().min(1).max(40),
   keyboard: z.string().trim().min(1).max(40),
+  krutiDevBranchPermitted: z.boolean().optional(),
   priority: z.number().int().min(1).max(10).optional(),
   qualification: z.string().trim().max(200).optional()
 }).strict();
@@ -1479,7 +1480,7 @@ app.post('/api/admin/passages/:passageId/unpublish', authMiddleware, adminMiddle
 app.post('/api/admin/passages/:passageId/schedule', authMiddleware, adminMiddleware, async (c) => {
   const passageId = Number(c.req.param('passageId'));
   const db = c.get('db');
-  const passage = await db.prepare('SELECT p.content, p.format, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  const passage = await db.prepare('SELECT p.content, p.format, p.formatter_config, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
   if (!passage) return c.json({ error: 'Passage not found.' }, 404);
   const aiimsValidationError = validateExamPassageRules({ code: passage.exam_code, profile_configuration: passage.profile_configuration }, passage.content, passage.format, passage.formatter_config);
   if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
@@ -1850,11 +1851,16 @@ app.post('/api/student/profiles/ensure', zValidator('json', z.object({ examId: z
   const db = c.get('db');
   const userId = c.get('user').userId;
   const { examId } = c.req.valid('json');
-  const exam = await db.prepare("SELECT id, language, keyboard FROM examinations WHERE id = ? AND status = 'active'").bind(examId).first();
+  const exam = await db.prepare("SELECT id, language, keyboard, code, profile_configuration FROM examinations WHERE id = ? AND status = 'active'").bind(examId).first();
   if (!exam) return c.json({ error: 'Active examination not found.' }, 404);
   let profile = await db.prepare("SELECT * FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, examId).first();
   if (!profile) {
-    const inserted = await db.prepare("INSERT INTO student_profiles (user_id, exam_id, language, keyboard, priority, progress, status, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 0, 'active', datetime('now'), datetime('now'))").bind(userId, examId, exam.language, exam.keyboard).run();
+    const aiimsConfig = getAiimsCreProfile(exam);
+    const defaultKeyboard = aiimsConfig?.keyboardOptions?.[0]?.replace(/ \(branch-permitted only\)$/i, '') || exam.keyboard;
+    if (defaultKeyboard.toLowerCase() === 'kruti dev 010') {
+      return c.json({ error: 'Kruti Dev 010 requires explicit branch-permission confirmation. Add this profile through the keyboard selection form.' }, 409);
+    }
+    const inserted = await db.prepare("INSERT INTO student_profiles (user_id, exam_id, language, keyboard, priority, progress, status, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 0, 'active', datetime('now'), datetime('now'))").bind(userId, examId, exam.language, defaultKeyboard).run();
     profile = await db.prepare("SELECT * FROM student_profiles WHERE id = ? AND user_id = ?").bind(inserted.meta.last_row_id, userId).first();
   }
   return c.json({ success: true, profile }, profile ? 200 : 500);
@@ -1866,11 +1872,20 @@ app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) =
   const data = c.req.valid('json');
 
   const exam = await db.prepare(
-    "SELECT id, language, keyboard FROM examinations WHERE id = ? AND status = 'active'"
+    "SELECT id, language, keyboard, code, profile_configuration FROM examinations WHERE id = ? AND status = 'active'"
   ).bind(data.examId).first();
   if (!exam) return c.json({ error: 'Active examination not found.' }, 404);
-  if (String(exam.language).toLowerCase() !== data.language.toLowerCase() || String(exam.keyboard).toLowerCase() !== data.keyboard.toLowerCase()) {
-    return c.json({ error: 'Language and keyboard must match the selected examination configuration.' }, 400);
+  const aiimsConfig = getAiimsCreProfile(exam);
+  const allowedKeyboards = aiimsConfig?.keyboardOptions?.length
+    ? aiimsConfig.keyboardOptions.map(option => String(option).replace(/ \(branch-permitted only\)$/i, ''))
+    : [String(exam.keyboard)];
+  const keyboardAllowed = allowedKeyboards.some(option => option.toLowerCase() === data.keyboard.toLowerCase());
+  const requiresKrutiBranchPermission = data.keyboard.toLowerCase() === 'kruti dev 010';
+  if (String(exam.language).toLowerCase() !== data.language.toLowerCase() || !keyboardAllowed) {
+    return c.json({ error: 'Language and keyboard must match an available examination configuration.' }, 400);
+  }
+  if (requiresKrutiBranchPermission && data.krutiDevBranchPermitted !== true) {
+    return c.json({ error: 'Kruti Dev 010 may be selected only when your AIIMS branch permits it. Confirm branch permission to continue.' }, 400);
   }
   const existing = await db.prepare("SELECT id FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, data.examId).first();
   if (existing) return c.json({ error: 'An active profile for this examination already exists.' }, 409);
@@ -1980,31 +1995,18 @@ app.get('/api/results', async (c) => {
   const userId = c.get('user').userId;
   const limitValue = Number(c.req.query('limit') || 100);
   const limit = Number.isSafeInteger(limitValue) ? Math.min(Math.max(limitValue, 1), 250) : 100;
+  const requestedProfileId = c.req.query('profileId') ?? c.req.query('examProfileId');
+  const profileId = requestedProfileId === undefined ? null : Number(requestedProfileId);
+  if (requestedProfileId !== undefined && (!Number.isSafeInteger(profileId) || profileId <= 0)) {
+    return c.json({ error: 'Invalid examination profile filter.' }, 400);
+  }
   const rows = await c.get('db').prepare(
-    `SELECT r.*,
-            ps.typed_text,
-            ps.input_metrics,
-            e.code AS exam_code,
-            p.content AS reference_text,
-            p.title AS passage_title,
-            e.name AS exam_name,
-            e.language AS exam_language,
-            e.evaluation_mode,
-            e.error_penalty,
-            e.max_errors,
-            e.passing_wpm,
-            e.passing_accuracy,
-            e.profile_configuration
-       FROM results r
-       LEFT JOIN practice_sessions ps
-         ON ps.id = r.practice_session_id
-        AND ps.student_id = r.student_id
-       LEFT JOIN passages p ON p.id = r.passage_id
-       LEFT JOIN examinations e ON e.code = r.examination_code
-      WHERE r.student_id = ?
-      ORDER BY r.created_at DESC
-      LIMIT ?`
-  ).bind(userId, limit).all();
+    'SELECT r.*, ps.typed_text, ps.input_metrics, e.code AS exam_code, p.content AS reference_text, p.title AS passage_title, e.name AS exam_name, e.language AS exam_language, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, e.profile_configuration ' +
+    'FROM results r LEFT JOIN practice_sessions ps ON ps.id = r.practice_session_id AND ps.student_id = r.student_id ' +
+    'LEFT JOIN passages p ON p.id = r.passage_id LEFT JOIN examinations e ON e.code = r.examination_code ' +
+    'WHERE r.student_id = ? AND (? IS NULL OR r.examination_profile_id = ?) ' +
+    'ORDER BY r.created_at DESC LIMIT ?'
+  ).bind(userId, profileId, profileId, limit).all();
   const results = (rows.results || []).map((row) => {
     const typedText = row.typed_text === null || row.typed_text === undefined
       ? null
@@ -2339,14 +2341,16 @@ const pageAliases = {
   '/privacy': '/privacy.html',
   '/terms': '/terms.html',
   '/contact': '/contact.html',
-  '/guidelines': '/resources.html',
-  '/keyboard-layouts': '/resources.html',
-  '/help': '/resources.html'
+  '/resources': '/resources.html'
 };
 
 for (const [route, asset] of Object.entries(pageAliases)) {
   app.get(route, (c) => serveStaticPage(c, asset));
 }
+
+app.get('/guidelines', (c) => c.redirect('/resources#guidelines', 302));
+app.get('/keyboard-layouts', (c) => c.redirect('/resources#keyboard-layouts', 302));
+app.get('/help', (c) => c.redirect('/resources#faq', 302));
 
 app.get('/results/:resultId', (c) => {
   const resultId = Number(c.req.param('resultId'));
@@ -2399,11 +2403,40 @@ app.onError((error, c) => {
 
 app.notFound((c) => c.json({ error: 'Not found.' }, 404));
 
+export async function publishDueScheduledPassages(db) {
+  const due = await db.prepare(
+    "SELECT p.id, p.content, p.format, p.formatter_config, e.code AS exam_code, e.profile_configuration " +
+    "FROM passages p JOIN examinations e ON e.id = p.exam_id " +
+    "WHERE p.status = 'scheduled' AND p.scheduled_at IS NOT NULL AND p.scheduled_at <= datetime('now')"
+  ).all();
+
+  let published = 0;
+  let returnedToDraft = 0;
+  for (const passage of due.results || []) {
+    const validationError = validateExamPassageRules(
+      { code: passage.exam_code, profile_configuration: passage.profile_configuration },
+      passage.content,
+      passage.format,
+      passage.formatter_config
+    );
+    if (validationError) {
+      const result = await db.prepare(
+        "UPDATE passages SET status = 'draft', scheduled_at = NULL, updated_at = datetime('now') WHERE id = ? AND status = 'scheduled'"
+      ).bind(passage.id).run();
+      returnedToDraft += Number(result.meta?.changes || 0);
+      continue;
+    }
+    const result = await db.prepare(
+      "UPDATE passages SET status = 'published', published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL, updated_at = datetime('now') WHERE id = ? AND status = 'scheduled' AND scheduled_at IS NOT NULL AND scheduled_at <= datetime('now')"
+    ).bind(passage.id).run();
+    published += Number(result.meta?.changes || 0);
+  }
+  return { published, returnedToDraft };
+}
+
 app.scheduled = async (_controller, env) => {
   const db = createDb(env.DATABASE_URL || env.DB);
-  await db.prepare(
-    "UPDATE passages SET status = 'published', published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL, updated_at = datetime('now') WHERE status = 'scheduled' AND scheduled_at IS NOT NULL AND scheduled_at <= datetime('now')"
-  ).run();
+  await publishDueScheduledPassages(db);
 };
 
 export default app;

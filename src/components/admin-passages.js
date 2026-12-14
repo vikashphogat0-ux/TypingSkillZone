@@ -138,6 +138,24 @@ function applyFormatToText(source,selectedFormat,selectedConfig=config()){
  return formatPassageText(source,selectedFormat,selectedConfig);
 }
 function radio(v){const node=document.querySelector('input[name="passage-format"][value="'+v+'"]');if(node)node.checked=true;}
+function applyExamFormatRules(){
+ const aiims=getAiimsCreProfile(currentExam()),ahc=getAhcTypingProfile(currentExam());
+ const allowed=aiims?.passageFormats||ahc?.passageFormats||null;
+ document.querySelectorAll('input[name="passage-format"]').forEach(input=>{
+  const choice=input.closest('.format-choice');
+  const isAllowed=!allowed||allowed.includes(input.value);
+  input.disabled=!isAllowed;
+  if(choice){choice.hidden=!isAllowed;choice.style.display=isAllowed?'':'none';}
+ });
+ if(allowed&&!allowed.includes(format())){
+  const preferred=allowed.includes('paragraph')?'paragraph':allowed[0];
+  if(preferred){
+   radio(preferred);
+   if(textSource().trim())$('#passage-content').value=applyFormatToText(textSource(),preferred);
+   if(currentItem()){currentItem().format=preferred;currentItem().examContent=$('#passage-content').value;}
+  }
+ }
+}
 function updateSourceLock(){
  $('#passage-source-content').readOnly=!sourceApproved;
  $('#source-lock-state').textContent=sourceApproved?'Editing approved':'Read-only';
@@ -476,6 +494,7 @@ async function loadExams(){
  if(exams.length)main.value=String(exams[0].id);
  $('#passage-language').value=currentExam()?.language||'';
  applyAhcFontRule();
+ applyExamFormatRules();
  updateExamGuidance();
  await refreshNextNumber();
 }
@@ -654,13 +673,8 @@ function bind(){
  $('#passage-exam').addEventListener('change',async()=>{
   $('#passage-language').value=currentExam()?.language||'';
  applyAhcFontRule();
+  applyExamFormatRules();
   $('#passage-number').value='';
-  const profile=getAiimsCreProfile(currentExam());
-  if(profile&&!profile.passageFormats.includes(format())){
-   radio('paragraph');
-   if(textSource().trim())$('#passage-content').value=applyFormatToText(textSource(),'paragraph');
-   if(currentItem())currentItem().format='paragraph';
-  }
   if($('#format-font-family').value==='auto')renderPreview();
   renderMetrics();renderPreview();
   try{await refreshNextNumber();}catch(error){refreshTitle();msg('Could not refresh the next passage number: '+error.message,'warning');}

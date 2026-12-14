@@ -13,7 +13,7 @@ function renderPassages(payload){
  const duration=ahc?Number(ahc.duration_seconds)/60:aiims?Number(aiims.duration_seconds)/60:Number(profile.duration_minutes||exam.duration_minutes);
  const speed=ahc?ahc.minimum_net_wpm:aiims?aiims.minimum_net_wpm:(profile.passing_wpm??exam.passing_wpm);
  const qualification=aiims?(speed==null?'Keystroke gate only':speed+' net WPM + keystroke gate'):ahc?speed+' net WPM + marks gate':(speed==null||Number(speed)<=0?'Speed not configured':speed+' WPM qualifying speed');
- $('#selected-profile-summary').textContent=[exam.language,exam.keyboard,Number.isFinite(duration)&&duration>0?duration+' minutes':'Duration not configured',qualification].filter(Boolean).join(' · ');
+ $('#selected-profile-summary').textContent=[profile.language||exam.language,profile.keyboard||exam.keyboard,Number.isFinite(duration)&&duration>0?duration+' minutes':'Duration not configured',qualification].filter(Boolean).join(' · ');
  $('#passage-results-count').textContent=items.length+' published passages';
  if(!items.length){
   const availability=payload.availability||{};
@@ -50,13 +50,30 @@ function renderPassages(payload){
   const practice=document.createElement('a');practice.className='btn btn-secondary btn-sm';practice.href=route.replace('mode=exam','mode=practice');practice.textContent='Free practice';
   const download=document.createElement('button');download.className='btn btn-outline btn-sm';download.type='button';download.textContent='Download A4 PDF';
   download.addEventListener('click',async()=>{download.disabled=true;const label=download.textContent;download.textContent='Preparing PDF…';try{const detail=await api('/api/practice/passages/'+encodeURIComponent(passage.id)+'?profileId='+encodeURIComponent(profile.id));const pdf=await import('/src/components/passage-pdf.js');await pdf.downloadPassageA4Pdf(detail.passage,profile);}catch(error){show('Could not download this passage PDF: '+error.message,'error');}finally{download.disabled=false;download.textContent=label;}});
-  if(!exam.aiims_cre_config&&!exam.ahc_typing_config)actions.append(practice);
+  const isDelhiPoliceHcm=/^DELHI_POLICE_HCM(?:_|$)/i.test(String(exam.code||''));
+  if(!exam.aiims_cre_config&&!exam.ahc_typing_config&&!isDelhiPoliceHcm)actions.append(practice);
   actions.prepend(start);actions.append(download);card.append(top,desc,meta,actions);grid.append(card);
  });
 }
 async function init(){
  const params=new URLSearchParams(location.search);
- const examCode=params.get('examCode')||params.get('code');
+ let examCode=params.get('examCode')||params.get('code');
+ // Backward compatibility: older dashboard and /test/:profileId/next links
+ // carried a student profile ID, while this page is keyed by examination code.
+ const legacyProfileId=params.get('profileId');
+ if(!examCode&&legacyProfileId){
+  const profileId=Number(legacyProfileId);
+  if(!Number.isSafeInteger(profileId)||profileId<=0){location.replace('/exams');return;}
+  const [profileData,examList]=await Promise.all([api('/api/student/profiles'),api('/api/exams')]);
+  const legacyProfile=(profileData.profiles||[]).find(item=>Number(item.id)===profileId);
+  const linkedExam=(examList.exams||[]).find(item=>Number(item.id)===Number(legacyProfile?.exam_id));
+  if(!legacyProfile||!linkedExam){location.replace('/exams');return;}
+  examCode=linkedExam.code;
+  const canonicalUrl=new URL(location.href);
+  canonicalUrl.searchParams.set('examCode',examCode);
+  canonicalUrl.searchParams.delete('profileId');
+  history.replaceState({},'',canonicalUrl.pathname+canonicalUrl.search+canonicalUrl.hash);
+ }
  if(!examCode){location.replace('/exams');return;}
  show('Loading examination and preparing your practice workspace…');
  const examData=await api('/api/exams/'+encodeURIComponent(examCode));

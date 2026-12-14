@@ -94,7 +94,7 @@
       renderActivity(results, examByCode);
       drawLine('speed-chart', results.slice(0, 30).reverse().map(result => number(result.net_wpm)), 'WPM');
       drawLine('accuracy-chart', results.slice(0, 30).reverse().map(result => number(result.accuracy)), '%');
-      renderErrorNotice();
+      renderErrorsUnavailable();
       const recent = results.filter(result => {
         const date = new Date(result.created_at);
         return !Number.isNaN(date.getTime()) && Date.now() - date.getTime() <= 7 * 86400000;
@@ -136,7 +136,14 @@
     setText('#completion-percentage', completion + '%');
     const fill = $('#progress-fill');
     if (fill) fill.style.width = completion + '%';
-    if (completion >= 100) setText('#completion-message', 'Profile complete');
+    const completionMessage = $('#completion-message');
+    if (completionMessage) {
+      completionMessage.textContent = completion >= 100
+        ? 'Profile complete'
+        : completion > 0
+          ? 'Complete the remaining profile details to improve your account.'
+          : 'Add your profile details to complete your account.';
+    }
   }
 
 
@@ -202,7 +209,7 @@
       }
       const actions = document.createElement('div'); actions.className = 'profile-actions';
       const practice = document.createElement('a'); practice.className = 'btn btn-primary btn-sm';
-      practice.href = '/practice?profileId=' + encodeURIComponent(profile.id); practice.textContent = 'Open practice';
+      practice.href = exam?.code ? '/passages?examCode=' + encodeURIComponent(exam.code) : '/exams'; practice.textContent = 'Open passage library';
       const history = document.createElement('a'); history.className = 'btn btn-outline btn-sm';
       history.href = '/results?profileId=' + encodeURIComponent(profile.id); history.textContent = 'View results';
       actions.append(practice, history);
@@ -237,9 +244,33 @@
     }
   }
 
+  function getChartCanvas(containerId) {
+    const container = $('#' + containerId);
+    if (!container) return null;
+    if (container.tagName === 'CANVAS') return container;
+    let canvas = container.querySelector('canvas');
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', containerId.replace(/-/g, ' ') + ' chart');
+      canvas.style.display = 'block';
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      container.replaceChildren(canvas);
+    }
+    return canvas;
+  }
+
+  function getChartContext(containerId) {
+    const canvas = getChartCanvas(containerId);
+    if (!canvas || typeof canvas.getContext !== 'function') return null;
+    try { return canvas.getContext('2d'); } catch { return null; }
+  }
+
   function drawLine(canvasId, values, unit) {
-    const canvas = $('#' + canvasId); if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const canvas = getChartCanvas(canvasId); if (!canvas) return;
+    const ctx = getChartContext(canvasId);
+    if (!ctx) return;
     const width = Math.max(260, canvas.clientWidth || 260);
     const height = Math.max(170, canvas.clientHeight || 170);
     canvas.width = width; canvas.height = height; ctx.clearRect(0,0,width,height);
@@ -258,13 +289,20 @@
   function renderErrorsUnavailable() {
     const legend=$('#error-legend');
     if(legend) legend.textContent='Detailed error categories are not stored with the current result records.';
-    const canvas=$('#error-chart');
-    if(canvas){const ctx=canvas.getContext('2d');canvas.width=Math.max(200,canvas.clientWidth);canvas.height=Math.max(160,canvas.clientHeight);ctx.fillStyle='#64748b';ctx.font='12px IBM Plex Sans';ctx.textAlign='center';ctx.fillText('Breakdown unavailable',canvas.width/2,canvas.height/2);}
+    const canvas = getChartCanvas('error-chart');
+    const ctx = getChartContext('error-chart');
+    if (canvas && ctx) {
+      canvas.width = Math.max(200, canvas.clientWidth || 200);
+      canvas.height = Math.max(160, canvas.clientHeight || 160);
+      ctx.fillStyle = '#64748b'; ctx.font = '12px IBM Plex Sans'; ctx.textAlign = 'center';
+      ctx.fillText('Breakdown unavailable', canvas.width / 2, canvas.height / 2);
+    }
   }
 
   function renderWeekly(values) {
-    const canvas=$('#weekly-chart');if(!canvas)return;
-    const ctx=canvas.getContext('2d');const width=Math.max(260,canvas.clientWidth||260);const height=Math.max(160,canvas.clientHeight||160);
+    const canvas = getChartCanvas('weekly-chart'); if (!canvas) return;
+    const ctx = getChartContext('weekly-chart'); if (!ctx) return;
+    const width = Math.max(260, canvas.clientWidth || 260); const height = Math.max(160, canvas.clientHeight || 160);
     canvas.width=width;canvas.height=height;ctx.clearRect(0,0,width,height);
     if(!values.length||values.every(v=>v===0)){ctx.fillStyle='#64748b';ctx.font='12px IBM Plex Sans';ctx.textAlign='center';ctx.fillText('No tests recorded this week',width/2,height/2);return;}
     const max=Math.max(1,...values),pad=22,gap=10,barWidth=(width-pad*2-gap*6)/7;

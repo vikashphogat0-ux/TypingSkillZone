@@ -65,6 +65,12 @@ test('all static local page links resolve to a configured page or supported dyna
   const block = routes.match(/const pageAliases = \{([\s\S]*?)\n\};/);
   assert.ok(block, 'page alias table must exist');
   const aliases = new Set([...block[1].matchAll(/'([^']+)'\s*:/g)].map(match => match[1]));
+  // Public shortcut routes may be implemented as explicit redirects rather than
+  // static page aliases. Count only routes that have a real app.get redirect.
+  const redirects = new Set(
+    [...routes.matchAll(/app\.get\('([^']+)',\s*\(c\)\s*=>\s*c\.redirect\(/g)]
+      .map(match => match[1])
+  );
   const allowedDynamic = (route) =>
     /^\/admin\/content\/[^/]+$/.test(route) ||
     /^\/exams\/[^/]+$/.test(route) ||
@@ -76,7 +82,7 @@ test('all static local page links resolve to a configured page or supported dyna
       if (!href.startsWith('/') || href.startsWith('/#') ||
           /^\/[^?#]+\.(?:css|js|json|png|jpe?g|svg|webp|ico|woff2?)($|[?#])/i.test(href)) continue;
       const route = href.split(/[?#]/)[0].replace(/\/$/, '') || '/';
-      if (route === '/' || route === '/about' || route === '/faq' || aliases.has(route) || allowedDynamic(route)) continue;
+      if (route === '/' || route === '/about' || route === '/faq' || aliases.has(route) || redirects.has(route) || allowedDynamic(route)) continue;
       assert.fail(file + ' links to unconfigured local route ' + href);
     }
   }

@@ -371,7 +371,7 @@
 .exams-intro {
   color:#FFFFFF;
   border-bottom-color:rgba(255,255,255,.12);
-  background:radial-gradient(ellipse at 90% 0%,rgba(126,169,255,.18),transparent 34%),linear-gradient(120deg,#101C35 0%,#1C3765 100%);
+  background:radial-gradient(ellipse at 90% 0%,rgba(126,169,255,.18),transparent 34%),linear-gradient(120deg,#020923 0%,#141A32 100%);
 }
 .exams-breadcrumb { color:rgba(255,255,255,.62); }
 .exams-breadcrumb a { color:#DCE8FF; }
@@ -382,11 +382,11 @@
 .exams-eyebrow { color:#AFC8FF; }
 .exams-toolbar,.exam-tile { background:#FFFFFF; border-color:#E3E9F2; }
 .exam-tile { color:#17243B; }
-.exam-tile::after { background:#1769FF; }
+.exam-tile::after { background:#2F6BFF; }
 .exam-tile:hover { color:#17243B; border-color:#B8CEFA; }
-.exam-tile__language { background:#EAF1FF; color:#1458DC; }
-.language-filter.is-active { color:#FFFFFF; background:#1769FF; border-color:#1769FF; }
-.catalogue-footer { color:#C8D3E3; background:#0B1426; border-top-color:rgba(255,255,255,.10); }
+.exam-tile__language { background:#EAF1FF; color:#2458DF; }
+.language-filter.is-active { color:#FFFFFF; background:#2F6BFF; border-color:#2F6BFF; }
+.catalogue-footer { color:#C8D3E3; background:#081224; border-top-color:rgba(255,255,255,.10); }
 .catalogue-footer__logo,.catalogue-footer__logo:hover { color:#FFFFFF; }
 .catalogue-footer__logo strong,.catalogue-footer__mark { color:#AFC8FF; }
 .catalogue-footer__brand p,.catalogue-footer__bottom { color:#AEBBD0; }
@@ -394,3 +394,15 @@
 .catalogue-footer__group a { color:#C8D3E3; }
 .catalogue-footer__group a:hover { color:#FFFFFF; }
 .catalogue-footer__bottom { border-top-color:rgba(255,255,255,.12); }
+
+
+/* Catalogue content and footer text scale. Keep language chips compact but legible. */
+.exam-tile__language { font-size: 11px; }
+.exams-loading { font-size: 14px; }
+.exams-empty p { font-size: 14px; }
+.exams-reset { font-size: 13px; }
+.catalogue-footer__brand p { font-size: 14px; }
+.catalogue-footer__group h2 { font-size: 14px; }
+.catalogue-footer__group a { font-size: 14px; }
+.catalogue-footer__bottom p,
+.catalogue-footer__bottom span { font-size: 12px; }

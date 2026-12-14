@@ -32,7 +32,7 @@ let displayedAlignmentRevision=-1;
 let renderedPassageContent=null;
 let lastActivePassageWordIndex=-1;
 const elements={
- layout,header:$('test-header'),examName:$('test-exam-name'),passageTitle:$('test-passage-title'),
+ layout,header:$('test-header'),examName:$('test-exam-name'),passageTitle:$('test-passage-title'),keyboardLayout:$('test-keyboard-layout'),
  passageArea:$('passage-area'),paperNotice:$('paper-to-screen-notice'),
  timerValue:$('timer-value'),timerLabel:$('timer-label'),grossWpm:$('gross-wpm'),netWpm:$('net-wpm'),accuracy:$('accuracy'),errors:$('errors'),
  submitTest:$('submit-test-btn'),downloadPaper:$('download-paper-reference'),downloadPaperActive:$('download-paper-reference-active'),
@@ -92,6 +92,7 @@ function formatTime(seconds){const s=Math.max(0,Math.floor(seconds));return Math
 function setModalConfig(){
  elements.examName.textContent=testConfig.examName;
  elements.passageTitle.textContent='Passage '+testConfig.passageNumber+' · '+testConfig.passageTitle;
+ if(elements.keyboardLayout){elements.keyboardLayout.textContent=testConfig.keyboardLayout?'Keyboard: '+testConfig.keyboardLayout:'';elements.keyboardLayout.hidden=!testConfig.keyboardLayout;}
  renderPassageSheetInfo();
  $('modal-exam-name').textContent=testConfig.examName;
  $('modal-passage-title').textContent='Passage '+testConfig.passageNumber+' · '+testConfig.passageTitle;
@@ -270,6 +271,15 @@ function normalizeLiveWord(value){
 }
 function updatePassageWordStates(){
  if(!passageWordElements.length)return;
+ // Exam profiles that suppress live error feedback must not leak correctness
+ // through the status counter or colored reference-word states.
+ if(testConfig&&!testConfig.showErrorsLive){
+  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
+  if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
+  if(elements.wordProgress)elements.wordProgress.hidden=false;
+  lastActivePassageWordIndex=-1;
+  return;
+ }
  if((testConfig?.aiimsCre&&!testConfig.aiimsCreConfig?.wordHighlightingEnabled)||(testConfig?.ahcTyping&&!testConfig.ahcTypingConfig?.wordHighlightingEnabled)){
   passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
   if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
@@ -654,7 +664,7 @@ async function loadTest(){
   displayMode=resolvePracticeInputMode(practiceInputExam,mode==='practice'?displayMode:inputPolicy.examMode,mode);
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
-   examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,
+   examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,keyboardLayout:passage.profile_keyboard||passage.exam_keyboard||'',
    aiimsCre:Boolean(aiimsCreProfile),aiimsCreConfig:aiimsCreProfile,ahcTyping:Boolean(ahcTypingProfile),ahcTypingConfig:ahcTypingProfile,delhiPoliceHcm:Boolean(delhiPoliceHcmProfile),delhiPoliceHcmConfig:delhiPoliceHcmProfile,minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??null,
    duration:delhiPoliceHcmProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
    requiredNetWPM:delhiPoliceHcmProfile?.minimumNetWpm??ahcTypingProfile?.minimumNetWpm??(aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0)),

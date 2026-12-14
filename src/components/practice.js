@@ -8,7 +8,31 @@ const msg=(t,ok=false)=>{message.textContent=t;message.classList.toggle('success
 function setExamFields(){
  const exam=examById.get(Number($('#profile-exam').value));
  $('#profile-language').value=exam?.language||'';
- $('#profile-keyboard').value=exam?.keyboard||'';
+ const keyboard=$('#profile-keyboard');
+ const configured=Array.isArray(exam?.aiims_cre_config?.keyboard_options)?exam.aiims_cre_config.keyboard_options:[];
+ const options=configured.length?configured:[exam?.keyboard].filter(Boolean);
+ keyboard.replaceChildren(new Option('Select keyboard layout',''));
+ options.forEach(option=>{
+  const value=String(option).replace(/ \(branch-permitted only\)$/i,'');
+  const label=/branch-permitted only/i.test(String(option))
+   ? value+' (only where permitted by your AIIMS branch)'
+   : value;
+  keyboard.add(new Option(label,value));
+ });
+ if(options.length===1)keyboard.value=String(options[0]).replace(/ \(branch-permitted only\)$/i,'');
+ const hasKruti=options.some(option=>/kruti dev 010/i.test(String(option)));
+ $('#profile-keyboard-note').textContent=hasKruti?'Kruti Dev 010 may be used only if your AIIMS branch permits it.':'';
+ $('#profile-kruti-confirm-wrap').hidden=true;
+ $('#profile-kruti-confirm').checked=false;
+ $('#profile-kruti-confirm').required=false;
+ updateKrutiPermissionPrompt();
+}
+function updateKrutiPermissionPrompt(){
+ const selected=$('#profile-keyboard').value.toLowerCase()==='kruti dev 010';
+ const wrap=$('#profile-kruti-confirm-wrap');
+ wrap.hidden=!selected;
+ $('#profile-kruti-confirm').required=selected;
+ if(!selected)$('#profile-kruti-confirm').checked=false;
 }
 function renderProfiles(){
  const grid=$('#practice-profiles');grid.replaceChildren();
@@ -36,7 +60,7 @@ function renderProfiles(){
     : [(exam?.passing_wpm??'—')+' WPM qualifying speed',(exam?.passing_accuracy??'—')+'% accuracy',Number(profile.progress||0)+'% stored progress'];
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions';
-  const link=document.createElement('a');link.className='btn btn-primary btn-sm';link.href='/passages?profileId='+encodeURIComponent(profile.id);link.textContent='Open passage library';
+  const link=document.createElement('a');link.className='btn btn-primary btn-sm';link.href=exam?.code?'/passages?examCode='+encodeURIComponent(exam.code):'/exams';link.textContent='Open passage library';
   actions.append(link);card.append(top,summary,meta,actions);grid.append(card);
  }
 }
@@ -57,10 +81,11 @@ async function load(){
   else{$('#add-profile-panel').open=true;$('#profile-submit').textContent='Activate timed practice';msg('Confirm activation to add '+requestedExam.name+' to your student account.');}
  }else{$('#profile-submit').textContent='Add profile';show(profiles.length?'Select an examination profile to open its published passages.':'Create an examination profile below to begin practice.');}
 }
-$('#profile-exam').addEventListener('change',setExamFields);
+$('#profile-exam').addEventListener('change',()=>{setExamFields();updateKrutiPermissionPrompt();});
+$('#profile-keyboard').addEventListener('change',updateKrutiPermissionPrompt);
 $('#add-profile-form').addEventListener('submit',async event=>{
  event.preventDefault();const button=$('#profile-submit');button.disabled=true;msg('');
- const payload={examId:Number($('#profile-exam').value),language:$('#profile-language').value,keyboard:$('#profile-keyboard').value,priority:Number($('#profile-priority').value)};
+ const payload={examId:Number($('#profile-exam').value),language:$('#profile-language').value,keyboard:$('#profile-keyboard').value,krutiDevBranchPermitted:$('#profile-kruti-confirm').checked,priority:Number($('#profile-priority').value)};
  try{
   const result=await api('/api/student/profiles',{method:'POST',body:JSON.stringify(payload)});
   show('Timed-practice profile activated on your account.');profiles.unshift(result.profile);renderProfiles();$('#add-profile-panel').open=false;$('#profile-submit').textContent='Add profile';history.replaceState({},'',location.pathname);
