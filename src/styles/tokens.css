@@ -40,7 +40,7 @@
   --color-surface-hover: var(--color-slate-50);
   --color-text-primary: var(--color-slate-900);
   --color-text-secondary: var(--color-slate-500);
-  --color-text-muted: var(--color-slate-400);
+  --color-text-muted: var(--color-slate-500); /* 4.69:1 on white; WCAG AA for normal text */
   --color-text-inverse: var(--color-white);
   --color-border: var(--color-slate-200);
   --color-border-strong: var(--color-slate-300);
