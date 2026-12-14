@@ -16,7 +16,7 @@ const profileSelect = `SELECT p.id, p.source_platform, p.source_profile_slug, p.
   p.canonical_template_id, p.verification_status, p.source_notes, p.created_at, p.updated_at
   FROM exam_source_profiles p`;
 
-async function getNativeAiimsPracticeRuntime(db, profile) {
+export async function getNativeAiimsPracticeRuntime(db, profile) {
   const slug = String(profile?.source_profile_slug || profile?.slug || '');
   if (!slug.startsWith('aiims-cre-')) return { nativePracticeEngine: false, nativePracticeProfiles: [] };
   const isEnglish = slug.includes('english');
