@@ -95,9 +95,9 @@ test('AIIMS Hindi selected keyboard is displayed from the saved student profile 
   const engine = await readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
   const markup = await readFile(new URL('../test.html', import.meta.url), 'utf8');
   const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.match(api, /sp\\.keyboard AS profile_keyboard/);
-  assert.match(passages, /profile\\.keyboard\\|\\|exam\\.keyboard/);
-  assert.match(engine, /keyboardLayout:passage\\.profile_keyboard\\|\\|passage\\.exam_keyboard/);
-  assert.match(engine, /testConfig\\.keyboardLayout/);
+  assert.match(api, /sp\.keyboard AS profile_keyboard/);
+  assert.match(passages, /profile\.keyboard\|\|exam\.keyboard/);
+  assert.match(engine, /keyboardLayout:passage\.profile_keyboard\|\|passage\.exam_keyboard/);
+  assert.match(engine, /testConfig\.keyboardLayout/);
   assert.match(markup, /id="test-keyboard-layout"/);
 });
