@@ -970,12 +970,6 @@
   .home-steps-grid { grid-template-columns: 1fr; }
   .home-step { min-height: 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .home-page *, .home-page *::before, .home-page *::after {
-    scroll-behavior: auto !important; transition-duration: .01ms !important;
-    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
-  }
-}
 
 :root {
   --home-navy: #101C35;
@@ -1049,4 +1043,35 @@
   .home-navigation > a:hover { color:#FFFFFF; }
   .home-navigation__mobile-actions { border-top-color:rgba(255,255,255,.15); }
   .home-navigation__mobile-actions a:not(.home-button) { color:#FFFFFF; }
+}
+
+
+/* Public homepage readability: reserve microtype for decorative preview metadata. */
+.home-hero__notes span { font-size: 13px; }
+.home-preview__topbar { font-size: 12px; }
+.home-preview__passage p { font-size: 14px; line-height: 1.7; }
+.home-preview__typing p { font-size: 13px; }
+.home-preview__footer { font-size: 11px; }
+.home-visual-note strong { font-size: 13px; }
+.home-visual-note small { font-size: 12px; }
+.home-proof-item small { font-size: 12px; }
+.home-exam-card__category { font-size: 11px; }
+.home-exam-card__description { font-size: 14px; }
+.home-feature-card p { font-size: 14px; }
+.home-step p { font-size: 14px; }
+.home-faq-item summary { font-size: 15px; }
+.home-faq-item p { font-size: 14px; }
+.home-footer__brand p { font-size: 14px; }
+.home-footer__group h2 { font-size: 14px; }
+.home-footer__group a { font-size: 14px; }
+.home-footer__bottom { font-size: 12px; }
+
+@media (max-width: 560px) {
+  .home-hero__notes span { font-size: 12px; }
+  .home-preview__passage p { font-size: 12px; }
+  .home-preview__footer { font-size: 10px; }
+  .home-visual-note strong { font-size: 12px; }
+  .home-visual-note small { font-size: 11px; }
+  .home-faq-item summary { font-size: 14px; }
+  .home-faq-item p { font-size: 14px; }
 }

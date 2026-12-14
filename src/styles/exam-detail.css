@@ -193,3 +193,23 @@
 
 /* High-contrast exam title: protect against global heading/theme overrides. */
 .exam-detail-page .exam-detail-hero #exam-name { color:#FFFFFF !important; opacity:1 !important; -webkit-text-fill-color:#FFFFFF; text-shadow:0 1px 1px rgba(0,0,0,.12); }
+
+
+/* Exam landing-page supporting copy and metadata readability. */
+.exam-detail-panel-head small,
+.exam-detail-hero-metric span,
+.exam-detail-metric-label,
+.exam-detail-optional-item span { font-size: 12px; }
+.exam-detail-config-note,
+.exam-detail-info-card > div:nth-child(2) p,
+.exam-detail-info-row dt,
+.exam-detail-info-row dd,
+.exam-detail-notice p,
+.exam-detail-next p { font-size: 14px; }
+.exam-detail-metric-card small { font-size: 12px; }
+.exam-detail-section-heading > p { font-size: 14px; }
+.exam-detail-notice strong { font-size: 14px; }
+.exam-detail-footer .exam-detail-shell { font-size: 12px; }
+@media (max-width: 620px) {
+  .exam-detail-description { font-size: 14px; }
+}

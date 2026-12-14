@@ -394,3 +394,15 @@
 .catalogue-footer__group a { color:#C8D3E3; }
 .catalogue-footer__group a:hover { color:#FFFFFF; }
 .catalogue-footer__bottom { border-top-color:rgba(255,255,255,.12); }
+
+
+/* Catalogue content and footer text scale. Keep language chips compact but legible. */
+.exam-tile__language { font-size: 11px; }
+.exams-loading { font-size: 14px; }
+.exams-empty p { font-size: 14px; }
+.exams-reset { font-size: 13px; }
+.catalogue-footer__brand p { font-size: 14px; }
+.catalogue-footer__group h2 { font-size: 14px; }
+.catalogue-footer__group a { font-size: 14px; }
+.catalogue-footer__bottom p,
+.catalogue-footer__bottom span { font-size: 12px; }
