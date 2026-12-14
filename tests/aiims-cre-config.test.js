@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   getAiimsCreProfile,
+  isAiimsCreKeyboardAllowed,
   evaluateAiimsCreTyping,
   applyAiimsCreQualification
 } from '../src/aiims-cre-config.js';
@@ -111,4 +112,113 @@ test('AIIMS CRE practice migration seeds only the four configured timed examinat
   assert.match(migration, /15, 30, 0/);
   assert.match(migration, /15, 0, 0/);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
+});
+
+test('AIIMS CRE qualification accepts the exact English keystroke and net-WPM boundaries', () => {
+  const exact = applyAiimsCreQualification(
+    evaluateAiimsCreTyping({ typedKeystrokes: 2625, analysis: analysis(0, 0) }),
+    'AIIMS_CRE_LDC_UDC_JAA_SAA_EN'
+  );
+  assert.equal(exact.qualified, true);
+  assert.equal(exact.keystrokeGateMet, true);
+  assert.equal(exact.speedGateMet, true);
+
+  const oneStrokeShort = applyAiimsCreQualification(
+    evaluateAiimsCreTyping({ typedKeystrokes: 2624, analysis: analysis(0, 0) }),
+    'AIIMS_CRE_LDC_UDC_JAA_SAA_EN'
+  );
+  assert.equal(oneStrokeShort.qualified, false);
+  assert.equal(oneStrokeShort.keystrokeGateMet, false);
+
+  const exactSpeed = applyAiimsCreQualification(
+    evaluateAiimsCreTyping({ typedKeystrokes: 2625, analysis: analysis(0, 0) }),
+    'AIIMS_CRE_LDC_UDC_JAA_SAA_EN'
+  );
+  assert.equal(exactSpeed.netWPM, 35);
+  assert.equal(exactSpeed.qualified, true);
+
+  const belowSpeed = applyAiimsCreQualification(
+    evaluateAiimsCreTyping({ typedKeystrokes: 2625, analysis: analysis(0, 1) }),
+    'AIIMS_CRE_LDC_UDC_JAA_SAA_EN'
+  );
+  assert.equal(belowSpeed.netWPM, 34.67);
+  assert.equal(belowSpeed.qualified, false);
+});
+
+test('AIIMS CRE evaluator handles half-mistake boundary penalties and zero/negative inputs safely', () => {
+  const half = evaluateAiimsCreTyping({
+    typedKeystrokes: 2625,
+    analysis: analysis(0, 1),
+    durationSeconds: 900
+  });
+  assert.equal(half.totalMistakes, 0.5);
+  assert.equal(half.penaltyStrokes, 25);
+  assert.equal(half.netWPM, Number((2600 / 75).toFixed(2)));
+
+  const empty = evaluateAiimsCreTyping({
+    typedKeystrokes: -100,
+    analysis: analysis(-2, -4),
+    durationSeconds: 900
+  });
+  assert.equal(empty.typedLength, 0);
+  assert.equal(empty.totalMistakes, 0);
+  assert.equal(empty.penaltyStrokes, 0);
+  assert.equal(empty.grossWPM, 0);
+  assert.equal(empty.netWPM, 0);
+  assert.equal(empty.accuracy, 0);
+});
+
+test('AIIMS CRE Hindi Mangal and branch-permitted Kruti variants enforce exact stroke and net-WPM boundaries', () => {
+  for (const code of [
+    'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL',
+    'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI',
+    'AIIMS_CRE_LDC_UDC_JAA_SAA_HI'
+  ]) {
+    const exact = applyAiimsCreQualification(
+      evaluateAiimsCreTyping({ typedKeystrokes: 2250, analysis: analysis(0, 0) }), code
+    );
+    assert.equal(exact.netWPM, 30, code + ' exact speed');
+    assert.equal(exact.keystrokeGateMet, true, code + ' exact stroke gate');
+    assert.equal(exact.speedGateMet, true, code + ' exact speed gate');
+    assert.equal(exact.qualified, true, code + ' qualifies at both boundaries');
+
+    const short = applyAiimsCreQualification(
+      evaluateAiimsCreTyping({ typedKeystrokes: 2249, analysis: analysis(0, 0) }), code
+    );
+    assert.equal(short.keystrokeGateMet, false, code + ' one stroke short');
+    assert.equal(short.qualified, false, code + ' one stroke short cannot qualify');
+
+    const belowSpeed = applyAiimsCreQualification(
+      evaluateAiimsCreTyping({ typedKeystrokes: 2250, analysis: analysis(0, 1) }), code
+    );
+    assert.equal(belowSpeed.netWPM, 29.67, code + ' below speed');
+    assert.equal(belowSpeed.speedGateMet, false, code + ' below speed gate');
+    assert.equal(belowSpeed.qualified, false, code + ' below speed cannot qualify');
+  }
+});
+
+test('AIIMS CRE Hindi variant metadata keeps Mangal and Kruti keyboard eligibility distinct', () => {
+  const mangal = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL');
+  const kruti = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI');
+  assert.deepEqual(mangal.keyboardOptions, ['Mangal Inscript']);
+  assert.deepEqual(kruti.keyboardOptions, ['Kruti Dev 010 (branch-permitted only)']);
+  assert.equal(mangal.minimumKeystrokes, 2250);
+  assert.equal(kruti.minimumKeystrokes, 2250);
+  assert.equal(mangal.minimumNetWpm, 30);
+  assert.equal(kruti.minimumNetWpm, 30);
+});
+
+test('AIIMS CRE keyboard eligibility permits only the configured language/profile layout', () => {
+  const mangal = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL');
+  const kruti = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI');
+  const genericHindi = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI');
+  const english = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_EN');
+
+  assert.equal(isAiimsCreKeyboardAllowed(mangal, 'Mangal Inscript'), true);
+  assert.equal(isAiimsCreKeyboardAllowed(mangal, 'Kruti Dev 010'), false);
+  assert.equal(isAiimsCreKeyboardAllowed(mangal, ''), false);
+  assert.equal(isAiimsCreKeyboardAllowed(kruti, 'Kruti Dev 010'), true);
+  assert.equal(isAiimsCreKeyboardAllowed(kruti, 'Mangal Inscript'), false);
+  assert.equal(isAiimsCreKeyboardAllowed(genericHindi, 'Kruti Dev 010'), true);
+  assert.equal(isAiimsCreKeyboardAllowed(english, ''), true);
 });

@@ -372,3 +372,11 @@ test('the selected typing layout is presentation-only and preserves the exam res
   assert.ok(testEngine.includes("renderTypingAnalysis($('result-analysis'),analysis,passageContent,state.typedText"));
   assert.ok(testEngine.includes('finishTest()'));
 });
+
+test('Delhi Police HCM passage cards hide unsupported free practice while retaining timed test and A4 PDF', () => {
+  assert.match(libraryController, /const isDelhiPoliceHcm=\/\^DELHI_POLICE_HCM\(\?:_\|\$\)\/i\.test\(String\(exam\.code\|\|''\)\)/);
+  assert.match(libraryController, /if\(!exam\.aiims_cre_config&&!exam\.ahc_typing_config&&!isDelhiPoliceHcm\)actions\.append\(practice\)/);
+  assert.match(libraryController, /actions\.prepend\(start\);actions\.append\(download\)/);
+  assert.match(libraryController, /Start timed test/);
+  assert.match(libraryController, /Download A4 PDF/);
+});

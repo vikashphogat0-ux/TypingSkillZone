@@ -42,6 +42,16 @@ function parseProfileConfiguration(value) {
   return {};
 }
 
+function normalizeKeyboardOption(value) {
+  return String(value ?? '').replace(/\s*\([^)]*\)\s*$/, '').trim().toLocaleLowerCase();
+}
+
+export function isAiimsCreKeyboardAllowed(profile, selectedKeyboard) {
+  const options = Array.isArray(profile?.keyboardOptions) ? profile.keyboardOptions : [];
+  if (!options.length) return true;
+  const selected = normalizeKeyboardOption(selectedKeyboard);
+  return Boolean(selected) && options.some(option => normalizeKeyboardOption(option) === selected);
+}
 export function getAiimsCreProfile(examOrCode) {
   const exam = examOrCode && typeof examOrCode === 'object' ? examOrCode : null;
   const code = String(exam ? (exam.code ?? exam.exam_code ?? '') : (examOrCode ?? '')).trim().toUpperCase();

@@ -1,6 +1,6 @@
 import { getPracticeInputPolicy, resolvePracticeInputMode } from '../practice-profile-policy.js';
 import { evaluateTyping, analyzeTyping, createLiveWordAligner } from '../typing-evaluator.js?v=tsz-simulator-20261207-r13';
-import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from '../aiims-cre-config.js?v=aiims-cre-20261208-r1';
+import { getAiimsCreProfile, isAiimsCreKeyboardAllowed, evaluateAiimsCreTyping, applyAiimsCreQualification } from '../aiims-cre-config.js?v=aiims-cre-20261214-r1';
 import { getAhcTypingProfile, evaluateAhcTyping } from '../ahc-typing-config.js?v=ahc-20261208-r1';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from '../delhi-police-hcm-config.js?v=delhi-hcm-20261212-v1';
 import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-simulator-20261207-r13';
@@ -101,7 +101,8 @@ function setModalConfig(){
   testConfig.backspaceAllowed?'Allowed':'Not allowed',
   testConfig.delhiPoliceHcm?'Whole-word · 1 WPM deducted per affected word':testConfig.aiimsCre?'Full + half mistake scoring':(testConfig.evaluationMode==='word'?'Whole-word':'Character-level'),
   (testConfig.aiimsCre&&testConfig.requiredNetWPM===0)?'No WPM threshold':testConfig.requiredNetWPM+' WPM',
-  testConfig.delhiPoliceHcm?'25 marks · minimum 10':testConfig.aiimsCre?'Formula-based':testConfig.minAccuracy+'%'
+  testConfig.delhiPoliceHcm?'25 marks · minimum 10':testConfig.aiimsCre?'Formula-based':testConfig.minAccuracy+'%',
+  testConfig.keyboardLayout||'Not specified'
  ];
  document.querySelectorAll('.config-list dd').forEach((node,index)=>{if(values[index]!==undefined)node.textContent=values[index];});
  elements.backspaceHint.hidden=false;
@@ -647,6 +648,11 @@ async function loadTest(){
   } catch { passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180}; }
   applyPassageFormatter();
   const aiimsCreProfile=getAiimsCreProfile(passage);
+  const selectedKeyboard=String(passage.profile_keyboard||passage.exam_keyboard||'').trim();
+  if(aiimsCreProfile&&!isAiimsCreKeyboardAllowed(aiimsCreProfile,selectedKeyboard)){
+   const permitted=aiimsCreProfile.keyboardOptions.join(' or ');
+   throw new Error('The selected student keyboard ('+(selectedKeyboard||'not set')+') is not permitted for this AIIMS CRE profile. Select '+permitted+' in your examination profile before starting.');
+  }
   const ahcTypingProfile=getAhcTypingProfile(passage);
   const delhiPoliceHcmProfile=getDelhiPoliceHcmProfile(passage);
   const practiceInputExam={...passage,ahc_typing_config:ahcTypingProfile?{input_mode:ahcTypingProfile.inputMode}:undefined,aiims_cre_config:aiimsCreProfile?{input_mode:aiimsCreProfile.inputMode}:undefined,delhi_police_hcm_config:delhiPoliceHcmProfile||undefined};
@@ -654,7 +660,7 @@ async function loadTest(){
   displayMode=resolvePracticeInputMode(practiceInputExam,mode==='practice'?displayMode:inputPolicy.examMode,mode);
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
-   examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,
+   examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,keyboardLayout:String(passage.profile_keyboard||passage.exam_keyboard||'').trim(),
    aiimsCre:Boolean(aiimsCreProfile),aiimsCreConfig:aiimsCreProfile,ahcTyping:Boolean(ahcTypingProfile),ahcTypingConfig:ahcTypingProfile,delhiPoliceHcm:Boolean(delhiPoliceHcmProfile),delhiPoliceHcmConfig:delhiPoliceHcmProfile,minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??null,
    duration:delhiPoliceHcmProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
    requiredNetWPM:delhiPoliceHcmProfile?.minimumNetWpm??ahcTypingProfile?.minimumNetWpm??(aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0)),

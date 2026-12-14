@@ -6,7 +6,7 @@ import { createDb } from './db.js';
 import { authMiddleware, adminMiddleware, signJWT } from './middleware/auth.js';
 import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluator.js';
 import { registerArExamProfileRoutes } from './routes/ar-exam-profiles.js';
-import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
+import { getAiimsCreProfile, isAiimsCreKeyboardAllowed, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping, validateDelhiPoliceHcmPassage } from './delhi-police-hcm-config.js';
 import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
@@ -1768,7 +1768,7 @@ app.get('/api/practice/passages/:passageId', async (c) => {
   const passageId = Number(c.req.param('passageId'));
   const profileId = Number(c.req.query('profileId'));
   if (!Number.isSafeInteger(passageId) || passageId <= 0 || !Number.isSafeInteger(profileId) || profileId <= 0) return c.json({ error: 'Invalid passage or examination profile.' }, 400);
-  const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, p.formatter_config, p.character_count, p.paragraph_count, sp.id AS profile_id, sp.plan AS profile_plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, e.code AS exam_code, e.language AS exam_language, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode, e.profile_configuration FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
+  const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, p.formatter_config, p.character_count, p.paragraph_count, sp.id AS profile_id, sp.plan AS profile_plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, e.keyboard AS exam_keyboard, e.code AS exam_code, e.language AS exam_language, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode, e.profile_configuration FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
   if (!result) return c.json({ error: 'Passage not found for the selected examination profile.' }, 404);
   const allowed = await isPassageAvailableToStudent(c.get('db'), passageId, { id: result.profile_id, exam_id: result.exam_id, plan: result.profile_plan || 'free' }, c.get('user').userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
@@ -1850,14 +1850,52 @@ app.post('/api/student/profiles/ensure', zValidator('json', z.object({ examId: z
   const db = c.get('db');
   const userId = c.get('user').userId;
   const { examId } = c.req.valid('json');
-  const exam = await db.prepare("SELECT id, language, keyboard FROM examinations WHERE id = ? AND status = 'active'").bind(examId).first();
+  const exam = await db.prepare("SELECT id, code, language, keyboard, profile_configuration FROM examinations WHERE id = ? AND status = 'active'").bind(examId).first();
   if (!exam) return c.json({ error: 'Active examination not found.' }, 404);
+  const aiimsConfig = getAiimsCreProfile(exam);
+  const defaultKeyboard = aiimsConfig?.keyboardOptions?.[0] || exam.keyboard;
   let profile = await db.prepare("SELECT * FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, examId).first();
   if (!profile) {
-    const inserted = await db.prepare("INSERT INTO student_profiles (user_id, exam_id, language, keyboard, priority, progress, status, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 0, 'active', datetime('now'), datetime('now'))").bind(userId, examId, exam.language, exam.keyboard).run();
+    const inserted = await db.prepare("INSERT INTO student_profiles (user_id, exam_id, language, keyboard, priority, progress, status, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 0, 'active', datetime('now'), datetime('now'))").bind(userId, examId, exam.language, defaultKeyboard).run();
     profile = await db.prepare("SELECT * FROM student_profiles WHERE id = ? AND user_id = ?").bind(inserted.meta.last_row_id, userId).first();
+  } else if (aiimsConfig?.keyboardOptions?.length && !isAiimsCreKeyboardAllowed(aiimsConfig, profile.keyboard)) {
+    const updated = await db.prepare("UPDATE student_profiles SET keyboard = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ? AND status = 'active'").bind(defaultKeyboard, profile.id, userId).run();
+    if (updated.meta?.changes !== 1) {
+      return c.json({ error: 'The active AIIMS CRE profile changed before its keyboard could be repaired. Reload the examination page and try again.' }, 409);
+    }
+    profile = await db.prepare("SELECT * FROM student_profiles WHERE id = ? AND user_id = ? AND status = 'active'").bind(profile.id, userId).first();
+    if (!profile) {
+      return c.json({ error: 'The AIIMS CRE keyboard was repaired, but the active profile could not be reloaded. Refresh the examination page.' }, 409);
+    }
   }
   return c.json({ success: true, profile }, profile ? 200 : 500);
+});
+
+app.patch('/api/student/profiles/:profileId/keyboard', zValidator('json', z.object({ keyboard: z.string().trim().min(1).max(80) }).strict()), async (c) => {
+  const db = c.get('db');
+  const userId = c.get('user').userId;
+  const profileId = Number(c.req.param('profileId'));
+  if (!Number.isSafeInteger(profileId) || profileId <= 0) return c.json({ error: 'Student profile not found.' }, 404);
+  const profile = await db.prepare(
+    "SELECT sp.id, sp.keyboard, e.code, e.profile_configuration FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
+  ).bind(profileId, userId).first();
+  if (!profile) return c.json({ error: 'Active student profile not found.' }, 404);
+  const aiimsConfig = getAiimsCreProfile(profile);
+  if (!aiimsConfig) return c.json({ error: 'Keyboard selection is only configurable for AIIMS CRE profiles.' }, 400);
+  if (!aiimsConfig.keyboardOptions.length || !isAiimsCreKeyboardAllowed(aiimsConfig, c.req.valid('json').keyboard)) {
+    return c.json({ error: 'Select a keyboard permitted by this AIIMS CRE examination profile.', allowedKeyboards: aiimsConfig.keyboardOptions }, 400);
+  }
+  const requestedKeyboard = c.req.valid('json').keyboard.trim().toLowerCase();
+  const keyboard = aiimsConfig.keyboardOptions.find(option => String(option).trim().toLowerCase() === requestedKeyboard) || aiimsConfig.keyboardOptions.find(option => String(option).split(' (')[0].trim().toLowerCase() === requestedKeyboard.split(' (')[0].trim());
+  const updated = await db.prepare("UPDATE student_profiles SET keyboard = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ? AND status = 'active'").bind(keyboard, profileId, userId).run();
+  if (updated.meta?.changes !== 1) {
+    return c.json({ error: 'The active student profile changed before the keyboard could be saved. Reload the examination page and try again.' }, 409);
+  }
+  const updatedProfile = await db.prepare("SELECT * FROM student_profiles WHERE id = ? AND user_id = ? AND status = 'active'").bind(profileId, userId).first();
+  if (!updatedProfile) {
+    return c.json({ error: 'The keyboard was updated, but the active profile could not be reloaded. Refresh the examination page.' }, 409);
+  }
+  return c.json({ success: true, profile: updatedProfile });
 });
 
 app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) => {
@@ -1866,11 +1904,18 @@ app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) =
   const data = c.req.valid('json');
 
   const exam = await db.prepare(
-    "SELECT id, language, keyboard FROM examinations WHERE id = ? AND status = 'active'"
+    "SELECT id, code, language, keyboard, profile_configuration FROM examinations WHERE id = ? AND status = 'active'"
   ).bind(data.examId).first();
   if (!exam) return c.json({ error: 'Active examination not found.' }, 404);
-  if (String(exam.language).toLowerCase() !== data.language.toLowerCase() || String(exam.keyboard).toLowerCase() !== data.keyboard.toLowerCase()) {
-    return c.json({ error: 'Language and keyboard must match the selected examination configuration.' }, 400);
+  const aiimsConfig = getAiimsCreProfile(exam);
+  const languageMatches = String(exam.language).toLowerCase() === data.language.toLowerCase();
+  const keyboardMatches = aiimsConfig
+    ? isAiimsCreKeyboardAllowed(aiimsConfig, data.keyboard)
+    : String(exam.keyboard).toLowerCase() === data.keyboard.toLowerCase();
+  if (!languageMatches || !keyboardMatches) {
+    return c.json({ error: aiimsConfig
+      ? 'Language and keyboard must match the selected AIIMS CRE examination profile.'
+      : 'Language and keyboard must match the selected examination configuration.' }, 400);
   }
   const existing = await db.prepare("SELECT id FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, data.examId).first();
   if (existing) return c.json({ error: 'An active profile for this examination already exists.' }, 409);

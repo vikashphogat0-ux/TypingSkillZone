@@ -5,6 +5,24 @@ const api=window.TSZStudent.api,show=window.TSZStudent.showNotice;
 let profile=null,exam=null,passagesPayload=null;
 const formatLabels={normal:'Normal English',continuous:'Continuous',paragraph:'Paragraph format',tabbed:'Tab & paragraph',linebreak:'Line breaks',custom:'Custom'};
 function getModePolicy(){const ahc=exam.ahc_typing_config||{},aiims=exam.aiims_cre_config||{};const configured=String(ahc.input_mode||ahc.inputMode||aiims.input_mode||aiims.inputMode||exam.input_mode||'screen-to-screen').toLowerCase();const examMode=configured==='paper-to-screen'?'paper-to-screen':'screen-to-screen';return {examMode,allowed:[examMode],choose:false};}
+function renderAiimsKeyboardSetting(aiims){
+ const container=$('#aiims-keyboard-setting');container.replaceChildren();container.hidden=true;
+ const options=Array.isArray(aiims?.keyboard_options)?aiims.keyboard_options:[];
+ if(!options.length)return;
+ container.hidden=false;
+ const label=document.createElement('label');label.className='student-muted';label.htmlFor='aiims-keyboard-select';label.textContent='Hindi typing keyboard layout';
+ if(options.length===1){const value=document.createElement('p');value.className='student-muted';value.textContent='Permitted keyboard: '+options[0];container.append(label,value);return;}
+ const select=document.createElement('select');select.id='aiims-keyboard-select';select.className='form-control';select.setAttribute('aria-label','AIIMS CRE Hindi keyboard layout');
+ options.forEach(option=>{const item=document.createElement('option');item.value=option;item.textContent=option;select.append(item);});
+ const current=options.find(option=>String(option).toLowerCase()===String(profile.keyboard||'').toLowerCase())||options[0];select.value=current;
+ select.addEventListener('change',async()=>{
+  const requested=select.value;select.disabled=true;
+  try{const result=await api('/api/student/profiles/'+encodeURIComponent(profile.id)+'/keyboard',{method:'PATCH',body:JSON.stringify({keyboard:requested})});profile=result.profile;renderPassages(passagesPayload);show('Keyboard layout saved.','success');}
+  catch(error){select.value=current;show('Could not update keyboard layout: '+error.message,'error');}
+  finally{select.disabled=false;}
+ });
+ container.append(label,select);
+}
 function renderPassages(payload){
  const grid=$('#student-passages');grid.replaceChildren();
  const items=payload.passages||[];
@@ -13,7 +31,9 @@ function renderPassages(payload){
  const duration=ahc?Number(ahc.duration_seconds)/60:aiims?Number(aiims.duration_seconds)/60:Number(profile.duration_minutes||exam.duration_minutes);
  const speed=ahc?ahc.minimum_net_wpm:aiims?aiims.minimum_net_wpm:(profile.passing_wpm??exam.passing_wpm);
  const qualification=aiims?(speed==null?'Keystroke gate only':speed+' net WPM + keystroke gate'):ahc?speed+' net WPM + marks gate':(speed==null||Number(speed)<=0?'Speed not configured':speed+' WPM qualifying speed');
- $('#selected-profile-summary').textContent=[exam.language,exam.keyboard,Number.isFinite(duration)&&duration>0?duration+' minutes':'Duration not configured',qualification].filter(Boolean).join(' · ');
+ const keyboard=String(profile.keyboard||exam.keyboard||'Not specified');
+ $('#selected-profile-summary').textContent=[exam.language,keyboard,Number.isFinite(duration)&&duration>0?duration+' minutes':'Duration not configured',qualification].filter(Boolean).join(' · ');
+ renderAiimsKeyboardSetting(aiims);
  $('#passage-results-count').textContent=items.length+' published passages';
  if(!items.length){
   const availability=payload.availability||{};
