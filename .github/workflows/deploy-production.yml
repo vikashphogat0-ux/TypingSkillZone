@@ -1,5 +1,5 @@
 name: Deploy Typing Skill Zone production
-# Production promotion workflow, intentionally activated after merge of the staged release.
+# Production promotion workflow. Deployment is gated by the complete test suite.
 
 on:
   push:
