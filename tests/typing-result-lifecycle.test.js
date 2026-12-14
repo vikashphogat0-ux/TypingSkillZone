@@ -37,6 +37,9 @@ function lifecycleDb() {
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) {
             return { id: 7, role: 'USER', status: 'active' };
           }
+          if (sql.includes('SELECT e.code, e.input_mode, e.profile_configuration FROM practice_sessions ps JOIN student_profiles')) {
+            return { code: 'TEST', input_mode: 'paper-to-screen', profile_configuration: '{}' };
+          }
           if (sql.includes('SELECT sp.id, sp.exam_id, sp.plan, e.code FROM student_profiles')) {
             return { id: 3, exam_id: 5, plan: 'free', code: 'TEST' };
           }
