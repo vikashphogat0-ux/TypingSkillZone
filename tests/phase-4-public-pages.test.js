@@ -10,7 +10,7 @@ test('public shared header has one structural rule and preserves the dark respon
   assert.equal((css.match(/\.site-header\s*\{/g) || []).length, 1);
   assert.match(css, /\.site-header\s*\{[^}]*min-height:\s*76px/);
   assert.match(css, /\.site-header \.site-navigation > a[\s\S]*?rgba\(255,255,255/);
-  assert.match(css, /@media\s*\(max-width:\s*850px\)[\s\S]*?\.site-header \.site-navigation\s*\{[\s\S]*?background:\s*#101C35/);
+  assert.match(css, /@media\s*\(max-width:\s*850px\)[\s\S]*?\.site-header \.site-navigation\s*\{[\s\S]*?background:\s*#020923/);
 });
 
 test('homepage editorial and informational copy use readable text sizes', () => {
