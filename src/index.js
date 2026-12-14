@@ -2414,11 +2414,40 @@ app.onError((error, c) => {
 
 app.notFound((c) => c.json({ error: 'Not found.' }, 404));
 
+export async function publishDueScheduledPassages(db) {
+  const due = await db.prepare(
+    "SELECT p.id, p.content, p.format, p.formatter_config, e.code AS exam_code, e.profile_configuration " +
+    "FROM passages p JOIN examinations e ON e.id = p.exam_id " +
+    "WHERE p.status = 'scheduled' AND p.scheduled_at IS NOT NULL AND p.scheduled_at <= datetime('now')"
+  ).all();
+
+  let published = 0;
+  let returnedToDraft = 0;
+  for (const passage of due.results || []) {
+    const validationError = validateExamPassageRules(
+      { code: passage.exam_code, profile_configuration: passage.profile_configuration },
+      passage.content,
+      passage.format,
+      passage.formatter_config
+    );
+    if (validationError) {
+      const result = await db.prepare(
+        "UPDATE passages SET status = 'draft', scheduled_at = NULL, updated_at = datetime('now') WHERE id = ? AND status = 'scheduled'"
+      ).bind(passage.id).run();
+      returnedToDraft += Number(result.meta?.changes || 0);
+      continue;
+    }
+    const result = await db.prepare(
+      "UPDATE passages SET status = 'published', published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL, updated_at = datetime('now') WHERE id = ? AND status = 'scheduled' AND scheduled_at IS NOT NULL AND scheduled_at <= datetime('now')"
+    ).bind(passage.id).run();
+    published += Number(result.meta?.changes || 0);
+  }
+  return { published, returnedToDraft };
+}
+
 app.scheduled = async (_controller, env) => {
   const db = createDb(env.DATABASE_URL || env.DB);
-  await db.prepare(
-    "UPDATE passages SET status = 'published', published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL, updated_at = datetime('now') WHERE status = 'scheduled' AND scheduled_at IS NOT NULL AND scheduled_at <= datetime('now')"
-  ).run();
+  await publishDueScheduledPassages(db);
 };
 
 export default app;
