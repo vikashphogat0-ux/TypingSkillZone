@@ -25,6 +25,7 @@ function setExamFields(){
  $('#profile-kruti-confirm-wrap').hidden=true;
  $('#profile-kruti-confirm').checked=false;
  $('#profile-kruti-confirm').required=false;
+ updateKrutiPermissionPrompt();
 }
 function updateKrutiPermissionPrompt(){
  const selected=$('#profile-keyboard').value.toLowerCase()==='kruti dev 010';
