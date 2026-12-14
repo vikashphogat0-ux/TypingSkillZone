@@ -20,7 +20,9 @@ async function getNativeAiimsPracticeRuntime(db, profile) {
   const slug = String(profile?.source_profile_slug || profile?.slug || '');
   if (!slug.startsWith('aiims-cre-')) return { nativePracticeEngine: false, nativePracticeProfiles: [] };
   const isEnglish = slug.includes('english');
-  const expected = isEnglish ? ['AIIMS_CRE_LDC_UDC_JAA_SAA_EN', 'AIIMS_CRE_DEO_GRADE_A_EN'] : ['AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL', 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI'];
+  const expected = isEnglish
+    ? ['AIIMS_CRE_LDC_UDC_JAA_SAA_EN', 'AIIMS_CRE_DEO_GRADE_A_EN']
+    : ['AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL', 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI', 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI'];
   const rows = await db.prepare("SELECT id, code, name, language, status, profile_configuration FROM examinations WHERE code LIKE 'AIIMS_CRE_%' AND status = 'active' ORDER BY id").all();
   const byCode = new Map((rows.results || []).map(row => [row.code, row]));
   const source = jsonObject(profile.ar_practice_configuration);
