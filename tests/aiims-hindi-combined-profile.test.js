@@ -101,3 +101,14 @@ test('AIIMS Hindi selected keyboard is displayed from the saved student profile 
   assert.match(engine, /testConfig\.keyboardLayout/);
   assert.match(markup, /id="test-keyboard-layout"/);
 });
+
+
+test('Passage Studio hides and disables layouts unsupported by the selected timed profile', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const adminPassages = await readFile(new URL('../src/components/admin-passages.js', import.meta.url), 'utf8');
+  assert.match(adminPassages, /function applyExamFormatRules\(\)/);
+  assert.match(adminPassages, /const allowed=aiims\?\.passageFormats\|\|ahc\?\.passageFormats\|\|null/);
+  assert.match(adminPassages, /input\.disabled=!isAllowed/);
+  assert.match(adminPassages, /choice\.hidden=!isAllowed/);
+  assert.match(adminPassages, /applyExamFormatRules\(\);/);
+});
