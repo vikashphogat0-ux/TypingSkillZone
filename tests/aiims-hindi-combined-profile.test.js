@@ -75,3 +75,15 @@ test('AIIMS CRE combined Hindi migration is additive and stores the native profi
   assert.match(migration, /"keyboardOptions":\["Mangal Inscript","Kruti Dev 010 \(branch-permitted only\)"\]/);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
 });
+
+test('student profile UI exposes the AIIMS keyboard choices and requires Kruti branch confirmation', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const practice = await readFile(new URL('../src/components/practice.js', import.meta.url), 'utf8');
+  const markup = await readFile(new URL('../practice.html', import.meta.url), 'utf8');
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(markup, /<select id="profile-keyboard"/);
+  assert.match(practice, /keyboard_options/);
+  assert.match(practice, /My AIIMS branch permits Kruti Dev 010/);
+  assert.match(api, /data\.krutiDevBranchPermitted !== true/);
+  assert.match(api, /Kruti Dev 010 requires explicit branch-permission confirmation/);
+});
