@@ -1480,7 +1480,7 @@ app.post('/api/admin/passages/:passageId/unpublish', authMiddleware, adminMiddle
 app.post('/api/admin/passages/:passageId/schedule', authMiddleware, adminMiddleware, async (c) => {
   const passageId = Number(c.req.param('passageId'));
   const db = c.get('db');
-  const passage = await db.prepare('SELECT p.content, p.format, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
+  const passage = await db.prepare('SELECT p.content, p.format, p.formatter_config, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?').bind(passageId).first();
   if (!passage) return c.json({ error: 'Passage not found.' }, 404);
   const aiimsValidationError = validateExamPassageRules({ code: passage.exam_code, profile_configuration: passage.profile_configuration }, passage.content, passage.format, passage.formatter_config);
   if (aiimsValidationError) return c.json({ error: aiimsValidationError }, 400);
