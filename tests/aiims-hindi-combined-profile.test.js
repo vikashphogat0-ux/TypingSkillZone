@@ -87,3 +87,17 @@ test('student profile UI exposes the AIIMS keyboard choices and requires Kruti b
   assert.match(api, /data\.krutiDevBranchPermitted !== true/);
   assert.match(api, /Kruti Dev 010 requires explicit branch-permission confirmation/);
 });
+
+
+test('AIIMS Hindi selected keyboard is displayed from the saved student profile through passage and test screens', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const passages = await readFile(new URL('../src/components/passages.js', import.meta.url), 'utf8');
+  const engine = await readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  const markup = await readFile(new URL('../test.html', import.meta.url), 'utf8');
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(api, /sp\\.keyboard AS profile_keyboard/);
+  assert.match(passages, /profile\\.keyboard\\|\\|exam\\.keyboard/);
+  assert.match(engine, /keyboardLayout:passage\\.profile_keyboard\\|\\|passage\\.exam_keyboard/);
+  assert.match(engine, /testConfig\\.keyboardLayout/);
+  assert.match(markup, /id="test-keyboard-layout"/);
+});
