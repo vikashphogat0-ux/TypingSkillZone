@@ -19,7 +19,7 @@ function contrastRatio(foreground, background) {
 test('manifest references only the committed scalable application icon', () => {
   const manifest = JSON.parse(read('manifest.json'));
   assert.equal(manifest.theme_color, '#020923');
-  assert.equal(manifest.background_color, '#020923');
+  assert.equal(manifest.background_color, '#F4F7FC');
   assert.equal(manifest.icons.length, 1);
   assert.deepEqual(manifest.icons[0], {
     src: '/icons/typing-skill-zone.svg',
