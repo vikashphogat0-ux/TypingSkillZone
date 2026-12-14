@@ -13,7 +13,7 @@ function renderPassages(payload){
  const duration=ahc?Number(ahc.duration_seconds)/60:aiims?Number(aiims.duration_seconds)/60:Number(profile.duration_minutes||exam.duration_minutes);
  const speed=ahc?ahc.minimum_net_wpm:aiims?aiims.minimum_net_wpm:(profile.passing_wpm??exam.passing_wpm);
  const qualification=aiims?(speed==null?'Keystroke gate only':speed+' net WPM + keystroke gate'):ahc?speed+' net WPM + marks gate':(speed==null||Number(speed)<=0?'Speed not configured':speed+' WPM qualifying speed');
- $('#selected-profile-summary').textContent=[exam.language,exam.keyboard,Number.isFinite(duration)&&duration>0?duration+' minutes':'Duration not configured',qualification].filter(Boolean).join(' · ');
+ $('#selected-profile-summary').textContent=[profile.language||exam.language,profile.keyboard||exam.keyboard,Number.isFinite(duration)&&duration>0?duration+' minutes':'Duration not configured',qualification].filter(Boolean).join(' · ');
  $('#passage-results-count').textContent=items.length+' published passages';
  if(!items.length){
   const availability=payload.availability||{};

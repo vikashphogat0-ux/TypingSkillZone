@@ -54,6 +54,7 @@ test('native AIIMS activation validates both language-specific examination varia
   assert.match(routes, /AIIMS_CRE_DEO_GRADE_A_EN/);
   assert.match(routes, /AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL/);
   assert.match(routes, /AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI/);
+  assert.match(routes, /AIIMS_CRE_LDC_UDC_JAA_SAA_HI(?!_)/);
   assert.match(routes, /penaltyStrokesPerMistake/);
   assert.match(routes, /nativePracticeEngine: profiles.length === expected.length/);
   assert.match(routes, /getNativeAiimsPracticeRuntime/);

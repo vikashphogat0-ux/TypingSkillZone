@@ -23,7 +23,7 @@ test('passage workflow silently ensures the student profile from the selected ex
   const script = await read('src/components/passages.js');
   const page = await read('passages.html');
   assert.match(api, /app\.post\('\/api\/student\/profiles\/ensure'/);
-  assert.match(api, /SELECT id, language, keyboard FROM examinations WHERE id = \? AND status = 'active'/);
+  assert.match(api, /SELECT id, language, keyboard, code, profile_configuration FROM examinations WHERE id = \? AND status = 'active'/);
   assert.match(script, /\/api\/student\/profiles\/ensure/);
   assert.match(script, /\/api\/practice\/passages\?profileId=/);
   assert.doesNotMatch(page, /passage-profile-select/);
