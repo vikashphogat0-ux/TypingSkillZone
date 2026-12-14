@@ -83,7 +83,7 @@ test('student profile UI exposes the AIIMS keyboard choices and requires Kruti b
   const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(markup, /<select id="profile-keyboard"/);
   assert.match(practice, /keyboard_options/);
-  assert.match(practice, /My AIIMS branch permits Kruti Dev 010/);
+  assert.match(markup, /My AIIMS branch permits Kruti Dev 010/);
   assert.match(api, /data\.krutiDevBranchPermitted !== true/);
   assert.match(api, /Kruti Dev 010 requires explicit branch-permission confirmation/);
 });
