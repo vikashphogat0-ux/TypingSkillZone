@@ -56,7 +56,23 @@ function renderPassages(payload){
 }
 async function init(){
  const params=new URLSearchParams(location.search);
- const examCode=params.get('examCode')||params.get('code');
+ let examCode=params.get('examCode')||params.get('code');
+ // Backward compatibility: older dashboard and /test/:profileId/next links
+ // carried a student profile ID, while this page is keyed by examination code.
+ const legacyProfileId=params.get('profileId');
+ if(!examCode&&legacyProfileId){
+  const profileId=Number(legacyProfileId);
+  if(!Number.isSafeInteger(profileId)||profileId<=0){location.replace('/exams');return;}
+  const [profileData,examList]=await Promise.all([api('/api/student/profiles'),api('/api/exams')]);
+  const legacyProfile=(profileData.profiles||[]).find(item=>Number(item.id)===profileId);
+  const linkedExam=(examList.exams||[]).find(item=>Number(item.id)===Number(legacyProfile?.exam_id));
+  if(!legacyProfile||!linkedExam){location.replace('/exams');return;}
+  examCode=linkedExam.code;
+  const canonicalUrl=new URL(location.href);
+  canonicalUrl.searchParams.set('examCode',examCode);
+  canonicalUrl.searchParams.delete('profileId');
+  history.replaceState({},'',canonicalUrl.pathname+canonicalUrl.search+canonicalUrl.hash);
+ }
  if(!examCode){location.replace('/exams');return;}
  show('Loading examination and preparing your practice workspace…');
  const examData=await api('/api/exams/'+encodeURIComponent(examCode));

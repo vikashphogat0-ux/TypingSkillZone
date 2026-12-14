@@ -1980,31 +1980,18 @@ app.get('/api/results', async (c) => {
   const userId = c.get('user').userId;
   const limitValue = Number(c.req.query('limit') || 100);
   const limit = Number.isSafeInteger(limitValue) ? Math.min(Math.max(limitValue, 1), 250) : 100;
+  const requestedProfileId = c.req.query('profileId') ?? c.req.query('examProfileId');
+  const profileId = requestedProfileId === undefined ? null : Number(requestedProfileId);
+  if (requestedProfileId !== undefined && (!Number.isSafeInteger(profileId) || profileId <= 0)) {
+    return c.json({ error: 'Invalid examination profile filter.' }, 400);
+  }
   const rows = await c.get('db').prepare(
-    `SELECT r.*,
-            ps.typed_text,
-            ps.input_metrics,
-            e.code AS exam_code,
-            p.content AS reference_text,
-            p.title AS passage_title,
-            e.name AS exam_name,
-            e.language AS exam_language,
-            e.evaluation_mode,
-            e.error_penalty,
-            e.max_errors,
-            e.passing_wpm,
-            e.passing_accuracy,
-            e.profile_configuration
-       FROM results r
-       LEFT JOIN practice_sessions ps
-         ON ps.id = r.practice_session_id
-        AND ps.student_id = r.student_id
-       LEFT JOIN passages p ON p.id = r.passage_id
-       LEFT JOIN examinations e ON e.code = r.examination_code
-      WHERE r.student_id = ?
-      ORDER BY r.created_at DESC
-      LIMIT ?`
-  ).bind(userId, limit).all();
+    'SELECT r.*, ps.typed_text, ps.input_metrics, e.code AS exam_code, p.content AS reference_text, p.title AS passage_title, e.name AS exam_name, e.language AS exam_language, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, e.profile_configuration ' +
+    'FROM results r LEFT JOIN practice_sessions ps ON ps.id = r.practice_session_id AND ps.student_id = r.student_id ' +
+    'LEFT JOIN passages p ON p.id = r.passage_id LEFT JOIN examinations e ON e.code = r.examination_code ' +
+    'WHERE r.student_id = ? AND (? IS NULL OR r.examination_profile_id = ?) ' +
+    'ORDER BY r.created_at DESC LIMIT ?'
+  ).bind(userId, profileId, profileId, limit).all();
   const results = (rows.results || []).map((row) => {
     const typedText = row.typed_text === null || row.typed_text === undefined
       ? null

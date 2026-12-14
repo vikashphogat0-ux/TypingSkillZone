@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+
+test('dashboard and practice centre open the selected exam passage library by exam code', async () => {
+  const dashboard = await read('src/components/dashboard.js');
+  const practice = await read('src/components/practice.js');
+  assert.match(dashboard, /\/passages\?examCode=' \+ encodeURIComponent\(exam\.code\)/);
+  assert.match(dashboard, /\/results\?profileId=' \+ encodeURIComponent\(profile\.id\)/);
+  assert.match(practice, /\/passages\?examCode='\+encodeURIComponent\(exam\.code\)/);
+  assert.doesNotMatch(dashboard, /\/practice\?profileId=/);
+  assert.doesNotMatch(practice, /\/passages\?profileId=/);
+});
+
+test('passage library resolves legacy profileId links to the matching active exam', async () => {
+  const passages = await read('src/components/passages.js');
+  const router = await read('src/index.js');
+  assert.match(passages, /const legacyProfileId=params\.get\('profileId'\)/);
+  assert.match(passages, /api\('\/api\/student\/profiles'\)/);
+  assert.match(passages, /Number\(item\.id\)===profileId/);
+  assert.match(passages, /canonicalUrl\.searchParams\.set\('examCode',examCode\)/);
+  assert.match(passages, /canonicalUrl\.searchParams\.delete\('profileId'\)/);
+  assert.match(router, /app\.get\('\/test\/:profileId\/next',[\s\S]*?\/passages\?profileId=/);
+});
+
+test('results page forwards profile filters and API scopes them to the authenticated student', async () => {
+  const results = await read('src/components/results.js');
+  const api = await read('src/index.js');
+  assert.match(results, /params\.get\('profileId'\)\|\|params\.get\('examProfileId'\)/);
+  assert.match(results, /resultsUrl\.searchParams\.set\('profileId',profileId\)/);
+  assert.match(api, /c\.req\.query\('profileId'\) \?\? c\.req\.query\('examProfileId'\)/);
+  assert.match(api, /WHERE r\.student_id = \?[\s\S]*?r\.examination_profile_id = \?/);
+  assert.match(api, /\.bind\(userId, profileId, profileId, limit\)\.all\(\)/);
+});
+
+test('Delhi Police HCM exam detail identifies marks-bearing qualification without inventing an accuracy threshold', async () => {
+  const detail = await read('src/components/exam-detail.js');
+  assert.match(detail, /getDelhiPoliceHcmProfile\(exam\)/);
+  assert.match(detail, /delhiPoliceHcm \? 'Marks-bearing qualification'/);
+  assert.match(detail, /Number\(exam\.passing_accuracy\) > 0/);
+});
