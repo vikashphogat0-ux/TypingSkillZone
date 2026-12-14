@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getAiimsCreProfile } from '../src/aiims-cre-config.js';
+import { getNativeAiimsPracticeRuntime } from '../src/routes/ar-exam-profiles.js';
+
+const hindiCodes = [
+  'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL',
+  'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI',
+  'AIIMS_CRE_LDC_UDC_JAA_SAA_HI'
+];
+
+const sourceProfile = {
+  source_profile_slug: 'aiims-cre-hindi-typing-skill-test',
+  language: 'Hindi',
+  ar_practice_configuration: {
+    duration: '00:15:00',
+    passage_unit: 'keys',
+    scoring_unit: 'keys',
+    display_mode: 'unhighlighted',
+    backspace_rule: 'full',
+    passage_formats: ['paragraph', 'tabbed'],
+    penalty_strokes_per_total_mistake: 50,
+    keyboard_layout_and_font: 'Mangal Inscript with Mangal Unicode; Kruti Dev 010 only where the relevant AIIMS branch permits it.',
+    post_specific_requirements: {
+      standard_posts: {
+        minimum_keystrokes: 2250,
+        minimum_speed_wpm: 30
+      }
+    }
+  }
+};
+
+function mockDb() {
+  const results = hindiCodes.map((code, index) => ({
+    id: index + 1,
+    code,
+    name: code,
+    language: 'Hindi',
+    status: 'active',
+    profile_configuration: JSON.stringify({ aiims_cre_config: getAiimsCreProfile(code) })
+  }));
+  return {
+    prepare() {
+      return {
+        all: async () => ({ results })
+      };
+    }
+  };
+}
+
+test('AIIMS CRE Hindi native activation recognizes all three existing keyboard profiles', async () => {
+  const runtime = await getNativeAiimsPracticeRuntime(mockDb(), sourceProfile);
+  assert.equal(runtime.nativePracticeEngine, true);
+  assert.deepEqual(runtime.nativePracticeProfiles.map(profile => profile.code), hindiCodes);
+});
+
+test('AIIMS CRE combined Hindi profile preserves both keyboard choices and qualification gates', () => {
+  const profile = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI');
+  assert.equal(profile.durationSeconds, 900);
+  assert.equal(profile.minimumKeystrokes, 2250);
+  assert.equal(profile.minimumNetWpm, 30);
+  assert.deepEqual(profile.keyboardOptions, [
+    'Mangal Inscript',
+    'Kruti Dev 010 (branch-permitted only)'
+  ]);
+});
+
+test('AIIMS CRE combined Hindi migration is additive and stores the native profile configuration', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const migration = await readFile(new URL('../migrations/0022_aiims_cre_hindi_combined_profile.sql', import.meta.url), 'utf8');
+  assert.match(migration, /INSERT OR IGNORE INTO examinations/i);
+  assert.match(migration, /AIIMS_CRE_LDC_UDC_JAA_SAA_HI/);
+  assert.match(migration, /"minimumKeystrokes":2250/);
+  assert.match(migration, /"minimumNetWpm":30/);
+  assert.match(migration, /"keyboardOptions":\["Mangal Inscript","Kruti Dev 010 \(branch-permitted only\)"\]/);
+  assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
+});
