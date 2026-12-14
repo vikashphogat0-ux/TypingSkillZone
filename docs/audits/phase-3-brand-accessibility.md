@@ -9,7 +9,7 @@
 ## Verified implementation details
 - The prior manifest declared eight PNG icons under `/icons/`, while the repository had no `icons/` directory.
 - The replacement SVG is square, uses the established navy/blue palette, and keeps its primary mark within a generous safe area for maskable use.
-- `--color-text-muted` now resolves to `--color-slate-500` (`#66758B`), measured at approximately 4.69:1 against white.
+- `--color-text-muted` now resolves to `--color-slate-500` (`#53647D`), measured at approximately 6.02:1 against white.
 - The existing IBM Plex and Noto Sans Devanagari font stacks are unchanged.
 
 ## Safety boundaries
