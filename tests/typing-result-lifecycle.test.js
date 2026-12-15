@@ -39,8 +39,27 @@ function lifecycleDb() {
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) {
             return { id: 7, role: 'USER', status: 'active' };
           }
-          if (sql.includes('SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, e.code, e.input_mode, e.profile_configuration, e.duration_minutes FROM practice_sessions ps')) {
-            return { id: 41, status: state.session.status, attempt_mode: state.session.attempt_mode, typing_started_at: state.session.typing_started_at, code: 'TEST', input_mode: 'paper-to-screen', profile_configuration: '{}', duration_minutes: 10 };
+          if (sql.includes('SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at') && sql.includes('FROM practice_sessions ps JOIN student_profiles')) {
+            return {
+              ...state.session,
+              id: 41,
+              status: state.session.status,
+              attempt_mode: state.session.attempt_mode,
+              typing_started_at: state.session.typing_started_at,
+              ended_at: state.session.ended_at || null,
+              typed_text: state.session.typed_text || null,
+              code: 'TEST',
+              input_mode: 'paper-to-screen',
+              profile_configuration: '{}',
+              duration_minutes: 10,
+              evaluation_mode: 'character',
+              error_penalty: 1,
+              max_errors: null,
+              passing_wpm: 0,
+              passing_accuracy: 0,
+              reference_text: referenceText,
+              passage_language: 'English'
+            };
           }
           if (sql.includes('SELECT sp.id, sp.exam_id, sp.plan, e.code FROM student_profiles')) {
             return { id: 3, exam_id: 5, plan: 'free', code: 'TEST' };
@@ -94,11 +113,12 @@ function lifecycleDb() {
             return { meta: { changes: 1 } };
           }
           if (sql.includes('UPDATE practice_sessions SET')) {
-            const columns = [...sql.matchAll(/([a-z_]+) = \?/g)].map(match => match[1]);
+            const setClause = sql.split(' WHERE ')[0].split(' SET ')[1] || '';
+            const columns = [...setClause.matchAll(/([a-z_]+) = \?/g)].map(match => match[1]);
             columns.forEach((column, index) => {
               state.session[column] = this.values[index];
             });
-            if (sql.includes("status = 'completed'")) state.session.status = 'completed';
+            if (columns.includes('status')) state.session.status = this.values[columns.indexOf('status')];
             state.session.ended_at = '2026-12-08 10:10:00';
             return { meta: { changes: 1 } };
           }
@@ -195,10 +215,6 @@ test('completed typing session persists its transcript and saved result report r
   const completeSession = await authorizedRequest('/api/practice/sessions/41', {
     method: 'PATCH',
     body: JSON.stringify({
-      grossWPM: 10,
-      netWPM: 9,
-      accuracy: 99.8,
-      errors: 1,
       typedText,
       inputMetrics: {
         textInputEvents: 500,
@@ -206,8 +222,7 @@ test('completed typing session persists its transcript and saved result report r
         deletePresses: 0,
         enterPresses: 0,
         tabPresses: 0,
-        displayMode: 'paper-to-screen',
-        attemptMode: 'exam'
+        displayMode: 'paper-to-screen'
       },
       status: 'completed'
     })
@@ -225,13 +240,6 @@ test('completed typing session persists its transcript and saved result report r
       examinationCode: 'TEST',
       passageId: 9,
       passageNumber: 1,
-      grossWPM: 10,
-      netWPM: 9,
-      accuracy: 99.8,
-      errors: 1,
-      qualification: 'Qualified',
-      timeTaken: 600,
-      source: 'exam',
       sessionId: 41
     })
   }, db);
@@ -241,7 +249,7 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(savedBody.result.id, 55);
   assert.equal(db.state.result.practice_session_id, 41);
   assert.equal(db.state.result.total_errors, 1);
-  assert.equal(db.state.result.qualification, 'Qualified');
+  assert.equal(db.state.result.qualification, 'Not Qualified');
 
   const history = await authorizedRequest('/api/results?limit=250', { method: 'GET' }, db);
   assert.equal(history.status, 200);
@@ -276,4 +284,28 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(reportBody.analysis.summary.halfMistakes, 1);
   assert.equal(reportBody.typedText, typedText);
   assert.equal(reportBody.inputMetrics.attemptMode, 'exam');
+});
+
+test('session endpoint rejects client-supplied score fields', async () => {
+  const db = lifecycleDb();
+  const response = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({ grossWPM: 999, netWPM: 999, accuracy: 100, errors: 0, typedText, status: 'active' })
+  }, db);
+  assert.equal(response.status, 400);
+  assert.equal(db.state.session.gross_wpm, undefined);
+});
+
+test('result endpoint rejects client-supplied metrics and requires a session reference', async () => {
+  const db = lifecycleDb();
+  const response = await authorizedRequest('/api/results', {
+    method: 'POST',
+    body: JSON.stringify({
+      examinationProfileId: 3, examinationCode: 'TEST', passageId: 9, passageNumber: 1,
+      grossWPM: 999, netWPM: 999, accuracy: 100, errors: 0,
+      qualification: 'Qualified', timeTaken: 600
+    })
+  }, db);
+  assert.equal(response.status, 400);
+  assert.equal(db.state.result, null);
 });
