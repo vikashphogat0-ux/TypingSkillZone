@@ -451,10 +451,19 @@ async function startTimer(){
  if(state.timerInterval||state.status!=='running')return;
  if(!state.sessionId)throw new Error('No active server session is linked to this test.');
  if(!state.serverStartPromise){
-  state.serverStartPromise=api('/api/practice/sessions/'+state.sessionId+'/start',{method:'POST'}).then(()=>{
-   if(state.status!=='running'||state.timerInterval)return;
-   state.startTime=Date.now()-state.elapsedTime*1000;
-   state.timerInterval=setInterval(()=>{
+  state.serverStartPromise=api('/api/practice/sessions/'+state.sessionId+'/start',{method:'POST'});
+ }
+ try{
+  await state.serverStartPromise;
+ }catch(error){
+  state.serverStartPromise=null;
+  state.status='paused';
+  toast(error.message||'Could not start the server timer. Your attempt is paused.');
+  throw error;
+ }
+ if(state.status!=='running'||state.timerInterval)return;
+ state.startTime=Date.now()-state.elapsedTime*1000;
+ state.timerInterval=setInterval(()=>{
   state.elapsedTime=Math.floor((Date.now()-state.startTime)/1000);
   if(mode==='practice'){
    elements.timerValue.textContent=formatTime(state.elapsedTime);
@@ -466,10 +475,7 @@ async function startTimer(){
    if(remaining<=0){updateStats();finishTest();return;}
   }
   updateStats();
-   },250);
-  });
- }
- try{await state.serverStartPromise;}catch(error){state.serverStartPromise=null;state.status='paused';toast(error.message||'Could not start the server timer. Your attempt is paused.');throw error;}
+ },250);
 }
 function pauseTimer(){if(state.timerInterval){clearInterval(state.timerInterval);state.timerInterval=null;}}
 async function startTest({automatic=false}={}){
