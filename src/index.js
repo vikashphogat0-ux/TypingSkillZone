@@ -1982,7 +1982,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
     }
   }
   if (data.status === 'completed') {
-    if (!currentSession.typing_started_at) return c.json({ error: 'Typing has not started for this session.' }, 409);
+    if (!currentSession.typing_started_at) return c.json({ error: 'This attempt has no server-recorded typing start time. Restart the attempt using the latest TypingSkillZone version; the previous session cannot be safely submitted.', code: 'SERVER_START_TIME_MISSING' }, 409);
     let timedPolicy;
     try {
       timedPolicy = resolveTimedSessionPolicy({ exam: currentSession, attemptMode: currentSession.attempt_mode });
