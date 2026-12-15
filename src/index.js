@@ -2326,12 +2326,16 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   const score = derived.score;
   const source = ['exam', 'mock', 'practice'].includes(session.attempt_mode) ? session.attempt_mode : 'practice';
   const inserted = await db.prepare(
-    "INSERT INTO results (student_id, examination_profile_id, examination_code, passage_id, passage_number, gross_wpm, net_wpm, accuracy, total_errors, qualification, time_taken, source, practice_session_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))"
+    "INSERT INTO results (student_id, examination_profile_id, examination_code, passage_id, passage_number, gross_wpm, net_wpm, accuracy, total_errors, qualification, time_taken, source, practice_session_id, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now') WHERE NOT EXISTS (SELECT 1 FROM results WHERE practice_session_id = ? AND student_id = ?)"
   ).bind(
     userId, data.examinationProfileId, String(profile.code).toUpperCase(), data.passageId,
     data.passageNumber, score.grossWPM, score.netWPM, score.accuracy, score.errorCount,
-    score.qualified ? 'Qualified' : 'Not Qualified', timeTaken, source, data.sessionId
+    score.qualified ? 'Qualified' : 'Not Qualified', timeTaken, source, data.sessionId,
+    data.sessionId, userId
   ).run();
+  if (inserted.meta?.changes !== 1) {
+    return c.json({ error: 'A result has already been saved for this session.' }, 409);
+  }
 
   const created = await db.prepare('SELECT * FROM results WHERE id = ? AND student_id = ?')
     .bind(inserted.meta.last_row_id, userId).first();
