@@ -459,7 +459,7 @@ async function startTimer(){
   state.serverStartPromise=null;
   state.status='paused';
   toast(error.message||'Could not start the server timer. Your attempt is paused.');
-  throw error;
+  return false;
  }
  if(state.status!=='running'||state.timerInterval)return;
  state.startTime=Date.now()-state.elapsedTime*1000;
