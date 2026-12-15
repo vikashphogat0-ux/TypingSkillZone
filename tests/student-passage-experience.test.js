@@ -118,7 +118,7 @@ test('live progress updates during typing while performance metrics remain hidde
 });
 
 test('completed attempt records keyboard metrics and links to its saved report', () => {
-  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig\.delhiPoliceHcm\?'DELHI_POLICE_HCM_MARKS':testConfig\.ahcTyping\?'AHC_WORD_MARKS':testConfig\.aiimsCre\?'AIIMS_CRE_15_MIN_50_STROKE':null/);
+  assert.match(testEngine, /inputMetrics:\{textInputEvents:state\.inputMetrics\.textInputEvents,backspacePresses:state\.inputMetrics\.backspacePresses,deletePresses:state\.inputMetrics\.deletePresses,enterPresses:state\.inputMetrics\.enterPresses,tabPresses:state\.inputMetrics\.tabPresses,displayMode\}/);
   assert.match(testEngine, /sessionId:state\.sessionId/);
   assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\)/);
   assert.match(testEngine, /savedResultId=Number\(saved\?\.result\?\.id\)/);
@@ -152,7 +152,7 @@ test('result history follows the RKC metric columns and opens a dedicated report
 test('result details are scoped to the current student and the exact completed practice session', () => {
   assert.match(indexSource, /app\.get\('\/api\/results\/:resultId\/analysis'/);
   assert.match(indexSource, /WHERE r\.id = \? AND r\.student_id = \?/);
-  assert.match(indexSource, /WHERE id = \? AND student_id = \? AND exam_profile_id = \? AND passage_id = \? AND status = 'completed'/);
+  assert.match(indexSource, /WHERE ps\.id = \? AND ps\.student_id = \? AND ps\.exam_profile_id = \? AND ps\.passage_id = \? AND ps\.passage_number = \? AND ps\.status = 'completed'/);
 });
 
 test('simulator timing and display selections survive the route-to-static-page handoff', () => {
@@ -267,8 +267,8 @@ test('typing workspace displays the actual textarea transcript without a transpa
 
 test('result API accepts display mode and attempt mode metadata sent with saved sessions', () => {
   assert.match(indexSource, /displayMode: z\.enum\(\['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted'\]\)\.optional\(\)/);
-  assert.match(indexSource, /attemptMode: z\.enum\(\['exam', 'mock', 'practice'\]\)\.optional\(\)/);
-  assert.match(testEngine, /inputMetrics:\{\.\.\.state\.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig\.delhiPoliceHcm\?'DELHI_POLICE_HCM_MARKS':testConfig\.ahcTyping\?'AHC_WORD_MARKS':testConfig\.aiimsCre\?'AIIMS_CRE_15_MIN_50_STROKE':null/);
+  assert.match(indexSource, /attemptMode: z\.enum\(\['exam', 'mock', 'practice'\]\)\.default\('exam'\)/);
+  assert.match(testEngine, /inputMetrics:\{textInputEvents:state\.inputMetrics\.textInputEvents,backspacePresses:state\.inputMetrics\.backspacePresses,deletePresses:state\.inputMetrics\.deletePresses,enterPresses:state\.inputMetrics\.enterPresses,tabPresses:state\.inputMetrics\.tabPresses,displayMode\}/);
 });
 
 test('API validation errors are surfaced as useful text instead of object coercion', () => {
@@ -367,7 +367,7 @@ test('reference-matched exam layouts keep each configured typing mode visually d
 });
 
 test('the selected typing layout is presentation-only and preserves the exam result pipeline', () => {
-  assert.ok(testEngine.includes('inputMetrics:{...state.inputMetrics,displayMode,attemptMode:mode'));
+  assert.ok(testEngine.includes('inputMetrics:{textInputEvents:state.inputMetrics.textInputEvents,backspacePresses:state.inputMetrics.backspacePresses'));
   assert.ok(testEngine.includes("await api('/api/practice/sessions/'+state.sessionId"));
   assert.ok(testEngine.includes("renderTypingAnalysis($('result-analysis'),analysis,passageContent,state.typedText"));
   assert.ok(testEngine.includes('finishTest()'));
