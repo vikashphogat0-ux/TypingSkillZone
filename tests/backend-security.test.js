@@ -25,6 +25,13 @@ function fakeDb(options = {}) {
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) {
             return options.user || { id: 7, role: 'USER', status: 'active' };
           }
+          if (sql.includes('SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, e.code, e.input_mode, e.profile_configuration, e.duration_minutes FROM practice_sessions ps')) {
+            return options.currentSession === null ? null : (options.currentSession || {
+              id: 99, status: 'active', attempt_mode: 'practice',
+              typing_started_at: '2026-12-08 10:00:00', code: 'TEST',
+              input_mode: 'paper-to-screen', profile_configuration: '{}', duration_minutes: 10
+            });
+          }
           if (sql.includes('SELECT sp.id, e.code FROM student_profiles')) {
             return options.profile ?? null;
           }
@@ -116,8 +123,8 @@ test('practice session updates are scoped to the authenticated student', async (
     method: 'PATCH',
     body: JSON.stringify({ netWPM: 35 })
   }, db);
-  assert.equal(response.status, 404);
-  assert.match(db.state.sessionUpdateSql, /WHERE id = \? AND student_id = \?/);
+  assert.equal(response.status, 409);
+  assert.match(db.state.sessionUpdateSql, /WHERE id = \? AND student_id = \? AND status = 'active'/);
   assert.deepEqual(db.state.sessionUpdateValues.slice(-2), [99, 7]);
 });
 

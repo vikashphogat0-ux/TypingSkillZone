@@ -11,6 +11,7 @@ import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, count
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping, validateDelhiPoliceHcmPassage } from './delhi-police-hcm-config.js';
 import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
 import { getPracticeInputPolicy } from './practice-profile-policy.js';
+import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from './timed-session-policy.js';
 
 const app = new Hono();
 
@@ -116,7 +117,8 @@ const profileSchema = z.object({
 const practiceSessionSchema = z.object({
   passageId: z.number().int().positive(),
   passageNumber: z.number().int().positive(),
-  examProfileId: z.number().int().positive()
+  examProfileId: z.number().int().positive(),
+  attemptMode: z.enum(['exam', 'mock', 'practice']).default('exam')
 }).strict();
 
 const sessionUpdateSchema = z.object({
@@ -1921,13 +1923,39 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   if (passageValidationError) return c.json({ error: passageValidationError }, 409);
 
   const inserted = await db.prepare(
-    "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, status) VALUES (?, ?, ?, ?, datetime('now'), 'active')"
-  ).bind(userId, data.examProfileId, data.passageId, data.passageNumber).run();
+    "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, attempt_mode, typing_started_at, status) VALUES (?, ?, ?, ?, datetime('now'), ?, NULL, 'active')"
+  ).bind(userId, data.examProfileId, data.passageId, data.passageNumber, data.attemptMode).run();
 
   const session = await db.prepare(
     'SELECT * FROM practice_sessions WHERE id = ? AND student_id = ?'
   ).bind(inserted.meta.last_row_id, userId).first();
   return c.json({ success: true, session }, 201);
+});
+
+app.post('/api/practice/sessions/:sessionId/start', async (c) => {
+  const db = c.get('db');
+  const userId = c.get('user').userId;
+  const sessionId = Number(c.req.param('sessionId'));
+  if (!Number.isSafeInteger(sessionId) || sessionId <= 0) return c.json({ error: 'Invalid practice session.' }, 400);
+
+  const session = await db.prepare(
+    'SELECT id, status, typing_started_at FROM practice_sessions WHERE id = ? AND student_id = ?'
+  ).bind(sessionId, userId).first();
+  if (!session) return c.json({ error: 'Practice session not found.' }, 404);
+  if (session.status !== 'active') return c.json({ error: 'Only an active practice session can be started.' }, 409);
+
+  if (!session.typing_started_at) {
+    await db.prepare(
+      "UPDATE practice_sessions SET typing_started_at = datetime('now'), last_activity_at = datetime('now') WHERE id = ? AND student_id = ? AND status = 'active' AND typing_started_at IS NULL"
+    ).bind(sessionId, userId).run();
+  }
+  const updated = await db.prepare(
+    'SELECT id, status, typing_started_at FROM practice_sessions WHERE id = ? AND student_id = ?'
+  ).bind(sessionId, userId).first();
+  if (!updated || updated.status !== 'active' || !updated.typing_started_at) {
+    return c.json({ error: 'Could not establish the server-side typing start time.' }, 409);
+  }
+  return c.json({ success: true, session: updated });
 });
 
 app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateSchema), async (c) => {
@@ -1939,11 +1967,13 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
   }
 
   const data = c.req.valid('json');
-  if (data.inputMetrics?.displayMode && data.inputMetrics?.attemptMode !== 'practice') {
-    const sessionProfile = await db.prepare(
-      "SELECT e.code, e.input_mode, e.profile_configuration FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id WHERE ps.id = ? AND ps.student_id = ?"
-    ).bind(sessionId, userId).first();
-    if (!sessionProfile) return c.json({ error: 'Practice session not found.' }, 404);
+  const currentSession = await db.prepare(
+    "SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, e.code, e.input_mode, e.profile_configuration, e.duration_minutes FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id WHERE ps.id = ? AND ps.student_id = ?"
+  ).bind(sessionId, userId).first();
+  if (!currentSession) return c.json({ error: 'Practice session not found.' }, 404);
+  if (currentSession.status !== 'active') return c.json({ error: 'Practice session is already closed.' }, 409);
+  if (data.inputMetrics?.displayMode && currentSession.attempt_mode !== 'practice') {
+    const sessionProfile = currentSession;
     const ahcConfig = getAhcTypingProfile(sessionProfile);
     const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(sessionProfile);
     const policy = getPracticeInputPolicy({ ...sessionProfile, ahc_typing_config: ahcConfig ? { input_mode: ahcConfig.inputMode } : undefined, delhi_police_hcm_config: delhiPoliceHcmConfig || undefined });
@@ -1951,6 +1981,23 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
       return c.json({ error: 'Selected typing interface is not permitted by this examination profile. Use ' + policy.examMode + '.' }, 400);
     }
   }
+  if (data.status === 'completed') {
+    if (!currentSession.typing_started_at) return c.json({ error: 'This attempt has no server-recorded typing start time. Restart the attempt using the latest TypingSkillZone version; the previous session cannot be safely submitted.', code: 'SERVER_START_TIME_MISSING' }, 409);
+    let timedPolicy;
+    try {
+      timedPolicy = resolveTimedSessionPolicy({ exam: currentSession, attemptMode: currentSession.attempt_mode });
+    } catch (error) {
+      return c.json({ error: error.message || 'Timed session policy is invalid.' }, 409);
+    }
+    const completion = evaluateTimedSessionCompletion({
+      startedAt: currentSession.typing_started_at,
+      durationSeconds: timedPolicy.durationSeconds,
+      allowEarlySubmission: timedPolicy.allowEarlySubmission,
+      attemptMode: currentSession.attempt_mode
+    });
+    if (!completion.allowed) return c.json({ error: 'This timed examination cannot be submitted before its configured duration expires.', reason: completion.reason, remainingSeconds: completion.remainingSeconds }, 409);
+  }
+
   const columns = {
     grossWPM: 'gross_wpm',
     netWPM: 'net_wpm',
@@ -1978,11 +2025,11 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
 
   values.push(sessionId, userId);
   const updated = await db.prepare(
-    'UPDATE practice_sessions SET ' + assignments.join(', ') + ' WHERE id = ? AND student_id = ?'
+    "UPDATE practice_sessions SET " + assignments.join(', ') + " WHERE id = ? AND student_id = ? AND status = 'active'"
   ).bind(...values).run();
 
   if (updated.meta?.changes !== 1) {
-    return c.json({ error: 'Practice session not found.' }, 404);
+    return c.json({ error: 'Practice session is not active or could not be updated.' }, 409);
   }
 
   const session = await db.prepare(

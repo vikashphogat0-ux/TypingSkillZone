@@ -17,7 +17,9 @@ function lifecycleDb() {
       passage_id: 9,
       passage_number: 1,
       status: 'active',
-      started_at: '2026-12-08 10:00:00'
+      attempt_mode: 'exam',
+      typing_started_at: '2026-12-08 10:00:00',
+      started_at: '2026-12-08 09:59:00'
     },
     result: null
   };
@@ -37,8 +39,8 @@ function lifecycleDb() {
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) {
             return { id: 7, role: 'USER', status: 'active' };
           }
-          if (sql.includes('SELECT e.code, e.input_mode, e.profile_configuration FROM practice_sessions ps JOIN student_profiles')) {
-            return { code: 'TEST', input_mode: 'paper-to-screen', profile_configuration: '{}' };
+          if (sql.includes('SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, e.code, e.input_mode, e.profile_configuration, e.duration_minutes FROM practice_sessions ps')) {
+            return { id: 41, status: state.session.status, attempt_mode: state.session.attempt_mode, typing_started_at: state.session.typing_started_at, code: 'TEST', input_mode: 'paper-to-screen', profile_configuration: '{}', duration_minutes: 10 };
           }
           if (sql.includes('SELECT sp.id, sp.exam_id, sp.plan, e.code FROM student_profiles')) {
             return { id: 3, exam_id: 5, plan: 'free', code: 'TEST' };
@@ -170,6 +172,22 @@ async function authorizedRequest(path, init, db) {
     FRONTEND_URL: 'https://typingskillzone.in'
   });
 }
+
+test('legacy session without server start time is rejected with a safe restart instruction', async () => {
+  const db = lifecycleDb();
+  db.state.session.typing_started_at = null;
+
+  const response = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({ typedText, status: 'completed' })
+  }, db);
+
+  assert.equal(response.status, 409);
+  const body = await response.json();
+  assert.equal(body.code, 'SERVER_START_TIME_MISSING');
+  assert.match(body.error, /Restart the attempt using the latest TypingSkillZone version/);
+  assert.equal(db.state.session.status, 'active');
+});
 
 test('completed typing session persists its transcript and saved result report reproduces the score', async () => {
   const db = lifecycleDb();
