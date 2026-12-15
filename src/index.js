@@ -122,10 +122,6 @@ const practiceSessionSchema = z.object({
 }).strict();
 
 const sessionUpdateSchema = z.object({
-  grossWPM: z.number().finite().min(0).max(1000).optional(),
-  netWPM: z.number().finite().min(0).max(1000).optional(),
-  accuracy: z.number().finite().min(0).max(100).optional(),
-  errors: z.number().finite().min(0).max(100000).optional(),
   typedText: z.string().max(200000).optional(),
   inputMetrics: z.object({
     textInputEvents: z.number().int().min(0).max(200000),
@@ -133,41 +129,19 @@ const sessionUpdateSchema = z.object({
     deletePresses: z.number().int().min(0).max(200000),
     enterPresses: z.number().int().min(0).max(200000),
     tabPresses: z.number().int().min(0).max(200000),
-    displayMode: z.enum(['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted']).optional(),
-    attemptMode: z.enum(['exam', 'mock', 'practice']).optional(),
-    scoringProfile: z.enum(['AIIMS_CRE_15_MIN_50_STROKE','AHC_WORD_MARKS','DELHI_POLICE_HCM_MARKS']).nullable().optional(),
-    typedKeystrokes: z.number().int().min(0).max(200000).nullable().optional(),
-    fullMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
-    halfMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
-    totalMistakes: z.number().finite().min(0).max(100000).nullable().optional(),
-    penaltyStrokes: z.number().finite().min(0).max(1000000).nullable().optional(),
-    minimumKeystrokes: z.number().int().positive().nullable().optional(),
-    marksObtained: z.number().finite().min(0).max(100).nullable().optional(),
-    maximumMarks: z.number().finite().min(1).max(100).nullable().optional(),
-    minimumMarks: z.number().finite().min(0).max(100).nullable().optional(),
-    wrongWords: z.number().int().min(0).max(100000).nullable().optional(),
-    omittedWords: z.number().int().min(0).max(100000).nullable().optional(),
-    correctWords: z.number().int().min(0).max(100000).nullable().optional(),
-    minimumNetWPM: z.number().finite().min(0).max(1000).nullable().optional(),
-    deductionPerError: z.number().finite().min(0).max(100).nullable().optional(),
-    qualification: z.enum(['Qualified','Not Qualified']).nullable().optional()
+    displayMode: z.enum(['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted']).optional()
   }).strict().optional(),
   status: z.enum(['active', 'completed', 'abandoned']).optional()
-}).strict();
+}).strict().refine((data) => Object.keys(data).length > 0, {
+  message: 'At least one session field must be supplied.'
+});
 
 const resultSchema = z.object({
   examinationProfileId: z.number().int().positive(),
   examinationCode: z.string().trim().min(1).max(64),
   passageId: z.number().int().positive(),
   passageNumber: z.number().int().positive(),
-  sessionId: z.number().int().positive().optional(),
-  grossWPM: z.number().finite().min(0).max(1000),
-  netWPM: z.number().finite().min(0).max(1000),
-  accuracy: z.number().finite().min(0).max(100),
-  errors: z.number().finite().min(0).max(100000),
-  qualification: z.string().trim().min(1).max(40),
-  timeTaken: z.number().int().positive().max(86400),
-  source: z.enum(['mock', 'practice', 'exam']).optional()
+  sessionId: z.number().int().positive()
 }).strict();
 
 const instituteSchema = z.object({
@@ -1968,66 +1942,123 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
 
   const data = c.req.valid('json');
   const currentSession = await db.prepare(
-    "SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, e.code, e.input_mode, e.profile_configuration, e.duration_minutes FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id WHERE ps.id = ? AND ps.student_id = ?"
+    "SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, e.code, e.input_mode, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, p.content AS reference_text, p.language AS passage_language FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id JOIN passages p ON p.id = ps.passage_id WHERE ps.id = ? AND ps.student_id = ? AND p.exam_id = sp.exam_id"
   ).bind(sessionId, userId).first();
   if (!currentSession) return c.json({ error: 'Practice session not found.' }, 404);
   if (currentSession.status !== 'active') return c.json({ error: 'Practice session is already closed.' }, 409);
+
   if (data.inputMetrics?.displayMode && currentSession.attempt_mode !== 'practice') {
-    const sessionProfile = currentSession;
-    const ahcConfig = getAhcTypingProfile(sessionProfile);
-    const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(sessionProfile);
-    const policy = getPracticeInputPolicy({ ...sessionProfile, ahc_typing_config: ahcConfig ? { input_mode: ahcConfig.inputMode } : undefined, delhi_police_hcm_config: delhiPoliceHcmConfig || undefined });
+    const ahcConfig = getAhcTypingProfile(currentSession);
+    const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(currentSession);
+    const policy = getPracticeInputPolicy({
+      ...currentSession,
+      ahc_typing_config: ahcConfig ? { input_mode: ahcConfig.inputMode } : undefined,
+      delhi_police_hcm_config: delhiPoliceHcmConfig || undefined
+    });
     if (!policy.allowedModes.includes(data.inputMetrics.displayMode)) {
       return c.json({ error: 'Selected typing interface is not permitted by this examination profile. Use ' + policy.examMode + '.' }, 400);
     }
   }
+
+  let authoritative = null;
+  let elapsedSeconds = null;
   if (data.status === 'completed') {
-    if (!currentSession.typing_started_at) return c.json({ error: 'This attempt has no server-recorded typing start time. Restart the attempt using the latest TypingSkillZone version; the previous session cannot be safely submitted.', code: 'SERVER_START_TIME_MISSING' }, 409);
+    if (typeof data.typedText !== 'string') {
+      return c.json({ error: 'The completed attempt must include its final typing transcript.' }, 400);
+    }
+    if (!currentSession.typing_started_at) {
+      return c.json({ error: 'This attempt has no server-recorded typing start time. Restart the attempt using the latest TypingSkillZone version.', code: 'SERVER_START_TIME_MISSING' }, 409);
+    }
+
     let timedPolicy;
     try {
       timedPolicy = resolveTimedSessionPolicy({ exam: currentSession, attemptMode: currentSession.attempt_mode });
+      const startText = String(currentSession.typing_started_at).replace(' ', 'T');
+      const startedAt = Date.parse(startText.endsWith('Z') ? startText : startText + 'Z');
+      const now = Date.now();
+      if (!Number.isFinite(startedAt) || now < startedAt) throw new RangeError('Invalid server timing data.');
+      elapsedSeconds = Math.max(1, Math.floor((now - startedAt) / 1000));
+      if (timedPolicy.isTimed) elapsedSeconds = Math.min(timedPolicy.durationSeconds, elapsedSeconds);
+      const completion = evaluateTimedSessionCompletion({
+        startedAt,
+        now,
+        durationSeconds: timedPolicy.durationSeconds,
+        allowEarlySubmission: timedPolicy.allowEarlySubmission,
+        attemptMode: currentSession.attempt_mode
+      });
+      if (!completion.allowed) {
+        return c.json({
+          error: 'This timed examination cannot be submitted before its configured duration expires.',
+          reason: completion.reason,
+          remainingSeconds: completion.remainingSeconds
+        }, 409);
+      }
+      authoritative = deriveSavedAttemptMetrics(
+        { ...currentSession, time_taken: elapsedSeconds },
+        currentSession.reference_text,
+        data.typedText
+      );
+      if (!authoritative.score) return c.json({ error: 'The server could not calculate a score for this attempt.' }, 409);
     } catch (error) {
-      return c.json({ error: error.message || 'Timed session policy is invalid.' }, 409);
+      return c.json({ error: error.message || 'Timed session or scoring policy is invalid.' }, 409);
     }
-    const completion = evaluateTimedSessionCompletion({
-      startedAt: currentSession.typing_started_at,
-      durationSeconds: timedPolicy.durationSeconds,
-      allowEarlySubmission: timedPolicy.allowEarlySubmission,
-      attemptMode: currentSession.attempt_mode
-    });
-    if (!completion.allowed) return c.json({ error: 'This timed examination cannot be submitted before its configured duration expires.', reason: completion.reason, remainingSeconds: completion.remainingSeconds }, 409);
   }
 
-  const columns = {
-    grossWPM: 'gross_wpm',
-    netWPM: 'net_wpm',
-    accuracy: 'accuracy',
-    errors: 'total_errors',
-    typedText: 'typed_text',
-    inputMetrics: 'input_metrics',
-    status: 'status'
-  };
   const assignments = [];
   const values = [];
-
-  for (const [key, column] of Object.entries(columns)) {
-    if (data[key] !== undefined) {
-      assignments.push(column + ' = ?');
-      values.push(key === 'inputMetrics' ? JSON.stringify(data[key]) : data[key]);
-    }
+  if (data.typedText !== undefined) {
+    assignments.push('typed_text = ?');
+    values.push(data.typedText);
   }
+  if (data.status !== undefined) {
+    assignments.push('status = ?');
+    values.push(data.status);
+  }
+
+  const telemetry = data.inputMetrics ? {
+    textInputEvents: data.inputMetrics.textInputEvents,
+    backspacePresses: data.inputMetrics.backspacePresses,
+    deletePresses: data.inputMetrics.deletePresses,
+    enterPresses: data.inputMetrics.enterPresses,
+    tabPresses: data.inputMetrics.tabPresses,
+    displayMode: data.inputMetrics.displayMode || null,
+    attemptMode: currentSession.attempt_mode
+  } : {};
+  if (authoritative) {
+    const score = authoritative.score;
+    Object.assign(telemetry, {
+      typedKeystrokes: authoritative.metrics.typedKeystrokes,
+      fullMistakes: authoritative.metrics.fullMistakes,
+      halfMistakes: authoritative.metrics.halfMistakes,
+      totalMistakes: authoritative.metrics.totalMistakes,
+      penaltyStrokes: authoritative.metrics.penaltyStrokes,
+      minimumKeystrokes: authoritative.metrics.minimumKeystrokes,
+      marksObtained: authoritative.metrics.marksObtained,
+      maximumMarks: authoritative.metrics.maximumMarks,
+      minimumMarks: authoritative.metrics.minimumMarks,
+      wrongWords: authoritative.metrics.wrongWords,
+      omittedWords: authoritative.metrics.omittedWords,
+      correctWords: authoritative.metrics.correctWords,
+      minimumNetWPM: authoritative.metrics.minimumNetWPM,
+      deductionPerError: authoritative.metrics.deductionPerError,
+      qualification: score.qualified ? 'Qualified' : 'Not Qualified',
+      serverScored: true
+    });
+    assignments.push('gross_wpm = ?', 'net_wpm = ?', 'accuracy = ?', 'total_errors = ?', 'input_metrics = ?');
+    values.push(score.grossWPM, score.netWPM, score.accuracy, score.errorCount, JSON.stringify(telemetry));
+  } else if (data.inputMetrics) {
+    assignments.push('input_metrics = ?');
+    values.push(JSON.stringify(telemetry));
+  }
+
   if (assignments.length === 0) return c.json({ error: 'No session fields supplied.' }, 400);
-
   assignments.push("last_activity_at = datetime('now')");
-  if (data.status === 'completed' || data.status === 'abandoned') {
-    assignments.push("ended_at = datetime('now')");
-  }
+  if (data.status === 'completed' || data.status === 'abandoned') assignments.push("ended_at = datetime('now')");
 
   values.push(sessionId, userId);
   const updated = await db.prepare(
     "UPDATE practice_sessions SET " + assignments.join(', ') + " WHERE id = ? AND student_id = ? AND status = 'active'"
   ).bind(...values).run();
-
   if (updated.meta?.changes !== 1) {
     return c.json({ error: 'Practice session is not active or could not be updated.' }, 409);
   }
@@ -2035,7 +2066,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
   const session = await db.prepare(
     'SELECT * FROM practice_sessions WHERE id = ? AND student_id = ?'
   ).bind(sessionId, userId).first();
-  return c.json({ success: true, session });
+  return c.json({ success: true, session, ...(authoritative ? { score: authoritative.result } : {}) });
 });
 
 app.get('/api/results', async (c) => {
@@ -2245,43 +2276,61 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   const profile = await db.prepare(
     "SELECT sp.id, sp.exam_id, sp.plan, e.code FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
   ).bind(data.examinationProfileId, userId).first();
-
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
   if (String(profile.code).toUpperCase() !== data.examinationCode.toUpperCase()) {
     return c.json({ error: 'Examination code does not match the selected profile.' }, 400);
   }
+
   const passage = await db.prepare(
     "SELECT id, passage_number FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
   ).bind(data.passageId, profile.exam_id).first();
   if (!passage || Number(passage.passage_number) !== data.passageNumber) {
     return c.json({ error: 'Passage does not belong to the selected examination profile.' }, 404);
   }
-  const allowed = await isPassageAvailableToStudent(db, data.passageId, { id: profile.id, exam_id: profile.exam_id, plan: profile.plan || 'free' }, userId);
+  const allowed = await isPassageAvailableToStudent(db, data.passageId, {
+    id: profile.id, exam_id: profile.exam_id, plan: profile.plan || 'free'
+  }, userId);
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
 
-  if (data.sessionId !== undefined) {
-    const session = await db.prepare(
-      "SELECT id FROM practice_sessions WHERE id = ? AND student_id = ? AND exam_profile_id = ? AND passage_id = ? AND status = 'completed'"
-    ).bind(data.sessionId, userId, data.examinationProfileId, data.passageId).first();
-    if (!session) return c.json({ error: 'Completed practice session does not match this result.' }, 400);
+  const session = await db.prepare(
+    "SELECT ps.id, ps.student_id, ps.exam_profile_id, ps.passage_id, ps.passage_number, ps.status, ps.attempt_mode, ps.typing_started_at, ps.ended_at, ps.typed_text, ps.input_metrics, ps.gross_wpm, ps.net_wpm, ps.accuracy, ps.total_errors, e.code, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, p.content AS reference_text, p.language AS passage_language FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id JOIN passages p ON p.id = ps.passage_id WHERE ps.id = ? AND ps.student_id = ? AND ps.exam_profile_id = ? AND ps.passage_id = ? AND ps.passage_number = ? AND ps.status = 'completed' AND p.status = 'published' AND p.exam_id = sp.exam_id"
+  ).bind(data.sessionId, userId, data.examinationProfileId, data.passageId, data.passageNumber).first();
+  if (!session) return c.json({ error: 'A matching completed server-scored session is required to save a result.' }, 409);
+  if (!session.typing_started_at || !session.ended_at || typeof session.typed_text !== 'string') {
+    return c.json({ error: 'The completed session is missing its server timing or transcript data.' }, 409);
   }
 
+  const existing = await db.prepare(
+    'SELECT id FROM results WHERE practice_session_id = ? AND student_id = ? LIMIT 1'
+  ).bind(data.sessionId, userId).first();
+  if (existing) return c.json({ error: 'A result has already been saved for this session.', resultId: existing.id }, 409);
+
+  const parseServerTimestamp = (value) => {
+    const normalized = String(value || '').replace(' ', 'T');
+    const timestamp = Date.parse(normalized.endsWith('Z') ? normalized : normalized + 'Z');
+    if (!Number.isFinite(timestamp)) throw new RangeError('Invalid server session timestamp.');
+    return timestamp;
+  };
+  let timeTaken;
+  let derived;
+  try {
+    const elapsed = Math.max(1, Math.floor((parseServerTimestamp(session.ended_at) - parseServerTimestamp(session.typing_started_at)) / 1000));
+    const policy = resolveTimedSessionPolicy({ exam: session, attemptMode: session.attempt_mode });
+    timeTaken = policy.isTimed ? Math.min(policy.durationSeconds, elapsed) : elapsed;
+    derived = deriveSavedAttemptMetrics({ ...session, time_taken: timeTaken }, session.reference_text, session.typed_text);
+  } catch (error) {
+    return c.json({ error: error.message || 'Server scoring could not be reproduced.' }, 409);
+  }
+  if (!derived.score) return c.json({ error: 'The server could not reproduce the completed session score.' }, 409);
+
+  const score = derived.score;
+  const source = ['exam', 'mock', 'practice'].includes(session.attempt_mode) ? session.attempt_mode : 'practice';
   const inserted = await db.prepare(
     "INSERT INTO results (student_id, examination_profile_id, examination_code, passage_id, passage_number, gross_wpm, net_wpm, accuracy, total_errors, qualification, time_taken, source, practice_session_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))"
   ).bind(
-    userId,
-    data.examinationProfileId,
-    String(profile.code).toUpperCase(),
-    data.passageId,
-    data.passageNumber,
-    data.grossWPM,
-    data.netWPM,
-    data.accuracy,
-    data.errors,
-    data.qualification,
-    data.timeTaken,
-    data.source || 'mock',
-    data.sessionId ?? null
+    userId, data.examinationProfileId, String(profile.code).toUpperCase(), data.passageId,
+    data.passageNumber, score.grossWPM, score.netWPM, score.accuracy, score.errorCount,
+    score.qualified ? 'Qualified' : 'Not Qualified', timeTaken, source, data.sessionId
   ).run();
 
   const created = await db.prepare('SELECT * FROM results WHERE id = ? AND student_id = ?')
