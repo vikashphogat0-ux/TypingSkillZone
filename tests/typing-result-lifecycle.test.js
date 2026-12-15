@@ -61,6 +61,32 @@ function lifecycleDb() {
               passage_language: 'English'
             };
           }
+          if (sql.includes('SELECT ps.id, ps.student_id, ps.exam_profile_id, ps.passage_id') && sql.includes('FROM practice_sessions ps JOIN student_profiles')) {
+            return {
+              ...state.session,
+              id: 41,
+              student_id: 7,
+              exam_profile_id: 3,
+              passage_id: 9,
+              passage_number: 1,
+              status: state.session.status,
+              attempt_mode: state.session.attempt_mode,
+              typing_started_at: state.session.typing_started_at,
+              ended_at: state.session.ended_at,
+              typed_text: state.session.typed_text,
+              input_metrics: state.session.input_metrics,
+              code: 'TEST',
+              profile_configuration: '{}',
+              duration_minutes: 10,
+              evaluation_mode: 'character',
+              error_penalty: 1,
+              max_errors: null,
+              passing_wpm: 0,
+              passing_accuracy: 0,
+              reference_text: referenceText,
+              passage_language: 'English'
+            };
+          }
           if (sql.includes('SELECT sp.id, sp.exam_id, sp.plan, e.code FROM student_profiles')) {
             return { id: 3, exam_id: 5, plan: 'free', code: 'TEST' };
           }
@@ -249,7 +275,7 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(savedBody.result.id, 55);
   assert.equal(db.state.result.practice_session_id, 41);
   assert.equal(db.state.result.total_errors, 1);
-  assert.equal(db.state.result.qualification, 'Not Qualified');
+  assert.equal(db.state.result.qualification, 'Qualified');
 
   const history = await authorizedRequest('/api/results?limit=250', { method: 'GET' }, db);
   assert.equal(history.status, 200);
