@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from '../src/timed-session-policy.js';
+
+const exam = (code, durationMinutes, configuration = {}) => ({
+  code,
+  duration_minutes: durationMinutes,
+  profile_configuration: JSON.stringify(configuration)
+});
+
+test('AIIMS CRE policy resolves its configured 15-minute duration and blocks early submission by default', () => {
+  const policy = resolveTimedSessionPolicy({ exam: exam('AIIMS_CRE_LDC_UDC_JAA_SAA_EN', 10), attemptMode: 'exam' });
+  assert.equal(policy.durationSeconds, 900);
+  assert.equal(policy.allowEarlySubmission, false);
+  assert.equal(policy.earlySubmissionPolicy, 'blocked-by-default');
+});
+
+test('AHC policy resolves the profile duration rather than a generic examination duration', () => {
+  const policy = resolveTimedSessionPolicy({ exam: exam('AHC_RO_ARO_CA_EN', 10), attemptMode: 'exam' });
+  assert.equal(policy.durationSeconds, 1200);
+  assert.equal(policy.allowEarlySubmission, false);
+});
+
+test('Delhi Police HCM policy remains fixed at ten minutes', () => {
+  const policy = resolveTimedSessionPolicy({ exam: exam('DELHI_POLICE_HCM_EN', 15), attemptMode: 'exam' });
+  assert.equal(policy.durationSeconds, 600);
+  assert.equal(policy.allowEarlySubmission, false);
+});
+
+test('generic timed profiles require a duration and default to blocking early submission', () => {
+  const policy = resolveTimedSessionPolicy({ exam: exam('GENERIC_EXAM', 8), attemptMode: 'mock' });
+  assert.equal(policy.durationSeconds, 480);
+  assert.equal(policy.allowEarlySubmission, false);
+  assert.throws(() => resolveTimedSessionPolicy({ exam: { code: 'NO_DURATION' }, attemptMode: 'exam' }), /positive duration/);
+});
+
+test('only an explicit boolean profile override permits early submission', () => {
+  const policy = resolveTimedSessionPolicy({
+    exam: exam('GENERIC_EXAM', 10, { timed_practice: { allowEarlySubmission: true } }),
+    attemptMode: 'exam'
+  });
+  assert.equal(policy.allowEarlySubmission, true);
+});
+
+test('free practice is not duration-gated', () => {
+  const policy = resolveTimedSessionPolicy({ exam: { code: 'PRACTICE' }, attemptMode: 'practice' });
+  assert.equal(policy.isTimed, false);
+  assert.equal(policy.durationSeconds, null);
+  assert.equal(policy.allowEarlySubmission, true);
+});
+
+test('completion is rejected before the server-measured duration expires', () => {
+  const result = evaluateTimedSessionCompletion({
+    startedAt: 1_000_000,
+    now: 1_300_000,
+    durationSeconds: 600
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, 'early-submission-blocked');
+  assert.equal(result.elapsedSeconds, 300);
+  assert.equal(result.remainingSeconds, 300);
+});
+
+test('completion is accepted at or after duration expiry', () => {
+  const result = evaluateTimedSessionCompletion({
+    startedAt: 1_000_000,
+    now: 1_600_000,
+    durationSeconds: 600
+  });
+  assert.equal(result.allowed, true);
+  assert.equal(result.elapsedSeconds, 600);
+  assert.equal(result.remainingSeconds, 0);
+});
+
+test('an explicit profile override permits early completion', () => {
+  const result = evaluateTimedSessionCompletion({
+    startedAt: 1_000_000,
+    now: 1_100_000,
+    durationSeconds: 600,
+    allowEarlySubmission: true
+  });
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, 'early-submission-permitted');
+});
+
+test('free practice completion is always permitted without timed timestamps', () => {
+  const result = evaluateTimedSessionCompletion({ attemptMode: 'practice' });
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, 'practice-unrestricted');
+});
+
+test('invalid or reversed server timestamps are rejected', () => {
+  assert.throws(() => evaluateTimedSessionCompletion({
+    startedAt: 2_000_000, now: 1_000_000, durationSeconds: 600
+  }), /timestamps are required/);
+});
