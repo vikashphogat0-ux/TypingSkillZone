@@ -173,6 +173,22 @@ async function authorizedRequest(path, init, db) {
   });
 }
 
+test('legacy session without server start time is rejected with a safe restart instruction', async () => {
+  const db = lifecycleDb();
+  db.state.session.typing_started_at = null;
+
+  const response = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({ typedText, status: 'completed' })
+  }, db);
+
+  assert.equal(response.status, 409);
+  const body = await response.json();
+  assert.equal(body.code, 'SERVER_START_TIME_MISSING');
+  assert.match(body.error, /Restart the attempt using the latest TypingSkillZone version/);
+  assert.equal(db.state.session.status, 'active');
+});
+
 test('completed typing session persists its transcript and saved result report reproduces the score', async () => {
   const db = lifecycleDb();
 
