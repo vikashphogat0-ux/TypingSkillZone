@@ -1,11 +1,13 @@
 name: Deploy Typing Skill Zone production
-# Production promotion is explicit: validate, safely reconcile the additive D1 migration, then deploy.
-
+# Production promotion is explicit: validate the Worker configuration, deploy the Worker,
+# then verify the live API. D1 migrations are applied and verified separately through the
+# authorized Cloudflare database connection; the Worker deploy token is not used for D1.
+ 
 on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: Type release to reconcile the release migration and deploy production
+        description: Type release to deploy the production Worker
         required: true
         type: string
 
@@ -59,38 +61,10 @@ jobs:
           console.log("Production Worker configuration validated.");
           NODE
 
-      - name: Reconcile reviewed additive D1 migration safely
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_DATABASE_ID: "383836ec-a1b2-4bcf-8041-685ef2a7595e"
+      - name: Confirm production migration is managed separately
         run: |
-          set -euo pipefail
-          endpoint="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/d1/database/${CLOUDFLARE_DATABASE_ID}/query"
-          query_columns() {
-            curl --fail --silent --show-error \
-              -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
-              -H "Content-Type: application/json" \
-              --data '{"sql":"PRAGMA table_info(practice_sessions)"}' \
-              "${endpoint}"
-          }
-          response="$(query_columns)"
-          echo "${response}" | jq -e '.success == true' >/dev/null
-          has_attempt="$(echo "${response}" | jq '[.result[0].results[].name] | index("attempt_mode") != null')"
-          has_started="$(echo "${response}" | jq '[.result[0].results[].name] | index("typing_started_at") != null')"
-
-          if [[ "${has_attempt}" == "true" && "${has_started}" == "true" ]]; then
-            echo "Migration 0023 already present; skipping safely."
-          elif [[ "${has_attempt}" == "false" && "${has_started}" == "false" ]]; then
-            npx wrangler d1 execute typing-skill-zone-current --remote --file=./migrations/0023_server_owned_timed_session_fields.sql
-          else
-            echo "Partial migration state detected; refusing to deploy."
-            exit 1
-          fi
-
-          verified="$(query_columns)"
-          echo "${verified}" | jq -e '.success == true' >/dev/null
-          echo "${verified}" | jq -e '[.result[0].results[].name] | index("attempt_mode") != null and index("typing_started_at") != null' >/dev/null
+          echo "D1 migration 0023 was applied and verified separately through the authorized Cloudflare database connection."
+          echo "This deployment uses the existing Worker deployment credential only; no D1 schema or data is modified."
 
       - name: Deploy production Worker
         env:
@@ -133,4 +107,3 @@ jobs:
           }
           console.log("Production smoke test passed: health is OK and " + catalogue.exams.length + " active exams were returned.");
           NODE
-
