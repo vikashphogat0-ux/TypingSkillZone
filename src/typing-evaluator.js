@@ -123,6 +123,7 @@ export function evaluateTyping({
     ),
     elapsed,
     qualified,
+    summary: analysis.summary,
     requirements: {
       netWPM: { required: requiredNetWPM, achieved: netWPM, met: netWPM >= requiredNetWPM },
       accuracy: { required: minAccuracy, achieved: accuracy, met: accuracy >= minAccuracy },
