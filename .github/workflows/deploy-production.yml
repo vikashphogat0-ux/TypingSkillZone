@@ -48,11 +48,11 @@ jobs:
           import fs from "node:fs";
           const config = fs.readFileSync("wrangler.toml", "utf8");
           const required = [
-            /^main\\s*=\\s*"src\\/index\\.js"$/m,
-            /^binding\\s*=\\s*"DB"$/m,
-            /^database_name\\s*=\\s*"typing-skill-zone-current"$/m,
-            /^database_id\\s*=\\s*"383836ec-a1b2-4bcf-8041-685ef2a7595e"$/m,
-            /^binding\\s*=\\s*"ASSETS"$/m
+            /^main\s*=\s*"src\/index\.js"$/m,
+            /^binding\s*=\s*"DB"$/m,
+            /^database_name\s*=\s*"typing-skill-zone-current"$/m,
+            /^database_id\s*=\s*"383836ec-a1b2-4bcf-8041-685ef2a7595e"$/m,
+            /^binding\s*=\s*"ASSETS"$/m
           ];
           if (required.some((pattern) => !pattern.test(config))) {
             console.error("Refusing production deploy: required Worker entrypoint or binding is missing.");
