@@ -75,3 +75,45 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.staging.toml --secrets-file "$RUNNER_TEMP/tsz-staging-secrets"
+
+      - name: Verify isolated staging routes
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://typing-skill-zone-staging.vikashphogat0.workers.dev";
+          const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          async function request(path, expectedType) {
+            let lastError;
+            for (let attempt = 1; attempt <= 12; attempt += 1) {
+              try {
+                const response = await fetch(base + path, {
+                  headers: { Accept: expectedType, "Cache-Control": "no-cache" }
+                });
+                if (!response.ok) throw new Error(path + " returned HTTP " + response.status);
+                const type = response.headers.get("content-type") || "";
+                if (!type.includes(expectedType)) {
+                  throw new Error(path + " returned unexpected content-type: " + type);
+                }
+                return expectedType === "application/json" ? response.json() : response.text();
+              } catch (error) {
+                lastError = error;
+                if (attempt < 12) await delay(5000);
+              }
+            }
+            throw lastError;
+          }
+          const [home, health, catalogue] = await Promise.all([
+            request("/", "text/html"),
+            request("/api/health", "application/json"),
+            request("/api/exams", "application/json")
+          ]);
+          if (!home.toLowerCase().includes("<html")) {
+            throw new Error("Staging homepage did not return an HTML document.");
+          }
+          if (health.status !== "ok" || health.database !== "cloudflare-d1-fallback") {
+            throw new Error("Staging health endpoint did not confirm healthy isolated D1.");
+          }
+          if (!Array.isArray(catalogue.exams) || catalogue.exams.length === 0) {
+            throw new Error("Staging exam catalogue is empty or malformed.");
+          }
+          console.log("Staging smoke tests passed: homepage, D1 health and " + catalogue.exams.length + " active exams.");
+          NODE
