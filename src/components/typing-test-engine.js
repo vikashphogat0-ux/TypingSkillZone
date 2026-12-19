@@ -611,9 +611,9 @@ function handleKeydown(event){
   if(state.typedText.length){
    if(testConfig.backspaceRule==='word'){
     let cursor=state.typedText.length;
-    if(cursor>0&&/\\s/u.test(state.typedText[cursor-1]))cursor-=1;
+    if(cursor>0&&/\s/u.test(state.typedText[cursor-1]))cursor-=1;
     const prefix=state.typedText.slice(0,cursor);
-    const lastSpace=Math.max(prefix.lastIndexOf(' '),prefix.lastIndexOf('\\n'),prefix.lastIndexOf('\\t'));
+    const lastSpace=Math.max(prefix.lastIndexOf(' '),prefix.lastIndexOf('\n'),prefix.lastIndexOf('\t'));
     state.typedText=state.typedText.slice(0,lastSpace+1);
    }else state.typedText=units(state.typedText).slice(0,-1).join('');
    renderPassage();renderTyped();updateStats();
