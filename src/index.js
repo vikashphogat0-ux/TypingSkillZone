@@ -2191,7 +2191,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     practice_only: score.practiceOnly === true,
     scoring_strategy: score.scoringStrategy || null,
     error_percentage: score.errorPercentage ?? null,
-    typed_keystrokes: score.keystrokes ?? keystrokes,
+    typed_keystrokes: keystrokes,
     words_at_keystrokes: Math.round(keystrokes / 5),
     tentative_wpm: score.grossWPM,
     typed_words: analysis.wordStats.typedWords,
@@ -2207,7 +2207,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     analysis,
     score,
     metrics: {
-      typedKeystrokes: score.keystrokes ?? keystrokes,
+      typedKeystrokes: keystrokes,
       typedWords: analysis.wordStats.typedWords,
       correctWords: analysis.wordStats.exactWords,
       incorrectWords: analysis.summary.wordErrorCount,
