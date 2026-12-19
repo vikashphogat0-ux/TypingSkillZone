@@ -50,7 +50,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
     maximumMarks: 5, halfMistakeWeight: 0.5,
     scoringStrategy: 'brlps_word_match_half_mistake_v1', practiceOnly: false,
     sourceUrl: 'https://www.brlps.in/UplodFiles/Career/Detailed%20Advertisement%202025%20-%20Final%20ONLY%20BPIU%20Level.pdf',
-    sourceStatus: 'official_advertisement_verified'
+    sourceStatus: 'official_advertisement_verified', scoringStatus: 'simulator_half_mistake_policy'
   }),
   BIHAR_JEEVIKA_OFFICE_ASSISTANT_HI: freezeProfile({
     code: 'BIHAR_JEEVIKA_OFFICE_ASSISTANT_HI', authority: 'Bihar Rural Livelihoods Promotion Society',
@@ -65,7 +65,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
     maximumMarks: 5, halfMistakeWeight: 0.5,
     scoringStrategy: 'brlps_word_match_half_mistake_v1', practiceOnly: false,
     sourceUrl: 'https://www.brlps.in/UplodFiles/Career/Detailed%20Advertisement%202025%20-%20Final%20ONLY%20BPIU%20Level.pdf',
-    sourceStatus: 'official_advertisement_verified'
+    sourceStatus: 'official_advertisement_verified', scoringStatus: 'simulator_half_mistake_policy'
   }),
   BPSSC_STENO_ASI_EN: freezeProfile({
     code: 'BPSSC_STENO_ASI_EN', authority: 'Bihar Police Subordinate Services Commission',
@@ -78,7 +78,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     scoringStrategy: 'bpssc_asi_qualifying_word_error_v1', practiceOnly: false,
     sourceUrl: 'https://bpssc.bihar.gov.in/Advts/Advt.%20No.-01-2024-Steno%20ASI.pdf',
-    sourceStatus: 'official_advertisement_verified'
+    sourceStatus: 'official_speed_and_error_ceilings_verified_error_weighting_unconfirmed', errorWeightingStatus: 'full_word_errors_only_provisional'
   }),
   BPSSC_STENO_ASI_HI: freezeProfile({
     code: 'BPSSC_STENO_ASI_HI', authority: 'Bihar Police Subordinate Services Commission',
@@ -92,7 +92,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     scoringStrategy: 'bpssc_asi_qualifying_word_error_v1', practiceOnly: false,
     sourceUrl: 'https://bpssc.bihar.gov.in/Advts/Advt.%20No.-01-2024-Steno%20ASI.pdf',
-    sourceStatus: 'official_advertisement_verified'
+    sourceStatus: 'official_speed_and_error_ceilings_verified_error_weighting_unconfirmed', errorWeightingStatus: 'full_word_errors_only_provisional'
   }),
   JKSSB_JUNIOR_ASSISTANT_EN: freezeProfile({
     code: 'JKSSB_JUNIOR_ASSISTANT_EN', authority: 'Jammu and Kashmir Services Selection Board',
@@ -189,6 +189,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   let errorPercentage = Number((weightedErrors / denominator * 100).toFixed(2));
   let marksObtained = null;
   let maximumMarks = profile.maximumMarks ?? null;
+  let minimumMarks = profile.meritScoring?.minimumMarks ?? null;
   let qualified = false;
   let minimumWordsMet = typedWords >= (profile.minimumAttemptedWords || 1);
   let speedGateMet = profile.minimumWpm != null ? grossWPM >= profile.minimumWpm : profile.minimumNetWpm == null || netWPM >= profile.minimumNetWpm;
@@ -216,6 +217,12 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     speedGateMet = grossWPM >= profile.minimumWpm;
     errorGateMet = errorPercentage <= profile.maximumErrorPercentage;
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
+    if (profile.meritScoring?.formula === 'proportional_accuracy') {
+      maximumMarks = Number(profile.meritScoring.maximumMarks) || 25;
+      minimumMarks = Number(profile.meritScoring.minimumMarks) || 10;
+      marksObtained = Number((maximumMarks * accuracy / 100).toFixed(2));
+      qualified = qualified && marksObtained >= minimumMarks;
+    }
   } else if (profile.scoringStrategy === 'jkssb_ja_net_speed_accuracy_v1') {
     const keystrokes = Array.from(String(typedText ?? '')).length;
     grossWPM = Number((keystrokes / 5 / minutes).toFixed(2));
@@ -224,6 +231,10 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     speedGateMet = netWPM >= profile.minimumNetWpm;
     accuracyGateMet = accuracy >= profile.minimumAccuracy;
     qualified = minimumWordsMet && speedGateMet && accuracyGateMet;
+    if (profile.marksScaling?.type === 'proportional_net_wpm') {
+      maximumMarks = Number(profile.marksScaling.maximumMarks) || 20;
+      marksObtained = Number(Math.min(maximumMarks, netWPM / (Number(profile.marksScaling.referenceWpm) || 75) * maximumMarks).toFixed(2));
+    }
   } else if (profile.practiceOnly) {
     netWPM = Number((correctWords / minutes).toFixed(2));
     accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(1)) : 0;
@@ -237,7 +248,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     netWPM, accuracy, errorCount: weightedErrors,
     fullMistakes, halfMistakes, totalMistakes: fullErrors + unattemptedPenalty + halfErrors / 2,
     weightedErrors, errorPercentage, marksObtained, maximumMarks,
-    minimumNetWPM: profile.minimumNetWpm, minimumWPM: profile.minimumWpm ?? null, minimumMarks: null,
+    minimumNetWPM: profile.minimumNetWpm, minimumWPM: profile.minimumWpm ?? null, minimumMarks,
     correctWords, typedWords, unattemptedWords, referenceWords, minimumWordsMet,
     speedGateMet, accuracyGateMet, errorGateMet,
     qualified, practiceOnly: profile.practiceOnly === true,

@@ -75,6 +75,7 @@ test('BPSSC language-specific error ceilings are applied independently', () => {
   assert.equal(en.autoScrollEnabled, false);
   assert.equal(hi.errorHighlightingEnabled, false);
   assert.equal(en.minimumWpm, 30);
+  assert.equal(en.errorWeightingStatus, 'full_word_errors_only_provisional');
   assert.equal(en.minimumNetWpm, null);
   assert.equal(passing.netWPM, 27);
 });
@@ -172,4 +173,25 @@ test('Bihar Jeevika deducts marks for unattempted passage words', () => {
   assert.equal(score.marksObtained, 3.75);
   assert.equal(score.accuracy, 75);
   assert.equal(score.qualified, false);
+});
+
+test('optional cycle-specific marks are configurable without activating an unverified default', () => {
+  const bpssc = getNativeExamProfile('BPSSC_STENO_ASI_EN');
+  const bpsscMerit = { ...bpssc, meritScoring: { formula: 'proportional_accuracy', maximumMarks: 25, minimumMarks: 10 } };
+  const bpsscScore = evaluateNativeExamTyping({
+    analysis: analysis({ referenceWords: 300, typedWords: 300, correctWords: 270, fullErrors: 30 }),
+    typedText: 'word '.repeat(300), durationSeconds: 600, profile: bpsscMerit
+  });
+  const jkssb = getNativeExamProfile('JKSSB_JUNIOR_ASSISTANT_EN');
+  const jkssbMarked = { ...jkssb, marksScaling: { type: 'proportional_net_wpm', referenceWpm: 75, maximumMarks: 20 } };
+  const jkssbScore = evaluateNativeExamTyping({
+    analysis: analysis({ referenceWords: 400, typedWords: 400, correctWords: 360, fullErrors: 40 }),
+    typedText: 'word '.repeat(400), durationSeconds: 600, profile: jkssbMarked
+  });
+  assert.equal(bpssc.meritScoring, undefined);
+  assert.equal(bpsscScore.maximumMarks, 25);
+  assert.equal(bpsscScore.minimumMarks, 10);
+  assert.equal(bpsscScore.marksObtained, 22.5);
+  assert.equal(jkssb.marksScaling, null);
+  assert.equal(jkssbScore.marksObtained, 9.6);
 });
