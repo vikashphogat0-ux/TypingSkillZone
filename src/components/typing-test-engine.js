@@ -102,8 +102,8 @@ function setModalConfig(){
   formatTime(testConfig.duration),testConfig.language,
   testConfig.backspaceAllowed?'Allowed':'Not allowed',
   testConfig.delhiPoliceHcm?'Whole-word · 1 WPM deducted per affected word':testConfig.aiimsCre?'Full + half mistake scoring':(testConfig.evaluationMode==='word'?'Whole-word':'Character-level'),
-  (testConfig.aiimsCre&&testConfig.requiredNetWPM===0)||(testConfig.nativeExam&&testConfig.nativeExamConfig.minimumNetWpm==null&&testConfig.nativeExamConfig.minimumWpm==null)?'No WPM threshold':testConfig.requiredNetWPM+' WPM',
-  testConfig.delhiPoliceHcm?'25 marks · minimum 10':testConfig.aiimsCre?'Formula-based':(testConfig.nativeExam&&testConfig.nativeExamConfig.minimumAccuracy==null&&testConfig.nativeExamConfig.maximumErrorPercentage==null)?'No accuracy gate':testConfig.minAccuracy+'%'
+  (testConfig.aiimsCre&&testConfig.requiredNetWPM===0)?'No WPM threshold':testConfig.requiredNetWPM+' WPM',
+  testConfig.delhiPoliceHcm?'25 marks · minimum 10':testConfig.aiimsCre?'Formula-based':testConfig.minAccuracy+'%'
  ];
  document.querySelectorAll('.config-list dd').forEach((node,index)=>{if(values[index]!==undefined)node.textContent=values[index];});
  elements.backspaceHint.hidden=false;
@@ -562,7 +562,7 @@ async function finishTest(){
 function showEndModal(result){
  elements.endModalOverlay.hidden=false;elements.endModalOverlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
  $('final-gross-wpm').textContent=result.grossWPM;$('final-net-wpm').textContent=result.netWPM;$('final-accuracy').textContent=result.accuracy+'%';$('final-errors').textContent=result.errorCount;
- const badge=$('qualification-badge');badge.textContent=result.qualified?'Qualified':'Not Qualified';badge.className='qualification-badge '+(result.qualified?'success':'danger');
+ const badge=$('qualification-badge');badge.textContent=result.practiceOnly?'Practice Only':result.qualified?'Qualified':'Not Qualified';badge.className=result.practiceOnly?'qualification-badge':'qualification-badge '+(result.qualified?'success':'danger');
  const list=$('requirements-list');list.replaceChildren();
  Object.entries(result.requirements).forEach(([key,item])=>{
   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='netWPM'?'Minimum Net WPM':key==='marks'?'Minimum Marks':key==='accuracy'?'Minimum Accuracy':key==='keystrokes'?'Minimum Keystrokes':key==='passageWords'?'Passage Words':key==='durationSeconds'?'Test Duration':'Maximum Errors';

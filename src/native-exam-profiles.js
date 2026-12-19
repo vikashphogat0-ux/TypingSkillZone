@@ -178,7 +178,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   const minutes = duration / 60;
   const { referenceWords, typedWords, correctWords, fullErrors, halfErrors } = wordCounts(analysis);
   const denominator = Math.max(1, referenceWords || typedWords);
-  const grossWPM = Number(((profile.practiceOnly ? Array.from(String(typedText ?? '')).filter(char => !/\s/u.test(char)).length / 5 : typedWords) / minutes).toFixed(2));
+  const grossWPM = Number((typedWords / minutes).toFixed(2));
   const fullMistakes = fullErrors;
   const halfMistakes = halfErrors;
   const weightedErrors = fullErrors + (profile.halfMistakeWeight ?? 0) * halfErrors;
@@ -221,9 +221,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     accuracyGateMet = accuracy >= profile.minimumAccuracy;
     qualified = minimumWordsMet && speedGateMet && accuracyGateMet;
   } else if (profile.practiceOnly) {
-    const keys = Array.from(String(typedText ?? '')).filter(char => !/\s/u.test(char)).length;
-    const estimatedWords = keys / 5;
-    netWPM = Number((Math.max(0, estimatedWords - fullErrors) / minutes).toFixed(2));
+    netWPM = Number((correctWords / minutes).toFixed(2));
     accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(1)) : 0;
     speedGateMet = netWPM >= profile.minimumNetWpm;
     qualified = null;
