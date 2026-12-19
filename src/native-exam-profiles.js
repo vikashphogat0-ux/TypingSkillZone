@@ -14,7 +14,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
   BHU_JUNIOR_CLERK_EN: freezeProfile({
     code: 'BHU_JUNIOR_CLERK_EN', authority: 'Banaras Hindu University',
     name: 'BHU Junior Clerk — English', language: 'English', recruitmentCycle: '2026 re-test',
-    profileVersion: 1, durationSeconds: 900, passageWordTarget: 600, minimumPassageWords: 450,
+    profileVersion: 1, durationSeconds: 900, mockDurationSeconds: 300, preTestFlow: [{ stage: 'Mock 1', durationSeconds: 300 }, { stage: 'Break', durationSeconds: 300 }, { stage: 'Mock 2', durationSeconds: 300 }, { stage: 'Actual test', durationSeconds: 900 }], passageWordTarget: 600, minimumPassageWords: 450,
     minimumAttemptedWords: 450, minimumNetWpm: 30, minimumAccuracy: 85,
     keyboardOptions: ['QWERTY'], defaultKeyboard: 'QWERTY',
     passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
@@ -27,7 +27,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
   BHU_JUNIOR_CLERK_HI: freezeProfile({
     code: 'BHU_JUNIOR_CLERK_HI', authority: 'Banaras Hindu University',
     name: 'BHU Junior Clerk — Hindi', language: 'Hindi', recruitmentCycle: '2026 re-test',
-    profileVersion: 1, durationSeconds: 900, passageWordTarget: 500, minimumPassageWords: 375,
+    profileVersion: 1, durationSeconds: 900, mockDurationSeconds: 300, preTestFlow: [{ stage: 'Mock 1', durationSeconds: 300 }, { stage: 'Break', durationSeconds: 300 }, { stage: 'Mock 2', durationSeconds: 300 }, { stage: 'Actual test', durationSeconds: 900 }], passageWordTarget: 500, minimumPassageWords: 375,
     minimumAttemptedWords: 375, minimumNetWpm: 25, minimumAccuracy: 85,
     keyboardOptions: ['Mangal InScript', 'Remington GAIL'],
     defaultKeyboard: 'Mangal InScript', keyboardLockedAtStart: true,
@@ -41,7 +41,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
   BIHAR_JEEVIKA_OFFICE_ASSISTANT_EN: freezeProfile({
     code: 'BIHAR_JEEVIKA_OFFICE_ASSISTANT_EN', authority: 'Bihar Rural Livelihoods Promotion Society',
     name: 'Bihar Jeevika Office Assistant — English', language: 'English', recruitmentCycle: '2025 advertisement',
-    profileVersion: 1, durationSeconds: 300, passageWordTarget: 200, minimumPassageWords: null,
+    profileVersion: 1, durationSeconds: 300, mockDurationSeconds: 120, passageWordTarget: 200, minimumPassageWords: null,
     minimumAttemptedWords: 200, minimumNetWpm: null, minimumAccuracy: 98.5,
     keyboardOptions: ['QWERTY'], defaultKeyboard: 'QWERTY',
     passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
@@ -55,7 +55,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
   BIHAR_JEEVIKA_OFFICE_ASSISTANT_HI: freezeProfile({
     code: 'BIHAR_JEEVIKA_OFFICE_ASSISTANT_HI', authority: 'Bihar Rural Livelihoods Promotion Society',
     name: 'Bihar Jeevika Office Assistant — Hindi', language: 'Hindi', recruitmentCycle: '2025 advertisement',
-    profileVersion: 1, durationSeconds: 300, passageWordTarget: 150, minimumPassageWords: null,
+    profileVersion: 1, durationSeconds: 300, mockDurationSeconds: 120, passageWordTarget: 150, minimumPassageWords: null,
     minimumAttemptedWords: 150, minimumNetWpm: null, minimumAccuracy: 98.5,
     keyboardOptions: ['Mangal Unicode', 'Mangal InScript', 'Remington GAIL'],
     defaultKeyboard: 'Mangal Unicode', keyboardLockedAtStart: true,
@@ -113,7 +113,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
     recruitmentCycle: 'Certificate preparation only', profileVersion: 1,
     durationSeconds: 600, passageWordTarget: null, minimumPassageWords: null,
     minimumAttemptedWords: 1, minimumNetWpm: 40, minimumAccuracy: null,
-    keyboardOptions: ['QWERTY'], defaultKeyboard: 'QWERTY',
+    keyboardOptions: ['QWERTY'], defaultKeyboard: 'QWERTY', keyboardPolicy: 'simulator_default_not_official', durationPolicy: 'practice_default_not_official',
     passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
     deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
@@ -126,7 +126,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
     recruitmentCycle: 'Certificate preparation only', profileVersion: 1,
     durationSeconds: 600, passageWordTarget: null, minimumPassageWords: null,
     minimumAttemptedWords: 1, minimumNetWpm: 30, minimumAccuracy: null,
-    keyboardOptions: ['Marathi Unicode', 'GCC Marathi layout'], defaultKeyboard: 'Marathi Unicode',
+    keyboardOptions: ['Marathi Unicode'], defaultKeyboard: 'Marathi Unicode', keyboardPolicy: 'simulator_default_not_official', durationPolicy: 'practice_default_not_official',
     passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
     deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,

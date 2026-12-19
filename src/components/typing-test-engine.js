@@ -693,7 +693,7 @@ async function loadTest(){
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
    examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,keyboardLayout:passage.profile_keyboard||passage.exam_keyboard||'',
    aiimsCre:Boolean(aiimsCreProfile),aiimsCreConfig:aiimsCreProfile,ahcTyping:Boolean(ahcTypingProfile),ahcTypingConfig:ahcTypingProfile,delhiPoliceHcm:Boolean(delhiPoliceHcmProfile),delhiPoliceHcmConfig:delhiPoliceHcmProfile,nativeExam:Boolean(nativeExamProfile),nativeExamConfig:nativeExamProfile,minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??null,
-   duration:nativeExamProfile?.durationSeconds??delhiPoliceHcmProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
+   duration:(mode==='mock'&&nativeExamProfile?.mockDurationSeconds)?nativeExamProfile.mockDurationSeconds:nativeExamProfile?.durationSeconds??delhiPoliceHcmProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
    requiredNetWPM:nativeExamProfile?.minimumNetWpm??delhiPoliceHcmProfile?.minimumNetWpm??ahcTypingProfile?.minimumNetWpm??(aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0)),
    minAccuracy:nativeExamProfile?.minimumAccuracy??((aiimsCreProfile||ahcTypingProfile)?0:Number(passage.passing_accuracy||0)),
    backspaceRule:nativeExamProfile?.backspaceRule||'full',

@@ -1908,10 +1908,12 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
   const passageValidationError = validateTimedPracticePassage(profile, passage);
   if (passageValidationError) return c.json({ error: passageValidationError }, 409);
+  const nativeExamConfig = getNativeExamProfile(profile);
+  const attemptMode = nativeExamConfig?.practiceOnly ? 'practice' : data.attemptMode;
 
   const inserted = await db.prepare(
     "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, attempt_mode, typing_started_at, status) VALUES (?, ?, ?, ?, datetime('now'), ?, NULL, 'active')"
-  ).bind(userId, data.examProfileId, data.passageId, data.passageNumber, data.attemptMode).run();
+  ).bind(userId, data.examProfileId, data.passageId, data.passageNumber, attemptMode).run();
 
   const session = await db.prepare(
     'SELECT * FROM practice_sessions WHERE id = ? AND student_id = ?'

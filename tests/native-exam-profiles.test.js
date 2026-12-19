@@ -5,6 +5,7 @@ import {
   NATIVE_EXAM_PROFILES, getNativeExamProfile,
   validateNativeExamPassage, evaluateNativeExamTyping
 } from '../src/native-exam-profiles.js';
+import { resolveTimedSessionPolicy } from '../src/timed-session-policy.js';
 
 const analysis = ({ referenceWords = 500, typedWords = 500, correctWords = 500, fullErrors = 0, halfErrors = 0 } = {}) => ({
   wordStats: { referenceWords, typedWords },
@@ -71,6 +72,9 @@ test('BPSSC language-specific error ceilings are applied independently', () => {
   assert.equal(failing.qualified, false);
   assert.equal(en.maximumErrorPercentage, 10);
   assert.equal(hi.maximumErrorPercentage, 5);
+  assert.equal(en.minimumWpm, 30);
+  assert.equal(en.minimumNetWpm, null);
+  assert.equal(passing.netWPM, 27);
 });
 
 test('JKSSB applies speed and accuracy gates without inventing an official marks curve', () => {
@@ -101,4 +105,36 @@ test('native exam migration is additive and contains all ready profile codes', a
   const migration = await readFile(new URL('../migrations/0024_native_ready_exam_profiles.sql', import.meta.url), 'utf8');
   for (const code of Object.keys(NATIVE_EXAM_PROFILES)) assert.ok(migration.includes(code));
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
+});
+
+test('BHU and Jeevika mock durations and MPSC practice-only timing are enforced server-side', () => {
+  const bhu = resolveTimedSessionPolicy({ exam: { code: 'BHU_JUNIOR_CLERK_EN', duration_minutes: 15 }, attemptMode: 'mock' });
+  const jeevika = resolveTimedSessionPolicy({ exam: { code: 'BIHAR_JEEVIKA_OFFICE_ASSISTANT_HI', duration_minutes: 5 }, attemptMode: 'mock' });
+  const mpsc = resolveTimedSessionPolicy({ exam: { code: 'MPSC_GROUP_C_CERT_MR', duration_minutes: 10 }, attemptMode: 'exam' });
+  assert.equal(bhu.durationSeconds, 300);
+  assert.equal(jeevika.durationSeconds, 120);
+  assert.equal(mpsc.attemptMode, 'practice');
+  assert.equal(mpsc.isTimed, false);
+  assert.equal(mpsc.allowEarlySubmission, true);
+});
+
+test('BHU re-test flow metadata and MPSC non-official practice defaults are explicit', () => {
+  const bhu = getNativeExamProfile('BHU_JUNIOR_CLERK_HI');
+  const marathi = getNativeExamProfile('MPSC_GROUP_C_CERT_MR');
+  assert.deepEqual(bhu.preTestFlow.map(stage => stage.stage), ['Mock 1', 'Break', 'Mock 2', 'Actual test']);
+  assert.equal(marathi.keyboardPolicy, 'simulator_default_not_official');
+  assert.equal(marathi.durationPolicy, 'practice_default_not_official');
+  assert.deepEqual(marathi.keyboardOptions, ['Marathi Unicode']);
+});
+
+test('native profiles are wired into the API and typing simulator', async () => {
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  const engine = await readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  const inputPolicy = await readFile(new URL('../src/practice-profile-policy.js', import.meta.url), 'utf8');
+  assert.match(api, /evaluateNativeExamTyping/);
+  assert.ok(api.includes('getNativeExamProfile(record)'));
+  assert.ok(api.includes("nativeExamConfig?.practiceOnly ? 'practice'"));
+  assert.ok(engine.includes('getNativeExamProfile(passage)'));
+  assert.ok(engine.includes("backspaceRule==='word'"));
+  assert.match(inputPolicy, /getNativeExamProfile/);
 });
