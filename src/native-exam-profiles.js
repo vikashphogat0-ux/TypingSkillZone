@@ -179,7 +179,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   const minutes = duration / 60;
   const { referenceWords, typedWords, unattemptedWords, correctWords, fullErrors, halfErrors } = wordCounts(analysis);
   const denominator = Math.max(1, referenceWords || typedWords);
-  const grossWPM = Number((typedWords / minutes).toFixed(2));
+  let grossWPM = Number((typedWords / minutes).toFixed(2));
   const fullMistakes = fullErrors + unattemptedPenalty;
   const halfMistakes = halfErrors;
   const unattemptedPenalty = profile.scoringStrategy === 'brlps_word_match_half_mistake_v1' ? unattemptedWords : 0;
@@ -217,8 +217,10 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     errorGateMet = errorPercentage <= profile.maximumErrorPercentage;
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
   } else if (profile.scoringStrategy === 'jkssb_ja_net_speed_accuracy_v1') {
-    netWPM = Number((correctWords / minutes).toFixed(2));
-    accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(1)) : 0;
+    const keystrokes = Array.from(String(typedText ?? '')).length;
+    grossWPM = Number((keystrokes / 5 / minutes).toFixed(2));
+    accuracy = typedWords > 0 ? Number((correctWords / typedWords * 100).toFixed(1)) : 0;
+    netWPM = Number((grossWPM * accuracy / 100).toFixed(2));
     speedGateMet = netWPM >= profile.minimumNetWpm;
     accuracyGateMet = accuracy >= profile.minimumAccuracy;
     qualified = minimumWordsMet && speedGateMet && accuracyGateMet;
@@ -231,6 +233,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
 
   return {
     grossWPM,
+    keystrokes: Array.from(String(typedText ?? '')).length,
     netWPM, accuracy, errorCount: weightedErrors,
     fullMistakes, halfMistakes, totalMistakes: fullErrors + unattemptedPenalty + halfErrors / 2,
     weightedErrors, errorPercentage, marksObtained, maximumMarks,

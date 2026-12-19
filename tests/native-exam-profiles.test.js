@@ -85,6 +85,8 @@ test('JKSSB applies speed and accuracy gates without inventing an official marks
     analysis: analysis({ typedWords: 400, correctWords: 360, referenceWords: 400, fullErrors: 40 }),
     typedText: 'word '.repeat(400), durationSeconds: 600, profile
   });
+  assert.equal(score.grossWPM, 40);
+  assert.equal(score.keystrokes, 2000);
   assert.equal(score.netWPM, 36);
   assert.equal(score.accuracy, 90);
   assert.equal(score.qualified, true);
