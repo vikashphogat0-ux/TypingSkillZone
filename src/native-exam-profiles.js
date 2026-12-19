@@ -150,8 +150,10 @@ function wordCounts(analysis) {
   const referenceWords = Math.max(0, Number(analysis?.wordStats?.referenceWords) || 0);
   const typedWords = Math.max(0, Number(analysis?.wordStats?.typedWords) || 0);
   const correctWords = rows.filter(row => row.status === 'correct' && !row.spacingError).length;
-  const fullErrors = rows.filter(row => ['wrong', 'missing', 'extra'].includes(row.status)).length;
-  const halfErrors = rows.filter(row => row.status === 'partial' || Boolean(row.spacingError)).length;
+  const halfErrorTypes = new Set(['capitalization', 'punctuation', 'case-and-punctuation']);
+  const isHalfMistake = row => Boolean(row.spacingError) || (row.status === 'partial' && halfErrorTypes.has(row.errorType));
+  const fullErrors = rows.filter(row => ['wrong', 'missing', 'extra'].includes(row.status) || (row.status === 'partial' && !isHalfMistake(row))).length;
+  const halfErrors = rows.filter(isHalfMistake).length;
   return { referenceWords, typedWords, correctWords, fullErrors, halfErrors };
 }
 

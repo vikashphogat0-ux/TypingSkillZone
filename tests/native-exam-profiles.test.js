@@ -12,7 +12,7 @@ const analysis = ({ referenceWords = 500, typedWords = 500, correctWords = 500, 
   rows: [
     ...Array.from({ length: correctWords }, () => ({ status: 'correct' })),
     ...Array.from({ length: fullErrors }, () => ({ status: 'wrong' })),
-    ...Array.from({ length: halfErrors }, () => ({ status: 'partial' }))
+    ...Array.from({ length: halfErrors }, () => ({ status: 'partial', errorType: 'punctuation' }))
   ]
 });
 
@@ -137,4 +137,21 @@ test('native profiles are wired into the API and typing simulator', async () => 
   assert.ok(engine.includes('getNativeExamProfile(passage)'));
   assert.ok(engine.includes("backspaceRule==='word'"));
   assert.match(inputPolicy, /getNativeExamProfile/);
+});
+
+test('Bihar Jeevika applies half penalties only to spacing and presentation errors', () => {
+  const profile = getNativeExamProfile('BIHAR_JEEVIKA_OFFICE_ASSISTANT_EN');
+  const spellingPartial = evaluateNativeExamTyping({
+    analysis: {
+      wordStats: { referenceWords: 100, typedWords: 100 },
+      rows: [
+        ...Array.from({ length: 99 }, () => ({ status: 'correct' })),
+        { status: 'partial', errorType: 'spelling' }
+      ]
+    },
+    typedText: 'word '.repeat(100), durationSeconds: 300, profile
+  });
+  assert.equal(spellingPartial.fullMistakes, 1);
+  assert.equal(spellingPartial.halfMistakes, 0);
+  assert.equal(spellingPartial.weightedErrors, 1);
 });

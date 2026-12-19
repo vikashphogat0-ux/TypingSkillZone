@@ -2180,6 +2180,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     penalty_strokes: score.penaltyStrokes ?? null,
     minimum_keystrokes: score.minimumKeystrokes ?? null,
     minimum_net_wpm: score.minimumNetWPM ?? null,
+    minimum_wpm: score.minimumWPM ?? null,
     marks_obtained: score.marksObtained ?? null,
     maximum_marks: score.maximumMarks ?? null,
     minimum_marks: score.minimumMarks ?? null,

@@ -102,8 +102,8 @@ function setModalConfig(){
   formatTime(testConfig.duration),testConfig.language,
   testConfig.backspaceAllowed?'Allowed':'Not allowed',
   testConfig.delhiPoliceHcm?'Whole-word · 1 WPM deducted per affected word':testConfig.aiimsCre?'Full + half mistake scoring':(testConfig.evaluationMode==='word'?'Whole-word':'Character-level'),
-  (testConfig.aiimsCre&&testConfig.requiredNetWPM===0)?'No WPM threshold':testConfig.requiredNetWPM+' WPM',
-  testConfig.delhiPoliceHcm?'25 marks · minimum 10':testConfig.aiimsCre?'Formula-based':testConfig.minAccuracy+'%'
+  (testConfig.aiimsCre&&testConfig.requiredNetWPM===0)||(testConfig.nativeExam&&testConfig.nativeExamConfig.minimumNetWpm==null&&testConfig.nativeExamConfig.minimumWpm==null)?'No WPM threshold':testConfig.requiredNetWPM+' WPM',
+  testConfig.delhiPoliceHcm?'25 marks · minimum 10':testConfig.aiimsCre?'Formula-based':(testConfig.nativeExam&&testConfig.nativeExamConfig.minimumAccuracy==null&&testConfig.nativeExamConfig.maximumErrorPercentage==null)?'No accuracy gate':testConfig.minAccuracy+'%'
  ];
  document.querySelectorAll('.config-list dd').forEach((node,index)=>{if(values[index]!==undefined)node.textContent=values[index];});
  elements.backspaceHint.hidden=false;
