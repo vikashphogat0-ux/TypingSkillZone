@@ -1,5 +1,12 @@
+import { getNativeExamProfile } from './native-exam-profiles.js';
+
 export function getPracticeInputPolicy(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
+  const native = getNativeExamProfile(exam);
+  if (native) {
+    const examMode = native.inputMode || 'screen-to-screen';
+    return { examMode, allowedModes: [examMode], userMayChoose: false };
+  }
   if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI') {
     return { examMode: 'paper-to-screen', allowedModes: ['paper-to-screen'], userMayChoose: false };
   }

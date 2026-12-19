@@ -9,6 +9,7 @@ import { registerArExamProfileRoutes } from './routes/ar-exam-profiles.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping, validateDelhiPoliceHcmPassage } from './delhi-police-hcm-config.js';
+import { getNativeExamProfile, evaluateNativeExamTyping, validateNativeExamPassage } from './native-exam-profiles.js';
 import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
 import { getPracticeInputPolicy } from './practice-profile-policy.js';
 import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from './timed-session-policy.js';
@@ -375,6 +376,8 @@ function validateExamPassageRules(exam, content, format, formatterConfig) {
   }
   const ahcError = validateAhcTypingPassage(exam, content, format, formatterConfig);
   if (ahcError) return ahcError;
+  const nativeError = validateNativeExamPassage(exam, content, format);
+  if (nativeError) return nativeError;
   return validateConfiguredTimedPracticePassage(exam, content, format, formatterConfig);
 }
 
@@ -1751,6 +1754,8 @@ app.get('/api/practice/passages/:passageId', async (c) => {
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
   const passageValidationError = validateTimedPracticePassage(result, result);
   if (passageValidationError) return c.json({ error: passageValidationError }, 409);
+  const nativeExamConfig = getNativeExamProfile(result);
+  if (nativeExamConfig) result.native_exam_config = nativeExamConfig;
   return c.json({ success: true, passage: result });
 });
 
@@ -1770,8 +1775,10 @@ app.get('/api/exams', async (c) => {
     const config = getAiimsCreProfile(exam);
     const ahcConfig = getAhcTypingProfile(exam);
     const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
+    const nativeExamConfig = getNativeExamProfile(exam);
     return {
       ...exam,
+      ...(nativeExamConfig ? { native_exam_config: nativeExamConfig } : {}),
       ...(config ? {
         aiims_cre_config: {
           duration_seconds: config.durationSeconds,
@@ -1802,6 +1809,8 @@ app.get('/api/exams/:code', async (c) => {
   const config = getAiimsCreProfile(exam);
   const ahcConfig = getAhcTypingProfile(exam);
   const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
+  const nativeExamConfig = getNativeExamProfile(exam);
+  if (nativeExamConfig) exam.native_exam_config = nativeExamConfig;
   if (delhiPoliceHcmConfig) exam.delhi_police_hcm_config = { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode };
   if (ahcConfig) exam.ahc_typing_config = { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode };
   if (config) exam.aiims_cre_config = {
@@ -1832,7 +1841,8 @@ app.post('/api/student/profiles/ensure', zValidator('json', z.object({ examId: z
   let profile = await db.prepare("SELECT * FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, examId).first();
   if (!profile) {
     const aiimsConfig = getAiimsCreProfile(exam);
-    const defaultKeyboard = aiimsConfig?.keyboardOptions?.[0]?.replace(/ \(branch-permitted only\)$/i, '') || exam.keyboard;
+    const nativeExamConfig = getNativeExamProfile(exam);
+    const defaultKeyboard = nativeExamConfig?.defaultKeyboard || aiimsConfig?.keyboardOptions?.[0]?.replace(/ \(branch-permitted only\)$/i, '') || exam.keyboard;
     if (defaultKeyboard.toLowerCase() === 'kruti dev 010') {
       return c.json({ error: 'Kruti Dev 010 requires explicit branch-permission confirmation. Add this profile through the keyboard selection form.' }, 409);
     }
@@ -1852,9 +1862,12 @@ app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) =
   ).bind(data.examId).first();
   if (!exam) return c.json({ error: 'Active examination not found.' }, 404);
   const aiimsConfig = getAiimsCreProfile(exam);
-  const allowedKeyboards = aiimsConfig?.keyboardOptions?.length
-    ? aiimsConfig.keyboardOptions.map(option => String(option).replace(/ \(branch-permitted only\)$/i, ''))
-    : [String(exam.keyboard)];
+  const nativeExamConfig = getNativeExamProfile(exam);
+  const allowedKeyboards = nativeExamConfig?.keyboardOptions?.length
+    ? nativeExamConfig.keyboardOptions
+    : aiimsConfig?.keyboardOptions?.length
+      ? aiimsConfig.keyboardOptions.map(option => String(option).replace(/ \(branch-permitted only\)$/i, ''))
+      : [String(exam.keyboard)];
   const keyboardAllowed = allowedKeyboards.some(option => option.toLowerCase() === data.keyboard.toLowerCase());
   const requiresKrutiBranchPermission = data.keyboard.toLowerCase() === 'kruti dev 010';
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase() || !keyboardAllowed) {
@@ -2041,7 +2054,9 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
       correctWords: authoritative.metrics.correctWords,
       minimumNetWPM: authoritative.metrics.minimumNetWPM,
       deductionPerError: authoritative.metrics.deductionPerError,
-      qualification: score.qualified ? 'Qualified' : 'Not Qualified',
+      qualification: score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified',
+      practiceOnly: score.practiceOnly === true,
+      scoringStrategy: score.scoringStrategy || null,
       serverScored: true
     });
     assignments.push('gross_wpm = ?', 'net_wpm = ?', 'accuracy = ?', 'total_errors = ?', 'input_metrics = ?');
@@ -2120,6 +2135,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const aiimsProfile = getAiimsCreProfile(record);
   const ahcProfile = getAhcTypingProfile(record);
   const delhiPoliceHcmProfile = getDelhiPoliceHcmProfile(record);
+  const nativeExamProfile = getNativeExamProfile(record);
   const score = delhiPoliceHcmProfile
     ? evaluateDelhiPoliceHcmTyping({ analysis, typedText: transcript, durationSeconds: delhiPoliceHcmProfile.durationSeconds, profile: delhiPoliceHcmProfile })
     : ahcProfile
@@ -2131,6 +2147,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
         durationSeconds: aiimsProfile.durationSeconds,
         penaltyStrokesPerMistake: aiimsProfile.penaltyStrokesPerMistake
       }), record)
+    : nativeExamProfile
+    ? evaluateNativeExamTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || nativeExamProfile.durationSeconds, profile: nativeExamProfile })
     : evaluateTyping({
         expectedText: source,
         typedText: transcript,
@@ -2165,7 +2183,10 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     wrong_words: score.wrongWords ?? null,
     omitted_words: score.omittedWords ?? null,
     correct_words: score.correctWords ?? null,
-    qualification: score.qualified ? 'Qualified' : 'Not Qualified',
+    qualification: score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified',
+    practice_only: score.practiceOnly === true,
+    scoring_strategy: score.scoringStrategy || null,
+    error_percentage: score.errorPercentage ?? null,
     typed_keystrokes: keystrokes,
     words_at_keystrokes: Math.round(keystrokes / 5),
     tentative_wpm: score.grossWPM,
@@ -2192,7 +2213,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       errors: score.errorCount,
       durationSeconds: score.elapsed,
       language: record.passage_language || record.exam_language || '—',
-      evaluationMode: delhiPoliceHcmProfile ? 'Delhi Police HCM one-word/one-WPM scoring' : ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : (record.evaluation_mode || 'character'),
+      evaluationMode: delhiPoliceHcmProfile ? 'Delhi Police HCM one-word/one-WPM scoring' : ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : nativeExamProfile ? nativeExamProfile.scoringStrategy : (record.evaluation_mode || 'character'),
       errorPenalty: aiimsProfile ? 50 : Number(record.error_penalty ?? 1),
       fullMistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
       halfMistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
@@ -2330,7 +2351,7 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   ).bind(
     userId, data.examinationProfileId, String(profile.code).toUpperCase(), data.passageId,
     data.passageNumber, score.grossWPM, score.netWPM, score.accuracy, score.errorCount,
-    score.qualified ? 'Qualified' : 'Not Qualified', timeTaken, source, data.sessionId,
+    score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified', timeTaken, source, data.sessionId,
     data.sessionId, userId
   ).run();
   if (inserted.meta?.changes !== 1) {
