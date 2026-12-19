@@ -149,12 +149,13 @@ function wordCounts(analysis) {
   const rows = rowsOf(analysis);
   const referenceWords = Math.max(0, Number(analysis?.wordStats?.referenceWords) || 0);
   const typedWords = Math.max(0, Number(analysis?.wordStats?.typedWords) || 0);
+  const unattemptedWords = Math.max(0, Number(analysis?.wordStats?.unattemptedWords) || 0);
   const correctWords = rows.filter(row => row.status === 'correct' && !row.spacingError).length;
   const halfErrorTypes = new Set(['capitalization', 'punctuation', 'case-and-punctuation']);
   const isHalfMistake = row => Boolean(row.spacingError) || (row.status === 'partial' && halfErrorTypes.has(row.errorType));
   const fullErrors = rows.filter(row => ['wrong', 'missing', 'extra'].includes(row.status) || (row.status === 'partial' && !isHalfMistake(row))).length;
   const halfErrors = rows.filter(isHalfMistake).length;
-  return { referenceWords, typedWords, correctWords, fullErrors, halfErrors };
+  return { referenceWords, typedWords, unattemptedWords, correctWords, fullErrors, halfErrors };
 }
 
 export function validateNativeExamPassage(examOrCode, content, format) {
@@ -176,12 +177,13 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   const duration = Number(durationSeconds || profile.durationSeconds);
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('Native examination duration must be positive.');
   const minutes = duration / 60;
-  const { referenceWords, typedWords, correctWords, fullErrors, halfErrors } = wordCounts(analysis);
+  const { referenceWords, typedWords, unattemptedWords, correctWords, fullErrors, halfErrors } = wordCounts(analysis);
   const denominator = Math.max(1, referenceWords || typedWords);
   const grossWPM = Number((typedWords / minutes).toFixed(2));
-  const fullMistakes = fullErrors;
+  const fullMistakes = fullErrors + unattemptedPenalty;
   const halfMistakes = halfErrors;
-  const weightedErrors = fullErrors + (profile.halfMistakeWeight ?? 0) * halfErrors;
+  const unattemptedPenalty = profile.scoringStrategy === 'brlps_word_match_half_mistake_v1' ? unattemptedWords : 0;
+  const weightedErrors = fullErrors + (profile.halfMistakeWeight ?? 0) * halfErrors + unattemptedPenalty;
   let netWPM = Number((Math.max(0, typedWords - weightedErrors) / minutes).toFixed(2));
   let accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(1)) : 0;
   let errorPercentage = Number((weightedErrors / denominator * 100).toFixed(2));
@@ -230,10 +232,10 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   return {
     grossWPM,
     netWPM, accuracy, errorCount: weightedErrors,
-    fullMistakes, halfMistakes, totalMistakes: fullErrors + halfErrors / 2,
+    fullMistakes, halfMistakes, totalMistakes: fullErrors + unattemptedPenalty + halfErrors / 2,
     weightedErrors, errorPercentage, marksObtained, maximumMarks,
     minimumNetWPM: profile.minimumNetWpm, minimumWPM: profile.minimumWpm ?? null, minimumMarks: null,
-    correctWords, typedWords, referenceWords, minimumWordsMet,
+    correctWords, typedWords, unattemptedWords, referenceWords, minimumWordsMet,
     speedGateMet, accuracyGateMet, errorGateMet,
     qualified, practiceOnly: profile.practiceOnly === true,
     scoringStrategy: profile.scoringStrategy, elapsed: duration,

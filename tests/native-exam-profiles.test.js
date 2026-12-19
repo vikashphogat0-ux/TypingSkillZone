@@ -7,8 +7,8 @@ import {
 } from '../src/native-exam-profiles.js';
 import { resolveTimedSessionPolicy } from '../src/timed-session-policy.js';
 
-const analysis = ({ referenceWords = 500, typedWords = 500, correctWords = 500, fullErrors = 0, halfErrors = 0 } = {}) => ({
-  wordStats: { referenceWords, typedWords },
+const analysis = ({ referenceWords = 500, typedWords = 500, correctWords = 500, fullErrors = 0, halfErrors = 0, unattemptedWords = 0 } = {}) => ({
+  wordStats: { referenceWords, typedWords, unattemptedWords },
   rows: [
     ...Array.from({ length: correctWords }, () => ({ status: 'correct' })),
     ...Array.from({ length: fullErrors }, () => ({ status: 'wrong' })),
@@ -154,4 +154,16 @@ test('Bihar Jeevika applies half penalties only to spacing and presentation erro
   assert.equal(spellingPartial.fullMistakes, 1);
   assert.equal(spellingPartial.halfMistakes, 0);
   assert.equal(spellingPartial.weightedErrors, 1);
+});
+
+test('Bihar Jeevika deducts marks for unattempted passage words', () => {
+  const profile = getNativeExamProfile('BIHAR_JEEVIKA_OFFICE_ASSISTANT_EN');
+  const score = evaluateNativeExamTyping({
+    analysis: analysis({ referenceWords: 200, typedWords: 150, correctWords: 150, unattemptedWords: 50 }),
+    typedText: 'word '.repeat(150), durationSeconds: 300, profile
+  });
+  assert.equal(score.weightedErrors, 50);
+  assert.equal(score.marksObtained, 3.75);
+  assert.equal(score.accuracy, 75);
+  assert.equal(score.qualified, false);
 });
