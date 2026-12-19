@@ -1,6 +1,7 @@
 import { getAiimsCreProfile } from './aiims-cre-config.js';
 import { getAhcTypingProfile } from './ahc-typing-config.js';
 import { getDelhiPoliceHcmProfile } from './delhi-police-hcm-config.js';
+import { getNativeExamProfile } from './native-exam-profiles.js';
 
 function readObject(value) {
   if (value && typeof value === 'object' && !Array.isArray(value)) return value;
@@ -18,14 +19,20 @@ function readObject(value) {
  * examination profile. Free practice is deliberately not time-gated.
  */
 export function resolveTimedSessionPolicy({ exam = {}, attemptMode = 'exam' } = {}) {
-  const practice = String(attemptMode).toLowerCase() === 'practice';
+  const requestedMode = String(attemptMode).toLowerCase();
+  const native = getNativeExamProfile(exam);
+  const practice = requestedMode === 'practice' || native?.practiceOnly === true;
+  const mock = requestedMode === 'mock' && !practice;
   const stored = readObject(exam.profile_configuration ?? exam.exam_profile_configuration);
   const timed = readObject(stored.timed_practice);
   const aiims = getAiimsCreProfile(exam);
   const ahc = getAhcTypingProfile(exam);
   const hcm = getDelhiPoliceHcmProfile(exam);
 
-  const configuredDuration = aiims?.durationSeconds
+  const configuredDuration = mock && native?.mockDurationSeconds
+    ? native.mockDurationSeconds
+    : native?.durationSeconds
+    ?? aiims?.durationSeconds
     ?? ahc?.durationSeconds
     ?? hcm?.durationSeconds
     ?? timed.durationSeconds

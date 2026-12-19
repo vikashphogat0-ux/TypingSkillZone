@@ -3,6 +3,7 @@ import { evaluateTyping, analyzeTyping, createLiveWordAligner } from '../typing-
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from '../aiims-cre-config.js?v=aiims-cre-20261208-r1';
 import { getAhcTypingProfile, evaluateAhcTyping } from '../ahc-typing-config.js?v=ahc-20261208-r1';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from '../delhi-police-hcm-config.js?v=delhi-hcm-20261212-v1';
+import { getNativeExamProfile, evaluateNativeExamTyping } from '../native-exam-profiles.js?v=native-ready-20261219-v1';
 import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-simulator-20261207-r13';
 import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r5';
 (() => {
@@ -395,7 +396,7 @@ function renderTyped(){
    ?Math.min(selectionEnd,state.typedText.length)
    :start;
   input.setSelectionRange(start,end);
-  if(((!testConfig?.aiimsCre&&!testConfig?.ahcTyping)||(testConfig.aiimsCre&&testConfig.aiimsCreConfig?.autoScrollEnabled)||(testConfig.ahcTyping&&testConfig.ahcTypingConfig?.autoScrollEnabled))&&(!testConfig?.arrowKeysAllowed||end===state.typedText.length)){
+  if(((!testConfig?.aiimsCre&&!testConfig?.ahcTyping&&!testConfig?.nativeExam)||(testConfig.aiimsCre&&testConfig.aiimsCreConfig?.autoScrollEnabled)||(testConfig.ahcTyping&&testConfig.ahcTypingConfig?.autoScrollEnabled)||(testConfig.nativeExam&&testConfig.nativeExamConfig?.autoScrollEnabled))&&(!testConfig?.arrowKeysAllowed||end===state.typedText.length)){
    input.scrollTop=input.scrollHeight;
    elements.typedDisplay.scrollTop=input.scrollTop;
   }
@@ -419,6 +420,10 @@ function calculateResults(){
    penaltyStrokesPerMistake:testConfig.aiimsCreConfig?.penaltyStrokesPerMistake??50
   });
   return applyAiimsCreQualification(scored,{code:testConfig.examCode,aiims_cre_config:testConfig.aiimsCreConfig});
+ }
+ if(testConfig.nativeExam){
+  const analysis=analyzeTyping(passageContent,state.typedText);
+  return evaluateNativeExamTyping({analysis,typedText:state.typedText,durationSeconds:testConfig.nativeExamConfig?.practiceOnly?Math.max(1,state.elapsedTime):testConfig.duration,profile:testConfig.nativeExamConfig});
  }
  return evaluateTyping({
   expectedText:passageContent,
@@ -557,7 +562,7 @@ async function finishTest(){
 function showEndModal(result){
  elements.endModalOverlay.hidden=false;elements.endModalOverlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
  $('final-gross-wpm').textContent=result.grossWPM;$('final-net-wpm').textContent=result.netWPM;$('final-accuracy').textContent=result.accuracy+'%';$('final-errors').textContent=result.errorCount;
- const badge=$('qualification-badge');badge.textContent=result.qualified?'Qualified':'Not Qualified';badge.className='qualification-badge '+(result.qualified?'success':'danger');
+ const badge=$('qualification-badge');badge.textContent=result.practiceOnly?'Practice Only':result.qualified?'Qualified':'Not Qualified';badge.className=result.practiceOnly?'qualification-badge':'qualification-badge '+(result.qualified?'success':'danger');
  const list=$('requirements-list');list.replaceChildren();
  Object.entries(result.requirements).forEach(([key,item])=>{
   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='netWPM'?'Minimum Net WPM':key==='marks'?'Minimum Marks':key==='accuracy'?'Minimum Accuracy':key==='keystrokes'?'Minimum Keystrokes':key==='passageWords'?'Passage Words':key==='durationSeconds'?'Test Duration':'Maximum Errors';
@@ -598,12 +603,22 @@ function handleKeydown(event){
   if(testConfig.pasteDisabled&&['c','v','x','a'].includes(event.key.toLowerCase())){event.preventDefault();toast('Copy, paste and cut are disabled for this test.');}
   return;
  }
+ if(event.key===' '&&testConfig.blockDoubleSpaces&&state.typedText.endsWith(' ')){event.preventDefault();return;}
  if(event.key==='Backspace'){
   if(!testConfig.backspaceAllowed){event.preventDefault();return;}
   state.inputMetrics.backspacePresses+=1;
   if(testConfig.arrowKeysAllowed)return;
   event.preventDefault();
-  if(state.typedText.length){state.typedText=units(state.typedText).slice(0,-1).join('');renderPassage();renderTyped();updateStats();}
+  if(state.typedText.length){
+   if(testConfig.backspaceRule==='word'){
+    let cursor=state.typedText.length;
+    if(cursor>0&&/\s/u.test(state.typedText[cursor-1]))cursor-=1;
+    const prefix=state.typedText.slice(0,cursor);
+    const lastSpace=Math.max(prefix.lastIndexOf(' '),prefix.lastIndexOf('\n'),prefix.lastIndexOf('\t'));
+    state.typedText=state.typedText.slice(0,lastSpace+1);
+   }else state.typedText=units(state.typedText).slice(0,-1).join('');
+   renderPassage();renderTyped();updateStats();
+  }
   return;
  }
  if(event.key==='Delete'){
@@ -613,7 +628,11 @@ function handleKeydown(event){
  }
  if(event.key.startsWith('Arrow')){if(!testConfig.arrowKeysAllowed)event.preventDefault();return;}
  if(event.key==='Tab'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.tabPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\t';renderPassage();renderTyped();updateStats();return;}
- if(event.key==='Enter'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.enterPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\n';renderPassage();renderTyped();updateStats();return;}
+ if(event.key==='Enter'){
+  event.preventDefault();
+  if(testConfig.paragraphSeparatorKey==='Tab'){toast('Use Tab to separate paragraphs in this examination profile.');return;}
+  if(!state.startTime)startTimer();state.inputMetrics.enterPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\n';renderPassage();renderTyped();updateStats();return;
+ }
  if(event.key.length===1&&!event.altKey&&!event.ctrlKey&&!event.metaKey){
   if(testConfig.arrowKeysAllowed)return;
   event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.textInputEvents+=1;state.typedText+=event.key;renderPassage();renderTyped();updateStats();
@@ -671,26 +690,30 @@ async function loadTest(){
   const aiimsCreProfile=getAiimsCreProfile(passage);
   const ahcTypingProfile=getAhcTypingProfile(passage);
   const delhiPoliceHcmProfile=getDelhiPoliceHcmProfile(passage);
+  const nativeExamProfile=getNativeExamProfile(passage);
   const practiceInputExam={...passage,ahc_typing_config:ahcTypingProfile?{input_mode:ahcTypingProfile.inputMode}:undefined,aiims_cre_config:aiimsCreProfile?{input_mode:aiimsCreProfile.inputMode}:undefined,delhi_police_hcm_config:delhiPoliceHcmProfile||undefined};
   inputPolicy=getPracticeInputPolicy(practiceInputExam);
   displayMode=resolvePracticeInputMode(practiceInputExam,mode==='practice'?displayMode:inputPolicy.examMode,mode);
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
    examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,keyboardLayout:passage.profile_keyboard||passage.exam_keyboard||'',
-   aiimsCre:Boolean(aiimsCreProfile),aiimsCreConfig:aiimsCreProfile,ahcTyping:Boolean(ahcTypingProfile),ahcTypingConfig:ahcTypingProfile,delhiPoliceHcm:Boolean(delhiPoliceHcmProfile),delhiPoliceHcmConfig:delhiPoliceHcmProfile,minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??null,
-   duration:delhiPoliceHcmProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
-   requiredNetWPM:delhiPoliceHcmProfile?.minimumNetWpm??ahcTypingProfile?.minimumNetWpm??(aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0)),
-   minAccuracy:(aiimsCreProfile||ahcTypingProfile)?0:Number(passage.passing_accuracy||0),
+   aiimsCre:Boolean(aiimsCreProfile),aiimsCreConfig:aiimsCreProfile,ahcTyping:Boolean(ahcTypingProfile),ahcTypingConfig:ahcTypingProfile,delhiPoliceHcm:Boolean(delhiPoliceHcmProfile),delhiPoliceHcmConfig:delhiPoliceHcmProfile,nativeExam:Boolean(nativeExamProfile),nativeExamConfig:nativeExamProfile,minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??null,
+   duration:(mode==='mock'&&nativeExamProfile?.mockDurationSeconds)?nativeExamProfile.mockDurationSeconds:nativeExamProfile?.durationSeconds??delhiPoliceHcmProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
+   requiredNetWPM:nativeExamProfile?.minimumNetWpm??delhiPoliceHcmProfile?.minimumNetWpm??ahcTypingProfile?.minimumNetWpm??(aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0)),
+   minAccuracy:nativeExamProfile?.minimumAccuracy??((aiimsCreProfile||ahcTypingProfile)?0:Number(passage.passing_accuracy||0)),
+   backspaceRule:nativeExamProfile?.backspaceRule||'full',blockDoubleSpaces:nativeExamProfile?.blockDoubleSpaces===true,paragraphSeparatorKey:nativeExamProfile?.paragraphSeparatorKey||null,
    maxErrors:(aiimsCreProfile||ahcTypingProfile)?null:(passage.max_errors===null?null:Number(passage.max_errors)),
-   backspaceAllowed:delhiPoliceHcmProfile?true:(aiimsCreProfile||ahcTypingProfile)?(ahcTypingProfile?.backspaceAllowed??aiimsCreProfile.backspaceAllowed)!==false:Number(passage.backspace_allowed)!==0,deleteAllowed:delhiPoliceHcmProfile?true:Number(passage.delete_allowed)===1,
-   arrowKeysAllowed:Number(passage.arrow_keys_allowed)===1,pasteDisabled:Number(passage.paste_disabled)!==0,
-   showErrorsLive:(aiimsCreProfile||ahcTypingProfile||delhiPoliceHcmProfile)?false:Number(passage.show_errors_live)!==0,
-   evaluationMode:(aiimsCreProfile||ahcTypingProfile||delhiPoliceHcmProfile)?'word':passage.evaluation_mode==='word'?'word':'character',
+   backspaceAllowed:nativeExamProfile?nativeExamProfile.backspaceRule!=='disabled':delhiPoliceHcmProfile?true:(aiimsCreProfile||ahcTypingProfile)?(ahcTypingProfile?.backspaceAllowed??aiimsCreProfile.backspaceAllowed)!==false:Number(passage.backspace_allowed)!==0,deleteAllowed:nativeExamProfile?nativeExamProfile.deleteAllowed:delhiPoliceHcmProfile?true:Number(passage.delete_allowed)===1,
+   arrowKeysAllowed:nativeExamProfile?nativeExamProfile.arrowKeysAllowed===true:Number(passage.arrow_keys_allowed)===1,pasteDisabled:nativeExamProfile?nativeExamProfile.pasteDisabled!==false:Number(passage.paste_disabled)!==0,
+   showErrorsLive:nativeExamProfile?nativeExamProfile.errorHighlightingEnabled===true:(aiimsCreProfile||ahcTypingProfile||delhiPoliceHcmProfile)?false:Number(passage.show_errors_live)!==0,
+   evaluationMode:(nativeExamProfile||aiimsCreProfile||ahcTypingProfile||delhiPoliceHcmProfile)?'word':passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
+  if(nativeExamProfile?.practiceOnly){mode='practice';}
+  if(nativeExamProfile&&!nativeExamProfile.practiceOnly){mode='exam';}
   if(delhiPoliceHcmProfile){displayMode='paper-to-screen';mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
   if(ahcTypingProfile){displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
-  if(aiimsCreProfile){
+  if(aiimsCreProfile||nativeExamProfile&&!nativeExamProfile.practiceOnly){
    displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');
    mode='exam';
    const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');
