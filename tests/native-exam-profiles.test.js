@@ -72,6 +72,8 @@ test('BPSSC language-specific error ceilings are applied independently', () => {
   assert.equal(failing.qualified, false);
   assert.equal(en.maximumErrorPercentage, 10);
   assert.equal(hi.maximumErrorPercentage, 5);
+  assert.equal(en.autoScrollEnabled, false);
+  assert.equal(hi.errorHighlightingEnabled, false);
   assert.equal(en.minimumWpm, 30);
   assert.equal(en.minimumNetWpm, null);
   assert.equal(passing.netWPM, 27);
@@ -87,6 +89,8 @@ test('JKSSB applies speed and accuracy gates without inventing an official marks
   assert.equal(score.accuracy, 90);
   assert.equal(score.qualified, true);
   assert.equal(profile.marksScaling, null);
+  assert.equal(profile.backspaceRule, 'word');
+  assert.equal(profile.arrowKeysAllowed, false);
 });
 
 test('MPSC profiles remain certificate practice only and never return exam qualification', () => {

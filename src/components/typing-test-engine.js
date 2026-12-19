@@ -396,7 +396,7 @@ function renderTyped(){
    ?Math.min(selectionEnd,state.typedText.length)
    :start;
   input.setSelectionRange(start,end);
-  if(((!testConfig?.aiimsCre&&!testConfig?.ahcTyping)||(testConfig.aiimsCre&&testConfig.aiimsCreConfig?.autoScrollEnabled)||(testConfig.ahcTyping&&testConfig.ahcTypingConfig?.autoScrollEnabled))&&(!testConfig?.arrowKeysAllowed||end===state.typedText.length)){
+  if(((!testConfig?.aiimsCre&&!testConfig?.ahcTyping&&!testConfig?.nativeExam)||(testConfig.aiimsCre&&testConfig.aiimsCreConfig?.autoScrollEnabled)||(testConfig.ahcTyping&&testConfig.ahcTypingConfig?.autoScrollEnabled)||(testConfig.nativeExam&&testConfig.nativeExamConfig?.autoScrollEnabled))&&(!testConfig?.arrowKeysAllowed||end===state.typedText.length)){
    input.scrollTop=input.scrollHeight;
    elements.typedDisplay.scrollTop=input.scrollTop;
   }
@@ -603,6 +603,7 @@ function handleKeydown(event){
   if(testConfig.pasteDisabled&&['c','v','x','a'].includes(event.key.toLowerCase())){event.preventDefault();toast('Copy, paste and cut are disabled for this test.');}
   return;
  }
+ if(event.key===' '&&testConfig.blockDoubleSpaces&&state.typedText.endsWith(' ')){event.preventDefault();return;}
  if(event.key==='Backspace'){
   if(!testConfig.backspaceAllowed){event.preventDefault();return;}
   state.inputMetrics.backspacePresses+=1;
@@ -627,7 +628,11 @@ function handleKeydown(event){
  }
  if(event.key.startsWith('Arrow')){if(!testConfig.arrowKeysAllowed)event.preventDefault();return;}
  if(event.key==='Tab'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.tabPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\t';renderPassage();renderTyped();updateStats();return;}
- if(event.key==='Enter'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.enterPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\n';renderPassage();renderTyped();updateStats();return;}
+ if(event.key==='Enter'){
+  event.preventDefault();
+  if(testConfig.paragraphSeparatorKey==='Tab'){toast('Use Tab to separate paragraphs in this examination profile.');return;}
+  if(!state.startTime)startTimer();state.inputMetrics.enterPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\n';renderPassage();renderTyped();updateStats();return;
+ }
  if(event.key.length===1&&!event.altKey&&!event.ctrlKey&&!event.metaKey){
   if(testConfig.arrowKeysAllowed)return;
   event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.textInputEvents+=1;state.typedText+=event.key;renderPassage();renderTyped();updateStats();
@@ -696,7 +701,7 @@ async function loadTest(){
    duration:(mode==='mock'&&nativeExamProfile?.mockDurationSeconds)?nativeExamProfile.mockDurationSeconds:nativeExamProfile?.durationSeconds??delhiPoliceHcmProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
    requiredNetWPM:nativeExamProfile?.minimumNetWpm??delhiPoliceHcmProfile?.minimumNetWpm??ahcTypingProfile?.minimumNetWpm??(aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0)),
    minAccuracy:nativeExamProfile?.minimumAccuracy??((aiimsCreProfile||ahcTypingProfile)?0:Number(passage.passing_accuracy||0)),
-   backspaceRule:nativeExamProfile?.backspaceRule||'full',
+   backspaceRule:nativeExamProfile?.backspaceRule||'full',blockDoubleSpaces:nativeExamProfile?.blockDoubleSpaces===true,paragraphSeparatorKey:nativeExamProfile?.paragraphSeparatorKey||null,
    maxErrors:(aiimsCreProfile||ahcTypingProfile)?null:(passage.max_errors===null?null:Number(passage.max_errors)),
    backspaceAllowed:nativeExamProfile?nativeExamProfile.backspaceRule!=='disabled':delhiPoliceHcmProfile?true:(aiimsCreProfile||ahcTypingProfile)?(ahcTypingProfile?.backspaceAllowed??aiimsCreProfile.backspaceAllowed)!==false:Number(passage.backspace_allowed)!==0,deleteAllowed:nativeExamProfile?nativeExamProfile.deleteAllowed:delhiPoliceHcmProfile?true:Number(passage.delete_allowed)===1,
    arrowKeysAllowed:nativeExamProfile?nativeExamProfile.arrowKeysAllowed===true:Number(passage.arrow_keys_allowed)===1,pasteDisabled:nativeExamProfile?nativeExamProfile.pasteDisabled!==false:Number(passage.paste_disabled)!==0,
