@@ -28,7 +28,7 @@ html {
 body {
   font-family: var(--font-sans);
   font-size: var(--text-body);
-  line-height: var(--leading-relaxed);
+  line-height: var(--leading-loose);
   color: var(--color-text-primary);
   background-color: var(--color-background);
   min-height: 100vh;
@@ -42,12 +42,20 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--color-text-primary);
 }
 
+/* Type scale using design tokens */
 h1 { font-size: var(--text-display-xl); letter-spacing: var(--tracking-tight); }
 h2 { font-size: var(--text-display-lg); letter-spacing: var(--tracking-tight); }
 h3 { font-size: var(--text-display-md); letter-spacing: var(--tracking-tight); }
 h4 { font-size: var(--text-h1); }
 h5 { font-size: var(--text-h2); }
 h6 { font-size: var(--text-h3); }
+
+/* Ensure downward compatible fallbacks */
+@supports (font-size: clamp(1px, 1vh, 1px)) {
+  h1 { font-size: clamp(var(--text-display-xl), none, var(--text-display-xl)); }
+  h2 { font-size: clamp(var(--text-display-lg), none, var(--text-display-lg)); }
+  h3 { font-size: clamp(var(--text-display-md), none, var(--text-display-md)); }
+}
 
 p {
   margin-bottom: var(--space-4);
@@ -137,11 +145,74 @@ label {
   border: 0;
 }
 
-/* Focus visible for keyboard navigation */
-:focus-visible {
-  outline: none;
-  box-shadow: var(--shadow-focus);
-  border-radius: var(--radius-sm);
+/* ---- Print Styles ---- */
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .home-header,
+  .site-footer,
+  .admin-sidebar,
+  .admin-topbar,
+  .btn,
+  .modal-overlay,
+  .home-navigation,
+  .home-menu-toggle {
+    display: none !important;
+  }
+
+  .container,
+  .main-content,
+  .admin-main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .card,
+  .data-panel {
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  a {
+    text-decoration: underline !important;
+    color: #000 !important;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+  }
+}
+
+/* Ensure all focusable elements have visible focus outlines */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Focus states for buttons */
+.btn:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Focus states for form inputs */
+.form-input:focus-visible,
+.form-textarea:focus-visible,
+.form-select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-color: var(--color-focus);
 }
 
 /* Selection */
