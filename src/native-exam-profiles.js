@@ -180,9 +180,9 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   const { referenceWords, typedWords, unattemptedWords, correctWords, fullErrors, halfErrors } = wordCounts(analysis);
   const denominator = Math.max(1, referenceWords || typedWords);
   let grossWPM = Number((typedWords / minutes).toFixed(2));
+  const unattemptedPenalty = profile.scoringStrategy === 'brlps_word_match_half_mistake_v1' ? unattemptedWords : 0;
   const fullMistakes = fullErrors + unattemptedPenalty;
   const halfMistakes = halfErrors;
-  const unattemptedPenalty = profile.scoringStrategy === 'brlps_word_match_half_mistake_v1' ? unattemptedWords : 0;
   const weightedErrors = fullErrors + (profile.halfMistakeWeight ?? 0) * halfErrors + unattemptedPenalty;
   let netWPM = Number((Math.max(0, typedWords - weightedErrors) / minutes).toFixed(2));
   let accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(1)) : 0;
