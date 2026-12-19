@@ -71,7 +71,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
     code: 'BPSSC_STENO_ASI_EN', authority: 'Bihar Police Subordinate Services Commission',
     name: 'BPSSC Steno ASI — English', language: 'English', recruitmentCycle: 'Advertisement 01/2024',
     profileVersion: 1, durationSeconds: 600, passageWordTarget: 300, minimumPassageWords: 300,
-    minimumAttemptedWords: 300, minimumNetWpm: 30, maximumErrorPercentage: 10,
+    minimumAttemptedWords: 300, minimumNetWpm: null, minimumWpm: 30, maximumErrorPercentage: 10,
     keyboardOptions: ['QWERTY'], defaultKeyboard: 'QWERTY',
     passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
     deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true,
@@ -84,7 +84,7 @@ export const NATIVE_EXAM_PROFILES = Object.freeze({
     code: 'BPSSC_STENO_ASI_HI', authority: 'Bihar Police Subordinate Services Commission',
     name: 'BPSSC Steno ASI — Hindi', language: 'Hindi', recruitmentCycle: 'Advertisement 01/2024',
     profileVersion: 1, durationSeconds: 600, passageWordTarget: 300, minimumPassageWords: 300,
-    minimumAttemptedWords: 300, minimumNetWpm: 30, maximumErrorPercentage: 5,
+    minimumAttemptedWords: 300, minimumNetWpm: null, minimumWpm: 30, maximumErrorPercentage: 5,
     keyboardOptions: ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010'],
     defaultKeyboard: 'Mangal InScript', keyboardLockedAtStart: true,
     passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
@@ -187,7 +187,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   let maximumMarks = profile.maximumMarks ?? null;
   let qualified = false;
   let minimumWordsMet = typedWords >= (profile.minimumAttemptedWords || 1);
-  let speedGateMet = profile.minimumNetWpm == null || netWPM >= profile.minimumNetWpm;
+  let speedGateMet = profile.minimumWpm != null ? grossWPM >= profile.minimumWpm : profile.minimumNetWpm == null || netWPM >= profile.minimumNetWpm;
   let accuracyGateMet = profile.minimumAccuracy == null || accuracy >= profile.minimumAccuracy;
   let errorGateMet = profile.maximumErrorPercentage == null || errorPercentage <= profile.maximumErrorPercentage;
 
@@ -209,7 +209,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     errorPercentage = Number((fullErrors / attemptedDenominator * 100).toFixed(2));
     accuracy = Number((100 - errorPercentage).toFixed(1));
     netWPM = Number((Math.max(0, typedWords - fullErrors) / minutes).toFixed(2));
-    speedGateMet = grossWPM >= profile.minimumNetWpm;
+    speedGateMet = grossWPM >= profile.minimumWpm;
     errorGateMet = errorPercentage <= profile.maximumErrorPercentage;
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
   } else if (profile.scoringStrategy === 'jkssb_ja_net_speed_accuracy_v1') {
@@ -239,6 +239,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     scoringStrategy: profile.scoringStrategy, elapsed: duration,
     requirements: {
       attemptedWords: { required: profile.minimumAttemptedWords || 1, achieved: typedWords, met: minimumWordsMet },
+      ...(profile.minimumWpm == null ? {} : { wpm: { required: profile.minimumWpm, achieved: grossWPM, met: speedGateMet } }),
       ...(profile.minimumWpm == null ? {} : { wpm: { required: profile.minimumWpm, achieved: grossWPM, met: speedGateMet } }),
       ...(profile.minimumNetWpm == null ? {} : { netWPM: { required: profile.minimumNetWpm, achieved: netWPM, met: speedGateMet } }),
       ...(profile.minimumAccuracy == null ? {} : { accuracy: { required: profile.minimumAccuracy, achieved: accuracy, met: accuracyGateMet } }),
