@@ -423,7 +423,7 @@ function calculateResults(){
  }
  if(testConfig.nativeExam){
   const analysis=analyzeTyping(passageContent,state.typedText);
-  return evaluateNativeExamTyping({analysis,typedText:state.typedText,durationSeconds:testConfig.duration,profile:testConfig.nativeExamConfig});
+  return evaluateNativeExamTyping({analysis,typedText:state.typedText,durationSeconds:testConfig.nativeExamConfig?.practiceOnly?Math.max(1,state.elapsedTime):testConfig.duration,profile:testConfig.nativeExamConfig});
  }
  return evaluateTyping({
   expectedText:passageContent,
