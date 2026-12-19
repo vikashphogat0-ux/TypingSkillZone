@@ -284,7 +284,8 @@ test('AHC admin and student interfaces expose the native practice profiles', () 
   assert.match(passageStudioJs, /SCREEN TO SCREEN/);
   assert.match(engineJs, /evaluateAhcTyping/);
   assert.match(engineJs, /ahcTypingConfig/);
-  assert.match(apiJs, /AHC_WORD_MARKS/);
+  assert.match(apiJs, /getAhcTypingProfile\(record\)/);
+  assert.match(apiJs, /evaluateAhcTyping\(/);
   assert.match(apiJs, /formatter_config/);
   assert.match(apiJs, /formatter_config/);
   assert.match(apiJs, /formatter_config/);

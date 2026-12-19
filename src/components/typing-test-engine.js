@@ -508,16 +508,14 @@ async function saveResult(result){
  if(state.resultSaved&&state.savedResultId)return state.savedResultId;
  if(!state.sessionId)throw new Error('No practice session is linked to this test.');
  if(!state.sessionSaved){
-  const sessionPayload={grossWPM:result.grossWPM,netWPM:result.netWPM,accuracy:result.accuracy,errors:result.errorCount,typedText:state.typedText,inputMetrics:{...state.inputMetrics,displayMode,attemptMode:mode,scoringProfile:testConfig.delhiPoliceHcm?'DELHI_POLICE_HCM_MARKS':testConfig.ahcTyping?'AHC_WORD_MARKS':testConfig.aiimsCre?'AIIMS_CRE_15_MIN_50_STROKE':null,typedKeystrokes:result.typedLength,fullMistakes:result.fullMistakes??null,halfMistakes:result.halfMistakes??null,totalMistakes:result.totalMistakes??null,penaltyStrokes:result.penaltyStrokes??null,minimumKeystrokes:result.minimumKeystrokes??null,marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,correctWords:result.correctWords??null,minimumNetWPM:result.minimumNetWPM??null,deductionPerError:testConfig.delhiPoliceHcm?1:null,qualification:result.qualified?'Qualified':'Not Qualified'},status:'completed'};
+  const sessionPayload={typedText:state.typedText,inputMetrics:{textInputEvents:state.inputMetrics.textInputEvents,backspacePresses:state.inputMetrics.backspacePresses,deletePresses:state.inputMetrics.deletePresses,enterPresses:state.inputMetrics.enterPresses,tabPresses:state.inputMetrics.tabPresses,displayMode},status:'completed'};
   await api('/api/practice/sessions/'+state.sessionId,{method:'PATCH',body:JSON.stringify(sessionPayload)});
   state.sessionSaved=true;
  }
  const saved=await api('/api/results',{method:'POST',body:JSON.stringify({
   examinationProfileId:testConfig.profileId,examinationCode:testConfig.examCode,
   passageId:testConfig.passageId,passageNumber:testConfig.passageNumber,
-  grossWPM:result.grossWPM,netWPM:result.netWPM,accuracy:result.accuracy,
-  errors:result.errorCount,qualification:result.qualified?'Qualified':'Not Qualified',
-  timeTaken:Math.max(1,Math.round(result.elapsed)),source:mode,sessionId:state.sessionId
+  sessionId:state.sessionId
  })});
  state.savedResultId=Number(saved?.result?.id)||null;
  const reportLink=$('view-result-report');

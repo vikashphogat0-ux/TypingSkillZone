@@ -25,14 +25,14 @@ function fakeDb(options = {}) {
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) {
             return options.user || { id: 7, role: 'USER', status: 'active' };
           }
-          if (sql.includes('SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, e.code, e.input_mode, e.profile_configuration, e.duration_minutes FROM practice_sessions ps')) {
+          if (sql.includes('SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at') && sql.includes('FROM practice_sessions ps JOIN student_profiles')) {
             return options.currentSession === null ? null : (options.currentSession || {
               id: 99, status: 'active', attempt_mode: 'practice',
               typing_started_at: '2026-12-08 10:00:00', code: 'TEST',
               input_mode: 'paper-to-screen', profile_configuration: '{}', duration_minutes: 10
             });
           }
-          if (sql.includes('SELECT sp.id, e.code FROM student_profiles')) {
+          if (sql.includes('SELECT sp.id, sp.exam_id, sp.plan, e.code FROM student_profiles')) {
             return options.profile ?? null;
           }
           return null;
@@ -121,7 +121,7 @@ test('practice session updates are scoped to the authenticated student', async (
   const db = fakeDb({ sessionChanges: 0 });
   const response = await authorizedRequest('/api/practice/sessions/99', {
     method: 'PATCH',
-    body: JSON.stringify({ netWPM: 35 })
+    body: JSON.stringify({ typedText: 'sample', status: 'active' })
   }, db);
   assert.equal(response.status, 409);
   assert.match(db.state.sessionUpdateSql, /WHERE id = \? AND student_id = \? AND status = 'active'/);
@@ -137,13 +137,7 @@ test('result creation rejects a profile not owned by the authenticated student',
       examinationCode: 'SSC_CGL',
       passageId: 1,
       passageNumber: 1,
-      grossWPM: 50,
-      netWPM: 45,
-      accuracy: 95,
-      errors: 2,
-      qualification: 'Qualified',
-      timeTaken: 600,
-      source: 'mock'
+      sessionId: 100
     })
   }, db);
   assert.equal(response.status, 404);
