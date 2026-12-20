@@ -30,21 +30,26 @@ test('main CI installs locked dependencies and runs the complete test suite', as
   assert.match(workflow, /run: npm test/);
 });
 
-test('Cloudflare Worker static assets and Neon database with D1 fallback are configured', async () => {
+test('Cloudflare Worker serves static assets and routes API through the shared D1 database', async () => {
   const config = await read('wrangler.toml');
   const api = await read('src/index.js');
   const database = await read('src/db.js');
   assert.ok(config.includes('name = "typing-skill-zone-v2"'));
   assert.ok(config.includes('main = "src/index.js"'));
+  assert.ok(config.includes('binding = "DB"'));
+  assert.ok(config.includes('database_name = "typing-skill-zone-current"'));
+  assert.ok(config.includes('database_id = "383836ec-a1b2-4bcf-8041-685ef2a7595e"'));
   assert.ok(config.includes('[assets]'));
   assert.ok(config.includes('directory = "."'));
   assert.ok(config.includes('binding = "ASSETS"'));
-  assert.ok(api.includes('createDb(c.env.DATABASE_URL || c.env.DB)'));
-  assert.ok(api.includes("c.env.DATABASE_URL ? 'neon-postgresql' : 'cloudflare-d1-fallback'"));
-  assert.ok(database.includes("@neondatabase/serverless"));
-  assert.ok(database.includes('DATABASE_URL must be a valid PostgreSQL connection string'));
-  assert.ok(database.includes("typeof database.prepare === 'function'"));
+  assert.ok(config.includes('run_worker_first = ["/api/*"]'));
+  assert.ok(api.includes('createDb(c.env.DB)'));
+  assert.ok(api.includes("database: 'cloudflare-d1'"));
+  assert.ok(!api.includes('DATABASE_URL'));
+  assert.ok(!database.includes('@neondatabase/serverless'));
+  assert.ok(database.includes('Cloudflare D1 binding DB is not configured.'));
 });
+
 test('canonical student route and same-exam result return contracts remain covered', async () => {
   const workflow = await read('tests/canonical-exam-workflow.test.js');
   assert.match(workflow, /exam detail routes signed-in students directly to its published passages/);
