@@ -30,15 +30,20 @@ test('main CI installs locked dependencies and runs the complete test suite', as
   assert.match(workflow, /run: npm test/);
 });
 
-test('Cloudflare release target and D1 binding are explicitly configured', async () => {
+test('Cloudflare Worker static assets and Neon database with D1 fallback are configured', async () => {
   const config = await read('wrangler.toml');
+  const api = await read('src/index.js');
+  const database = await read('src/db.js');
   assert.match(config, /^name = "typing-skill-zone-v2"$/m);
-  assert.match(config, /^main = "src\/index.js"$/m);
-  assert.match(config, /binding = "DB"/);
-  assert.match(config, /database_name = "typing-skill-zone-current"/);
-  assert.match(config, /binding = "ASSETS"/);
+  assert.match(config, /^\\[assets\\]$/m);
+  assert.match(config, /^directory = "."$/m);
+  assert.match(config, /^binding = "ASSETS"$/m);
+  assert.match(api, /createDb\\(c\\.env\\.DATABASE_URL \\|\\| c\\.env\\.DB\\)/);
+  assert.match(api, /c\\.env\\.DATABASE_URL \\? 'neon-postgresql' : 'cloudflare-d1-fallback'/);
+  assert.match(database, /@neondatabase\\/serverless/);
+  assert.match(database, /DATABASE_URL must be a valid PostgreSQL connection string/);
+  assert.match(database, /typeof database\\.prepare === 'function'/);
 });
-
 test('canonical student route and same-exam result return contracts remain covered', async () => {
   const workflow = await read('tests/canonical-exam-workflow.test.js');
   assert.match(workflow, /exam detail routes signed-in students directly to its published passages/);
