@@ -35,6 +35,7 @@ test('Cloudflare Worker static assets and Neon database with D1 fallback are con
   const api = await read('src/index.js');
   const database = await read('src/db.js');
   assert.ok(config.includes('name = "typing-skill-zone-v2"'));
+  assert.ok(config.includes('main = "src/index.js"'));
   assert.ok(config.includes('[assets]'));
   assert.ok(config.includes('directory = "."'));
   assert.ok(config.includes('binding = "ASSETS"'));
