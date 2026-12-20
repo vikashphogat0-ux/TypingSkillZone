@@ -2561,7 +2561,7 @@ export async function publishDueScheduledPassages(db) {
 }
 
 app.scheduled = async (_controller, env) => {
-  const db = createDb(env.DATABASE_URL || env.DB);
+  const db = createDb(env.DB);
   await publishDueScheduledPassages(db);
 };
 
