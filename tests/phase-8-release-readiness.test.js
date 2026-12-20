@@ -34,15 +34,15 @@ test('Cloudflare Worker static assets and Neon database with D1 fallback are con
   const config = await read('wrangler.toml');
   const api = await read('src/index.js');
   const database = await read('src/db.js');
-  assert.match(config, /^name = "typing-skill-zone-v2"$/m);
-  assert.match(config, /^\\[assets\\]$/m);
-  assert.match(config, /^directory = "."$/m);
-  assert.match(config, /^binding = "ASSETS"$/m);
-  assert.match(api, /createDb\\(c\\.env\\.DATABASE_URL \\|\\| c\\.env\\.DB\\)/);
-  assert.match(api, /c\\.env\\.DATABASE_URL \\? 'neon-postgresql' : 'cloudflare-d1-fallback'/);
-  assert.match(database, /@neondatabase\\/serverless/);
-  assert.match(database, /DATABASE_URL must be a valid PostgreSQL connection string/);
-  assert.match(database, /typeof database\\.prepare === 'function'/);
+  assert.ok(config.includes('name = "typing-skill-zone-v2"'));
+  assert.ok(config.includes('[assets]'));
+  assert.ok(config.includes('directory = "."'));
+  assert.ok(config.includes('binding = "ASSETS"'));
+  assert.ok(api.includes('createDb(c.env.DATABASE_URL || c.env.DB)'));
+  assert.ok(api.includes("c.env.DATABASE_URL ? 'neon-postgresql' : 'cloudflare-d1-fallback'"));
+  assert.ok(database.includes("@neondatabase/serverless"));
+  assert.ok(database.includes('DATABASE_URL must be a valid PostgreSQL connection string'));
+  assert.ok(database.includes("typeof database.prepare === 'function'"));
 });
 test('canonical student route and same-exam result return contracts remain covered', async () => {
   const workflow = await read('tests/canonical-exam-workflow.test.js');
