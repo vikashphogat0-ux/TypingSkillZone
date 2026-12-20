@@ -34,21 +34,27 @@ jobs:
       - name: Run parser build and complete test suite
         run: npm test
 
-      - name: Assert required Worker deployment configuration
+      - name: Assert static assets and database runtime configuration
         run: |
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           const config = fs.readFileSync("wrangler.toml", "utf8");
+          const api = fs.readFileSync("src/index.js", "utf8");
+          const database = fs.readFileSync("src/db.js", "utf8");
           const required = [
-            /^main\s*=\s*"src\/index\.js"$/m,
-            /^binding\s*=\s*"DB"$/m,
-            /^database_name\s*=\s*"typing-skill-zone-current"$/m,
-            /^database_id\s*=\s*"383836ec-a1b2-4bcf-8041-685ef2a7595e"$/m,
-            /^binding\s*=\s*"ASSETS"$/m
+            config.includes('name = "typing-skill-zone-v2"'),
+            config.includes("[assets]"),
+            config.includes('directory = "."'),
+            config.includes('binding = "ASSETS"'),
+            api.includes("createDb(c.env.DATABASE_URL || c.env.DB)"),
+            api.includes("c.env.DATABASE_URL ? 'neon-postgresql' : 'cloudflare-d1-fallback'"),
+            database.includes("@neondatabase/serverless"),
+            database.includes("DATABASE_URL must be a valid PostgreSQL connection string"),
+            database.includes("typeof database.prepare === 'function'")
           ];
-          if (required.some((pattern) => !pattern.test(config))) {
-            console.error("wrangler.toml is missing the expected Worker entrypoint or production bindings.");
+          if (required.some((condition) => !condition)) {
+            console.error("Static asset or Neon/D1 fallback runtime configuration is incomplete.");
             process.exit(1);
           }
-          console.log("Worker entrypoint, production D1 binding and static asset binding verified.");
+          console.log("Cloudflare static assets and Neon primary database with D1 fallback verified.");
           NODE
