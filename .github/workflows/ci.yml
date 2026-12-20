@@ -34,7 +34,7 @@ jobs:
       - name: Run parser build and complete test suite
         run: npm test
 
-      - name: Assert static assets and database runtime configuration
+      - name: Assert shared D1 database and static asset routing
         run: |
           node --input-type=module <<'NODE'
           import fs from "node:fs";
@@ -44,18 +44,22 @@ jobs:
           const required = [
             config.includes('name = "typing-skill-zone-v2"'),
             config.includes('main = "src/index.js"'),
+            config.includes('binding = "DB"'),
+            config.includes('database_name = "typing-skill-zone-current"'),
+            config.includes('database_id = "383836ec-a1b2-4bcf-8041-685ef2a7595e"'),
             config.includes("[assets]"),
             config.includes('directory = "."'),
             config.includes('binding = "ASSETS"'),
-            api.includes("createDb(c.env.DATABASE_URL || c.env.DB)"),
-            api.includes("c.env.DATABASE_URL ? 'neon-postgresql' : 'cloudflare-d1-fallback'"),
-            database.includes("@neondatabase/serverless"),
-            database.includes("DATABASE_URL must be a valid PostgreSQL connection string"),
-            database.includes("typeof database.prepare === 'function'")
+            config.includes('run_worker_first = ["/api/*"]'),
+            api.includes("createDb(c.env.DB)"),
+            api.includes("database: 'cloudflare-d1'"),
+            !api.includes("DATABASE_URL"),
+            !database.includes("@neondatabase/serverless"),
+            database.includes("Cloudflare D1 binding DB is not configured.")
           ];
           if (required.some((condition) => !condition)) {
-            console.error("Static asset or Neon/D1 fallback runtime configuration is incomplete.");
+            console.error("Shared D1 database or static asset routing configuration is incomplete.");
             process.exit(1);
           }
-          console.log("Cloudflare static assets and Neon primary database with D1 fallback verified.");
+          console.log("Shared Cloudflare D1 binding and Worker static asset routing verified.");
           NODE
