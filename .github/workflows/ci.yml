@@ -43,6 +43,7 @@ jobs:
           const database = fs.readFileSync("src/db.js", "utf8");
           const required = [
             config.includes('name = "typing-skill-zone-v2"'),
+            config.includes('main = "src/index.js"'),
             config.includes("[assets]"),
             config.includes('directory = "."'),
             config.includes('binding = "ASSETS"'),
