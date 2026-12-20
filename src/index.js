@@ -30,7 +30,7 @@ app.use('*', cors({
 
 app.use('*', async (c, next) => {
   try {
-    c.set('db', createDb(c.env.DATABASE_URL || c.env.DB));
+    c.set('db', createDb(c.env.DB));
   } catch {
     return c.json({ error: 'Database service is not configured.' }, 503);
   }
@@ -45,7 +45,7 @@ app.get('/api/health', async (c) => {
     }
     return c.json({
       status: 'ok',
-      database: c.env.DATABASE_URL ? 'neon-postgresql' : 'cloudflare-d1-fallback',
+      database: 'cloudflare-d1',
       timestamp: new Date().toISOString()
     });
   } catch {
