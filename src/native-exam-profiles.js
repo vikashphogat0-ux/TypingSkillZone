@@ -122,6 +122,29 @@ const nativeProfiles = {
     sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf',
     sourceStatus: 'official_2026_notice_verified; exact evaluation and qualifying standards delegated to regional instructions'
   }),
+  DELHI_POLICE_HC_AWOTPO_2025_EN: freezeProfile({
+    code: 'DELHI_POLICE_HC_AWOTPO_2025_EN', family: 'DELHI_POLICE',
+    authority: 'Staff Selection Commission / Delhi Police',
+    name: 'Delhi Police Head Constable AWO/TPO 2025 — English Word Processing',
+    language: 'English', recruitmentCycle: 'Delhi Police HC AWO/TPO 2025',
+    profileVersion: 1, durationSeconds: 900,
+    minimumAttemptedWords: 200, minimumPassageWords: 200, passageWordTarget: 200,
+    minimumKeystrokesPerHour: 4000, minimumKeyDepressions: 1000,
+    maximumErrorCount: 24,
+    speedBasis: '1000 key depressions in 15 minutes; total strokes divided by five gives words',
+    errorFormula: 'one_affected_word_per_mistake; 25_or_more_mistakes_disqualify',
+    errorCategories: ['omission','substitution','extra punctuation','capitalization','within-word gap','excess inter-word gap','paragraph omission'],
+    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+    keyboardPolicy: 'English word-processing test only; physical keyboard model not prescribed',
+    inputMode: 'paper-to-screen', inputModeStatus: 'official printed English passage of about 200 words',
+    inputRestrictionsStatus: 'official notice does not prescribe editing/navigation restrictions; simulator defaults only',
+    backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
+    retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false,
+    autoScrollEnabled: false, scoringStrategy: 'delhi_police_awotpo_typing_v1',
+    practiceOnly: false, qualificationStatus: 'qualifying_only_no_typing_marks',
+    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_DPHCT_2025.pdf',
+    sourceStatus: 'official_2025_delhi_police_hc_awotpo_notice_verified'
+  }),
   SSC_CHSL_2025_LDC_JSA_EN: freezeProfile({
     code: 'SSC_CHSL_2025_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2025 — LDC/JSA English', language: 'English', recruitmentCycle: 'CHSLE 2025',
@@ -553,6 +576,20 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     qualified = minimumWordsMet && speedGateMet;
     errorCount = finalErrors;
     requiredSpeed = profile.minimumNetWpm;
+  } else if (profile.scoringStrategy === 'delhi_police_awotpo_typing_v1') {
+    const characterStats = analysis.characterStats || {};
+    const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
+    correctKeystrokesPerHour = Number((correctCharacters / minutes * 60).toFixed(2));
+    grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
+    netWPM = grossWPM;
+    errorCount = counts.affectedWords;
+    errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
+    accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
+    minimumWordsMet = counts.typedWords >= profile.minimumAttemptedWords && counts.unattemptedWords === 0;
+    speedGateMet = correctKeystrokesPerHour >= profile.minimumKeystrokesPerHour;
+    errorGateMet = errorCount <= profile.maximumErrorCount;
+    qualified = minimumWordsMet && speedGateMet && errorGateMet;
+    requiredSpeed = profile.minimumKeystrokesPerHour;
   } else if (profile.scoringStrategy === 'capf_ldce_typing_v1') {
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
     const rawErrors = counts.affectedWords;
@@ -575,6 +612,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     weightedErrors: counts.fullErrors + counts.halfErrors / 2,
     errorPercentage: errorPercentageValue,
     maximumErrorPercentage: profile.errorLimitsByCategory ? categoryLimit(profile, category) : profile.maximumErrorPercentage ?? null,
+    maximumErrorCount: profile.maximumErrorCount ?? null,
     minimumNetWPM: profile.minimumNetWpm ?? null,
     minimumWPM: profile.minimumWpm ?? null,
     minimumKeystrokesPerHour: profile.minimumKeystrokesPerHour ?? null,
