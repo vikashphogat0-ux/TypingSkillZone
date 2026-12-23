@@ -47,7 +47,7 @@ test('Delhi Police HCM displays its supplied retyping, keyboard and font choices
 
 test('UP Police passage length remains an approximate target rather than a hard gate', () => {
   const rows=getEvaluationPresentation({code:'UP_POLICE_COMPUTER_OPERATOR_EN'});
-  assert.ok(rows.some(([label,value])=>label==='Passage target'&&/not a hard disqualification gate/i.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Target passage'&&/not a hard disqualification gate/i.test(value)));
   assert.ok(rows.some(([label,value])=>label==='Backspace'&&/allowed/.test(value)));
 });
 
