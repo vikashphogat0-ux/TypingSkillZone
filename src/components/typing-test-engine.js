@@ -72,7 +72,7 @@ if(examActionFooter&&elements.submitTest){
    return;
   }
   if(state.completedPasses.length>=10){toast('The maximum number of passage re-entries has been reached.');return;}
-  state.completedPasses.push(state.typedText);
+  state.completedPasses.push(state.typedText.trimEnd());
   state.typedText='';
   state.inputMetrics.retypePasses=state.completedPasses.length;
   lastRetypeCheckText=null;retypeReady=false;
