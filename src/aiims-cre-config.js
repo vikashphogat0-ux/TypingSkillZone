@@ -15,7 +15,7 @@ export const AIIMS_CRE_PROFILES = Object.freeze({
   }),
   'AIIMS_CRE_DEO_GRADE_A_EN': Object.freeze({
     group: 'AIIMS CRE', posts: ['DEO Grade A'], language: 'English',
-    durationSeconds: 900, minimumKeystrokes: 2000, minimumNetWpm: null, minimumNetKeystrokesPerHour: 8000,
+    durationSeconds: 900, minimumKeystrokes: 2000, minimumNetWpm: null,
     penaltyStrokesPerMistake: 50, keyboardOptions: [], passageFormats: ['paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
   })
