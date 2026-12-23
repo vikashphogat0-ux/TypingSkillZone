@@ -7,6 +7,8 @@ SET profile_configuration = json_set(
   '$.delhi_police_hcm_config.scoringPolicyId', 'DELHI_POLICE_HCM_TYPING_OFFICIAL_2025_POLICY_V1',
   '$.delhi_police_hcm_config.sourceUrl', 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_DPHCM_2025.pdf',
   '$.delhi_police_hcm_config.sourceStatus', 'official_2025_notice_scoring_verified_simulator_controls_provisional',
+  '$.delhi_police_hcm_config.scoringStatus', 'official_2025_notice_verified',
+  '$.delhi_police_hcm_config.inputRestrictionsStatus', 'Backspace and retyping behavior are simulator defaults; the official notice does not prescribe them.',
   '$.delhi_police_hcm_config.verificationScope', 'official_recruitment_rules_only',
   '$.delhi_police_hcm_config.keyboardOptionsStatus', 'simulator_options_not_officially_prescribed'
 )
