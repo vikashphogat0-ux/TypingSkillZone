@@ -151,7 +151,7 @@ test('Delhi Police HCM notice-reference migration preserves existing source data
   const migration = await read('migrations/0025_delhi_police_hcm_notice_reference_provenance.sql');
   assert.match(migration, /official_2025_notice_scoring_verified_simulator_controls_provisional/);
   assert.match(migration, /official_notice_url/);
-  assert.match(migration, /scoring_rules_not_verified/);
+  assert.match(migration, /typing_duration_speed_passage_marks_and_mistake_formula/);
   assert.match(migration, /official_2025_scoring_verified_simulator_controls_provisional/);
   assert.match(migration, /keyboard_layout_status/);
   assert.match(migration, /DELHI_POLICE_HCM_TYPING_OFFICIAL_2025_POLICY_V1/);
