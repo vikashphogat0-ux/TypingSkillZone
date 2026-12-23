@@ -41,7 +41,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Profile', native.name],
       ['Recruitment cycle', native.recruitmentCycle],
       ['Duration', (native.durationSeconds / 60) + ' minutes'],
-      ['Input mode', native.inputMode === 'paper-to-screen' ? 'Printed passage · paper-to-screen' : 'On-screen passage · screen-to-screen'],
+      ['Input mode', native.inputModeStatus || (native.inputMode === 'paper-to-screen' ? 'Printed matter supplied; notice permits on-screen display too' : 'Simulator default; official notice does not prescribe display mode')],
       ['Error display', native.errorHighlightingEnabled ? 'Enabled' : 'Hidden during timed test']
     ];
     if (native.scoringStrategy === 'ssc_typing_error_percentage_v1') {
