@@ -100,7 +100,13 @@ export function getEvaluationPresentation(exam = {}) {
         ...(native.inputRestrictionsStatus ? [['Editing controls', native.inputRestrictionsStatus]] : [])
       );
     }
-    rows.push(['Source verification', native.sourceStatus], ['Official notice', native.sourceUrl]);
+    rows.push(
+      ['Qualification', native.practiceOnly
+        ? 'Practice only — official cycle-specific qualification or timing is not fully verified'
+        : (native.qualificationStatus || 'Official qualifying rule configured').replace(/_/g, ' ')],
+      ['Source verification', native.sourceStatus],
+      ['Official notice', native.sourceUrl]
+    );
     return rows;
   }
   if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI') {
