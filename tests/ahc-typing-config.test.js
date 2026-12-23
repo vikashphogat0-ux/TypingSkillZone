@@ -7,6 +7,7 @@ import {
   validateAhcTypingPassage,
   evaluateAhcTyping
 } from '../src/ahc-typing-config.js';
+import { getEvaluationPresentation } from '../src/practice-profile-policy.js';
 
 const words = count => Array.from({length:count},(_,i)=>'word'+i).join(' ');
 
@@ -58,6 +59,15 @@ test('AHC Stenographer typing is split into English and Hindi sections; shorthan
     assert.equal(profile.minimumMarks,10);
     assert.equal(profile.shorthandComponent.status,'pending');
     assert.equal(profile.shorthandComponent.maximumMarks,50);
+  }
+});
+
+test('AHC RO/ARO and Computer Assistant presentation resolve their separate 50-mark profiles', () => {
+  for(const code of ['AHC_RO_ARO_EN','AHC_COMPUTER_ASSISTANT_EN']){
+    const rows=getEvaluationPresentation({code});
+    assert.ok(rows.some(([label,value])=>label==='Maximum marks'&&value==='50'));
+    assert.ok(rows.some(([label,value])=>label==='Minimum qualifying marks'&&value==='25'));
+    assert.ok(rows.some(([label,value])=>label==='Minimum net speed'&&value==='25 WPM'));
   }
 });
 
