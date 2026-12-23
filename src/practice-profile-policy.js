@@ -11,7 +11,10 @@ export function getPracticeInputPolicy(exam = {}) {
   const upPolice = getUpPoliceTypingProfile(exam);
   if (native) {
     const examMode = native.inputMode || 'screen-to-screen';
-    return { examMode, allowedModes: [examMode], userMayChoose: false };
+    const allowedModes = Array.isArray(native.inputModeOptions) && native.inputModeOptions.length
+      ? [...native.inputModeOptions]
+      : [examMode];
+    return { examMode, allowedModes, userMayChoose: allowedModes.length > 1 };
   }
   if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI') {
     return { examMode: 'paper-to-screen', allowedModes: ['paper-to-screen'], userMayChoose: false };
