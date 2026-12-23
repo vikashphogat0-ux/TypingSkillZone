@@ -193,7 +193,9 @@ export function getEvaluationPresentation(exam = {}) {
   }
   const ahcBase = getAhcTypingProfile(exam);
   const ahcOverride = exam.ahc_typing_config || exam.ahcTypingConfig || {};
-  const ahc = ahcBase ? { ...ahcBase, ...ahcOverride } : ahcOverride;
+  const ahc = ahcBase
+    ? { ...ahcBase, ...ahcOverride }
+    : (Object.keys(ahcOverride).length ? ahcOverride : null);
   const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || getAiimsCreProfile(exam);
   if (ahc || code.startsWith('AHC_')) {
     const c = ahc || {};
