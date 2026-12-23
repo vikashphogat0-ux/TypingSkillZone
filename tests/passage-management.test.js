@@ -5,8 +5,9 @@ import { signJWT } from '../src/middleware/auth.js';
 
 const secret = 'test-secret-that-is-long-enough-for-hmac-256';
 
+const genericExam = { id: 2, language: 'English', keyboard: 'English (US)', name: 'General Typing Practice', code: 'GENERIC' };
+
 function passageDb(options = {}) {
-  const genericExam = { id: 2, language: 'English', keyboard: 'English (US)', name: 'General Typing Practice', code: 'GENERIC' };
   const state = { statements: [], inserts: [], numberConflicts: new Set(), user: options.user || { id: 7, role: 'ADMIN', status: 'active' } };
   return {
     state,
