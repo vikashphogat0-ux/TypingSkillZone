@@ -17,9 +17,12 @@ const requestedMock=params.get('mode')==='mock';
 let mode=requestedMock?'mock':(params.get('mode')==='practice'?'practice':'exam');
 let displayMode=['screen-to-screen','highlighted','paper-to-screen'].includes(params.get('displayMode'))?params.get('displayMode'):'screen-to-screen';
 const layout=$('test-layout');
-const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',keystrokes:[],isComposing:false,sessionId:null,serverStartPromise:null,sessionSaved:false,resultSaved:false,savedResultId:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0}};
+const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',completedPasses:[],keystrokes:[],isComposing:false,sessionId:null,serverStartPromise:null,sessionSaved:false,resultSaved:false,savedResultId:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
 let passageContent='';
 let testConfig=null;
+let lastRetypeCheckText=null;
+let retypeReady=false;
+let retypePassageButton=null;
 let inputPolicy={examMode:'screen-to-screen',allowedModes:['screen-to-screen'],userMayChoose:false};
 let passage=null;
 let passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180};
@@ -54,6 +57,30 @@ const elements={
 // Keep the existing submit action in the workspace footer, matching exam-room layouts.
 const examActionFooter=$('.input-footer');
 if(examActionFooter&&elements.submitTest)examActionFooter.append(elements.submitTest);
+if(examActionFooter&&elements.submitTest){
+ retypePassageButton=document.createElement('button');
+ retypePassageButton.type='button';
+ retypePassageButton.className='btn btn-secondary';
+ retypePassageButton.textContent='Retype passage from beginning';
+ retypePassageButton.hidden=true;
+ examActionFooter.insertBefore(retypePassageButton,elements.submitTest);
+ retypePassageButton.addEventListener('click',()=>{
+  if(state.status!=='running'||!testConfig?.nativeExamConfig?.retypeAllowed)return;
+  const check=analyzeTyping(passageContent,state.typedText);
+  if(check.wordStats.unattemptedWords>0||check.wordStats.attemptedReferenceWords<check.wordStats.referenceWords){
+   toast('Complete the full passage once before restarting it.');
+   return;
+  }
+  if(state.completedPasses.length>=10){toast('The maximum number of passage re-entries has been reached.');return;}
+  state.completedPasses.push(state.typedText);
+  state.typedText='';
+  state.inputMetrics.retypePasses=state.completedPasses.length;
+  lastRetypeCheckText=null;retypeReady=false;
+  resetLiveWordAligner();renderPassage();renderTyped();updateStats();
+  elements.typingInput.focus();
+  toast('Passage restarted. The original 10-minute timer continues.');
+ });
+}
 let splash=null;
 function showSplash(title,description,actionUrl='/passages'){
  if(!splash){splash=document.createElement('div');splash.className='test-boot-screen';document.body.appendChild(splash);}
@@ -402,19 +429,27 @@ function renderTyped(){
   }
  }
 }
+function getScoringTranscript(){
+ return state.completedPasses.length?[...state.completedPasses,state.typedText].join(' '):state.typedText;
+}
+function getScoringReference(){
+ return state.completedPasses.length?Array(state.completedPasses.length+1).fill(passageContent).join(' '):passageContent;
+}
 function calculateResults(){
+ const scoringReference=getScoringReference();
+ const scoringTranscript=getScoringTranscript();
  if(testConfig.delhiPoliceHcm){
-  const analysis=analyzeTyping(passageContent,state.typedText);
-  return evaluateDelhiPoliceHcmTyping({analysis,typedText:state.typedText,durationSeconds:testConfig.duration,profile:testConfig.delhiPoliceHcmConfig});
+  const analysis=analyzeTyping(scoringReference,scoringTranscript);
+  return evaluateDelhiPoliceHcmTyping({analysis,typedText:scoringTranscript,durationSeconds:testConfig.duration,profile:testConfig.delhiPoliceHcmConfig});
  }
  if(testConfig.ahcTyping){
-  const analysis=analyzeTyping(passageContent,state.typedText);
+  const analysis=analyzeTyping(scoringReference,scoringTranscript);
   return evaluateAhcTyping({analysis,durationSeconds:Math.max(1,state.elapsedTime),profile:testConfig.ahcTypingConfig});
  }
  if(testConfig.aiimsCre){
-  const analysis=analyzeTyping(passageContent,state.typedText);
+  const analysis=analyzeTyping(scoringReference,scoringTranscript);
   const scored=evaluateAiimsCreTyping({
-   typedKeystrokes:units(state.typedText).length,
+   typedKeystrokes:units(scoringTranscript).length,
    analysis,
    durationSeconds:testConfig.duration,
    penaltyStrokesPerMistake:testConfig.aiimsCreConfig?.penaltyStrokesPerMistake??50
@@ -422,12 +457,12 @@ function calculateResults(){
   return applyAiimsCreQualification(scored,{code:testConfig.examCode,aiims_cre_config:testConfig.aiimsCreConfig});
  }
  if(testConfig.nativeExam){
-  const analysis=analyzeTyping(passageContent,state.typedText);
-  return evaluateNativeExamTyping({analysis,typedText:state.typedText,durationSeconds:testConfig.nativeExamConfig?.practiceOnly?Math.max(1,state.elapsedTime):testConfig.duration,profile:testConfig.nativeExamConfig});
+  const analysis=analyzeTyping(scoringReference,scoringTranscript);
+  return evaluateNativeExamTyping({analysis,typedText:scoringTranscript,durationSeconds:testConfig.nativeExamConfig?.practiceOnly?Math.max(1,state.elapsedTime):testConfig.duration,profile:testConfig.nativeExamConfig});
  }
  return evaluateTyping({
-  expectedText:passageContent,
-  typedText:state.typedText,
+  expectedText:scoringReference,
+  typedText:scoringTranscript,
   elapsedSeconds:state.elapsedTime,
   evaluationMode:testConfig.evaluationMode,
   errorPenalty:testConfig.errorPenalty,
@@ -438,6 +473,16 @@ function calculateResults(){
 }
 function updateStats(){
  const typedLength=units(state.typedText).length;
+ if(retypePassageButton&&testConfig?.nativeExamConfig?.retypeAllowed){
+  if(state.typedText!==lastRetypeCheckText){
+   lastRetypeCheckText=state.typedText;
+   if(state.typedText.trim()){
+    const check=analyzeTyping(passageContent,state.typedText);
+    retypeReady=check.wordStats.unattemptedWords===0&&check.wordStats.attemptedReferenceWords>=check.wordStats.referenceWords;
+   }else retypeReady=false;
+  }
+  retypePassageButton.hidden=!(state.status==='running'&&retypeReady&&state.elapsedTime<testConfig.duration);
+ }
  const progress=Math.min(100,(typedLength/Math.max(1,units(passageContent).length))*100);
  elements.progressFill.style.width=progress+'%';
  elements.progressText.textContent=Math.round(progress)+'% complete';
@@ -513,7 +558,7 @@ async function saveResult(result){
  if(state.resultSaved&&state.savedResultId)return state.savedResultId;
  if(!state.sessionId)throw new Error('No practice session is linked to this test.');
  if(!state.sessionSaved){
-  const sessionPayload={typedText:state.typedText,inputMetrics:{textInputEvents:state.inputMetrics.textInputEvents,backspacePresses:state.inputMetrics.backspacePresses,deletePresses:state.inputMetrics.deletePresses,enterPresses:state.inputMetrics.enterPresses,tabPresses:state.inputMetrics.tabPresses,displayMode},status:'completed'};
+  const sessionPayload={typedText:getScoringTranscript(),inputMetrics:{textInputEvents:state.inputMetrics.textInputEvents,backspacePresses:state.inputMetrics.backspacePresses,deletePresses:state.inputMetrics.deletePresses,enterPresses:state.inputMetrics.enterPresses,tabPresses:state.inputMetrics.tabPresses,retypePasses:state.inputMetrics.retypePasses,displayMode},status:'completed'};
   await api('/api/practice/sessions/'+state.sessionId,{method:'PATCH',body:JSON.stringify(sessionPayload)});
   state.sessionSaved=true;
  }
@@ -537,9 +582,11 @@ async function finishTest(){
  state.status='finished';state.endTime=Date.now();pauseTimer();
  if(elements.submitTest)elements.submitTest.hidden=true;
  const result=calculateResults();
- const analysis=analyzeTyping(passageContent,state.typedText);
+ const scoringReference=getScoringReference();
+ const scoringTranscript=getScoringTranscript();
+ const analysis=analyzeTyping(scoringReference,scoringTranscript);
  state.finishedAnalysis=analysis;state.finishedResults=result;
- renderTypingAnalysis($('result-analysis'),analysis,passageContent,state.typedText,{
+ renderTypingAnalysis($('result-analysis'),analysis,scoringReference,scoringTranscript,{
   ...state.inputMetrics,
   displayMode,attemptMode:mode,
   typedKeystrokes:result.typedLength,
@@ -578,7 +625,7 @@ async function retrySave(){
 }
 function hideEndModal(){elements.endModalOverlay.hidden=true;elements.endModalOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 function resetTest(){
- pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.serverStartPromise=null;state.typedText='';state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.savedResultId=null;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0};
+ pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.serverStartPromise=null;state.typedText='';state.completedPasses=[];state.inputMetrics.retypePasses=0;lastRetypeCheckText=null;retypeReady=false;if(retypePassageButton)retypePassageButton.hidden=true;state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.savedResultId=null;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0};
  elements.timerValue.textContent=formatTime(testConfig.duration);elements.timerValue.className='timer-value';elements.grossWpm.textContent='—';elements.netWpm.textContent='—';elements.accuracy.textContent='—';elements.errors.textContent='—';
  elements.progressFill.style.width='0%';elements.progressText.textContent='0% complete';elements.typingInput.readOnly=true;elements.inputWrapper.classList.remove('active');elements.header.classList.remove('running');if(elements.submitTest)elements.submitTest.hidden=true;resetLiveWordAligner();
  $('result-save-status').textContent='';$('retry-result-save').hidden=true;const reportLink=$('view-result-report');if(reportLink)reportLink.href='/results';renderPassage();renderTyped();updateStats();
