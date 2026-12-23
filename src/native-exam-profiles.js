@@ -333,11 +333,14 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     qualified = speedGateMet;
     requiredSpeed = profile.minimumKeystrokesPerHour;
   } else if (profile.scoringStrategy === 'ssc_typing_error_percentage_v1') {
+    const characterStats = analysis.characterStats || {};
+    const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
+    correctKeystrokesPerHour = Number((correctCharacters / minutes * 60).toFixed(2));
+    grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
+    netWPM = Number((correctKeystrokesPerHour / 300).toFixed(2));
     errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
     const limit = categoryLimit(profile, category);
     errorGateMet = errorPercentageValue <= limit;
-    grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
-    correctKeystrokesPerHour = Number((typedKeystrokes / minutes * 60).toFixed(2));
     speedGateMet = correctKeystrokesPerHour >= profile.minimumKeystrokesPerHour;
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
@@ -395,7 +398,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     typedWords: counts.typedWords, unattemptedWords: counts.unattemptedWords,
     referenceWords: counts.referenceWords, minimumWordsMet,
     speedGateMet, errorGateMet, qualified,
-    categoryUsed: category, practiceOnly: false,
+    categoryUsed: category, practiceOnly: profile.practiceOnly === true,
     scoringStrategy: profile.scoringStrategy, elapsed: duration,
     requirements: {
       ...(profile.minimumWpm == null ? {} : { wpm: { required: profile.minimumWpm, achieved: netWPM, met: speedGateMet } }),
