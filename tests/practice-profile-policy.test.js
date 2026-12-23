@@ -38,6 +38,19 @@ test('dedicated AIIMS evaluation display exposes full/half mistake and keystroke
   assert.match(rows[4][1], /typed strokes/);
 });
 
+test('Delhi Police HCM displays its supplied retyping, keyboard and font choices', () => {
+  const rows=getEvaluationPresentation({code:'DELHI_POLICE_HCM_HI'});
+  assert.ok(rows.some(([label,value])=>label==='Backspace and retyping'&&/retyping from the beginning after finishing early are enabled/.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value.includes('Remington GAIL')&&value.includes('Kruti Dev 010')));
+  assert.ok(rows.some(([label,value])=>label==='Passage font'&&value.includes('mangal')));
+});
+
+test('UP Police passage length remains an approximate target rather than a hard gate', () => {
+  const rows=getEvaluationPresentation({code:'UP_POLICE_COMPUTER_OPERATOR_EN'});
+  assert.ok(rows.some(([label,value])=>label==='Passage target'&&/not a hard disqualification gate/.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Backspace'&&/allowed/.test(value)));
+});
+
 test('generic profiles continue to display their configured character or word scoring rules', () => {
   const rows = getEvaluationPresentation({ code: 'GENERIC', evaluation_mode: 'word', error_penalty: 1, max_errors: 5, passing_accuracy: 90 });
   assert.equal(rows[0][1], 'Whole-word evaluation');
