@@ -143,7 +143,8 @@ test('profile rejects invalid duration, minimum speed, passage size and editing 
   assert.ok(invalid.configurationErrors.some(message=>message.includes('word count')));
   assert.ok(invalid.configurationErrors.some(message=>message.includes('keystroke count')));
   assert.ok(invalid.configurationErrors.some(message=>message.includes('Backspace')));
-  assert.equal(invalid.retypeAllowed,false,'an explicit false simulator setting is valid and must not be rejected');
+  assert.equal(invalid.retypeAllowed,false);
+  assert.ok(invalid.configurationErrors.some(message=>message.includes('Retyping')),'retyping must remain enabled under the supplied HCM simulator rules');
 });
 
 test('Hindi profile exposes the exact supplied keyboard choices without inventing an English layout', () => {
