@@ -302,11 +302,9 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
     const code = 'CAPF_DIRECT_2024_' + force + '_' + (force === 'AR' ? 'HAV_CLERK' : 'HCM') + '_' + language;
     const keyboardOptions = !hindi
       ? ['English (US)']
-      : force === 'BSF'
-        ? ['Mangal InScript', 'Remington GAIL']
-        : force === 'CRPF'
-          ? ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010']
-          : [];
+      : force === 'SSB'
+        ? ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010']
+        : ['Mangal InScript', 'Remington GAIL'];
     nativeProfiles[code] = freezeProfile({
       code, family: 'CAPF', authority: 'Border Security Force (nodal force) / ' + force,
       force, post, name: 'CAPF Direct Recruitment 2024 — ' + force + ' ' + post + ' ' + (hindi ? 'Hindi' : 'English'),
