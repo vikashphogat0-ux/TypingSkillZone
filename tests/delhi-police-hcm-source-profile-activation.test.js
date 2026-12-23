@@ -87,7 +87,7 @@ test('activates existing Delhi Police HCM English and Hindi source profiles thro
   }
 });
 
-test('Delhi Police HCM source profiles accept the official 2025 recruitment-rule verification', () => {
+test('Delhi Police HCM activates user-supplied practice rules while official scoring verification remains pending', () => {
   for (const [slug, language] of [
     ['delhi-police-hcm-english-typing-skill-test', 'English'],
     ['delhi-police-hcm-hindi-typing-skill-test', 'Hindi']
@@ -100,7 +100,7 @@ test('Delhi Police HCM source profiles accept the official 2025 recruitment-rule
       nativePracticeEngine: true,
       nativePracticeProfiles: [{ code: language === 'Hindi' ? 'DELHI_POLICE_HCM_HI' : 'DELHI_POLICE_HCM_EN' }],
       ar_practice_configuration: config,
-      official_rules: { status: 'official_notice_verified', verification_scope: 'recruitment_rules_only' }
+      official_rules: { status: 'official_notice_linked_scoring_rules_not_verified', verification_scope: 'notice_reference_only_scoring_rules_not_verified' }
     });
     assert.equal(compatibility.canActivate, true, slug);
     assert.equal(compatibility.activationMode, 'native_delhi_police_hcm');
@@ -147,8 +147,8 @@ test('Admin profile screen exposes native HCM configuration and save workflow', 
   assert.match(api, /Delhi Police HCM configuration is invalid/);
 });
 
-test('official Delhi Police HCM verification migration preserves existing source data', async () => {
-  const migration = await read('migrations/0025_delhi_police_hcm_official_2025_verification.sql');
+test('Delhi Police HCM notice-reference migration preserves existing source data', async () => {
+  const migration = await read('migrations/0025_delhi_police_hcm_notice_reference_provenance.sql');
   assert.match(migration, /official_notice_linked_scoring_rules_not_verified/);
   assert.match(migration, /official_notice_url/);
   assert.match(migration, /scoring_rules_not_verified/);
