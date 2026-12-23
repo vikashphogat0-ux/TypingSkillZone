@@ -79,6 +79,9 @@ WHERE code IN (
   'SSC_CHSL_2025_DEO_A_EN'
 );
 
+-- Retire combined 2025 NTPC aliases now that separate CEN 06/2025 and CEN 07/2025 profiles are seeded.
+UPDATE examinations SET status = 'inactive' WHERE code IN ('RRB_NTPC_2025_CBTST_EN', 'RRB_NTPC_2025_CBTST_HI');
+
 -- The 2024 NTPC profiles are retained in source for historical practice only.
 UPDATE examinations SET status = 'inactive'
 WHERE code IN ('RRB_NTPC_2024_CBTST_EN', 'RRB_NTPC_2024_CBTST_HI');
