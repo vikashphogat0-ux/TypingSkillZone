@@ -65,7 +65,8 @@ export function getEvaluationPresentation(exam = {}) {
       rows.push(
         ['Minimum speed', native.minimumNetWpm + ' net WPM'],
         ['Minimum passage', native.minimumAttemptedWords + ' words must be typed'],
-        ['Error relaxation', '5% of typed words ignored'],
+        ['Error relaxation', 'Exactly 5% of total typed words is subtracted from full + half/2 mistakes'],
+        ['Error categories', 'RRB special instructions do not enumerate full/half categories; displayed category classification is simulator practice guidance']
         ['Penalty', 'Each remaining mistake deducts 10 words before net speed calculation'],
         ['Hindi font choices', native.language === 'Hindi' ? 'Krutidev or Mangal' : 'Not applicable'],
         ['Retyping', 'Complete the full passage once, then restart from the beginning while the same 10-minute timer continues']
