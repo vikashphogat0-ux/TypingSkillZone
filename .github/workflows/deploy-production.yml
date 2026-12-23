@@ -121,7 +121,7 @@ jobs:
             throw lastError;
           }
           const health = await getJson("/api/health");
-          if (health.status !== "ok" || health.database !== "cloudflare-d1-fallback") {
+          if (health.status !== "ok" || health.database !== "cloudflare-d1") {
             throw new Error("Production health check did not confirm a healthy D1-backed Worker.");
           }
           const catalogue = await getJson("/api/exams");
