@@ -2151,7 +2151,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
         penaltyStrokesPerMistake: aiimsProfile.penaltyStrokesPerMistake
       }), record)
     : nativeExamProfile
-    ? evaluateNativeExamTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || nativeExamProfile.durationSeconds, profile: nativeExamProfile })
+    ? evaluateNativeExamTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || nativeExamProfile.durationSeconds, profile: nativeExamProfile, candidateCategory: record.candidate_category || record.category || 'UR' })
     : evaluateTyping({
         expectedText: source,
         typedText: transcript,
@@ -2181,6 +2181,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     minimum_keystrokes: score.minimumKeystrokes ?? null,
     minimum_net_wpm: score.minimumNetWPM ?? null,
     minimum_wpm: score.minimumWPM ?? null,
+    minimum_keystrokes_per_hour: score.minimumKeystrokesPerHour ?? null,
+    category_used: score.categoryUsed ?? null,
     marks_obtained: score.marksObtained ?? null,
     maximum_marks: score.maximumMarks ?? null,
     minimum_marks: score.minimumMarks ?? null,
