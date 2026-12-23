@@ -10,11 +10,11 @@ import {
 
 const words = count => Array.from({length:count},(_,i)=>'word'+i).join(' ');
 
-test('AHC catalogue contains only the five supplied typing variants', () => {
+test('AHC catalogue contains only the six dedicated profiles described in the supplied rules', () => {
   assert.deepEqual(Object.keys(AHC_TYPING_PROFILES).sort(), [
+    'AHC_COMPUTER_ASSISTANT_EN',
     'AHC_JA_PA_EN',
     'AHC_JA_PA_HI_MANGAL',
-    'AHC_COMPUTER_ASSISTANT_EN',
     'AHC_RO_ARO_EN',
     'AHC_STENO_EN',
     'AHC_STENO_HI_MANGAL'
