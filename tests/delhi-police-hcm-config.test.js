@@ -150,8 +150,15 @@ test('profile rejects invalid duration, minimum speed, passage size and editing 
 test('Hindi profile exposes the exact supplied keyboard choices without inventing an English layout', () => {
   assert.deepEqual(hindi.keyboardOptions, ['Mangal Inscript', 'Remington GAIL', 'Kruti Dev 010']);
   assert.deepEqual(english.keyboardOptions, []);
+  assert.deepEqual(hindi.fontFamilyOptions,['mangal']);
+  assert.equal(hindi.defaultFontFamily,'mangal');
+  assert.equal(hindi.fontFamilyLocked,true);
+  assert.deepEqual(english.fontFamilyOptions,['times-new-roman','arial','auto','ibm-plex-mono','courier-new']);
+  assert.equal(english.defaultFontFamily,'times-new-roman');
+  assert.equal(english.fontFamilyLocked,false);
   const rows = getEvaluationPresentation({code:'DELHI_POLICE_HCM_HI'});
   assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value.includes('Mangal Inscript')&&value.includes('Kruti Dev 010')));
+  assert.ok(rows.some(([label,value])=>label==='Passage font'&&value.includes('mangal')));
 });
 
 test('capitalization, punctuation, spelling, omissions, insertions and spacing count as whole-word mistakes', () => {
