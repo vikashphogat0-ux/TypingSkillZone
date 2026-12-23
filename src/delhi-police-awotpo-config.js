@@ -55,6 +55,11 @@ export function evaluateDelhiPoliceAwotpoTyping({ analysis, typedText, durationS
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('Delhi Police AWO/TPO duration must be positive.');
   const keystrokes = countKeystrokes(String(typedText ?? ''));
   const errors = Math.max(0, Number(analysis.summary?.wordErrorCount) || 0);
+  const characterStats = analysis.characterStats || {};
+  const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
+  const characterErrors = Math.max(0, Number(characterStats.substitutions) || 0) + Math.max(0, Number(characterStats.missingCharacters) || 0) + Math.max(0, Number(characterStats.extraCharacters) || 0);
+  const totalCharacters = correctCharacters + characterErrors;
+  const diagnosticAccuracy = totalCharacters ? Number((correctCharacters / totalCharacters * 100).toFixed(2)) : null;
   const minutes = duration / 60;
   const grossWords = keystrokes / 5;
   const grossWPM = Number((grossWords / minutes).toFixed(2));
@@ -63,7 +68,8 @@ export function evaluateDelhiPoliceAwotpoTyping({ analysis, typedText, durationS
   return {
     grossWPM,
     netWPM: grossWPM,
-    accuracy: Number.isFinite(Number(analysis.summary?.accuracy)) ? Number(analysis.summary.accuracy) : null,
+    accuracy: diagnosticAccuracy,
+    accuracyStatus: 'Diagnostic only; no official accuracy threshold is specified in the 2025 notice.',
     errorCount: errors,
     typedKeystrokes: keystrokes,
     minimumKeystrokes: profile.minimumKeystrokes,
