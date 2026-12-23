@@ -101,15 +101,6 @@ export function getEvaluationPresentation(exam = {}) {
         ...(native.breakSeconds ? [['Pre-test break', (native.breakSeconds / 60) + ' minutes']] : []),
         ...(native.currentCycleNote ? [['Newer recruitment cycle', native.currentCycleNote]] : [])
       );
-    } else if (native.scoringStrategy === 'delhi_police_awotpo_typing_v1') {
-      rows.push(
-        ['Minimum correct entry', '1,000 key depressions in 15 minutes (4,000 KDPH equivalent)'],
-        ['Passage', 'Printed English passage of about 200 words'],
-        ['Error ceiling', 'Fewer than 25 word mistakes; 25 or more disqualifies'],
-        ['Qualification', 'Qualifying only; no typing marks awarded'],
-        ['Editing controls', native.inputRestrictionsStatus],
-        ['Scope', native.scopeNote]
-      );
     } else if (native.scoringStrategy === 'capf_ldce_typing_v1') {
       rows.push(
         ['Minimum speed', native.minimumWpm + ' WPM'],
