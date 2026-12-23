@@ -35,7 +35,7 @@ export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
     code: 'DELHI_POLICE_HCM_EN',
     language: 'English',
     keyboardOptions: [],
-    fontFamilyOptions: ['times-new-roman', 'arial', 'auto', 'ibm-plex-mono', 'courier-new'],
+    fontFamilyOptions: ['times-new-roman', 'arial', 'ibm-plex-mono', 'courier-new'],
     defaultFontFamily: 'times-new-roman',
     fontFamilyLocked: false,
     durationSeconds: 600,
