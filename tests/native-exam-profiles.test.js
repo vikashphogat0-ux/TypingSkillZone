@@ -163,6 +163,13 @@ test('CAPF force-specific input modes flow into the timed simulator policy', () 
   assert.ok(rows.some(([label,value])=>label==='Force preset'&&value.includes('word Backspace')));
 });
 
+test('SSB timed setup exposes the permitted alternate interface instead of silently locking it away', async () => {
+  const engine=await readFile(new URL('../src/components/typing-test-engine.js',import.meta.url),'utf8');
+  assert.match(engine,/picker\.hidden=mode!=='practice'&&!inputPolicy\.userMayChoose/);
+  assert.match(engine,/inputPolicy\.allowedModes\.includes\(radio\.value\)/);
+  assert.match(engine,/resolvePracticeInputMode\(passage\|\|\{input_mode:inputPolicy\.examMode\},value,mode\)/);
+});
+
 test('timed session policy uses the configured durations and practice-only cycle restrictions', () => {
   const ssc=resolveTimedSessionPolicy({exam:{code:'SSC_CHSL_2025_LDC_JSA_EN'},attemptMode:'exam'});
   const rrb=resolveTimedSessionPolicy({exam:{code:'RRB_NTPC_2025_CEN07_CBTST_HI'},attemptMode:'exam'});
