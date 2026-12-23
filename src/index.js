@@ -1176,7 +1176,7 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
         || candidate.minimumKeystrokes !== (expectedLanguage === 'Hindi' ? 1750 : 2000)
         || candidate.maximumMarks !== 25 || candidate.minimumMarks !== 10
         || candidate.inputMode !== 'paper-to-screen'
-        || candidate.backspaceAllowed !== true
+        || candidate.backspaceAllowed !== true || candidate.retypeAllowed !== true
         || candidate.evaluationMode !== 'whole-word' || candidate.errorPenaltyWpm !== 1) {
         return c.json({ error: 'Delhi Police HCM configuration is invalid. Check language, 10-minute duration, passage minimum, net-WPM threshold, marks, input mode, editing and whole-word scoring rules.' }, 400);
       }
