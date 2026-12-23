@@ -1840,9 +1840,9 @@ app.get('/api/exams/:code', async (c) => {
 
 app.get('/api/student/profiles', async (c) => {
   const profiles = await c.get('db').prepare(
-    'SELECT sp.*, e.name AS exam_name, e.code AS exam_code, e.duration_minutes, e.passing_wpm, e.passing_accuracy FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.user_id = ? ORDER BY sp.created_at DESC'
+    "SELECT sp.*, e.name AS exam_name, e.code AS exam_code, e.status AS exam_status, e.duration_minutes, e.passing_wpm, e.passing_accuracy FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.user_id = ? ORDER BY sp.created_at DESC"
   ).bind(c.get('user').userId).all();
-  return c.json({ success: true, profiles: profiles.results || [] });
+  return c.json({ success: true, profiles: (profiles.results || []).filter(profile => profile.exam_status === 'active' && isApprovedExamProfileCode(profile.exam_code)) });
 });
 
 app.post('/api/student/profiles/ensure', zValidator('json', z.object({ examId: z.number().int().positive() }).strict()), async (c) => {
@@ -1850,7 +1850,7 @@ app.post('/api/student/profiles/ensure', zValidator('json', z.object({ examId: z
   const userId = c.get('user').userId;
   const { examId } = c.req.valid('json');
   const exam = await db.prepare("SELECT id, language, keyboard, code, profile_configuration FROM examinations WHERE id = ? AND status = 'active'").bind(examId).first();
-  if (!exam) return c.json({ error: 'Active examination not found.' }, 404);
+  if (!exam || !isApprovedExamProfileCode(exam.code)) return c.json({ error: 'Active approved examination not found.' }, 404);
   let profile = await db.prepare("SELECT * FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, examId).first();
   if (!profile) {
     const aiimsConfig = getAiimsCreProfile(exam);
@@ -1873,7 +1873,7 @@ app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) =
   const exam = await db.prepare(
     "SELECT id, language, keyboard, code, profile_configuration FROM examinations WHERE id = ? AND status = 'active'"
   ).bind(data.examId).first();
-  if (!exam) return c.json({ error: 'Active examination not found.' }, 404);
+  if (!exam || !isApprovedExamProfileCode(exam.code)) return c.json({ error: 'Active approved examination not found.' }, 404);
   const aiimsConfig = getAiimsCreProfile(exam);
   const nativeExamConfig = getNativeExamProfile(exam);
   const allowedKeyboards = nativeExamConfig?.keyboardOptions?.length
@@ -1909,7 +1909,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const profile = await db.prepare(
     "SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code, e.language AS exam_language, e.profile_configuration FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
   ).bind(data.examProfileId, userId).first();
-  if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
+  if (!profile || !isApprovedExamProfileCode(profile.exam_code)) return c.json({ error: 'Active approved examination profile not found.' }, 404);
 
   const passage = await db.prepare(
     "SELECT id, passage_number, content, language, format, formatter_config FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
@@ -1972,7 +1972,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
   const currentSession = await db.prepare(
     "SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, e.code, e.input_mode, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, p.content AS reference_text, p.language AS passage_language FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id JOIN passages p ON p.id = ps.passage_id WHERE ps.id = ? AND ps.student_id = ? AND p.exam_id = sp.exam_id"
   ).bind(sessionId, userId).first();
-  if (!currentSession) return c.json({ error: 'Practice session not found.' }, 404);
+  if (!currentSession || !isApprovedExamProfileCode(currentSession.code)) return c.json({ error: 'Practice session not found.' }, 404);
   if (currentSession.status !== 'active') return c.json({ error: 'Practice session is already closed.' }, 409);
 
   if (data.inputMetrics?.displayMode && currentSession.attempt_mode !== 'practice') {
