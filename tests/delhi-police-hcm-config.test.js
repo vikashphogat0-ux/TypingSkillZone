@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { analyzeTyping } from '../src/typing-evaluator.js';
 import {
   DELHI_POLICE_HCM_PROFILES,
@@ -161,4 +162,11 @@ test('capitalization, punctuation, spelling, omissions, insertions and spacing c
   });
   assert.equal(result.errorCount, analysis.summary.wordErrorCount);
   assert.equal(result.netWPM, Math.max(0, result.grossWPM - result.errorCount));
+});
+
+test('Delhi Police HCM retyping configuration is wired to the timed simulator controls', async () => {
+  const engine = await readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  assert.equal(english.retypeAllowed, true);
+  assert.match(engine, /retypeAllowed:nativeExamProfile\?\.retypeAllowed===true\|\|delhiPoliceHcmProfile\?\.retypeAllowed===true/);
+  assert.match(engine, /testConfig\?\.retypeAllowed/);
 });
