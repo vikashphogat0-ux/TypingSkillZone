@@ -2203,7 +2203,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
         penaltyStrokesPerMistake: aiimsProfile.penaltyStrokesPerMistake
       }), record)
     : upPoliceProfile
-    ? evaluateUpPoliceTyping({ analysis, durationSeconds: Number(record.time_taken) || upPoliceProfile.durationSeconds, profile: upPoliceProfile })
+    ? evaluateUpPoliceTyping({ analysis, durationSeconds: upPoliceProfile.durationSeconds, profile: upPoliceProfile })
     : nativeExamProfile
     ? evaluateNativeExamTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || nativeExamProfile.durationSeconds, profile: nativeExamProfile, candidateCategory: record.candidate_category || record.category || 'UR' })
     : evaluateTyping({
