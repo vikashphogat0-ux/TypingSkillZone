@@ -123,16 +123,16 @@ test('RRB NTPC CEN 06/2025 graduate and CEN 07/2025 undergraduate keep independe
   assert.equal(score.qualified,true);
 });
 
-test('CAPF direct profiles preserve force-specific input modes and conservative editing defaults', () => {
+test('CAPF direct profiles preserve force-specific Backspace and the supplied paper-to-screen mode', () => {
   const expected={
-    BSF:['paper-to-screen','disabled',false,false,['paper-to-screen']],
-    CRPF:['paper-to-screen','disabled',false,false,['paper-to-screen','screen-to-screen']],
-    CISF:['screen-to-screen','disabled',false,false,['screen-to-screen','paper-to-screen']],
-    ITBP:['screen-to-screen','disabled',false,false,['screen-to-screen','paper-to-screen']],
-    SSB:['paper-to-screen','disabled',false,false,['paper-to-screen','screen-to-screen']],
-    AR:['screen-to-screen','disabled',false,false,['screen-to-screen','paper-to-screen']]
+    BSF:['paper-to-screen','disabled',false,false],
+    CRPF:['paper-to-screen','disabled',false,false],
+    CISF:['paper-to-screen','disabled',false,false],
+    ITBP:['paper-to-screen','disabled',false,false],
+    SSB:['paper-to-screen','full',false,false],
+    AR:['paper-to-screen','disabled',false,false]
   };
-  for(const [force,[mode,backspace,del,arrows,modes]] of Object.entries(expected)){
+  for(const [force,[mode,backspace,del,arrows]] of Object.entries(expected)){
     const enCode=force==='AR'?'CAPF_DIRECT_2024_AR_HAV_CLERK_EN':'CAPF_DIRECT_2024_'+force+'_HCM_EN';
     const hiCode=force==='AR'?'CAPF_DIRECT_2024_AR_HAV_CLERK_HI':'CAPF_DIRECT_2024_'+force+'_HCM_HI';
     const en=getNativeExamProfile(enCode), hi=getNativeExamProfile(hiCode);
@@ -141,7 +141,7 @@ test('CAPF direct profiles preserve force-specific input modes and conservative 
     assert.equal(en.errorAllowancePercentage,5);
     assert.equal(en.excessErrorPenaltyWords,10);
     assert.equal(en.inputMode,mode);
-    assert.deepEqual(en.inputModeOptions,modes);
+    assert.deepEqual(en.inputModeOptions,[mode]);
     assert.equal(en.backspaceRule,backspace);
     assert.equal(en.deleteAllowed,del);
     assert.equal(en.arrowKeysAllowed,arrows);
