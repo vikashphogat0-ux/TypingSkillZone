@@ -236,6 +236,11 @@ test('RRB CEN 06/2024 evaluates the minimum word count without requiring the ent
   });
   assert.equal(profile.requireFullPassageCompletion,undefined);
   assert.equal(result.minimumWordsMet,true);
+  assert.equal(profile.minimumNetWpm,30);
+  assert.equal(profile.errorRelaxationPercentage,5);
+  assert.equal(profile.practiceOnly,false);
+  assert.equal(result.netWPM,30);
+  assert.equal(result.speedGateMet,true);
   assert.equal(result.qualified,true);
 });
 
