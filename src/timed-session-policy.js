@@ -1,6 +1,7 @@
 import { getAiimsCreProfile } from './aiims-cre-config.js';
 import { getAhcTypingProfile } from './ahc-typing-config.js';
 import { getDelhiPoliceHcmProfile } from './delhi-police-hcm-config.js';
+import { getDelhiPoliceAwotpoProfile } from './delhi-police-awotpo-config.js';
 import { getNativeExamProfile } from './native-exam-profiles.js';
 
 function readObject(value) {
@@ -28,6 +29,7 @@ export function resolveTimedSessionPolicy({ exam = {}, attemptMode = 'exam' } = 
   const aiims = getAiimsCreProfile(exam);
   const ahc = getAhcTypingProfile(exam);
   const hcm = getDelhiPoliceHcmProfile(exam);
+  const awotpo = getDelhiPoliceAwotpoProfile(exam);
 
   const configuredDuration = mock && native?.mockDurationSeconds
     ? native.mockDurationSeconds
@@ -35,6 +37,7 @@ export function resolveTimedSessionPolicy({ exam = {}, attemptMode = 'exam' } = 
     ?? aiims?.durationSeconds
     ?? ahc?.durationSeconds
     ?? hcm?.durationSeconds
+    ?? awotpo?.durationSeconds
     ?? timed.durationSeconds
     ?? exam.duration_seconds
     ?? (Number(exam.duration_minutes) > 0 ? Number(exam.duration_minutes) * 60 : null);
