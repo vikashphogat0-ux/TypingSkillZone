@@ -101,6 +101,24 @@ test('student profile creation rejects a language or keyboard that differs from 
   assert.equal(db.state.inserts.length, 0);
 });
 
+test('student profile API accepts Delhi Police HCM and CAPF SSB Hindi layout choices', async () => {
+  const delhiDb=passageDb({exam:{id:2,language:'Hindi',keyboard:'Mangal Inscript',name:'Delhi Police HCM Hindi',code:'DELHI_POLICE_HCM_HI',status:'active'}});
+  const delhi=await request('/api/student/profiles',{method:'POST',body:JSON.stringify({examId:2,language:'Hindi',keyboard:'Remington GAIL',priority:1})},delhiDb);
+  assert.equal(delhi.status,201);
+
+  const capfDb=passageDb({exam:{id:2,language:'Hindi',keyboard:'Mangal InScript',name:'CAPF SSB HCM Hindi',code:'CAPF_DIRECT_2024_SSB_HCM_HI',status:'active'}});
+  const capf=await request('/api/student/profiles',{method:'POST',body:JSON.stringify({examId:2,language:'Hindi',keyboard:'Kruti Dev 010',priority:1})},capfDb);
+  assert.equal(capf.status,201);
+});
+
+test('branch-permitted Kruti Dev requires explicit permission only for flagged profile options', async () => {
+  const exam={id:2,language:'Hindi',keyboard:'Mangal Inscript',name:'AIIMS CRE Hindi',code:'AIIMS_CRE_LDC_UDC_JAA_SAA_HI',status:'active'};
+  const denied=await request('/api/student/profiles',{method:'POST',body:JSON.stringify({examId:2,language:'Hindi',keyboard:'Kruti Dev 010',priority:1})},passageDb({exam}));
+  assert.equal(denied.status,400);
+  const allowed=await request('/api/student/profiles',{method:'POST',body:JSON.stringify({examId:2,language:'Hindi',keyboard:'Kruti Dev 010',krutiDevBranchPermitted:true,priority:1})},passageDb({exam}));
+  assert.equal(allowed.status,201);
+});
+
 test('student cannot create a duplicate active exam profile', async () => {
   const db = passageDb({ existingProfile: { id: 12 }, exam: { id: 2, language: 'English', keyboard: 'English (US)', name: 'SSC CHSL 2025', code: 'SSC_CHSL_2025_LDC_JSA_EN', status: 'active' } });
   const response = await request('/api/student/profiles', {
