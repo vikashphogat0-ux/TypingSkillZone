@@ -147,13 +147,18 @@ export function getEvaluationPresentation(exam = {}) {
     } else if (['capf_ldce_typing_v1', 'capf_hcm_direct_typing_v1'].includes(native.scoringStrategy)) {
       rows.push(
         ['Minimum speed', native.minimumWpm + ' WPM'],
-        ['Error allowance', native.errorAllowancePercentage + '% of typed words'],
+        ['Error allowance', native.errorAllowancePercentage + '% of words derived from total key depressions (key depressions ÷ 5)'],
         ['Mistake classification', native.errorClassificationStatus || 'Whole-word error calculation; confirm the cycle-specific notice'],
         ['Penalty', '10 words deducted for each mistake beyond the allowance'],
+        ['Passage target', native.minimumPassageWords + ' words minimum; approximately ' + native.passageWordTarget + ' words'],
         ['Hindi keyboard/font', native.language === 'Hindi' ? native.keyboardPolicy : 'English QWERTY'],
+        ['Passage font', native.fontFamilyOptions?.map(font => ({ 'times-new-roman':'Times New Roman', arial:'Arial', mangal:'Mangal' }[font] || font)).join(' / ') + ' · default ' + ({ 'times-new-roman':'Times New Roman', arial:'Arial', mangal:'Mangal' }[native.defaultFontFamily] || native.defaultFontFamily)],
         ['Force preset', native.force + ' · ' + native.backspaceRule + ' Backspace · ' + native.inputMode],
+        ['Backspace details', native.backspaceStatus || 'See force-specific preset.'],
+        ['Retyping', native.retypeAllowed ? 'Allowed' : 'Not allowed in this profile'],
+        ['Highlighting / scrolling', (native.wordHighlightingEnabled ? 'Word highlighting on' : 'No word highlighting') + '; ' + (native.autoScrollEnabled ? 'auto-scroll on' : 'no automatic scrolling')],
         ['Qualification', native.qualificationStatus || 'Qualifying only; no typing marks awarded'],
-        ...(native.inputRestrictionsStatus ? [['Editing controls', native.inputRestrictionsStatus]] : [])
+        ['Editing controls', native.editingControlsStatus || 'Unspecified controls use simulator defaults.']
       );
     }
     rows.push(
@@ -183,7 +188,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Marks', 'Out of 25; minimum 10 marks to qualify'],
       ['English / Hindi marks slabs', bands],
       ['Passage requirement', passageWords + ' words and ' + (hindi ? '1,750' : '2,000') + ' keystrokes minimum'],
-      ['Backspace and retyping', 'Simulator defaults only; the 2025 notice does not prescribe these controls'],
+      ['Backspace and retyping', 'Backspace and retyping from the beginning after finishing early are enabled per the supplied simulator rules; Delete and arrow navigation are not specified and are disabled by default.'],
       ['Error display', 'Hidden during the timed test; detailed errors shown in the result'],
       ['Counted errors', 'Omissions, substitutions, extra words, punctuation, capitalization, spacing/gaps and paragraph errors; one affected whole word = one mistake'],
       ['Passage formatting', 'Continuous, paragraph and tabbed formats are supported'],
