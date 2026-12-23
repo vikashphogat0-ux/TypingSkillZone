@@ -110,7 +110,7 @@ export function getEvaluationPresentation(exam = {}) {
     } else if (native.scoringStrategy === 'ssc_cgl_dest_practice_only_v1') {
       rows.push(
         ['Duration', '15 minutes'],
-        ['Minimum keystrokes', native.minimumKeystrokes.toLocaleString('en-IN') + ' examination-text strokes'],
+        ['Passage size', (native.targetPassageKeystrokes?.min ?? native.minimumKeystrokes ?? 0).toLocaleString('en-IN') + ' examination-text key depressions (practice target)'],
         ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2; denominator = total words typed by the candidate'],
         ['Qualification', 'Practice-only diagnostic; the supplied rules do not provide a verified CGL DEST-specific category cutoff']
       );
