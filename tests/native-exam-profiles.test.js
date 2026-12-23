@@ -148,8 +148,9 @@ test('CAPF direct profiles preserve force-specific Backspace and the supplied pa
     assert.equal(en.deleteAllowed,del);
     assert.equal(en.arrowKeysAllowed,arrows);
     assert.equal(hi.minimumWpm,30);
-    if(force==='SSB') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL','Kruti Dev 010']);
-    else assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL']);
+    if(force==='BSF') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL']);
+    else if(force==='CRPF') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL','Kruti Dev 010']);
+    else assert.deepEqual(hi.keyboardOptions,[]);
     assert.equal(hi.defaultKeyboard,'Mangal InScript');
     assert.deepEqual(hi.fontFamilyOptions,['mangal']);
     assert.equal(en.defaultFontFamily,'times-new-roman');
