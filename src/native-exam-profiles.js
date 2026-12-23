@@ -193,13 +193,14 @@ const nativeProfiles = {
     errorFormula: 'full_plus_half_over_two_less_exact_five_percent_of_typed_words',
     errorClassificationStatus: 'official_special_instructions_do_not_enumerate_full_half_error_categories; simulator_category_mapping_is_practice_only',
     keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
-    inputMode: 'screen-to-screen', inputModeStatus: 'simulator_default_not_prescribed_in_rrb_special_instructions', backspaceRule: 'disabled', deleteAllowed: false,
+    inputMode: 'screen-to-screen', inputModeStatus: 'simulator_default_not_prescribed_in_rrb_special_instructions', inputRestrictionsStatus: 'official notice prohibits editing tools; individual key-control mapping is simulator implementation', backspaceRule: 'disabled', deleteAllowed: false,
     arrowKeysAllowed: false, pasteDisabled: true, retypeAllowed: true,
     retypePolicy: 'after completing the full passage, candidate may restart from beginning within the 10-minute test',
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
     warmupSeconds: 60, breakSeconds: 60,
-    sourceUrl: 'https://www.rrbguwahati.gov.in/documents/Notice-CBTST-%20Enghin.pdf',
+    sourceUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024-CBTST_Instructions.pdf',
+    corrigendumUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024NTPCG-CBTST-Corrigendum-5.pdf',
     sourceStatus: 'official_rrb_cen_05_2024_graduate_cbtst_instructions_verified'
   }),
   RRB_NTPC_2024_CBTST_HI: freezeProfile({
@@ -217,7 +218,8 @@ const nativeProfiles = {
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
     warmupSeconds: 60, breakSeconds: 60,
-    sourceUrl: 'https://www.rrbguwahati.gov.in/documents/Notice-CBTST-%20Enghin.pdf',
+    sourceUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024-CBTST_Instructions.pdf',
+    corrigendumUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024NTPCG-CBTST-Corrigendum-5.pdf',
     sourceStatus: 'official_rrb_cen_05_2024_graduate_cbtst_instructions_verified'
   })
 };
@@ -304,6 +306,7 @@ nativeProfiles.RRB_NTPC_2024_CBTST_UG_EN = freezeProfile({
   errorClassificationStatus: 'official_special_instructions_state_full_and_half_mistakes; category mapping remains simulator guidance',
   keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
   inputMode: 'screen-to-screen', inputModeStatus: 'simulator default; official notice does not prescribe display mode',
+  inputRestrictionsStatus: 'official notice prohibits editing tools; individual key-control mapping is simulator implementation',
   backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false,
   pasteDisabled: true, spellCheckDisabled: true, retypeAllowed: true,
   retypePolicy: 'after completing the full passage, candidate may restart from beginning within the 10-minute test',
@@ -374,6 +377,7 @@ nativeProfiles.RRB_NTPC_2025_CBTST_HI = freezeProfile({
   keyboardPolicy: 'CEN 06/2025 detailed notice provides Kruti Dev and Mangal fonts',
   languageChoiceLocked: true, keyboardLockedAtStart: true,
   inputMode: 'screen-to-screen', inputModeStatus: 'simulator_default_not_prescribed_in_rrb_special_instructions',
+  inputRestrictionsStatus: 'official notice prohibits editing tools; individual key-control mapping is simulator implementation',
   backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false,
   pasteDisabled: true, spellCheckDisabled: true, retypeAllowed: true,
   retypePolicy: 'after completing the full passage, candidate may restart from beginning within the 10-minute test',
