@@ -90,5 +90,5 @@ test('AWO/TPO D1 seed stores its cycle, source and qualifying-only policy', asyn
   assert.match(migration, /exact_passage_words/);
   assert.match(migration, /maximum_errors_exclusive/);
   assert.match(migration, /Notice_of_DPHCT_2025\.pdf/);
-  assert.match(migration, /qualification\\":\\"qualifying_only/);
+  assert.match(migration, /"qualification":"qualifying_only"/);
 });
