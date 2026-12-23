@@ -384,3 +384,15 @@ test('AR Typing Platform profile catalogue is retired from the public and admin 
   assert.doesNotMatch(auth, /api\/admin\/ar-exam-profiles/);
   assert.match(migration, /UPDATE exam_popular_groups SET is_active = 0 WHERE source_platform = 'AR Typing Platform'/);
 });
+
+
+test('simple exam admin editor reads and saves dedicated profile rules as JSON', async () => {
+  const html = await readFile(new URL('../admin-exams.html', import.meta.url), 'utf8');
+  const controller = await readFile(new URL('../src/components/admin-exams.js', import.meta.url), 'utf8');
+  const studentProfiles = await readFile(new URL('../admin-exam-profiles.html', import.meta.url), 'utf8');
+  assert.match(html, /id="exam-profile-configuration"/);
+  assert.match(controller, /profileConfiguration/);
+  assert.match(controller, /prettyProfileConfiguration/);
+  assert.match(studentProfiles, /href="\/admin\/exams">Manage examination rules/);
+  assert.doesNotMatch(studentProfiles, /admin\/exam-profile-configuration/);
+});
