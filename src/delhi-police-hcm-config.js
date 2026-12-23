@@ -74,7 +74,8 @@ export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
     scoringStrategy: DELHI_POLICE_HCM_SCORING_STRATEGY,
     scoringPolicyId: DELHI_POLICE_HCM_RULESET_ID,
     sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_DPHCM_2025.pdf',
-    sourceStatus: 'official_2025_notice_verified',
+    sourceStatus: 'official_notice_linked_scoring_rules_not_verified',
+    scoringStatus: 'provisional_user_supplied_simulator_rules',
     marksSlabs: MARKS_SLABS.Hindi
   })
 });
