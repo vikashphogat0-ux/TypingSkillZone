@@ -199,6 +199,7 @@ const nativeProfiles = {
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
     warmupSeconds: 60, breakSeconds: 60,
+    warmupTextStatus: 'simulator reuses the assigned passage for unscored warm-up; the official notice does not provide a separate practice passage',
     sourceUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024-CBTST_Instructions.pdf',
     corrigendumUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024NTPCG-CBTST-Corrigendum-5.pdf',
     sourceStatus: 'official_rrb_cen_05_2024_graduate_cbtst_instructions_verified'
@@ -218,6 +219,7 @@ const nativeProfiles = {
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
     warmupSeconds: 60, breakSeconds: 60,
+    warmupTextStatus: 'simulator reuses the assigned passage for unscored warm-up; the official notice does not provide a separate practice passage',
     sourceUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024-CBTST_Instructions.pdf',
     corrigendumUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024NTPCG-CBTST-Corrigendum-5.pdf',
     sourceStatus: 'official_rrb_cen_05_2024_graduate_cbtst_instructions_verified'
@@ -313,6 +315,7 @@ nativeProfiles.RRB_NTPC_2024_CBTST_UG_EN = freezeProfile({
   errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
   scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
   warmupSeconds: 60, breakSeconds: 300,
+  warmupTextStatus: 'simulator reuses the assigned passage for unscored warm-up; the official notice does not provide a separate practice passage',
   sourceUrl: 'https://rrbguwahati.gov.in/documents/Special%20Instructions%20to%20CBTST%20CEN%2006-2024%206.2.2026.pdf',
   sourceStatus: 'official_rrb_cen_06_2024_undergraduate_cbtst_instructions_verified',
   currentCycleNote: 'This profile is specific to CEN 06/2024 undergraduate recruitment and must not be applied to other NTPC cycles.'
@@ -334,6 +337,7 @@ nativeProfiles.RRB_NTPC_2024_CBTST_UG_HI = freezeProfile({
   errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
   scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
   warmupSeconds: 60, breakSeconds: 300,
+  warmupTextStatus: 'simulator reuses the assigned passage for unscored warm-up; the official notice does not provide a separate practice passage',
   sourceUrl: 'https://rrbguwahati.gov.in/documents/Special%20Instructions%20to%20CBTST%20CEN%2006-2024%206.2.2026.pdf',
   sourceStatus: 'official_rrb_cen_06_2024_undergraduate_cbtst_instructions_verified',
   currentCycleNote: 'This profile is specific to CEN 06/2024 undergraduate recruitment and must not be applied to other NTPC cycles.'
@@ -357,6 +361,7 @@ nativeProfiles.RRB_NTPC_2025_CBTST_EN = freezeProfile({
   errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
   scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
   warmupSeconds: 60, breakSeconds: 300,
+  warmupTextStatus: 'simulator reuses the assigned passage for unscored warm-up; the official notice does not provide a separate practice passage',
   sourceUrl: 'https://www.rrbcdg.gov.in/',
   specialInstructionsMirrorUrl: 'https://files.govtjobsalert.in/2026/11/rrb-ntpc-ug-cbtst-notice-2026-language-selection-exemption-certificate-upload-special-instructions-cen-07-2025-corrigendum-5.pdf',
   sourceStatus: 'official_cycle_thresholds_verified; CBTST_special_instructions_copy_mirrored_primary_download_url_not_verified',
@@ -384,6 +389,7 @@ nativeProfiles.RRB_NTPC_2025_CBTST_HI = freezeProfile({
   errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
   scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
   warmupSeconds: 60, breakSeconds: 300,
+  warmupTextStatus: 'simulator reuses the assigned passage for unscored warm-up; the official notice does not provide a separate practice passage',
   sourceUrl: 'https://www.rrbcdg.gov.in/',
   specialInstructionsMirrorUrl: 'https://files.govtjobsalert.in/2026/11/rrb-ntpc-ug-cbtst-notice-2026-language-selection-exemption-certificate-upload-special-instructions-cen-07-2025-corrigendum-5.pdf',
   sourceStatus: 'official_cycle_thresholds_verified; CBTST_special_instructions_copy_mirrored_primary_download_url_not_verified',
