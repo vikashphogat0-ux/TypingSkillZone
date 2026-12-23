@@ -18,8 +18,8 @@ const SSC_CATEGORY_LIMITS = Object.freeze({
   OH: 10, HH: 10, VH: 10, 'PWD-OTHERS': 10
 });
 const SSC_DEO_A_CATEGORY_LIMITS = Object.freeze({
-  UR: 5, EWS: 7, OBC: 7, SC: 7, ST: 7, ESM: 7,
-  OH: 7, HH: 7, VH: 7, 'PWD-OTHERS': 7
+  UR: 7, EWS: 10, OBC: 10, SC: 10, ST: 10, ESM: 10,
+  OH: 10, HH: 10, VH: 10, 'PWD-OTHERS': 10
 });
 
 const nativeProfiles = {
@@ -36,7 +36,10 @@ const nativeProfiles = {
     retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     errorClassificationStatus: 'official_ssc_revised_typing_dest_guidelines_2022',
     errorPercentageFormulaStatus: 'diagnostic_only_simulator_formula; 2026 notice does not publish a category cutoff or denominator formula',
-    scoringStrategy: 'ssc_chsl_2026_typing_v1', practiceOnly: false,
+    scoringStrategy: 'ssc_typing_error_percentage_v1', maximumErrorPercentage: 7,
+    errorLimitsByCategory: SSC_CATEGORY_LIMITS,
+    errorFormula: 'full_plus_half_over_two_divided_by_master_words', practiceOnly: true,
+    qualificationStatus: 'practice threshold from supplied rules; verify the applicable current-cycle SSC notice before official qualification',
     sourceUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=pJRuXmZKzxHjdXlU23K98A%2Fkp99uV16cUUHPnsIVQ8mX6r5kzc1pOZecSQLk0OlY5%2FJ4T9MM%2BpJ3LVQ39Nn5jPpiTInsN5Ra1nFHqGjN3LJPEJXUcub4b76%2B2Yjtxbjw0KcFUlxAsTTler0E8o%2Bkuw%3D%3D&token=0751b216aaad6eb2457b2f2525895d3c1b08a045dff15168677420b38fe7afb1',
     mistakeGuidelinesUrl: 'https://ssc.nic.in/SSCFileServer/PortalManagement/UploadedFiles/Important_Notice_latest_news_20062022.pdf',
     sourceStatus: 'official_2026_notice_and_2022_mistake_guidelines_verified'
@@ -55,7 +58,10 @@ const nativeProfiles = {
     retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     errorClassificationStatus: 'official_ssc_revised_typing_dest_guidelines_2022',
     errorPercentageFormulaStatus: 'diagnostic_only_simulator_formula; 2026 notice does not publish a category cutoff or denominator formula',
-    scoringStrategy: 'ssc_chsl_2026_typing_v1', practiceOnly: false,
+    scoringStrategy: 'ssc_typing_error_percentage_v1', maximumErrorPercentage: 7,
+    errorLimitsByCategory: SSC_CATEGORY_LIMITS,
+    errorFormula: 'full_plus_half_over_two_divided_by_master_words', practiceOnly: true,
+    qualificationStatus: 'practice threshold from supplied rules; verify the applicable current-cycle SSC notice before official qualification',
     sourceUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=pJRuXmZKzxHjdXlU23K98A%2Fkp99uV16cUUHPnsIVQ8mX6r5kzc1pOZecSQLk0OlY5%2FJ4T9MM%2BpJ3LVQ39Nn5jPpiTInsN5Ra1nFHqGjN3LJPEJXUcub4b76%2B2Yjtxbjw0KcFUlxAsTTler0E8o%2Bkuw%3D%3D&token=0751b216aaad6eb2457b2f2525895d3c1b08a045dff15168677420b38fe7afb1',
     mistakeGuidelinesUrl: 'https://ssc.nic.in/SSCFileServer/PortalManagement/UploadedFiles/Important_Notice_latest_news_20062022.pdf',
     sourceStatus: 'official_2026_notice_and_2022_mistake_guidelines_verified'
@@ -266,12 +272,29 @@ const CAPF_DIRECT_2024_FORCES = [
   { force: 'CRPF', post: 'Head Constable (Ministerial)' },
   { force: 'ITBP', post: 'Head Constable (Ministerial)' },
   { force: 'CISF', post: 'Head Constable (Ministerial)' },
-  { force: 'SSB', post: 'Head Constable (Ministerial)' }
+  { force: 'SSB', post: 'Head Constable (Ministerial)' },
+  { force: 'AR', post: 'Havildar (Clerk)' }
 ];
+
+const CAPF_FORCE_PRESETS = Object.freeze({
+  BSF: { inputMode: 'paper-to-screen', backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 2200, max: 3500 }, HI: { min: 1800, max: 2200 } } },
+  CRPF: { inputMode: 'paper-to-screen', backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 2200, max: 3500 }, HI: { min: 1800, max: 2200 } } },
+  CISF: { inputMode: 'screen-to-screen', backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } },
+  ITBP: { inputMode: 'screen-to-screen', backspaceRule: 'current-word', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } },
+  SSB: { inputMode: 'screen-to-screen', inputModeOptions: ['screen-to-screen', 'paper-to-screen'], backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } },
+  AR: { inputMode: 'screen-to-screen', backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } }
+});
+
 for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
+  const preset = CAPF_FORCE_PRESETS[force];
   for (const language of ['EN', 'HI']) {
     const hindi = language === 'HI';
     const code = 'CAPF_DIRECT_2024_' + force + '_' + (force === 'AR' ? 'HAV_CLERK' : 'HCM') + '_' + language;
+    const keyboardOptions = !hindi
+      ? ['English (US)']
+      : force === 'SSB'
+        ? ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010']
+        : ['Mangal InScript', 'Remington GAIL'];
     nativeProfiles[code] = freezeProfile({
       code, family: 'CAPF', authority: 'Border Security Force (nodal force) / ' + force,
       force, post, name: 'CAPF Direct Recruitment 2024 — ' + force + ' ' + post + ' ' + (hindi ? 'Hindi' : 'English'),
@@ -279,24 +302,61 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       profileVersion: 1, durationSeconds: 600, minimumWpm: hindi ? 30 : 35,
       minimumKeystrokesPerHour: hindi ? 9000 : 10500,
       speedBasis: 'typed_words_per_minute; 5 key depressions per word equivalent',
+      targetPassageKeystrokes: preset.passageKeystrokes[language],
       errorAllowancePercentage: 5, excessErrorPenaltyWords: 10,
-      errorClassificationStatus: 'whole_word_mistakes_only; no_half_mistake_classification',
-      errorFormula: 'one_word_error; five_percent_of_typed_words_allowed; ten_words_deducted_per_excess_error',
-      keyboardOptions: hindi ? ['Mangal'] : ['English (US)'],
-      defaultKeyboard: hindi ? 'Mangal' : 'English (US)',
-      keyboardPolicy: hindi ? 'Official 2024 notice requires Mangal font; no physical key layout prescribed' : 'English keyboard supplied by recruitment centre',
-      keyboardLockedAtStart: true, inputMode: 'screen-to-screen',
-      inputModeStatus: 'simulator_default; BSF decides official skill-test procedure',
-      inputRestrictionsStatus: 'official_editing_and_navigation_controls_not_verified; configured values are simulator defaults only',
-      backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
-      retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false,
-      autoScrollEnabled: false, scoringStrategy: 'capf_ldce_typing_v1', practiceOnly: false,
+      errorClassificationStatus: 'one_whole_word_mistake_per_affected_word; half_mistakes_not_used',
+      errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
+      keyboardOptions, defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
+      keyboardPolicy: hindi
+        ? 'User-supplied standalone-force practice presets: Mangal InScript and Remington GAIL; SSB also lists Kruti Dev 010. Common 2024 BSF notice specifies Mangal font; confirm standalone force instructions before using alternatives.'
+        : 'English QWERTY keyboard.',
+      keyboardLockedAtStart: true,
+      inputMode: preset.inputMode,
+      inputModeOptions: preset.inputModeOptions || [preset.inputMode],
+      inputModeStatus: 'Force-specific simulator preset from the supplied rules; the common 2024 notice delegates the official method to BSF.',
+      backspaceRule: preset.backspaceRule,
+      deleteAllowed: preset.deleteAllowed,
+      arrowKeysAllowed: preset.arrowKeysAllowed,
+      currentWordLockOnSpace: preset.backspaceRule === 'current-word',
+      pasteDisabled: true, retypeAllowed: false,
+      errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+      scoringStrategy: 'capf_hcm_direct_typing_v1', practiceOnly: false,
       sourceUrl: 'https://rectt.bsf.gov.in/',
       sourceDocumentMirrorUrl: 'https://sarkaripower.com/wp-content/uploads/2024/06/CAPF-HC-Ministerial-and-ASI-Steno-Notification-2024.pdf',
-      sourceStatus: 'official_bsf_2024_common_direct_recruitment_notice_verified_from_mirrored_copy',
+      sourceStatus: 'common_2024_skill_test_speed_duration_and_error_rules_verified; force_specific_editing_and_input_modes_are_user_supplied_simulator_presets',
       qualificationStatus: 'qualifying_only_no_skill_test_marks'
     });
   }
+}
+
+// Joint CAPF HCM mode follows the nodal BSF engine, not the individual force presets.
+for (const language of ['EN', 'HI']) {
+  const hindi = language === 'HI';
+  const code = 'CAPF_JOINT_HCM_' + language;
+  nativeProfiles[code] = freezeProfile({
+    code, family: 'CAPF', authority: 'BSF nodal force / CAPF joint recruitment',
+    force: 'CAPF Joint', post: 'Head Constable (Ministerial)',
+    name: 'CAPF Joint HCM — ' + (hindi ? 'Hindi' : 'English'),
+    language: hindi ? 'Hindi' : 'English', recruitmentCycle: 'CAPF Joint HCM',
+    profileVersion: 1, durationSeconds: 600, minimumWpm: hindi ? 30 : 35,
+    minimumKeystrokesPerHour: hindi ? 9000 : 10500,
+    errorAllowancePercentage: 5, excessErrorPenaltyWords: 10,
+    errorClassificationStatus: 'whole_word_mistakes_only; half_mistakes_disabled',
+    errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
+    keyboardOptions: hindi ? ['Mangal InScript', 'Remington GAIL'] : ['English (US)'],
+    defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
+    keyboardLockedAtStart: true,
+    inputMode: 'screen-to-screen',
+    inputModeStatus: 'Joint-mode input presentation is not specified in the supplied rules; screen-to-screen is a simulator default.',
+    backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false,
+    pasteDisabled: true, retypeAllowed: false,
+    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'capf_hcm_direct_typing_v1', practiceOnly: false,
+    sourceUrl: 'https://rectt.bsf.gov.in/',
+    sourceDocumentMirrorUrl: 'https://sarkaripower.com/wp-content/uploads/2024/06/CAPF-HC-Ministerial-and-ASI-Steno-Notification-2024.pdf',
+    sourceStatus: 'common_2024_speed_duration_and_5_percent_10_word_penalty_rules_verified; joint_mode_lock_and_keyboard_presets_from_user_supplied_rules',
+    qualificationStatus: 'qualifying_only_no_skill_test_marks'
+  });
 }
 nativeProfiles.RRB_NTPC_2024_CBTST_UG_EN = freezeProfile({
   code: 'RRB_NTPC_2024_CBTST_UG_EN', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
@@ -449,7 +509,7 @@ for (const [baseCode, scribeCode, durationSeconds] of [
     sourceStatus: base.sourceStatus + '; official_compensatory_time_profile'
   });
 }
-const CAPF_FORCES = ['CRPF', 'BSF', 'CISF', 'ITBP', 'SSB'];
+const CAPF_FORCES = []; // Departmental LDCE profiles are outside the supplied document scope.
 for (const force of CAPF_FORCES) {
   for (const language of ['EN', 'HI']) {
     const hindi = language === 'HI';
@@ -481,8 +541,40 @@ for (const force of CAPF_FORCES) {
   }
 }
 
+export const APPROVED_NATIVE_EXAM_PROFILE_CODES = Object.freeze([
+  'SSC_CHSL_2026_LDC_JSA_EN',
+  'SSC_CHSL_2026_LDC_JSA_HI',
+  'SSC_CHSL_2026_DEO_EN',
+  'SSC_CHSL_2026_DEO_A_EN',
+  'SSC_CGL_2026_DEST_EN',
+  'SSC_CHSL_2025_LDC_JSA_EN',
+  'SSC_CHSL_2025_LDC_JSA_HI',
+  'SSC_CHSL_2025_DEO_EN',
+  'SSC_CHSL_2025_DEO_A_EN',
+  'RRB_NTPC_2025_CEN06_CBTST_EN',
+  'RRB_NTPC_2025_CEN06_CBTST_HI',
+  'RRB_NTPC_2025_CEN07_CBTST_EN',
+  'RRB_NTPC_2025_CEN07_CBTST_HI',
+  'CAPF_DIRECT_2024_BSF_HCM_EN',
+  'CAPF_DIRECT_2024_BSF_HCM_HI',
+  'CAPF_DIRECT_2024_CRPF_HCM_EN',
+  'CAPF_DIRECT_2024_CRPF_HCM_HI',
+  'CAPF_DIRECT_2024_ITBP_HCM_EN',
+  'CAPF_DIRECT_2024_ITBP_HCM_HI',
+  'CAPF_DIRECT_2024_CISF_HCM_EN',
+  'CAPF_DIRECT_2024_CISF_HCM_HI',
+  'CAPF_DIRECT_2024_SSB_HCM_EN',
+  'CAPF_DIRECT_2024_SSB_HCM_HI',
+  'CAPF_DIRECT_2024_AR_HAV_CLERK_EN',
+  'CAPF_DIRECT_2024_AR_HAV_CLERK_HI',
+  'CAPF_JOINT_HCM_EN',
+  'CAPF_JOINT_HCM_HI'
+]);
+
 export const NATIVE_EXAM_PROFILES = Object.freeze(Object.fromEntries(
-  Object.entries(nativeProfiles).map(([code, profile]) => [code, Object.freeze(profile)])
+  APPROVED_NATIVE_EXAM_PROFILE_CODES
+    .filter(code => nativeProfiles[code])
+    .map(code => [code, Object.freeze(nativeProfiles[code])])
 ));
 
 export function getNativeExamProfile(examOrCode) {
