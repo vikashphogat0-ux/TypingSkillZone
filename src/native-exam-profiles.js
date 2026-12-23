@@ -187,7 +187,7 @@ const nativeProfiles = {
   RRB_NTPC_2024_CBTST_EN: freezeProfile({
     code: 'RRB_NTPC_2024_CBTST_EN', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
     name: 'RRB NTPC 2024 — CBTST English', language: 'English',
-    recruitmentCycle: 'CEN 05/2024 and CEN 06/2024', profileVersion: 1,
+    recruitmentCycle: 'CEN 05/2024 Graduate', profileVersion: 1,
     durationSeconds: 600, minimumNetWpm: 30, minimumAttemptedWords: 300,
     minimumPassageWords: 300, passageWordTarget: 300, errorRelaxationPercentage: 5,
     errorFormula: 'full_plus_half_over_two_less_exact_five_percent_of_typed_words',
@@ -198,14 +198,14 @@ const nativeProfiles = {
     retypePolicy: 'after completing the full passage, candidate may restart from beginning within the 10-minute test',
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
-    warmupSeconds: 60, breakSeconds: 60,
-    sourceUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024-CBTST_Instructions.pdf',
-    sourceStatus: 'official_rrb_cen_05_2024_cbtst_instructions_verified'
+    warmupSeconds: 60, breakSeconds: 30,
+    sourceUrl: 'https://www.rrbguwahati.gov.in/documents/Notice-CBTST-%20Enghin.pdf',
+    sourceStatus: 'official_rrb_cen_05_2024_graduate_cbtst_instructions_verified'
   }),
   RRB_NTPC_2024_CBTST_HI: freezeProfile({
     code: 'RRB_NTPC_2024_CBTST_HI', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
     name: 'RRB NTPC 2024 — CBTST Hindi', language: 'Hindi',
-    recruitmentCycle: 'CEN 05/2024 and CEN 06/2024', profileVersion: 1,
+    recruitmentCycle: 'CEN 05/2024 Graduate', profileVersion: 1,
     durationSeconds: 600, minimumNetWpm: 25, minimumAttemptedWords: 250,
     minimumPassageWords: 250, passageWordTarget: 250, errorRelaxationPercentage: 5,
     errorFormula: 'full_plus_half_over_two_less_five_percent_of_typed_words',
@@ -290,6 +290,47 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
     });
   }
 }
+nativeProfiles.RRB_NTPC_2024_CBTST_UG_EN = freezeProfile({
+  code: 'RRB_NTPC_2024_CBTST_UG_EN', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
+  name: 'RRB NTPC CEN 06/2024 — CBTST Undergraduate English', language: 'English',
+  recruitmentCycle: 'CEN 06/2024 Undergraduate', profileVersion: 1,
+  durationSeconds: 600, minimumNetWpm: 30, minimumAttemptedWords: 300,
+  minimumPassageWords: 300, passageWordTarget: 300, errorRelaxationPercentage: 5,
+  errorFormula: 'full_plus_half_over_two_less_exact_five_percent_of_typed_words',
+  errorClassificationStatus: 'official_special_instructions_state_full_and_half_mistakes; category mapping remains simulator guidance',
+  keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+  inputMode: 'screen-to-screen', inputModeStatus: 'simulator default; official notice does not prescribe display mode',
+  backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false,
+  pasteDisabled: true, spellCheckDisabled: true, retypeAllowed: true,
+  retypePolicy: 'after completing the full passage, candidate may restart from beginning within the 10-minute test',
+  errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+  scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
+  warmupSeconds: 60, breakSeconds: 300,
+  sourceUrl: 'https://rrbguwahati.gov.in/documents/Special%20Instructions%20to%20CBTST%20CEN%2006-2024%206.2.2026.pdf',
+  sourceStatus: 'official_rrb_cen_06_2024_undergraduate_cbtst_instructions_verified',
+  currentCycleNote: 'This profile is specific to CEN 06/2024 undergraduate recruitment and must not be applied to other NTPC cycles.'
+});
+nativeProfiles.RRB_NTPC_2024_CBTST_UG_HI = freezeProfile({
+  code: 'RRB_NTPC_2024_CBTST_UG_HI', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
+  name: 'RRB NTPC CEN 06/2024 — CBTST Undergraduate Hindi', language: 'Hindi',
+  recruitmentCycle: 'CEN 06/2024 Undergraduate', profileVersion: 1,
+  durationSeconds: 600, minimumNetWpm: 25, minimumAttemptedWords: 250,
+  minimumPassageWords: 250, passageWordTarget: 250, errorRelaxationPercentage: 5,
+  errorFormula: 'full_plus_half_over_two_less_exact_five_percent_of_typed_words',
+  errorClassificationStatus: 'official_special_instructions_state_full_and_half_mistakes; category mapping remains simulator guidance',
+  keyboardOptions: ['Kruti Dev', 'Mangal'], defaultKeyboard: null,
+  keyboardPolicy: 'Official CEN 06/2024 notice permits Kruti Dev or Mangal font',
+  keyboardLockedAtStart: true, inputMode: 'screen-to-screen',
+  backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false,
+  pasteDisabled: true, spellCheckDisabled: true, retypeAllowed: true,
+  retypePolicy: 'after completing the full passage, candidate may restart from beginning within the 10-minute test',
+  errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+  scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
+  warmupSeconds: 60, breakSeconds: 300,
+  sourceUrl: 'https://rrbguwahati.gov.in/documents/Special%20Instructions%20to%20CBTST%20CEN%2006-2024%206.2.2026.pdf',
+  sourceStatus: 'official_rrb_cen_06_2024_undergraduate_cbtst_instructions_verified',
+  currentCycleNote: 'This profile is specific to CEN 06/2024 undergraduate recruitment and must not be applied to other NTPC cycles.'
+});
 nativeProfiles.RRB_NTPC_2025_CBTST_EN = freezeProfile({
   code: 'RRB_NTPC_2025_CBTST_EN', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
   name: 'RRB NTPC 2025 — CBTST English', language: 'English',
@@ -311,7 +352,8 @@ nativeProfiles.RRB_NTPC_2025_CBTST_EN = freezeProfile({
   warmupSeconds: 60, breakSeconds: 300,
   sourceUrl: 'https://www.rrbcdg.gov.in/',
   specialInstructionsMirrorUrl: 'https://files.govtjobsalert.in/2026/11/rrb-ntpc-ug-cbtst-notice-2026-language-selection-exemption-certificate-upload-special-instructions-cen-07-2025-corrigendum-5.pdf',
-  sourceStatus: 'official_CEN_06_2025_and_CEN_07_2025_cycle_parameters_verified; CBTST_special_instructions_copy_mirrored_primary_download_url_not_verified',
+  sourceStatus: 'official_cycle_thresholds_verified; CBTST_special_instructions_copy_mirrored_primary_download_url_not_verified',
+  practiceOnly: true,
   currentCycleNote: 'This profile is specific to the 2025 NTPC recruitment cycle and must not be applied automatically to a later CEN without checking its own CBTST notice.'
 });
 nativeProfiles.RRB_NTPC_2025_CBTST_HI = freezeProfile({
