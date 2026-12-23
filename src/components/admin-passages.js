@@ -3,6 +3,7 @@ import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
 import { getAhcTypingProfile } from '../ahc-typing-config.js';
 import { getNativeExamProfile, validateNativeExamPassage } from '../native-exam-profiles.js';
+import { getUpPoliceTypingProfile, validateUpPoliceTypingPassage } from '../up-police-typing-config.js';
 
 (() => {
 'use strict';
@@ -211,9 +212,9 @@ function renderPreview(){
  const m=metrics(source);$('#preview-metrics').textContent=m.words+' words · '+m.chars+' characters · '+m.paragraphs+' paragraphs';
 }
 function updateExamGuidance(){
- const node=$('#aiims-profile-guidance'),exam=currentExam(),aiims=getAiimsCreProfile(exam),ahc=getAhcTypingProfile(exam),native=getNativeExamProfile(exam);
+ const node=$('#aiims-profile-guidance'),exam=currentExam(),aiims=getAiimsCreProfile(exam),ahc=getAhcTypingProfile(exam),upPolice=getUpPoliceTypingProfile(exam),native=getNativeExamProfile(exam);
  node.replaceChildren();
- if(!aiims&&!ahc&&!native){node.hidden=true;return;}
+ if(!aiims&&!ahc&&!upPolice&&!native){node.hidden=true;return;}
  let lines=[],headingText='',valid=false,progressText='';
  if(aiims){
   const strokes=countKeystrokes(examText());
@@ -228,13 +229,20 @@ function updateExamGuidance(){
   headingText='TypingSkillZone AHC timed-practice requirements';
   progressText='Current examination text: '+words.toLocaleString('en-IN')+' / '+ahc.targetWords.toLocaleString('en-IN')+' words';
   valid=words>=ahc.targetWords&&ahc.passageFormats.includes(format())&&(!ahc.keyboardOptions.length||String(exam?.keyboard||'').includes('Mangal Inscript'));
+ } else if(upPolice){
+  const words=metrics(examText()).words;
+  lines=['Duration: 15 minutes','Approximate passage target: '+upPolice.targetWords+' words (not a hard gate)','Minimum net speed: '+upPolice.minimumNetWpm+' WPM','Accuracy threshold: '+upPolice.accuracyThreshold+'%','Allowed formats: '+upPolice.passageFormats.join(' / '),upPolice.keyboardOptions.length?'Keyboard options: '+upPolice.keyboardOptions.join('; '):'English keyboard: QWERTY','Interface: '+upPolice.inputModeStatus,'Backspace: '+upPolice.backspaceStatus];
+  headingText='UP Police timed-practice requirements';
+  progressText='Current examination text: '+words.toLocaleString('en-IN')+' words';
+  valid=!validateUpPoliceTypingPassage(exam,examText(),format());
  } else {
   const words=metrics(examText()).words,duration=Number(native.durationSeconds||0),speed=native.minimumNetWpm??native.minimumWpm;
   lines.push(duration>0?'Duration: '+(duration/60)+' minutes':'Duration: not verified');
-  if(native.minimumPassageWords)lines.push('Minimum passage length: '+native.minimumPassageWords+' words');
+  if(native.passageWordTarget)lines.push('Approximate passage target: '+native.passageWordTarget+' words (not a hard gate)');
   if(speed!==null&&speed!==undefined)lines.push('Minimum speed: '+speed+' WPM');
   lines.push('Allowed formats: '+(native.passageFormats||[]).join(' / '));
   if(native.keyboardOptions?.length)lines.push('Keyboard options: '+native.keyboardOptions.join('; '));
+  if(native.fontFamilyOptions?.length)lines.push('Passage font: '+native.fontFamilyOptions.join(' / ')+'; default '+native.defaultFontFamily+(native.fontFamilyLocked?' (locked)':''));
   if(native.inputModeOptions?.length)lines.push('Input modes: '+native.inputModeOptions.join(' / '));
   if(native.backspaceRule)lines.push('Backspace: '+native.backspaceRule);
   headingText=native.name+' passage requirements';
@@ -258,6 +266,11 @@ function validate(){
   const keystrokes=countKeystrokes(content);
   if(!aiimsProfile.passageFormats.includes(format()))errors.push('AIIMS CRE passages must use paragraph or tabbed formatting.');
   if(keystrokes<aiimsProfile.minimumKeystrokes)errors.push('AIIMS CRE requires at least '+aiimsProfile.minimumKeystrokes.toLocaleString('en-IN')+' examination-text keystrokes. Current passage: '+keystrokes.toLocaleString('en-IN')+'.');
+ }
+ const upPoliceProfile=getUpPoliceTypingProfile(exam);
+ if(upPoliceProfile){
+  const upPoliceError=validateUpPoliceTypingPassage(exam,content,format());
+  if(upPoliceError)errors.push(upPoliceError);
  }
  const ahcProfile=getAhcTypingProfile(exam);
  if(ahcProfile){
