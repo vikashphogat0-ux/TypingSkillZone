@@ -812,6 +812,7 @@ async function loadTest(){
   applyPassageFormatter();
   const aiimsCreProfile=getAiimsCreProfile(passage);
   const ahcTypingProfile=getAhcTypingProfile(passage);
+  const upPoliceProfile=getUpPoliceTypingProfile(passage);
   const delhiPoliceHcmProfile=getDelhiPoliceHcmProfile(passage);
   const delhiPoliceAwotpoProfile=getDelhiPoliceAwotpoProfile(passage);
   const nativeExamProfile=getNativeExamProfile(passage);
@@ -821,10 +822,10 @@ async function loadTest(){
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
    examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,keyboardLayout:delhiPoliceAwotpoProfile?'English (US) · simulator default (not prescribed by notice)':(passage.profile_keyboard||passage.exam_keyboard||''),
-   aiimsCre:Boolean(aiimsCreProfile),aiimsCreConfig:aiimsCreProfile,ahcTyping:Boolean(ahcTypingProfile),ahcTypingConfig:ahcTypingProfile,delhiPoliceHcm:Boolean(delhiPoliceHcmProfile),delhiPoliceHcmConfig:delhiPoliceHcmProfile,delhiPoliceAwotpo:Boolean(delhiPoliceAwotpoProfile),delhiPoliceAwotpoConfig:delhiPoliceAwotpoProfile,nativeExam:Boolean(nativeExamProfile),nativeExamConfig:nativeExamProfile,minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??delhiPoliceAwotpoProfile?.minimumKeystrokes??null,
-   duration:(mode==='mock'&&nativeExamProfile?.mockDurationSeconds)?nativeExamProfile.mockDurationSeconds:nativeExamProfile?.durationSeconds??delhiPoliceAwotpoProfile?.durationSeconds??delhiPoliceHcmProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
+   aiimsCre:Boolean(aiimsCreProfile),aiimsCreConfig:aiimsCreProfile,ahcTyping:Boolean(ahcTypingProfile),ahcTypingConfig:ahcTypingProfile,upPolice:Boolean(upPoliceProfile),upPoliceConfig:upPoliceProfile,delhiPoliceHcm:Boolean(delhiPoliceHcmProfile),delhiPoliceHcmConfig:delhiPoliceHcmProfile,delhiPoliceAwotpo:Boolean(delhiPoliceAwotpoProfile),delhiPoliceAwotpoConfig:delhiPoliceAwotpoProfile,nativeExam:Boolean(nativeExamProfile),nativeExamConfig:nativeExamProfile,minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??delhiPoliceAwotpoProfile?.minimumKeystrokes??null,
+   duration:(mode==='mock'&&nativeExamProfile?.mockDurationSeconds)?nativeExamProfile.mockDurationSeconds:nativeExamProfile?.durationSeconds??delhiPoliceAwotpoProfile?.durationSeconds??delhiPoliceHcmProfile?.durationSeconds??upPoliceProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
    warmupSeconds:nativeExamProfile?.warmupSeconds??0,breakSeconds:nativeExamProfile?.breakSeconds??0,
-   requiredNetWPM:nativeExamProfile?.minimumNetWpm??nativeExamProfile?.minimumWpm??delhiPoliceHcmProfile?.minimumNetWpm??ahcTypingProfile?.minimumNetWpm??(aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0)),
+   requiredNetWPM:nativeExamProfile?.minimumNetWpm??nativeExamProfile?.minimumWpm??delhiPoliceHcmProfile?.minimumNetWpm??upPoliceProfile?.minimumNetWpm??ahcTypingProfile?.minimumNetWpm??(aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0)),
    speedRequirementLabel:delhiPoliceAwotpoProfile?'1,000 key depressions in 15 minutes':nativeExamProfile?.minimumKeystrokesPerHour
     ? nativeExamProfile.minimumKeystrokesPerHour.toLocaleString('en-IN')+' correct KDPH'
     : nativeExamProfile?.minimumWpm
@@ -834,13 +835,13 @@ async function loadTest(){
       : (aiimsCreProfile&&aiimsCreProfile.minimumKeystrokesPerHour
         ? aiimsCreProfile.minimumKeystrokesPerHour.toLocaleString('en-IN')+' KDPH'
         : null),
-   minAccuracy:nativeExamProfile?.minimumAccuracy??((aiimsCreProfile||ahcTypingProfile)?0:Number(passage.passing_accuracy||0)),
+   minAccuracy:nativeExamProfile?.minimumAccuracy??(upPoliceProfile?.accuracyThreshold??((aiimsCreProfile||ahcTypingProfile)?0:Number(passage.passing_accuracy||0))),
    backspaceRule:nativeExamProfile?.backspaceRule||'full',blockDoubleSpaces:nativeExamProfile?.blockDoubleSpaces===true,paragraphSeparatorKey:nativeExamProfile?.paragraphSeparatorKey||null,
    maxErrors:(aiimsCreProfile||ahcTypingProfile)?null:(passage.max_errors===null?null:Number(passage.max_errors)),
    backspaceAllowed:nativeExamProfile?nativeExamProfile.backspaceRule!=='disabled':(delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?true:(aiimsCreProfile||ahcTypingProfile)?(ahcTypingProfile?.backspaceAllowed??aiimsCreProfile.backspaceAllowed)!==false:Number(passage.backspace_allowed)!==0,deleteAllowed:nativeExamProfile?nativeExamProfile.deleteAllowed:(delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?true:Number(passage.delete_allowed)===1,
    arrowKeysAllowed:nativeExamProfile?nativeExamProfile.arrowKeysAllowed===true:Number(passage.arrow_keys_allowed)===1,pasteDisabled:nativeExamProfile?nativeExamProfile.pasteDisabled!==false:Number(passage.paste_disabled)!==0,
-   showErrorsLive:nativeExamProfile?nativeExamProfile.errorHighlightingEnabled===true:(aiimsCreProfile||ahcTypingProfile||delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?false:Number(passage.show_errors_live)!==0,
-   evaluationMode:(nativeExamProfile||aiimsCreProfile||ahcTypingProfile||delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?'word':passage.evaluation_mode==='word'?'word':'character',
+   showErrorsLive:nativeExamProfile?nativeExamProfile.errorHighlightingEnabled===true:(aiimsCreProfile||ahcTypingProfile||upPoliceProfile||delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?false:Number(passage.show_errors_live)!==0,
+   evaluationMode:(nativeExamProfile||aiimsCreProfile||ahcTypingProfile||upPoliceProfile||delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?'word':passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
   if(nativeExamProfile?.practiceOnly){mode='practice';}
@@ -848,7 +849,7 @@ async function loadTest(){
 
   if(delhiPoliceHcmProfile){displayMode='paper-to-screen';mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
   if(ahcTypingProfile){displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
-  if(aiimsCreProfile||nativeExamProfile&&!nativeExamProfile.practiceOnly){
+  if(aiimsCreProfile||upPoliceProfile||nativeExamProfile&&!nativeExamProfile.practiceOnly){
    displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');
    mode='exam';
    const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');
