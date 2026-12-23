@@ -230,6 +230,12 @@ test('CAPF LDCE uses 35/30 WPM, 10 percent allowance and ten-word excess penalty
   });
   assert.equal(fail.errorCount,40);
   assert.equal(fail.netWPM,30);
+  const unfinishedTail = evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:400,typedWords:350,unattemptedWords:50}),
+    typedText:'word '.repeat(350),durationSeconds:600,profile:en
+  });
+  assert.equal(unfinishedTail.errorCount,0);
+  assert.equal(unfinishedTail.netWPM,35);
   assert.equal(fail.qualified,false);
   assert.equal(hi.minimumWpm,30);
   assert.deepEqual(hi.keyboardOptions,['Mangal InScript']);
@@ -278,6 +284,7 @@ test('CRPF direct recruitment remains distinct from the CAPF LDCE cycle', () => 
   assert.equal(directHi.errorAllowancePercentage,5);
   assert.equal(directHi.defaultKeyboard,'Remington GAIL');
   assert.equal(ldceEn.errorAllowancePercentage,10);
+  assert.equal(ldceEn.durationSeconds,600);
   assert.notEqual(directEn.sourceUrl,ldceEn.sourceUrl);
 });
 
