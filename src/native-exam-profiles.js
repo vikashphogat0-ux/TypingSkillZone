@@ -255,7 +255,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
     const limit = categoryLimit(profile, category);
     errorGateMet = errorPercentageValue <= limit;
-    speedGateMet = grossWPM >= profile.minimumNetWpm;
+    speedGateMet = grossWPM >= profile.minimumWpm;
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
     requiredSpeed = profile.minimumWpm;
