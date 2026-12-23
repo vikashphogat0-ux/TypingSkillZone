@@ -26,7 +26,7 @@ const nativeProfiles = {
   SSC_CHSL_2026_LDC_JSA_EN: freezeProfile({
     code: 'SSC_CHSL_2026_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2026 — LDC/JSA English', language: 'English', recruitmentCycle: 'CHSLE 2026',
-    profileVersion: 1, durationSeconds: 600, scribeDurationSeconds: 900,
+    profileVersion: 1, durationSeconds: 600,
     minimumWpm: 35, minimumKeystrokesPerHour: 10500,
     speedBasis: 'correct_key_depressions_per_hour; 5 key depressions per word equivalent',
     keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
@@ -47,7 +47,7 @@ const nativeProfiles = {
   SSC_CHSL_2026_LDC_JSA_HI: freezeProfile({
     code: 'SSC_CHSL_2026_LDC_JSA_HI', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2026 — LDC/JSA Hindi', language: 'Hindi', recruitmentCycle: 'CHSLE 2026',
-    profileVersion: 1, durationSeconds: 600, scribeDurationSeconds: 900,
+    profileVersion: 1, durationSeconds: 600,
     minimumWpm: 30, minimumKeystrokesPerHour: 9000,
     speedBasis: 'correct_key_depressions_per_hour; 5 key depressions per word equivalent',
     keyboardOptions: ['Mangal'], defaultKeyboard: 'Mangal',
@@ -69,7 +69,7 @@ const nativeProfiles = {
   SSC_CHSL_2026_DEO_EN: freezeProfile({
     code: 'SSC_CHSL_2026_DEO_EN', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2026 — DEO English Skill Test (8,000 KDPH)', language: 'English',
-    recruitmentCycle: 'CHSLE 2026', profileVersion: 1, durationSeconds: 900, scribeDurationSeconds: 1200,
+    recruitmentCycle: 'CHSLE 2026', profileVersion: 1, durationSeconds: 900,
     minimumKeystrokesPerHour: 8000, targetPassageKeystrokes: { min: 2000, max: 2200 },
     speedBasis: 'correct_key_depressions_per_hour',
     keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
@@ -84,7 +84,7 @@ const nativeProfiles = {
   SSC_CHSL_2026_DEO_A_EN: freezeProfile({
     code: 'SSC_CHSL_2026_DEO_A_EN', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2026 — DEO Grade A English Skill Test (15,000 KDPH)', language: 'English',
-    recruitmentCycle: 'CHSLE 2026', profileVersion: 1, durationSeconds: 900, scribeDurationSeconds: 1200,
+    recruitmentCycle: 'CHSLE 2026', profileVersion: 1, durationSeconds: 900,
     minimumKeystrokesPerHour: 15000, targetPassageKeystrokes: { min: 3700, max: 4000 },
     speedBasis: 'correct_key_depressions_per_hour',
     keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
@@ -101,7 +101,7 @@ const nativeProfiles = {
     code: 'SSC_CGL_2026_DEST_EN', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CGL 2026 — DEST English (practice profile)', language: 'English',
     recruitmentCycle: 'CGLE 2026', profileVersion: 1, durationSeconds: 900,
-    scribeDurationSeconds: 1200, targetPassageKeystrokes: { min: 2000, max: 2000 },
+    targetPassageKeystrokes: { min: 2000, max: 2000 },
     speedBasis: '15-minute DEST task; numeric qualifying speed not specified in central notice',
     keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
     inputMode: 'screen-to-screen', inputModeStatus: 'simulator default; central notice leaves conduct details to regional instructions',
@@ -122,7 +122,7 @@ const nativeProfiles = {
     inputMode: 'screen-to-screen', inputModeStatus: 'simulator default; central notice leaves conduct details to regional instructions',
     backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
     retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'ssc_cgl_dest_practice_only_v1', practiceOnly: true, scribeAccommodation: true,
+    scoringStrategy: 'ssc_cgl_dest_practice_only_v1', practiceOnly: true,
     eligibilityRequired: true,
     qualificationStatus: 'practice_only_pending_region_specific_DEST_evaluation_instructions',
     sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf',
