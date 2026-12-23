@@ -82,3 +82,13 @@ test('AWO/TPO source and simulator boundaries are explicit', () => {
   assert.equal(DELHI_POLICE_AWOTPO_PROFILE.inputRestrictionsStatus.includes('not specified'), true);
   assert.equal(DELHI_POLICE_AWOTPO_PROFILE.sourceUrl, 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_DPHCT_2025.pdf');
 });
+
+test('AWO/TPO D1 seed stores its cycle, source and qualifying-only policy', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const migration = await readFile(new URL('../migrations/0024_native_ready_exam_profiles.sql', import.meta.url), 'utf8');
+  assert.match(migration, /DELHI_POLICE_HC_AWOTPO_2025_EN/);
+  assert.match(migration, /exact_passage_words/);
+  assert.match(migration, /maximum_errors_exclusive/);
+  assert.match(migration, /Notice_of_DPHCT_2025\.pdf/);
+  assert.match(migration, /qualification\\":\\"qualifying_only/);
+});
