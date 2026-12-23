@@ -34,11 +34,11 @@ jobs:
       - name: Execute the complete fresh local D1 migration chain
         run: npm run db:migrate:local
 
-      - name: Verify final active exam catalogue count
+      - name: Verify exact seven-group active exam catalogue
         run: |
-          output="$(npx wrangler d1 execute typing-skill-zone-current --local --command "SELECT COUNT(*) AS active_profiles FROM examinations WHERE status = 'active';")"
-          printf '%s\n' "$output"
-          printf '%s' "$output" | grep -Eq 'active_profiles[^0-9]*45|45[^0-9]*active_profiles'
+          output="$(npx wrangler d1 execute typing-skill-zone-current --local --command "SELECT CASE WHEN COUNT(*) = 45 AND SUM(CASE WHEN code LIKE 'AIIMS_CRE_%' THEN 1 ELSE 0 END) = 3 AND SUM(CASE WHEN code LIKE 'AHC_%' THEN 1 ELSE 0 END) = 6 AND SUM(CASE WHEN code LIKE 'CAPF_%' THEN 1 ELSE 0 END) = 14 AND SUM(CASE WHEN code LIKE 'DELHI_POLICE_%' THEN 1 ELSE 0 END) = 2 AND SUM(CASE WHEN code LIKE 'SSC_%' THEN 1 ELSE 0 END) = 9 AND SUM(CASE WHEN code LIKE 'RRB_NTPC_%' THEN 1 ELSE 0 END) = 4 AND SUM(CASE WHEN code LIKE 'UP_POLICE_%' THEN 1 ELSE 0 END) = 7 THEN 'PASS' ELSE 'FAIL' END AS catalogue_scope FROM examinations WHERE status = 'active';")"
+          printf '%s\\n' "$output"
+          printf '%s' "$output" | grep -q 'PASS'
 
       - name: Run parser build and complete test suite
         run: npm test
