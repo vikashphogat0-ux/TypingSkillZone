@@ -579,10 +579,18 @@ export const NATIVE_EXAM_PROFILES = Object.freeze(Object.fromEntries(
     .map(code => [code, Object.freeze(nativeProfiles[code])])
 ));
 
+export function isApprovedNativeExamProfileCode(examOrCode) {
+  const exam = examOrCode && typeof examOrCode === 'object' ? examOrCode : null;
+  const code = String(exam ? (exam.code ?? exam.exam_code ?? '') : (examOrCode ?? '')).trim().toUpperCase();
+  return APPROVED_NATIVE_EXAM_PROFILE_CODES.includes(code);
+}
+
+// Historical profiles remain available to result reconstruction only. Public/admin
+// availability is controlled separately by isApprovedNativeExamProfileCode().
 export function getNativeExamProfile(examOrCode) {
   const exam = examOrCode && typeof examOrCode === 'object' ? examOrCode : null;
   const code = String(exam ? (exam.code ?? exam.exam_code ?? '') : (examOrCode ?? '')).trim().toUpperCase();
-  return NATIVE_EXAM_PROFILES[code] || null;
+  return nativeProfiles[code] || null;
 }
 
 function countsOf(analysis) {
