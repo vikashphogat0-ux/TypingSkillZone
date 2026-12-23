@@ -1,4 +1,4 @@
--- Scoped native profile seed: SSC CHSL/CGL, Delhi Police AWO/TPO, RRB NTPC and CAPF HC(M).
+-- Scoped exam-profile seed: SSC CHSL/CGL, Delhi Police AWO/TPO, RRB NTPC and CAPF HC(M).
 -- Delhi Police HCM already has a dedicated configuration and is not duplicated.
 -- This is additive only; no existing records are deleted or modified.
 INSERT INTO examinations (
