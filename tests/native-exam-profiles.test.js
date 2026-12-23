@@ -245,6 +245,7 @@ test('CAPF 2024 common direct recruitment has separate force and language profil
     assert.equal(en.errorAllowancePercentage, 5);
     assert.equal(en.excessErrorPenaltyWords, 10);
     assert.equal(en.qualificationStatus, 'qualifying_only_no_skill_test_marks');
+    assert.match(en.inputRestrictionsStatus,/simulator defaults only/);
     assert.deepEqual(hi.keyboardOptions, ['Mangal']);
     assert.equal(hi.minimumWpm, 30);
   }
@@ -266,6 +267,8 @@ test('CRPF direct recruitment remains distinct from the CAPF LDCE cycle', () => 
   const directHi = getNativeExamProfile('CAPF_DIRECT_2023_CRPF_HCM_HI');
   const ldceEn = getNativeExamProfile('CAPF_LDCE_2024_CRPF_HCM_EN');
   assert.equal(directEn.errorAllowancePercentage,5);
+  assert.equal(directEn.durationSeconds,null);
+  assert.equal(directEn.practiceOnly,true);
   assert.equal(directHi.errorAllowancePercentage,5);
   assert.equal(directHi.defaultKeyboard,'Remington GAIL');
   assert.equal(ldceEn.errorAllowancePercentage,10);
