@@ -182,7 +182,7 @@ test('CAPF Times New Roman and Mangal font choices are supported in admin and ti
   const practicePage=readFileSync(new URL('../practice.html',import.meta.url),'utf8');
   assert.match(html,/value="times-new-roman">Times New Roman/);
   assert.match(admin,/native\?\.family==='CAPF'/);
-  assert.match(admin,/input\\\\\[name="passage-format"\\\\\]/);
+  assert.ok(admin.includes('input[name="passage-format"]'));
   assert.match(admin,/allowedFormats/);
   assert.match(engine,/times-new-roman/);
   assert.match(api,/times-new-roman/);
