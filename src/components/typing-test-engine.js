@@ -672,7 +672,7 @@ async function finishTest(){
   accuracy:result.accuracy,errors:result.errorCount,
   marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,correctWords:result.correctWords??null,
   durationSeconds:result.elapsed,qualified:result.qualified,
-  minimumNetWPM:result.minimumNetWPM??null,deductionPerError:(testConfig.delhiPoliceHcm||testConfig.delhiPoliceAwotpo)?1:null,
+  minimumNetWPM:result.minimumNetWPM??null,deductionPerError:testConfig.delhiPoliceHcm?1:null,
   language:passage?.language||testConfig.language||'—'
  });
  updateStats();showEndModal(result);
@@ -844,7 +844,7 @@ async function loadTest(){
   };
   if(nativeExamProfile?.practiceOnly){mode='practice';}
   if(nativeExamProfile&&!nativeExamProfile.practiceOnly){mode='exam';}
-  if(delhiPoliceAwotpoProfile){displayMode='paper-to-screen';mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
+
   if(delhiPoliceHcmProfile){displayMode='paper-to-screen';mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
   if(ahcTypingProfile){displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
   if(aiimsCreProfile||nativeExamProfile&&!nativeExamProfile.practiceOnly){
