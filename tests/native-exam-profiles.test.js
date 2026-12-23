@@ -30,7 +30,7 @@ test('native catalogue contains only the 27 SSC, RRB NTPC and CAPF profiles in t
     assert.equal(isApprovedNativeExamProfileCode(code),false,code+' must not be active');
     assert.equal(Object.hasOwn(NATIVE_EXAM_PROFILES,code),false,code+' must not be in the public registry');
   }
-  assert.ok(getNativeExamProfile('CAPF_LDCE_2024_CRPF_HCM_EN'),'historical result scoring lookup must remain available');
+  assert.ok(getNativeExamProfile('CAPF_DIRECT_2023_CRPF_HCM_EN'),'historical result scoring lookup must remain available');
 });
 
 test('SSC CHSL LDC/JSA English and Hindi have separate ten-minute speed and category gates', () => {
