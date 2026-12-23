@@ -52,6 +52,8 @@ test('AWO/TPO qualification uses the official 1,000-key threshold without an inv
   assert.equal(exactMinimum.qualified, true);
   assert.equal(exactMinimum.minimumKeystrokesMet, true);
   assert.equal(exactMinimum.errorGateMet, null);
+  assert.match(exactMinimum.errorPolicyStatus,/No separate error ceiling/);
+  assert.match(exactMinimum.accuracyStatus,/Diagnostic only/);
   const tooManyErrors = evaluateDelhiPoliceAwotpoTyping({
     analysis: analysis({errors: 25}),
     typedText: 'x'.repeat(1000),
