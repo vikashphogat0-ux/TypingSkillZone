@@ -2255,7 +2255,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       minimumKeystrokes: score.minimumKeystrokes ?? null,
       minimumNetWPM: score.minimumNetWPM ?? null,
       minimumWPM: score.minimumWPM ?? null,
-      deductionPerError: (delhiPoliceHcmProfile || delhiPoliceAwotpoProfile) ? 1 : null,
+      deductionPerError: delhiPoliceHcmProfile ? 1 : null,
       marksObtained: score.marksObtained ?? null,
       maximumMarks: score.maximumMarks ?? null,
       minimumMarks: score.minimumMarks ?? null,
