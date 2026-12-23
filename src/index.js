@@ -1117,8 +1117,8 @@ app.get('/api/admin/audit-logs', authMiddleware, adminMiddleware, async (c) => {
 });
 
 app.get('/api/admin/exam-profiles', authMiddleware, adminMiddleware, async (c) => {
-  const profiles = await c.get('db').prepare('SELECT sp.id, sp.user_id, u.name AS student_name, u.email AS student_email, sp.exam_id, e.code AS exam_code, e.name AS exam_name, sp.language, sp.keyboard, sp.priority, sp.qualification, sp.progress, sp.status, sp.plan, sp.profile_completion, sp.created_at, sp.updated_at FROM student_profiles sp JOIN users u ON u.id = sp.user_id JOIN examinations e ON e.id = sp.exam_id ORDER BY sp.created_at DESC LIMIT 250').all();
-  return c.json({ success: true, profiles: profiles.results || [] });
+  const profiles = await c.get('db').prepare('SELECT sp.id, sp.user_id, u.name AS student_name, u.email AS student_email, sp.exam_id, e.code AS exam_code, e.name AS exam_name, e.status AS exam_status, sp.language, sp.keyboard, sp.priority, sp.qualification, sp.progress, sp.status, sp.plan, sp.profile_completion, sp.created_at, sp.updated_at FROM student_profiles sp JOIN users u ON u.id = sp.user_id JOIN examinations e ON e.id = sp.exam_id ORDER BY sp.created_at DESC LIMIT 250').all();
+  return c.json({ success: true, profiles: (profiles.results || []).filter(profile => profile.exam_status === 'active' && isApprovedExamProfileCode(profile.exam_code)) });
 });
 
 app.get('/api/admin/exams', authMiddleware, adminMiddleware, async (c) => {
