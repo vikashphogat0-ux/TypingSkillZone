@@ -149,6 +149,8 @@ test('CAPF five-percent forgiveness retains its fractional allowance instead of 
   const score=evaluateNativeExamTyping({analysis:analysis({typedWords:101,fullMistakes:6,wordErrorCount:6}),typedText:'x'.repeat(505),durationSeconds:600,profile});
   assert.equal(score.errorCount,6);
   assert.equal(score.netWPM,9.15);
+  const strokeBased=evaluateNativeExamTyping({analysis:analysis({typedWords:10,fullMistakes:6,wordErrorCount:6}),typedText:'x'.repeat(500),durationSeconds:600,profile});
+  assert.equal(strokeBased.netWPM,9);
 });
 
 test('CAPF direct scoring applies the five-percent exemption and ten-word penalty', () => {
@@ -187,7 +189,7 @@ test('CAPF force-specific input modes flow into the timed simulator policy', () 
   assert.deepEqual(ssbPolicy.allowedModes,['paper-to-screen','screen-to-screen']);
   assert.equal(ssbPolicy.userMayChoose,true);
   const rows=getEvaluationPresentation({code:'CAPF_DIRECT_2024_ITBP_HCM_EN'});
-  assert.ok(rows.some(([label,value])=>label==='Force preset'&&value.includes('word Backspace')));
+  assert.ok(rows.some(([label,value])=>label==='Force preset'&&value.includes('disabled Backspace')));
 });
 
 test('SSB timed setup exposes the permitted alternate interface instead of silently locking it away', async () => {
