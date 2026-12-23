@@ -140,10 +140,10 @@ export function validateUpPoliceTypingPassage(examOrCode, content, format) {
     return 'This UP Police profile does not support the selected passage format.';
   }
   const text = String(content ?? '');
+  const wordCount = text.trim() ? text.trim().split(/\s+/u).length : 0;
   if (selected.language === 'Hindi' && /[A-Za-z]/u.test(text) && !/[\u0900-\u097F]/u.test(text)) {
     return 'UP Police Hindi typing passages must contain Unicode Hindi text.';
   }
-  const wordCount = text.trim() ? text.trim().split(/\s+/u).length : 0;
   if (wordCount < Number(selected.minimumPassageWords || 0)) {
     return 'UP Police passage must contain at least ' + selected.minimumPassageWords + ' words for this profile.';
   }
