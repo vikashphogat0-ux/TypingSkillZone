@@ -287,7 +287,7 @@ const CAPF_DIRECT_2024_FORCES = [
 ];
 
 const CAPF_FORCE_PRESETS = Object.freeze({
-  BSF: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Paper-to-screen as specified in the supplied CAPF profile rules.', backspaceRule: 'disabled', backspaceStatus: 'Backspace disabled per the user-confirmed BSF setup.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
+  BSF: { passageFormats: ['continuous'], inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Paper-to-screen as specified in the supplied CAPF profile rules.', backspaceRule: 'disabled', backspaceStatus: 'Backspace disabled per the user-confirmed BSF setup.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
   CRPF: { inputMode: 'paper-to-screen', inputModeOptions: ['screen-to-screen', 'paper-to-screen'], inputModeStatus: 'Blind split-screen or paper-to-screen, as specified in the supplied CRPF profile rules.', backspaceRule: 'disabled', backspaceStatus: 'Backspace disabled in the supplied standard CRPF typing rules.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
   CISF: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Paper-to-screen as specified in the supplied CAPF profile rules.', backspaceRule: 'disabled', backspaceStatus: 'Usually disabled or restricted in strict mode; confirm the sitting instructions. Disabled is the simulator default.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
   ITBP: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Paper-to-screen as specified in the supplied CAPF profile rules.', backspaceRule: 'disabled', backspaceStatus: 'Usually disabled or restricted in exam mode; confirm the admit-card instructions. Disabled is the simulator default.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
@@ -335,7 +335,6 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       backspaceStatus: preset.backspaceStatus,
       editingControlsStatus: 'Delete and arrow-key behaviour is not specified in the supplied force rules; both are disabled as simulator defaults.',
       passageWordTarget: hindi ? 300 : 350,
-      minimumPassageWords: hindi ? 300 : 350,
       passageSizeStatus: 'Approximate passage target from the supplied rules; not a hard disqualification gate.',
       deleteAllowed: preset.deleteAllowed,
       arrowKeysAllowed: preset.arrowKeysAllowed,
@@ -380,7 +379,6 @@ for (const language of ['EN', 'HI']) {
     deleteAllowed: false, arrowKeysAllowed: false,
     editingControlsStatus: 'Delete and arrow-key behaviour is not specified; disabled as simulator defaults.',
     passageWordTarget: hindi ? 300 : 350,
-    minimumPassageWords: hindi ? 300 : 350,
     passageSizeStatus: 'Approximate common CAPF passage target; not a hard disqualification gate.',
     pasteDisabled: true, retypeAllowed: false,
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
