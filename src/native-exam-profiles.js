@@ -23,6 +23,74 @@ const SSC_DEO_A_CATEGORY_LIMITS = Object.freeze({
 });
 
 const nativeProfiles = {
+  SSC_CHSL_2026_LDC_JSA_EN: freezeProfile({
+    code: 'SSC_CHSL_2026_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    name: 'SSC CHSL 2026 — LDC/JSA English', language: 'English', recruitmentCycle: 'CHSLE 2026',
+    profileVersion: 1, durationSeconds: 600, scribeDurationSeconds: 900,
+    minimumWpm: 35, minimumKeystrokesPerHour: 10500,
+    speedBasis: 'correct_key_depressions_per_hour; 5 key depressions per word equivalent',
+    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+    languageChoiceLocked: true, keyboardPolicy: 'English medium selected in application; simulator English keyboard',
+    inputMode: 'screen-to-screen', inputModeStatus: 'simulator_default_not_prescribed_in_ssc_notice',
+    backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
+    retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    errorClassificationStatus: 'official_ssc_revised_typing_dest_guidelines_2022',
+    errorPercentageFormulaStatus: 'diagnostic_only_simulator_formula; 2026 notice does not publish a category cutoff or denominator formula',
+    scoringStrategy: 'ssc_chsl_2026_typing_v1', practiceOnly: false,
+    sourceUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=pJRuXmZKzxHjdXlU23K98A%2Fkp99uV16cUUHPnsIVQ8mX6r5kzc1pOZecSQLk0OlY5%2FJ4T9MM%2BpJ3LVQ39Nn5jPpiTInsN5Ra1nFHqGjN3LJPEJXUcub4b76%2B2Yjtxbjw0KcFUlxAsTTler0E8o%2Bkuw%3D%3D&token=0751b216aaad6eb2457b2f2525895d3c1b08a045dff15168677420b38fe7afb1',
+    mistakeGuidelinesUrl: 'https://ssc.nic.in/SSCFileServer/PortalManagement/UploadedFiles/Important_Notice_latest_news_20062022.pdf',
+    sourceStatus: 'official_2026_notice_and_2022_mistake_guidelines_verified'
+  }),
+  SSC_CHSL_2026_LDC_JSA_HI: freezeProfile({
+    code: 'SSC_CHSL_2026_LDC_JSA_HI', family: 'SSC', authority: 'Staff Selection Commission',
+    name: 'SSC CHSL 2026 — LDC/JSA Hindi', language: 'Hindi', recruitmentCycle: 'CHSLE 2026',
+    profileVersion: 1, durationSeconds: 600, scribeDurationSeconds: 900,
+    minimumWpm: 30, minimumKeystrokesPerHour: 9000,
+    speedBasis: 'correct_key_depressions_per_hour; 5 key depressions per word equivalent',
+    keyboardOptions: ['Mangal'], defaultKeyboard: 'Mangal',
+    languageChoiceLocked: true, keyboardLockedAtStart: true,
+    keyboardPolicy: 'Mangal font only is mandatory under the 2026 SSC notice',
+    inputMode: 'screen-to-screen', inputModeStatus: 'simulator_default_not_prescribed_in_ssc_notice',
+    backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
+    retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    errorClassificationStatus: 'official_ssc_revised_typing_dest_guidelines_2022',
+    errorPercentageFormulaStatus: 'diagnostic_only_simulator_formula; 2026 notice does not publish a category cutoff or denominator formula',
+    scoringStrategy: 'ssc_chsl_2026_typing_v1', practiceOnly: false,
+    sourceUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=pJRuXmZKzxHjdXlU23K98A%2Fkp99uV16cUUHPnsIVQ8mX6r5kzc1pOZecSQLk0OlY5%2FJ4T9MM%2BpJ3LVQ39Nn5jPpiTInsN5Ra1nFHqGjN3LJPEJXUcub4b76%2B2Yjtxbjw0KcFUlxAsTTler0E8o%2Bkuw%3D%3D&token=0751b216aaad6eb2457b2f2525895d3c1b08a045dff15168677420b38fe7afb1',
+    mistakeGuidelinesUrl: 'https://ssc.nic.in/SSCFileServer/PortalManagement/UploadedFiles/Important_Notice_latest_news_20062022.pdf',
+    sourceStatus: 'official_2026_notice_and_2022_mistake_guidelines_verified'
+  }),
+  SSC_CHSL_2026_DEO_EN: freezeProfile({
+    code: 'SSC_CHSL_2026_DEO_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    name: 'SSC CHSL 2026 — DEO English Skill Test (8,000 KDPH)', language: 'English',
+    recruitmentCycle: 'CHSLE 2026', profileVersion: 1, durationSeconds: 900, scribeDurationSeconds: 1200,
+    minimumKeystrokesPerHour: 8000, targetPassageKeystrokes: { min: 2000, max: 2200 },
+    speedBasis: 'correct_key_depressions_per_hour',
+    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+    inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen', 'screen-to-screen'],
+    inputModeStatus: 'printed_matter_supplied; official notice also permits passage display on computer screen',
+    backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
+    retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'ssc_deo_keystroke_speed_v1', practiceOnly: false,
+    sourceUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=pJRuXmZKzxHjdXlU23K98A%2Fkp99uV16cUUHPnsIVQ8mX6r5kzc1pOZecSQLk0OlY5%2FJ4T9MM%2BpJ3LVQ39Nn5jPpiTInsN5Ra1nFHqGjN3LJPEJXUcub4b76%2B2Yjtxbjw0KcFUlxAsTTler0E8o%2Bkuw%3D%3D&token=0751b216aaad6eb2457b2f2525895d3c1b08a045dff15168677420b38fe7afb1',
+    sourceStatus: 'official_2026_notice_verified'
+  }),
+  SSC_CHSL_2026_DEO_A_EN: freezeProfile({
+    code: 'SSC_CHSL_2026_DEO_A_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    name: 'SSC CHSL 2026 — DEO Grade A English Skill Test (15,000 KDPH)', language: 'English',
+    recruitmentCycle: 'CHSLE 2026', profileVersion: 1, durationSeconds: 900, scribeDurationSeconds: 1200,
+    minimumKeystrokesPerHour: 15000, targetPassageKeystrokes: { min: 3700, max: 4000 },
+    speedBasis: 'correct_key_depressions_per_hour',
+    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+    inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen', 'screen-to-screen'],
+    inputModeStatus: 'printed_matter_supplied; official notice also permits passage display on computer screen',
+    backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
+    retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'ssc_deo_keystroke_speed_v1', practiceOnly: false,
+    sourceUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=pJRuXmZKzxHjdXlU23K98A%2Fkp99uV16cUUHPnsIVQ8mX6r5kzc1pOZecSQLk0OlY5%2FJ4T9MM%2BpJ3LVQ39Nn5jPpiTInsN5Ra1nFHqGjN3LJPEJXUcub4b76%2B2Yjtxbjw0KcFUlxAsTTler0E8o%2Bkuw%3D%3D&token=0751b216aaad6eb2457b2f2525895d3c1b08a045dff15168677420b38fe7afb1',
+    sourceStatus: 'official_2026_notice_verified'
+  }),
+
   SSC_CHSL_2025_LDC_JSA_EN: freezeProfile({
     code: 'SSC_CHSL_2025_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2025 — LDC/JSA English', language: 'English', recruitmentCycle: 'CHSLE 2025',
@@ -253,7 +321,18 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   let correctKeystrokesPerHour = null;
   let requiredSpeed = profile.minimumWpm ?? profile.minimumNetWpm ?? null;
 
-  if (profile.scoringStrategy === 'ssc_typing_error_percentage_v1') {
+  if (profile.scoringStrategy === 'ssc_chsl_2026_typing_v1') {
+    const characterStats = analysis.characterStats || {};
+    const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
+    correctKeystrokesPerHour = Number((correctCharacters / minutes * 60).toFixed(2));
+    grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
+    netWPM = Number((correctKeystrokesPerHour / 300).toFixed(2));
+    errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
+    accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
+    speedGateMet = correctKeystrokesPerHour >= profile.minimumKeystrokesPerHour;
+    qualified = speedGateMet;
+    requiredSpeed = profile.minimumKeystrokesPerHour;
+  } else if (profile.scoringStrategy === 'ssc_typing_error_percentage_v1') {
     errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
     const limit = categoryLimit(profile, category);
     errorGateMet = errorPercentageValue <= limit;
