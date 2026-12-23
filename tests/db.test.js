@@ -17,3 +17,13 @@ test('createDb rejects a missing or invalid D1 binding', () => {
 test('createDb does not accept a database URL in place of a D1 binding', () => {
   assert.throws(() => createDb('postgresql://user:pass@example.test/database'), /Cloudflare D1 binding DB is not configured/);
 });
+
+test('runtime dependencies stay D1-only and use a patched Hono release', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  const lock = JSON.parse(await readFile(new URL('../package-lock.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.dependencies['@neondatabase/serverless'], undefined);
+  assert.equal(lock.packages['node_modules/@neondatabase/serverless'], undefined);
+  assert.ok(manifest.dependencies.hono);
+  assert.ok(['4.13.26','4.13.27','4.13.28'].includes(lock.packages['node_modules/hono'].version));
+});
