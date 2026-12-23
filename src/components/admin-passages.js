@@ -2,6 +2,7 @@ import { formatPassageText, splitSourceParagraphs } from './passage-formatting.j
 import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
 import { getAhcTypingProfile } from '../ahc-typing-config.js';
+import { getNativeExamProfile } from '../native-exam-profiles.js';
 
 (() => {
 'use strict';
@@ -10,7 +11,7 @@ const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{retur
 const months=['','January','February','March','April','May','June','July','August','September','October','November','December'];
 const names={normal:'Normal English',continuous:'Continuous',paragraph:'Para format',tabbed:'Tab & Para',linebreak:'Enter / line break',custom:'Custom'};
 const defaults={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180};
-const passageFontStacks={auto:'auto','ibm-plex-mono':'"IBM Plex Mono",monospace',arial:'Arial,sans-serif','courier-new':'"Courier New",monospace','noto-sans-devanagari':'"Noto Sans Devanagari",Mangal,sans-serif',mangal:'Mangal,"Noto Sans Devanagari",sans-serif'};
+const passageFontStacks={auto:'auto','times-new-roman':'"Times New Roman",Times,serif','ibm-plex-mono':'"IBM Plex Mono",monospace',arial:'Arial,sans-serif','courier-new':'"Courier New",monospace','noto-sans-devanagari':'"Noto Sans Devanagari",Mangal,sans-serif',mangal:'Mangal,"Noto Sans Devanagari",sans-serif'};
 function resolvePassageFont(language,choice='auto'){
  if(choice&&choice!=='auto'&&passageFontStacks[choice])return passageFontStacks[choice];
  return /hindi|devanagari/i.test(String(language||''))?passageFontStacks['noto-sans-devanagari']:passageFontStacks['ibm-plex-mono'];
@@ -19,7 +20,7 @@ const MAX_SOURCE_FILES=20,MAX_PASSAGE_CANDIDATES=100,IMPORT_BATCH_SIZE=10;
 let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1;
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
-function applyAhcFontRule(){const profile=getAhcTypingProfile(currentExam()),select=$('#format-font-family');if(!select)return;const isHindi=profile?.language==='Hindi',fontFamily=isHindi?'mangal':'auto';if(isHindi){select.value='mangal';select.disabled=true;}else{if(select.disabled&&select.value==='mangal')select.value='auto';select.disabled=false;}queue.forEach(item=>{if(item&&!item.error)item.config={...(item.config||defaults),fontFamily};});if(currentItem()&&!currentItem().error)currentItem().config={...(currentItem().config||defaults),fontFamily};}
+function applyProfileFontRule(){const exam=currentExam(),ahc=getAhcTypingProfile(exam),native=getNativeExamProfile(exam),select=$('#format-font-family');if(!select)return;let allowed=null,defaultFont='auto',locked=false;if(ahc){allowed=ahc.language==='Hindi'?['mangal']:['auto'];defaultFont=ahc.language==='Hindi'?'mangal':'auto';locked=ahc.language==='Hindi';}else if(native?.family==='CAPF'){allowed=native.fontFamilyOptions||['times-new-roman'];defaultFont=native.defaultFontFamily||allowed[0];locked=native.fontFamilyLocked===true;}else{select.disabled=false;if(['mangal','times-new-roman'].includes(select.value))select.value='auto';return;}const existing=currentItem()?.config?.fontFamily||select.value;const fontFamily=allowed.includes(existing)?existing:defaultFont;select.value=fontFamily;select.disabled=locked;queue.forEach(item=>{if(item&&!item.error){const current=item.config?.fontFamily;item.config={...(item.config||defaults),fontFamily:allowed.includes(current)?current:fontFamily};}});if(currentItem()&&!currentItem().error)currentItem().config={...(currentItem().config||defaults),fontFamily};}
 const textSource=()=>$('#passage-source-content').value||'';
 const examText=()=>$('#passage-content').value||'';
 const format=()=>document.querySelector('input[name="passage-format"]:checked')?.value||'continuous';
@@ -354,7 +355,7 @@ function selectQueue(index){
  $('#passage-title-auto').checked=item.titleMode!=='manual';$('#passage-title').value=item.titleMode==='manual'?item.title:generatedPassageTitle(previewPassageNumber(index));$('#passage-title').readOnly=$('#passage-title-auto').checked;
  $('#source-edit-approval').hidden=true;$('#source-change-reason').value='';
  $('#passage-language').value=currentExam()?.language||'';
- applyAhcFontRule();
+ applyProfileFontRule();
  $('#passage-duration').value='';
  radio(item.format);setConfig(item.config||defaults);updateSourceLock();setSourceMeta(item);renderStructuredReview(item);renderMetrics();renderPreview();updateQueue();setStep(1);
 }
@@ -493,7 +494,7 @@ async function loadExams(){
  if(otherGroup.children.length)main.add(otherGroup);
  if(exams.length)main.value=String(exams[0].id);
  $('#passage-language').value=currentExam()?.language||'';
- applyAhcFontRule();
+ applyProfileFontRule();
  applyExamFormatRules();
  updateExamGuidance();
  await refreshNextNumber();
@@ -672,7 +673,7 @@ function bind(){
  $('#studio-new').addEventListener('click',()=>{queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
  $('#passage-exam').addEventListener('change',async()=>{
   $('#passage-language').value=currentExam()?.language||'';
- applyAhcFontRule();
+ applyProfileFontRule();
   applyExamFormatRules();
   $('#passage-number').value='';
   if($('#format-font-family').value==='auto')renderPreview();
