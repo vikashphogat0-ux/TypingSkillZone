@@ -27,7 +27,7 @@ const analysis = ({
 
 test('native catalogue contains only SSC, Railway and CAPF; Delhi Police remains dedicated', () => {
   const profiles = Object.values(NATIVE_EXAM_PROFILES);
-  assert.equal(profiles.length, 17);
+  assert.equal(profiles.length, 18);
   assert.deepEqual(new Set(profiles.map(profile => profile.family)), new Set(['SSC', 'RAILWAY', 'CAPF']));
   assert.ok(profiles.every(profile => profile.profileVersion === 1));
   assert.ok(profiles.every(profile => profile.sourceUrl && profile.sourceStatus));
@@ -83,6 +83,18 @@ test('SSC DEO Grade A checks correct key depressions per hour and distinct categ
   assert.equal(result.speedGateMet, true);
   assert.equal(result.maximumErrorPercentage, 5);
   assert.equal(profile.durationSeconds, 900);
+});
+
+test('SSC standard DEO uses the 8,000 KDPH gate without borrowing Grade A error limits', () => {
+  const profile = getNativeExamProfile('SSC_CHSL_2025_DEO_EN');
+  const result = evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:400,typedWords:400,correctCharacters:2000}),
+    typedText:'x'.repeat(2000),durationSeconds:900,profile,candidateCategory:'UR'
+  });
+  assert.equal(profile.minimumKeystrokesPerHour,8000);
+  assert.equal(result.correctKeystrokesPerHour,8000);
+  assert.equal(result.qualified,true);
+  assert.equal(profile.maximumErrorPercentage,undefined);
 });
 
 test('RRB NTPC English and Hindi enforce passage minima, 5 percent relaxation and net speed formula', () => {
