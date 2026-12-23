@@ -726,10 +726,13 @@ function recordTextInput(previousValue,nextValue){
 }
 function handleKeydown(event){
  if(state.status!=='running'||event.isComposing||state.isComposing)return;
+ if(testConfig.ctrlAllowed===false&&(event.key==='Control'||event.key==='Meta')){event.preventDefault();return;}
  if(event.ctrlKey||event.metaKey){
+  if(testConfig.ctrlAllowed===false){event.preventDefault();return;}
   if(testConfig.pasteDisabled&&['c','v','x','a'].includes(event.key.toLowerCase())){event.preventDefault();toast('Copy, paste and cut are disabled for this test.');}
   return;
  }
+ if(event.key==='Escape'&&testConfig.escapeAllowed===false){event.preventDefault();return;}
  if(event.key===' '&&testConfig.blockDoubleSpaces&&state.typedText.endsWith(' ')){event.preventDefault();return;}
  if(event.key==='Backspace'){
   if(!testConfig.backspaceAllowed){event.preventDefault();return;}
@@ -754,9 +757,10 @@ function handleKeydown(event){
   return;
  }
  if(event.key.startsWith('Arrow')){if(!testConfig.arrowKeysAllowed)event.preventDefault();return;}
- if(event.key==='Tab'){event.preventDefault();if(!state.startTime)startTimer();state.inputMetrics.tabPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\t';renderPassage();renderTyped();updateStats();return;}
+ if(event.key==='Tab'){event.preventDefault();if(testConfig.tabAllowed===false)return;if(!state.startTime)startTimer();state.inputMetrics.tabPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\t';renderPassage();renderTyped();updateStats();return;}
  if(event.key==='Enter'){
   event.preventDefault();
+  if(testConfig.enterAllowed===false)return;
   if(testConfig.paragraphSeparatorKey==='Tab'){toast('Use Tab to separate paragraphs in this examination profile.');return;}
   if(!state.startTime)startTimer();state.inputMetrics.enterPresses+=1;state.inputMetrics.textInputEvents+=1;state.typedText+='\n';renderPassage();renderTyped();updateStats();return;
  }
@@ -845,7 +849,7 @@ async function loadTest(){
    retypeAllowed:nativeExamProfile?.retypeAllowed===true||delhiPoliceHcmProfile?.retypeAllowed===true,
    backspaceRule:nativeExamProfile?.backspaceRule||'full',blockDoubleSpaces:nativeExamProfile?.blockDoubleSpaces===true,paragraphSeparatorKey:nativeExamProfile?.paragraphSeparatorKey||null,
    maxErrors:(aiimsCreProfile||ahcTypingProfile)?null:(passage.max_errors===null?null:Number(passage.max_errors)),
-   backspaceAllowed:nativeExamProfile?nativeExamProfile.backspaceRule!=='disabled':(delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?true:(aiimsCreProfile||ahcTypingProfile)?(ahcTypingProfile?.backspaceAllowed??aiimsCreProfile.backspaceAllowed)!==false:Number(passage.backspace_allowed)!==0,deleteAllowed:nativeExamProfile?nativeExamProfile.deleteAllowed:(delhiPoliceHcmProfile?delhiPoliceHcmProfile.deleteAllowed:(aiimsCreProfile||ahcTypingProfile)?false:delhiPoliceAwotpoProfile?true:Number(passage.delete_allowed)===1),
+   backspaceAllowed:nativeExamProfile?nativeExamProfile.backspaceRule!=='disabled':(delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?true:(aiimsCreProfile||ahcTypingProfile)?(ahcTypingProfile?.backspaceAllowed??aiimsCreProfile.backspaceAllowed)!==false:Number(passage.backspace_allowed)!==0,enterAllowed:ahcTypingProfile?.enterAllowed!==false,tabAllowed:ahcTypingProfile?.tabAllowed!==false,escapeAllowed:ahcTypingProfile?.escapeAllowed!==false,ctrlAllowed:ahcTypingProfile?.ctrlAllowed!==false,deleteAllowed:nativeExamProfile?nativeExamProfile.deleteAllowed:(delhiPoliceHcmProfile?delhiPoliceHcmProfile.deleteAllowed:(aiimsCreProfile||ahcTypingProfile)?false:delhiPoliceAwotpoProfile?true:Number(passage.delete_allowed)===1),
    arrowKeysAllowed:nativeExamProfile?nativeExamProfile.arrowKeysAllowed===true:(delhiPoliceHcmProfile?delhiPoliceHcmProfile.arrowKeysAllowed:(aiimsCreProfile||ahcTypingProfile)?false:Number(passage.arrow_keys_allowed)===1),pasteDisabled:nativeExamProfile?nativeExamProfile.pasteDisabled!==false:(aiimsCreProfile||ahcTypingProfile)?true:Number(passage.paste_disabled)!==0,
    showErrorsLive:nativeExamProfile?nativeExamProfile.errorHighlightingEnabled===true:(aiimsCreProfile||ahcTypingProfile||upPoliceProfile||delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?false:Number(passage.show_errors_live)!==0,
    evaluationMode:(nativeExamProfile||aiimsCreProfile||ahcTypingProfile||upPoliceProfile||delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?'word':passage.evaluation_mode==='word'?'word':'character',
