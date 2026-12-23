@@ -87,7 +87,7 @@ test('activates existing Delhi Police HCM English and Hindi source profiles thro
   }
 });
 
-test('Delhi Police HCM source profiles are verified against user-supplied practice rules without requiring official recruitment verification', () => {
+test('Delhi Police HCM source profiles accept the official 2025 recruitment-rule verification', () => {
   for (const [slug, language] of [
     ['delhi-police-hcm-english-typing-skill-test', 'English'],
     ['delhi-police-hcm-hindi-typing-skill-test', 'Hindi']
@@ -100,7 +100,7 @@ test('Delhi Police HCM source profiles are verified against user-supplied practi
       nativePracticeEngine: true,
       nativePracticeProfiles: [{ code: language === 'Hindi' ? 'DELHI_POLICE_HCM_HI' : 'DELHI_POLICE_HCM_EN' }],
       ar_practice_configuration: config,
-      official_rules: { status: 'not_required_for_user_supplied_practice' }
+      official_rules: { status: 'official_notice_verified', verification_scope: 'recruitment_rules_only' }
     });
     assert.equal(compatibility.canActivate, true, slug);
     assert.equal(compatibility.activationMode, 'native_delhi_police_hcm');
