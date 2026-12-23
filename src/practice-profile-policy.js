@@ -64,7 +64,8 @@ export function getEvaluationPresentation(exam = {}) {
         ['Test passage', native.targetPassageKeystrokes ? native.targetPassageKeystrokes.min.toLocaleString('en-IN') + '–' + native.targetPassageKeystrokes.max.toLocaleString('en-IN') + ' key depressions' : 'Passage length per notice'],
         ['Mistake allowance', native.maximumErrorPercentage == null ? 'No separate category error ceiling specified; correct-entry speed is the gate' : 'UR 5%; other listed categories 7% (CHSLE 2025 FRTA)'],
         ['Duration', '15 minutes'],
-        ['Scoring basis', 'Correctly entered key depressions, not WPM']
+        ['Scoring basis', 'Correctly entered key depressions, not WPM'],
+        ...(native.scribeDurationSeconds ? [['Scribe duration', (native.scribeDurationSeconds / 60) + ' minutes where officially eligible']] : [])
       );
     } else if (native.scoringStrategy === 'rrb_ntpc_cbtst_v1') {
       rows.push(
