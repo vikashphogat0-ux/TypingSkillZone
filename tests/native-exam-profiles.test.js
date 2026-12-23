@@ -276,8 +276,8 @@ test('profile presentation explains source-backed SSC, Railway and CAPF rules', 
 });
 
 test('Delhi Police HCM source provenance is official 2025 notice for both languages', () => {
-  assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').sourceStatus,'official_2025_notice_verified');
-  assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_HI').sourceStatus,'official_2025_notice_verified');
+  assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').sourceStatus,'official_notice_linked_scoring_rules_not_verified');
+  assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_HI').sourceStatus,'official_notice_linked_scoring_rules_not_verified');
 });
 
 test('RRB retyping is available within one session and included in server-side scoring', async () => {
