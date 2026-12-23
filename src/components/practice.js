@@ -1,11 +1,12 @@
-(() => {
-'use strict';
-const $=s=>document.querySelector(s);
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
 import { getAhcTypingProfile } from '../ahc-typing-config.js';
 import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
 import { getNativeExamProfile } from '../native-exam-profiles.js';
 import { getUpPoliceTypingProfile } from '../up-police-typing-config.js';
+
+(() => {
+'use strict';
+const $=s=>document.querySelector(s);
 const api=window.TSZStudent.api,show=window.TSZStudent.showNotice;
 let profiles=[],exams=[],examById=new Map();
 const message=$('#profile-message');
@@ -32,7 +33,8 @@ function setExamFields(){
  const options=getKeyboardOptions(exam);
  keyboard.replaceChildren(new Option('Select keyboard layout',''));
  options.forEach(option=>keyboard.add(new Option(option.label,option.value)));
- if(options.length===1)keyboard.value=options[0].value;
+ const preferred=options.find(option=>option.value.toLowerCase()===String(exam?.keyboard||'').toLowerCase());
+ if(preferred)keyboard.value=preferred.value;else if(options.length===1)keyboard.value=options[0].value;
  const hasRestrictedOption=options.some(option=>option.branchPermittedOnly);
  $('#profile-keyboard-note').textContent=hasRestrictedOption?'Some keyboard layouts require permission from the relevant exam branch or authority.':'';
  $('#profile-kruti-confirm-wrap').hidden=true;
