@@ -537,6 +537,9 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('Native examination duration must be positive.');
   const minutes = duration / 60;
   const counts = countsOf(analysis);
+  if (profile.scoringStrategy === 'rrb_ntpc_cbtst_v1' && profile.requireFullPassageCompletion !== true) {
+    counts.fullErrors = Math.max(0, counts.fullErrors - counts.unattemptedWords);
+  }
   const typedKeystrokes = countKeystrokes(String(typedText ?? ''));
   let grossWPM = Number((counts.typedWords / minutes).toFixed(2));
   const category = String(candidateCategory || 'UR').toUpperCase();
