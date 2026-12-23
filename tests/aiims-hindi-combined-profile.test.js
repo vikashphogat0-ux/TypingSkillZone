@@ -35,10 +35,13 @@ test('student profile UI enforces AIIMS keyboard selection and explicit Kruti br
   const markup=await readFile(new URL('../practice.html',import.meta.url),'utf8');
   const api=await readFile(new URL('../src/index.js',import.meta.url),'utf8');
   assert.match(markup,/<select id=\"profile-keyboard\"/);
-  assert.match(practice,/keyboard_options/);
-  assert.match(markup,/My AIIMS branch permits Kruti Dev 010/);
+  assert.match(practice,/getAiimsCreProfile/);
+  assert.match(practice,/getDelhiPoliceHcmProfile/);
+  assert.match(practice,/getNativeExamProfile/);
+  assert.match(practice,/branchPermittedOnly/);
+  assert.match(markup,/My exam branch or authority permits this keyboard layout/);
   assert.match(api,/data\.krutiDevBranchPermitted !== true/);
-  assert.match(api,/Kruti Dev 010 requires explicit branch-permission confirmation/);
+  assert.match(api,/relevant exam branch or authority permits it/);
 });
 
 test('AIIMS Hindi selected keyboard is carried into passage and test screens', async () => {
