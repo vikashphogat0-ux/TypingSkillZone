@@ -30,7 +30,6 @@ export function resolveTimedSessionPolicy({ exam = {}, attemptMode = 'exam' } = 
   const ahc = getAhcTypingProfile(exam);
   const hcm = getDelhiPoliceHcmProfile(exam);
   const awotpo = getDelhiPoliceAwotpoProfile(exam);
-  const awotpo = getDelhiPoliceAwotpoProfile(exam);
 
   const configuredDuration = mock && native?.mockDurationSeconds
     ? native.mockDurationSeconds
