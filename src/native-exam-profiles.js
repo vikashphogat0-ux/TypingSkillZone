@@ -588,9 +588,10 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     qualified = speedGateMet && errorGateMet;
     requiredSpeed = profile.minimumKeystrokesPerHour;
   } else if (profile.scoringStrategy === 'rrb_ntpc_cbtst_v1') {
-    errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.typedWords || counts.referenceWords);
+    const scoredFullErrors = Math.max(0, counts.fullErrors - (profile.requireFullPassageCompletion === true ? 0 : counts.unattemptedWords));
+    errorPercentageValue = errorPercentage(scoredFullErrors, counts.halfErrors, counts.typedWords || counts.referenceWords);
     const ignoredErrors = (counts.typedWords || 0) * profile.errorRelaxationPercentage / 100;
-    const finalErrors = Math.max(0, counts.fullErrors + counts.halfErrors / 2 - ignoredErrors);
+    const finalErrors = Math.max(0, scoredFullErrors + counts.halfErrors / 2 - ignoredErrors);
     netWPM = Number((Math.max(0, counts.typedWords - finalErrors * 10) / minutes).toFixed(2));
     accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(2)) : 0;
     speedGateMet = netWPM >= profile.minimumNetWpm;
