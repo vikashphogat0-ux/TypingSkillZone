@@ -318,13 +318,14 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       errorAllowancePercentage: 5, excessErrorPenaltyWords: 10,
       errorClassificationStatus: 'one_whole_word_mistake_per_affected_word; half_mistakes_not_used',
       errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
-      keyboardOptions, defaultKeyboard: hindi ? (force === 'BSF' || force === 'CRPF' ? 'Mangal InScript' : null) : 'English (US)',
+      keyboardOptions, defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
+      fontFamilyOptions: hindi ? ['mangal'] : force === 'SSB' ? ['times-new-roman'] : ['times-new-roman', 'arial'],
+      defaultFontFamily: hindi ? 'mangal' : 'times-new-roman',
+      fontFamilyLocked: hindi || force === 'SSB',
       keyboardPolicy: hindi
-        ? force === 'BSF'
-          ? 'Mangal font with the supplied Inscript or Remington Gail layout variants.'
-          : force === 'CRPF'
-            ? 'Mangal font with Inscript/Remington Gail, or Kruti Dev 010 (Remington) as listed in the supplied CRPF rules.'
-            : 'Mangal font; this force-specific source does not establish a physical keyboard layout. No layout is locked by this profile.'
+        ? force === 'SSB'
+          ? 'Mangal font with Inscript and Remington GAIL; Kruti Dev 010 is an additional SSB option.'
+          : 'Mangal font with Inscript and Remington GAIL options.'
         : 'English QWERTY keyboard.',
       keyboardLockedAtStart: true,
       inputMode: preset.inputMode,
@@ -365,9 +366,12 @@ for (const language of ['EN', 'HI']) {
     errorAllowancePercentage: 5, excessErrorPenaltyWords: 10,
     errorClassificationStatus: 'whole_word_mistakes_only; half_mistakes_disabled',
     errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
-    keyboardOptions: hindi ? [] : ['English (US)'],
-    defaultKeyboard: hindi ? null : 'English (US)',
-    keyboardPolicy: hindi ? 'Mangal font; joint-specific physical keyboard layout is not stated and is not locked.' : 'English QWERTY keyboard.',
+    keyboardOptions: hindi ? ['Mangal InScript', 'Remington GAIL'] : ['English (US)'],
+    defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
+    keyboardPolicy: hindi ? 'Mangal font with Inscript and Remington GAIL options.' : 'English QWERTY keyboard.',
+    fontFamilyOptions: hindi ? ['mangal'] : ['times-new-roman', 'arial'],
+    defaultFontFamily: hindi ? 'mangal' : 'times-new-roman',
+    fontFamilyLocked: hindi,
     keyboardLockedAtStart: true,
     inputMode: 'screen-to-screen',
     inputModeOptions: ['screen-to-screen', 'paper-to-screen'],
