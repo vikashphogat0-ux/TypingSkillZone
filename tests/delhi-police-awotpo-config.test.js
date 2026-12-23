@@ -25,22 +25,22 @@ function analysis({errors = 0} = {}) {
 test('Delhi Police AWO/TPO 2025 profile uses the official English word-processing scope', () => {
   const profile = getDelhiPoliceAwotpoProfile('DELHI_POLICE_HC_AWOTPO_2025_EN');
   assert.equal(profile.durationSeconds, 900);
-  assert.equal(profile.minimumPassageWords, 200);
   assert.equal(profile.minimumKeystrokes, 1000);
-  assert.equal(profile.maximumErrorsExclusive, 25);
   assert.equal(profile.qualificationOnly, true);
   assert.equal(profile.language, 'English');
-  assert.equal(profile.sourceStatus, 'official_ssc_dphct_2025_notice_verified_paragraph_24');
+  assert.equal(profile.sourceStatus, 'official_ssc_dphct_2025_notice_verified_paragraph_9');
   assert.equal(getDelhiPoliceAwotpoProfile('DELHI_POLICE_HCM_EN'), null);
 });
 
-test('AWO/TPO passage must contain exactly 200 English words', () => {
+test('AWO/TPO passage validation does not invent an official word-count limit', () => {
   assert.equal(validateDelhiPoliceAwotpoPassage(DELHI_POLICE_AWOTPO_PROFILE.code, passage(200)), null);
-  assert.match(validateDelhiPoliceAwotpoPassage(DELHI_POLICE_AWOTPO_PROFILE.code, passage(199)), /exactly 200 words/);
-  assert.match(validateDelhiPoliceAwotpoPassage(DELHI_POLICE_AWOTPO_PROFILE.code, passage(201)), /exactly 200 words/);
+  assert.equal(validateDelhiPoliceAwotpoPassage(DELHI_POLICE_AWOTPO_PROFILE.code, passage(199)), null);
+  assert.equal(validateDelhiPoliceAwotpoPassage(DELHI_POLICE_AWOTPO_PROFILE.code, passage(201)), null);
+  assert.match(validateDelhiPoliceAwotpoPassage(DELHI_POLICE_AWOTPO_PROFILE.code, ''), /non-empty/);
+  assert.match(validateDelhiPoliceAwotpoPassage(DELHI_POLICE_AWOTPO_PROFILE.code, 'हिन्दी passage'), /English-only/);
 });
 
-test('AWO/TPO qualification requires 1,000 key depressions and fewer than 25 mistakes', () => {
+test('AWO/TPO qualification uses the official 1,000-key threshold without an invented error cutoff', () => {
   const exactMinimum = evaluateDelhiPoliceAwotpoTyping({
     analysis: analysis({errors: 24}),
     typedText: 'x'.repeat(1000),
@@ -48,13 +48,14 @@ test('AWO/TPO qualification requires 1,000 key depressions and fewer than 25 mis
   });
   assert.equal(exactMinimum.qualified, true);
   assert.equal(exactMinimum.minimumKeystrokesMet, true);
-  assert.equal(exactMinimum.errorGateMet, true);
+  assert.equal(exactMinimum.errorGateMet, null);
   const tooManyErrors = evaluateDelhiPoliceAwotpoTyping({
     analysis: analysis({errors: 25}),
     typedText: 'x'.repeat(1000),
     durationSeconds: 900
   });
-  assert.equal(tooManyErrors.qualified, false);
+  assert.equal(tooManyErrors.qualified, true);
+  assert.equal(tooManyErrors.errorGateMet, null);
   const tooFewKeys = evaluateDelhiPoliceAwotpoTyping({
     analysis: analysis({errors: 0}),
     typedText: 'x'.repeat(999),
@@ -64,17 +65,17 @@ test('AWO/TPO qualification requires 1,000 key depressions and fewer than 25 mis
   assert.equal(tooFewKeys.minimumKeystrokesMet, false);
 });
 
-test('AWO/TPO input mode is fixed paper-to-screen and timed for 15 minutes', () => {
+test('AWO/TPO uses a simulator-default display mode and the official 15-minute duration', () => {
   const exam = {code:DELHI_POLICE_AWOTPO_PROFILE.code};
   assert.deepEqual(getPracticeInputPolicy(exam), {
-    examMode:'paper-to-screen', allowedModes:['paper-to-screen'], userMayChoose:false
+    examMode:'screen-to-screen', allowedModes:['screen-to-screen'], userMayChoose:false
   });
   const timed = resolveTimedSessionPolicy({exam, attemptMode:'exam'});
   assert.equal(timed.isTimed, true);
   assert.equal(timed.durationSeconds, 900);
   const rows = getEvaluationPresentation(exam);
   assert.ok(rows.some(([label,value]) => label === 'Required entry' && value.includes('1,000')));
-  assert.ok(rows.some(([label,value]) => label === 'Error ceiling' && value.includes('25 or more')));
+  assert.ok(rows.some(([label,value]) => label === 'Error ceiling' && value.includes('No separate error ceiling')));
   assert.ok(rows.some(([label,value]) => label === 'Input restrictions' && value.includes('not specified')));
 });
 
@@ -88,8 +89,8 @@ test('AWO/TPO D1 seed stores its cycle, source and qualifying-only policy', asyn
   const { readFile } = await import('node:fs/promises');
   const migration = await readFile(new URL('../migrations/0024_native_ready_exam_profiles.sql', import.meta.url), 'utf8');
   assert.match(migration, /DELHI_POLICE_HC_AWOTPO_2025_EN/);
-  assert.match(migration, /exact_passage_words/);
-  assert.match(migration, /maximum_errors_exclusive/);
+  assert.match(migration, /minimum_key_depressions/);
+  assert.match(migration, /error_policy_status/);
   assert.match(migration, /Notice_of_DPHCT_2025\.pdf/);
   assert.match(migration, /"qualification":"qualifying_only"/);
 });
@@ -102,5 +103,5 @@ test('AWO/TPO is wired into the client typing engine and server-authoritative sa
   assert.match(api, /evaluateDelhiPoliceAwotpoTyping/);
   assert.match(engine, /getDelhiPoliceAwotpoProfile/);
   assert.match(engine, /evaluateDelhiPoliceAwotpoTyping/);
-  assert.match(engine, /1,000 key depressions in 15 minutes/);
+  assert.match(engine, /No official error cutoff; errors are diagnostic only/);
 });
