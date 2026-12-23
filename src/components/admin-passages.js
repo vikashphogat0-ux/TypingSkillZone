@@ -2,7 +2,7 @@ import { formatPassageText, splitSourceParagraphs } from './passage-formatting.j
 import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
 import { getAhcTypingProfile } from '../ahc-typing-config.js';
-import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
+import { getDelhiPoliceHcmProfile, validateDelhiPoliceHcmPassage } from '../delhi-police-hcm-config.js';
 import { getNativeExamProfile, validateNativeExamPassage } from '../native-exam-profiles.js';
 import { getUpPoliceTypingProfile, validateUpPoliceTypingPassage } from '../up-police-typing-config.js';
 
@@ -213,9 +213,9 @@ function renderPreview(){
  const m=metrics(source);$('#preview-metrics').textContent=m.words+' words · '+m.chars+' characters · '+m.paragraphs+' paragraphs';
 }
 function updateExamGuidance(){
- const node=$('#aiims-profile-guidance'),exam=currentExam(),aiims=getAiimsCreProfile(exam),ahc=getAhcTypingProfile(exam),upPolice=getUpPoliceTypingProfile(exam),native=getNativeExamProfile(exam);
+ const node=$('#aiims-profile-guidance'),exam=currentExam(),aiims=getAiimsCreProfile(exam),ahc=getAhcTypingProfile(exam),delhiHcm=getDelhiPoliceHcmProfile(exam),upPolice=getUpPoliceTypingProfile(exam),native=getNativeExamProfile(exam);
  node.replaceChildren();
- if(!aiims&&!ahc&&!upPolice&&!native){node.hidden=true;return;}
+ if(!aiims&&!ahc&&!delhiHcm&&!upPolice&&!native){node.hidden=true;return;}
  let lines=[],headingText='',valid=false,progressText='';
  if(aiims){
   const strokes=countKeystrokes(examText());
@@ -230,6 +230,12 @@ function updateExamGuidance(){
   headingText='TypingSkillZone AHC timed-practice requirements';
   progressText='Current examination text: '+words.toLocaleString('en-IN')+' / '+ahc.targetWords.toLocaleString('en-IN')+' words';
   valid=words>=ahc.targetWords&&ahc.passageFormats.includes(format())&&(!ahc.keyboardOptions.length||String(exam?.keyboard||'').includes('Mangal Inscript'));
+ } else if(delhiHcm){
+  const words=metrics(examText()).words,strokes=countKeystrokes(examText());
+  lines=['Duration: 10 minutes','Minimum passage: '+delhiHcm.minimumWords+' words and '+delhiHcm.minimumKeystrokes.toLocaleString('en-IN')+' text units','Minimum speed: '+delhiHcm.minimumNetWpm+' WPM','Marks: '+delhiHcm.maximumMarks+' total; minimum '+delhiHcm.minimumMarks,'Input mode: paper-to-screen','Backspace and early retyping: enabled','Keyboard options: '+(delhiHcm.keyboardOptions.length?delhiHcm.keyboardOptions.join(' / '):'English QWERTY'),'Passage font: '+delhiHcm.fontFamilyOptions.join(' / ')+'; default '+delhiHcm.defaultFontFamily];
+  headingText='Delhi Police HCM timed-practice requirements';
+  progressText='Current examination text: '+words.toLocaleString('en-IN')+' words · '+strokes.toLocaleString('en-IN')+' text units';
+  valid=!validateDelhiPoliceHcmPassage(exam,examText());
  } else if(upPolice){
   const words=metrics(examText()).words;
   lines=['Duration: 15 minutes','Approximate passage target: '+upPolice.targetWords+' words (not a hard gate)','Minimum net speed: '+upPolice.minimumNetWpm+' WPM','Accuracy threshold: '+upPolice.accuracyThreshold+'%','Allowed formats: '+upPolice.passageFormats.join(' / '),upPolice.keyboardOptions.length?'Keyboard options: '+upPolice.keyboardOptions.join('; '):'English keyboard: QWERTY','Interface: '+upPolice.inputModeStatus,'Backspace: '+upPolice.backspaceStatus];
@@ -267,6 +273,11 @@ function validate(){
   const keystrokes=countKeystrokes(content);
   if(!aiimsProfile.passageFormats.includes(format()))errors.push('AIIMS CRE passages must use paragraph or tabbed formatting.');
   if(keystrokes<aiimsProfile.minimumKeystrokes)errors.push('AIIMS CRE requires at least '+aiimsProfile.minimumKeystrokes.toLocaleString('en-IN')+' examination-text keystrokes. Current passage: '+keystrokes.toLocaleString('en-IN')+'.');
+ }
+ const delhiHcmProfile=getDelhiPoliceHcmProfile(exam);
+ if(delhiHcmProfile){
+  const delhiHcmError=validateDelhiPoliceHcmPassage(exam,content);
+  if(delhiHcmError)errors.push(delhiHcmError);
  }
  const upPoliceProfile=getUpPoliceTypingProfile(exam);
  if(upPoliceProfile){
