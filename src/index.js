@@ -1939,7 +1939,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const passageValidationError = validateTimedPracticePassage(profile, passage);
   if (passageValidationError) return c.json({ error: passageValidationError }, 409);
   const nativeExamConfig = getNativeExamProfile(profile);
-  const attemptMode = nativeExamConfig?.practiceOnly ? 'practice' : data.attemptMode;
+  const attemptMode = data.attemptMode;
 
   const inserted = await db.prepare(
     "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, attempt_mode, typing_started_at, status) VALUES (?, ?, ?, ?, datetime('now'), ?, NULL, 'active')"
