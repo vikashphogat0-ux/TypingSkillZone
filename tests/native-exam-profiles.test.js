@@ -6,7 +6,8 @@ import {
   NATIVE_EXAM_PROFILES,
   getNativeExamProfile,
   isApprovedNativeExamProfileCode,
-  evaluateNativeExamTyping
+  evaluateNativeExamTyping,
+  validateNativeExamPassage
 } from '../src/native-exam-profiles.js';
 import { getPracticeInputPolicy, getEvaluationPresentation } from '../src/practice-profile-policy.js';
 import { resolveTimedSessionPolicy } from '../src/timed-session-policy.js';
@@ -122,16 +123,16 @@ test('RRB NTPC CEN 06/2025 graduate and CEN 07/2025 undergraduate keep independe
   assert.equal(score.qualified,true);
 });
 
-test('CAPF direct profiles preserve each force Backspace rule and common paper-to-screen mode', () => {
+test('CAPF direct profiles preserve force-specific input modes and conservative editing defaults', () => {
   const expected={
-    BSF:['paper-to-screen','disabled',false,false],
-    CRPF:['paper-to-screen','disabled',false,false],
-    CISF:['paper-to-screen','disabled',false,false],
-    ITBP:['paper-to-screen','disabled',false,false],
-    SSB:['paper-to-screen','full',false,false],
-    AR:['paper-to-screen','disabled',false,false]
+    BSF:['paper-to-screen','disabled',false,false,['paper-to-screen']],
+    CRPF:['paper-to-screen','disabled',false,false,['paper-to-screen','screen-to-screen']],
+    CISF:['screen-to-screen','disabled',false,false,['screen-to-screen','paper-to-screen']],
+    ITBP:['screen-to-screen','disabled',false,false,['screen-to-screen','paper-to-screen']],
+    SSB:['paper-to-screen','disabled',false,false,['paper-to-screen','screen-to-screen']],
+    AR:['screen-to-screen','disabled',false,false,['screen-to-screen','paper-to-screen']]
   };
-  for(const [force,[mode,backspace,del,arrows]] of Object.entries(expected)){
+  for(const [force,[mode,backspace,del,arrows,modes]] of Object.entries(expected)){
     const enCode=force==='AR'?'CAPF_DIRECT_2024_AR_HAV_CLERK_EN':'CAPF_DIRECT_2024_'+force+'_HCM_EN';
     const hiCode=force==='AR'?'CAPF_DIRECT_2024_AR_HAV_CLERK_HI':'CAPF_DIRECT_2024_'+force+'_HCM_HI';
     const en=getNativeExamProfile(enCode), hi=getNativeExamProfile(hiCode);
@@ -140,6 +141,7 @@ test('CAPF direct profiles preserve each force Backspace rule and common paper-t
     assert.equal(en.errorAllowancePercentage,5);
     assert.equal(en.excessErrorPenaltyWords,10);
     assert.equal(en.inputMode,mode);
+    assert.deepEqual(en.inputModeOptions,modes);
     assert.equal(en.backspaceRule,backspace);
     assert.equal(en.deleteAllowed,del);
     assert.equal(en.arrowKeysAllowed,arrows);
@@ -149,6 +151,8 @@ test('CAPF direct profiles preserve each force Backspace rule and common paper-t
     if(['CISF','ITBP','SSB','AR'].includes(force)) assert.deepEqual(hi.keyboardOptions,[]);
     assert.equal(en.passageWordTarget,350);
     assert.equal(hi.passageWordTarget,300);
+    assert.equal(en.minimumPassageWords,350);
+    assert.equal(hi.minimumPassageWords,300);
     assert.match(en.editingControlsStatus,/not specified/);
   }
 });
@@ -171,6 +175,8 @@ test('CAPF direct scoring applies the five-percent exemption and ten-word penalt
   assert.equal(score.errorCount,24);
   assert.equal(score.netWPM,36);
   assert.equal(score.qualified,true);
+  assert.match(validateNativeExamPassage(profile,'word '.repeat(349),'normal'),/at least 350 passage words/);
+  assert.equal(validateNativeExamPassage(profile,'word '.repeat(350),'normal'),null);
 });
 
 test('CAPF joint mode locks editing and applies the nodal five-percent / ten-word rule', () => {
@@ -186,17 +192,25 @@ test('CAPF joint mode locks editing and applies the nodal five-percent / ten-wor
 });
 
 test('CAPF force-specific input modes and Backspace settings match the supplied rules', () => {
-  for (const force of ['BSF','CRPF','CISF','ITBP','SSB','AR']) {
+  const expected={
+    BSF:['paper-to-screen',['paper-to-screen'],false],
+    CRPF:['paper-to-screen',['paper-to-screen','screen-to-screen'],true],
+    CISF:['screen-to-screen',['screen-to-screen','paper-to-screen'],true],
+    ITBP:['screen-to-screen',['screen-to-screen','paper-to-screen'],true],
+    SSB:['paper-to-screen',['paper-to-screen','screen-to-screen'],true],
+    AR:['screen-to-screen',['screen-to-screen','paper-to-screen'],true]
+  };
+  for (const [force,[defaultMode,modes,userMayChoose]] of Object.entries(expected)) {
     const code='CAPF_DIRECT_2024_'+force+'_'+(force==='AR'?'HAV_CLERK':'HCM')+'_EN';
     const policy=getPracticeInputPolicy({code});
-    assert.equal(policy.examMode,'paper-to-screen',force+' must use paper-to-screen');
-    assert.deepEqual(policy.allowedModes,['paper-to-screen']);
-    assert.equal(policy.userMayChoose,false);
+    assert.equal(policy.examMode,defaultMode,force);
+    assert.deepEqual(policy.allowedModes,modes,force);
+    assert.equal(policy.userMayChoose,userMayChoose,force);
   }
   const itbpRows=getEvaluationPresentation({code:'CAPF_DIRECT_2024_ITBP_HCM_EN'});
   assert.ok(itbpRows.some(([label,value])=>label==='Force preset'&&value.includes('disabled Backspace')));
   const ssbRows=getEvaluationPresentation({code:'CAPF_DIRECT_2024_SSB_HCM_EN'});
-  assert.ok(ssbRows.some(([label,value])=>label==='Force preset'&&value.includes('full Backspace')));
+  assert.ok(ssbRows.some(([label,value])=>label==='Force preset'&&value.includes('disabled Backspace')));
 });
 
 test('SSB timed setup exposes the permitted alternate interface instead of silently locking it away', async () => {
