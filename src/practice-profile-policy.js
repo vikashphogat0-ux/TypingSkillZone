@@ -40,7 +40,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Profile family', native.family],
       ['Profile', native.name],
       ['Recruitment cycle', native.recruitmentCycle],
-      ['Duration', (native.durationSeconds / 60) + ' minutes'],
+      ['Duration', native.durationSeconds ? (native.durationSeconds / 60) + ' minutes' : 'Not verified; official timed mode unavailable'],
       ['Input mode', native.inputModeStatus || (native.inputMode === 'paper-to-screen' ? 'Printed matter supplied; notice permits on-screen display too' : 'Simulator default; official notice does not prescribe display mode')],
       ['Error display', native.errorHighlightingEnabled ? 'Enabled' : 'Hidden during timed test']
     ];
@@ -86,7 +86,8 @@ export function getEvaluationPresentation(exam = {}) {
         ['Error allowance', native.errorAllowancePercentage + '% of typed words'],
         ['Penalty', '10 words deducted for each mistake beyond the allowance'],
         ['Hindi keyboard/font', native.language === 'Hindi' ? 'Mangal Inscript font' : 'Not applicable'],
-        ['Qualification', 'Qualifying only; no typing marks awarded']
+        ['Qualification', native.qualificationStatus || 'Qualifying only; no typing marks awarded'],
+        ...(native.inputRestrictionsStatus ? [['Editing controls', native.inputRestrictionsStatus]] : [])
       );
     }
     rows.push(['Source verification', native.sourceStatus], ['Official notice', native.sourceUrl]);
