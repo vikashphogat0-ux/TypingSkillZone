@@ -91,6 +91,37 @@ const nativeProfiles = {
     sourceStatus: 'official_2026_notice_verified'
   }),
 
+  SSC_CGL_2026_DEST_EN: freezeProfile({
+    code: 'SSC_CGL_2026_DEST_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    name: 'SSC CGL 2026 — DEST English (practice profile)', language: 'English',
+    recruitmentCycle: 'CGLE 2026', profileVersion: 1, durationSeconds: 900,
+    scribeDurationSeconds: 1200, targetPassageKeystrokes: { min: 2000, max: 2000 },
+    speedBasis: '15-minute DEST task; numeric qualifying speed not specified in central notice',
+    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+    inputMode: 'screen-to-screen', inputModeStatus: 'simulator default; central notice leaves conduct details to regional instructions',
+    backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
+    retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'ssc_cgl_dest_practice_only_v1', practiceOnly: true,
+    qualificationStatus: 'practice_only_pending_region_specific_DEST_evaluation_instructions',
+    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf',
+    sourceStatus: 'official_2026_notice_verified; exact evaluation and qualifying standards delegated to regional instructions'
+  }),
+  SSC_CGL_2026_DEST_EN_SCRIBE: freezeProfile({
+    code: 'SSC_CGL_2026_DEST_EN_SCRIBE', family: 'SSC', authority: 'Staff Selection Commission',
+    name: 'SSC CGL 2026 — DEST English Scribe (practice profile)', language: 'English',
+    recruitmentCycle: 'CGLE 2026', profileVersion: 1, durationSeconds: 1200,
+    targetPassageKeystrokes: { min: 2000, max: 2000 },
+    speedBasis: '20-minute DEST session including official five-minute compensatory time',
+    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+    inputMode: 'screen-to-screen', inputModeStatus: 'simulator default; central notice leaves conduct details to regional instructions',
+    backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
+    retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'ssc_cgl_dest_practice_only_v1', practiceOnly: true, scribeAccommodation: true,
+    eligibilityRequired: true,
+    qualificationStatus: 'practice_only_pending_region_specific_DEST_evaluation_instructions',
+    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/Notice_of_adv_cgl_2026.pdf',
+    sourceStatus: 'official_2026_notice_verified; exact evaluation and qualifying standards delegated to regional instructions'
+  }),
   SSC_CHSL_2025_LDC_JSA_EN: freezeProfile({
     code: 'SSC_CHSL_2025_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2025 — LDC/JSA English', language: 'English', recruitmentCycle: 'CHSLE 2025',
