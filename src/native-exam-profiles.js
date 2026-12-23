@@ -674,6 +674,8 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   } else if (profile.scoringStrategy === 'ssc_cgl_dest_practice_only_v1') {
     const attemptedFullErrors = Math.max(0, counts.fullErrors - counts.unattemptedWords);
     errorPercentageValue = errorPercentage(attemptedFullErrors, counts.halfErrors, counts.typedWords || 1);
+    maximumErrorPercentage = profile.errorLimitsByCategory?.[candidateCategory] ?? null;
+    errorGateMet = maximumErrorPercentage === null || errorPercentageValue <= maximumErrorPercentage;
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     netWPM = grossWPM;
     minimumWordsMet = counts.typedWords > 0;
