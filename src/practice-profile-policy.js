@@ -58,7 +58,7 @@ export function getEvaluationPresentation(exam = {}) {
           : 'Not applicable'],
         ...(native.scribeAccommodation ? [['Accommodation', 'Scribe-eligible candidates only; ' + (native.durationSeconds / 60) + '-minute variant']] : native.scribeDurationSeconds ? [['Scribe duration', (native.scribeDurationSeconds / 60) + ' minutes where officially eligible']] : [])
       );
-    }    } else if (['ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(native.scoringStrategy)) {
+    } else if (['ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(native.scoringStrategy)) {
       rows.push(
         ['Correct entry speed', native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct key depressions/hour'],
         ['Test passage', native.targetPassageKeystrokes ? native.targetPassageKeystrokes.min.toLocaleString('en-IN') + '–' + native.targetPassageKeystrokes.max.toLocaleString('en-IN') + ' key depressions' : 'Passage length per notice'],
