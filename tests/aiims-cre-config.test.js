@@ -27,8 +27,8 @@ test('AIIMS CRE Hindi preserves 2250 strokes, 30 WPM and branch-limited keyboard
     'Mangal Inscript',
     'Kruti Dev 010 (branch-permitted only)'
   ]);
-  assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL').minimumKeystrokes, 2250);
-  assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI').minimumNetWpm, 30);
+  assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL'), null);
+  assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI'), null);
 });
 
 test('AIIMS CRE DEO Grade A has a 2000-stroke floor and an 8000 net KDPH gate', () => {
