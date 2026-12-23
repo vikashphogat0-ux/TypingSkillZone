@@ -62,7 +62,7 @@ test('timed exam UI and API enforce the profile input-mode policy', async () => 
   assert.match(passages, /getModePolicy/);
   assert.doesNotMatch(html, /id="practice-display-mode"/);
   assert.match(engine, /resolvePracticeInputMode/);
-  assert.match(engine, /radio.value===inputPolicy.examMode/);
+  assert.match(engine, /inputPolicy.allowedModes.includes\(radio.value\)/);
   assert.match(api, /policy.allowedModes.includes\(data.inputMetrics.displayMode\)/);
 });
 
@@ -92,7 +92,7 @@ test('switching between free practice and timed exam reapplies the profile mode 
   const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
   const applyTypingMode = engine.match(/function applyTypingMode\(value\)\{([\s\S]*?)\n\}/)?.[1] || '';
   assert.match(applyTypingMode, /applyDisplayMode\(displayMode\)/);
-  assert.match(engine, /picker.hidden=mode!=='practice'/);
+  assert.match(engine, /picker.hidden=mode!=='practice'&&!inputPolicy.userMayChoose/);
   assert.match(engine, /await startTest\(\{automatic:true\}\)/);
   assert.match(engine, /mode==='practice'\?displayMode:inputPolicy\.examMode/);
 });
