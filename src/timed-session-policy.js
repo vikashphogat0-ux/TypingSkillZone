@@ -2,7 +2,6 @@ import { getAiimsCreProfile } from './aiims-cre-config.js';
 import { getAhcTypingProfile } from './ahc-typing-config.js';
 import { getDelhiPoliceHcmProfile } from './delhi-police-hcm-config.js';
 import { getDelhiPoliceAwotpoProfile } from './delhi-police-awotpo-config.js';
-import { getDelhiPoliceAwotpoProfile } from './delhi-police-awotpo-config.js';
 import { getNativeExamProfile } from './native-exam-profiles.js';
 
 function readObject(value) {
