@@ -53,6 +53,9 @@ INSERT INTO examinations (
 ('RRB_NTPC_2024_CBTST_UG_HI','RRB NTPC CEN 06/2024 CBTST Undergraduate Hindi','RRB NTPC CEN 06/2024 undergraduate Hindi typing skill test','Hindi','Mangal',10,25,0,'word',0,NULL,0,0,0,1,0,'continuous','screen-to-screen','active',44,'{"native_exam_profile":"RRB_NTPC_2024_CBTST_UG_HI","profile_version":1,"cycle":"CEN 06/2024 Undergraduate","family":"RAILWAY","minimum_words":250,"warmup_seconds":60,"break_seconds":300,"retype_allowed":true}')
 ON CONFLICT(code) DO NOTHING;
 
+-- SSB had zero HC(M) LDCE vacancies in the 2024 notice; retain its source profile but do not publish it as an active recruitment profile.
+UPDATE examinations SET status = 'inactive' WHERE code IN ('CAPF_LDCE_2024_SSB_HCM_EN', 'CAPF_LDCE_2024_SSB_HCM_HI');
+
 -- The 2025 SSC configurations are retained for historical practice but are not the current cycle.
 UPDATE examinations SET status = 'inactive'
 WHERE code IN (
