@@ -71,6 +71,7 @@ test('SSC DEO variants use 8000 and 15000 KDPH with the 15-minute session', () =
 
 test('SSC CGL DEST diagnostic uses total typed words as its error denominator and does not invent a qualification gate', () => {
   const profile=getNativeExamProfile('SSC_CGL_2026_DEST_EN');
+  assert.equal(profile.minimumKeystrokesPerHour,8000);
   const score=evaluateNativeExamTyping({
     analysis:analysis({referenceWords:100,typedWords:50,fullMistakes:5,halfMistakes:2,wordErrorCount:6,unattemptedWords:50}),
     typedText:'x'.repeat(250),durationSeconds:900,profile
