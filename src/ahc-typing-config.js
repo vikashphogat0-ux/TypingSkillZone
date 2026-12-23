@@ -71,6 +71,11 @@ export function getAhcTypingProfile(examOrCode) {
   profile.keyboardOptions = Array.isArray(profile.keyboardOptions) ? profile.keyboardOptions.map(String) : [];
   profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
   profile.minimumKeystrokes = profile.targetWords * 5;
+  // The supplied AHC console rules disable these controls in timed attempts.
+  profile.enterAllowed = false;
+  profile.tabAllowed = false;
+  profile.escapeAllowed = false;
+  profile.ctrlAllowed = false;
   return profile;
 }
 
