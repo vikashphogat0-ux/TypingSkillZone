@@ -22,7 +22,8 @@ function readObject(value) {
 export function resolveTimedSessionPolicy({ exam = {}, attemptMode = 'exam' } = {}) {
   const requestedMode = String(attemptMode).toLowerCase();
   const native = getNativeExamProfile(exam);
-  const practice = requestedMode === 'practice' || native?.practiceOnly === true;
+  // practiceOnly controls the qualification label, not whether the profile is timed.
+  const practice = requestedMode === 'practice';
   const mock = requestedMode === 'mock' && !practice;
   const stored = readObject(exam.profile_configuration ?? exam.exam_profile_configuration);
   const timed = readObject(stored.timed_practice);
