@@ -59,6 +59,9 @@ test('AHC Stenographer typing is split into English and Hindi sections; shorthan
     assert.equal(profile.minimumMarks,10);
     assert.equal(profile.shorthandComponent.status,'pending');
     assert.equal(profile.shorthandComponent.maximumMarks,50);
+    const score=evaluateAhcTyping({analysis:{rows:[{status:'correct'}],wordStats:{referenceWords:profile.targetWords,typedWords:profile.targetWords,unattemptedWords:0}},durationSeconds:600,profile});
+    assert.equal(score.practiceOnly,true);
+    assert.match(score.qualificationStatus,/shorthand component is pending/);
   }
 });
 
@@ -86,6 +89,14 @@ test('AHC marks evaluator deducts one word-value per wrong or omitted word', () 
   assert.equal(score.netWPM,28.8);
   assert.equal(score.qualified,false);
   assert.equal(score.minimumMarks,10);
+});
+
+test('AHC marks use the fixed profile target denominator even when the uploaded passage is longer', () => {
+  const profile=getAhcTypingProfile('AHC_JA_PA_EN');
+  const rows=[...Array.from({length:338},()=>({status:'correct',spacingError:false})),...Array.from({length:12},()=>({status:'wrong'}))];
+  const score=evaluateAhcTyping({analysis:{rows,wordStats:{referenceWords:350,typedWords:350,unattemptedWords:0}},durationSeconds:600,profile});
+  assert.equal(score.marksPerWordDenominator,300);
+  assert.equal(score.marksObtained,24);
 });
 
 test('AHC Hindi passages require Mangal Unicode and supported passage formatting', () => {
