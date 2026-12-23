@@ -169,10 +169,10 @@ function applyTypingMode(value){
  applyDisplayMode(displayMode);
 }
 function applyDisplayMode(value){
- displayMode=resolvePracticeInputMode({input_mode:inputPolicy.examMode},value,mode);
+ displayMode=resolvePracticeInputMode(passage||{input_mode:inputPolicy.examMode},value,mode);
  const picker=$('.display-mode-picker');
- if(picker){picker.hidden=mode!=='practice';picker.setAttribute('aria-hidden',String(picker.hidden));}
- document.querySelectorAll('input[name="display-mode"]').forEach(radio=>{const allowed=mode==='practice'||radio.value===inputPolicy.examMode;radio.closest('label').hidden=!allowed;radio.disabled=!allowed;});
+ if(picker){picker.hidden=mode!=='practice'&&!inputPolicy.userMayChoose;picker.setAttribute('aria-hidden',String(picker.hidden));}
+ document.querySelectorAll('input[name="display-mode"]').forEach(radio=>{const allowed=mode==='practice'||inputPolicy.allowedModes.includes(radio.value);radio.closest('label').hidden=!allowed;radio.disabled=!allowed;});
  const radio=document.querySelector('input[name="display-mode"][value="'+displayMode+'"]');
  if(radio)radio.checked=true;
  elements.layout.dataset.displayMode=displayMode;
