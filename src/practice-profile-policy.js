@@ -1,6 +1,8 @@
 import { getNativeExamProfile } from './native-exam-profiles.js';
 import { getDelhiPoliceAwotpoProfile } from './delhi-police-awotpo-config.js';
 import { getUpPoliceTypingProfile } from './up-police-typing-config.js';
+import { getAiimsCreProfile } from './aiims-cre-config.js';
+import { getAhcTypingProfile } from './ahc-typing-config.js';
 
 export function getPracticeInputPolicy(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
@@ -184,8 +186,8 @@ export function getEvaluationPresentation(exam = {}) {
       ['Policy provenance', 'Official 2025 notice verifies duration, speed, passage minimums, marks slabs and one-word-per-mistake scoring; keyboard/editing controls remain simulator defaults']
     ];
   }
-  const ahc = exam.ahc_typing_config || exam.ahcTypingConfig;
-  const aiims = exam.aiims_cre_config || exam.aiimsCreConfig;
+  const ahc = exam.ahc_typing_config || exam.ahcTypingConfig || getAhcTypingProfile(exam);
+  const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || getAiimsCreProfile(exam);
   if (ahc || code.startsWith('AHC_')) {
     const c = ahc || {};
     const max = Number(c.maximum_marks ?? c.maximumMarks ?? 25);
