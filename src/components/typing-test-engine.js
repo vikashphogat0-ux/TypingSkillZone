@@ -128,10 +128,10 @@ function setModalConfig(){
  $('timer-value').textContent=formatTime(testConfig.duration);
  const values=[
   formatTime(testConfig.duration),testConfig.language,
-  testConfig.backspaceAllowed?'Allowed':'Not allowed',
-  testConfig.delhiPoliceHcm?'Whole-word · 1 WPM deducted per affected word':testConfig.aiimsCre?'Full + half mistake scoring':(testConfig.evaluationMode==='word'?'Whole-word':'Character-level'),
+  testConfig.delhiPoliceAwotpo?'Simulator default: allowed (official editing rule not specified)':testConfig.backspaceAllowed?'Allowed':'Not allowed',
+  testConfig.delhiPoliceAwotpo?'Whole-word · 1 word deducted per mistake; 25+ disqualifies':testConfig.delhiPoliceHcm?'Whole-word · 1 WPM deducted per affected word':testConfig.aiimsCre?'Full + half mistake scoring':(testConfig.evaluationMode==='word'?'Whole-word':'Character-level'),
   testConfig.speedRequirementLabel || (testConfig.aiimsCre&&testConfig.requiredNetWPM===0?'No WPM threshold':testConfig.requiredNetWPM+' WPM'),
-  testConfig.delhiPoliceHcm?'25 marks · minimum 10':testConfig.aiimsCre?'Formula-based':testConfig.nativeExam
+  testConfig.delhiPoliceAwotpo?'Qualifying only · no typing marks':testConfig.delhiPoliceHcm?'25 marks · minimum 10':testConfig.aiimsCre?'Formula-based':testConfig.nativeExam
    ? (testConfig.nativeExamConfig.errorRelaxationPercentage!=null?testConfig.nativeExamConfig.errorRelaxationPercentage+'% mistakes ignored'
      :testConfig.nativeExamConfig.errorAllowancePercentage!=null?testConfig.nativeExamConfig.errorAllowancePercentage+'% errors allowed'
      :testConfig.nativeExamConfig.errorLimitsByCategory?'Category-based error limit':'Correct-speed gate; no separate error ceiling')
@@ -606,7 +606,7 @@ async function finishTest(){
   accuracy:result.accuracy,errors:result.errorCount,
   marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,correctWords:result.correctWords??null,
   durationSeconds:result.elapsed,qualified:result.qualified,
-  minimumNetWPM:result.minimumNetWPM??null,deductionPerError:testConfig.delhiPoliceHcm?1:null,
+  minimumNetWPM:result.minimumNetWPM??null,deductionPerError:(testConfig.delhiPoliceHcm||testConfig.delhiPoliceAwotpo)?1:null,
   language:passage?.language||testConfig.language||'—'
  });
  updateStats();showEndModal(result);
