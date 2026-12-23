@@ -150,7 +150,7 @@ export function getEvaluationPresentation(exam = {}) {
         ['Error allowance', native.errorAllowancePercentage + '% of words derived from total key depressions (key depressions ÷ 5)'],
         ['Mistake classification', native.errorClassificationStatus || 'Whole-word error calculation; confirm the cycle-specific notice'],
         ['Penalty', '10 words deducted for each mistake beyond the allowance'],
-        ['Passage target', native.minimumPassageWords + ' words minimum; approximately ' + native.passageWordTarget + ' words'],
+        ['Passage target', 'Approximately ' + native.passageWordTarget + ' words; ' + (native.passageSizeStatus || 'not a hard disqualification gate.')],
         ['Hindi keyboard/font', native.language === 'Hindi' ? native.keyboardPolicy : 'English QWERTY'],
         ['Passage font', native.fontFamilyOptions?.map(font => ({ 'times-new-roman':'Times New Roman', arial:'Arial', mangal:'Mangal' }[font] || font)).join(' / ') + ' · default ' + ({ 'times-new-roman':'Times New Roman', arial:'Arial', mangal:'Mangal' }[native.defaultFontFamily] || native.defaultFontFamily)],
         ['Force preset', native.force + ' · ' + native.backspaceRule + ' Backspace · ' + native.inputMode],
