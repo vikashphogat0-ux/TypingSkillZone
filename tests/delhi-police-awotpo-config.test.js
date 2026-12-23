@@ -92,3 +92,14 @@ test('AWO/TPO D1 seed stores its cycle, source and qualifying-only policy', asyn
   assert.match(migration, /Notice_of_DPHCT_2025\.pdf/);
   assert.match(migration, /"qualification":"qualifying_only"/);
 });
+
+test('AWO/TPO is wired into the client typing engine and server-authoritative saved results', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  const engine = await readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  assert.match(api, /getDelhiPoliceAwotpoProfile/);
+  assert.match(api, /evaluateDelhiPoliceAwotpoTyping/);
+  assert.match(engine, /getDelhiPoliceAwotpoProfile/);
+  assert.match(engine, /evaluateDelhiPoliceAwotpoTyping/);
+  assert.match(engine, /1,000 key depressions in 15 minutes/);
+});
