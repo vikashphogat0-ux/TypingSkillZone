@@ -1806,6 +1806,7 @@ app.get('/api/exams', async (c) => {
           duration_seconds: config.durationSeconds,
           minimum_keystrokes: config.minimumKeystrokes,
           minimum_net_wpm: config.minimumNetWpm,
+          minimum_net_keystrokes_per_hour: config.minimumNetKeystrokesPerHour,
           penalty_strokes_per_mistake: config.penaltyStrokesPerMistake,
           keyboard_options: config.keyboardOptions,
           passage_formats: config.passageFormats,
@@ -1843,6 +1844,7 @@ app.get('/api/exams/:code', async (c) => {
     duration_seconds: config.durationSeconds,
     minimum_keystrokes: config.minimumKeystrokes,
     minimum_net_wpm: config.minimumNetWpm,
+    minimum_net_keystrokes_per_hour: config.minimumNetKeystrokesPerHour,
     penalty_strokes_per_mistake: config.penaltyStrokesPerMistake,
     keyboard_options: config.keyboardOptions,
     passage_formats: config.passageFormats
