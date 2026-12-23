@@ -1,3 +1,5 @@
+import { countKeystrokes } from './typing-evaluator.js';
+
 /**
  * Native typing profiles limited to the four currently approved families:
  * SSC, Delhi Police (dedicated module), RRB/Railway, and CAPF.
@@ -237,7 +239,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('Native examination duration must be positive.');
   const minutes = duration / 60;
   const counts = countsOf(analysis);
-  const typedChars = Array.from(String(typedText ?? '')).length;
+  const typedKeystrokes = countKeystrokes(String(typedText ?? ''));
   const grossWPM = Number((counts.typedWords / minutes).toFixed(2));
   const category = String(candidateCategory || 'UR').toUpperCase();
   let netWPM = grossWPM;
@@ -255,6 +257,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
     const limit = categoryLimit(profile, category);
     errorGateMet = errorPercentageValue <= limit;
+    grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
     speedGateMet = grossWPM >= profile.minimumWpm;
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
@@ -283,11 +286,12 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     errorCount = finalErrors;
     requiredSpeed = profile.minimumNetWpm;
   } else if (profile.scoringStrategy === 'capf_ldce_typing_v1') {
+    grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
     const rawErrors = counts.affectedWords + counts.unattemptedWords;
     const allowedErrors = Math.floor(counts.typedWords * profile.errorAllowancePercentage / 100);
     const excessErrors = Math.max(0, rawErrors - allowedErrors);
     const penalizedWords = excessErrors * profile.excessErrorPenaltyWords;
-    netWPM = Number((Math.max(0, counts.typedWords - penalizedWords) / minutes).toFixed(2));
+    netWPM = Number((Math.max(0, grossWPM * minutes - penalizedWords) / minutes).toFixed(2));
     errorPercentageValue = Number((rawErrors / Math.max(1, counts.typedWords) * 100).toFixed(2));
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     speedGateMet = netWPM >= profile.minimumWpm;
