@@ -154,7 +154,7 @@ test('RRB NTPC English and Hindi enforce passage minima, 5 percent relaxation an
   assert.equal(currentHi.minimumNetWpm,25);
   assert.equal(currentEn.breakSeconds,300);
   assert.equal(currentEn.retypeAllowed,true);
-  assert.equal(currentEn.currentCycleNote.includes('dispense with pre-appointment CBTST'),true);
+  assert.equal(currentEn.currentCycleNote.includes('specific to the 2025 NTPC recruitment cycle'),true);
   assert.equal(en.retypeAllowed,true);
 });
 
