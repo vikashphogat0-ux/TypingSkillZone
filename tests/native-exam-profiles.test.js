@@ -27,13 +27,27 @@ const analysis = ({
 
 test('native catalogue contains only SSC, Railway and CAPF; Delhi Police remains dedicated', () => {
   const profiles = Object.values(NATIVE_EXAM_PROFILES);
-  assert.equal(profiles.length, 36);
+  assert.equal(profiles.length, 40);
   assert.deepEqual(new Set(profiles.map(profile => profile.family)), new Set(['SSC', 'RAILWAY', 'CAPF']));
   assert.ok(profiles.every(profile => profile.profileVersion === 1));
   assert.ok(profiles.every(profile => profile.sourceUrl && profile.sourceStatus));
   assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').durationSeconds, 600);
   assert.equal(getNativeExamProfile('BHU_JUNIOR_CLERK_EN'), null);
   assert.equal(getNativeExamProfile('BIHAR_JEEVIKA_OFFICE_ASSISTANT_EN'), null);
+});
+
+test('SSC CHSL scribe variants enforce separate official compensatory durations', () => {
+  for (const [code, duration] of [
+    ['SSC_CHSL_2026_LDC_JSA_EN_SCRIBE',900],
+    ['SSC_CHSL_2026_LDC_JSA_HI_SCRIBE',900],
+    ['SSC_CHSL_2026_DEO_EN_SCRIBE',1200],
+    ['SSC_CHSL_2026_DEO_A_EN_SCRIBE',1200]
+  ]) {
+    const profile = getNativeExamProfile(code);
+    assert.equal(profile.durationSeconds,duration);
+    assert.equal(profile.scribeAccommodation,true);
+    assert.equal(profile.eligibilityRequired,true);
+  }
 });
 
 test('current SSC CHSL 2026 profiles apply Mangal-only Hindi and official KDPH timings', () => {
