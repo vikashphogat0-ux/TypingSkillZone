@@ -537,10 +537,76 @@ async function startTimer(){
  },250);
 }
 function pauseTimer(){if(state.timerInterval){clearInterval(state.timerInterval);state.timerInterval=null;}}
+function runRrbPreTestSequence(profile){
+ const warmupSeconds=Math.max(0,Number(profile?.warmupSeconds)||0);
+ const breakSeconds=Math.max(0,Number(profile?.breakSeconds)||0);
+ if(!warmupSeconds&&!breakSeconds)return Promise.resolve(true);
+ return new Promise(resolve=>{
+  const overlay=document.createElement('div');
+  overlay.setAttribute('role','dialog');
+  overlay.setAttribute('aria-modal','true');
+  overlay.setAttribute('aria-label','Railway CBTST warm-up and break');
+  overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(12,18,32,.94);display:flex;align-items:center;justify-content:center;padding:20px;';
+  const card=document.createElement('section');
+  card.style.cssText='width:min(760px,100%);max-height:92vh;overflow:auto;background:#fff;color:#172033;border-radius:16px;padding:24px;box-shadow:0 20px 70px rgba(0,0,0,.35);';
+  const heading=document.createElement('h2');
+  heading.textContent='Railway CBTST preparation';
+  heading.style.cssText='margin:0 0 8px;font-size:22px;';
+  const stage=document.createElement('p');
+  stage.style.cssText='margin:0 0 8px;font-weight:700;font-size:18px;';
+  const timer=document.createElement('p');
+  timer.setAttribute('aria-live','polite');
+  timer.style.cssText='font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;margin:8px 0 16px;';
+  const instruction=document.createElement('p');
+  instruction.style.cssText='margin:0 0 12px;color:#475569;';
+  const practice=document.createElement('textarea');
+  practice.setAttribute('aria-label','Unscored warm-up typing area');
+  practice.placeholder='Use this unscored minute to get familiar with the keyboard.';
+  practice.style.cssText='display:block;width:100%;min-height:130px;padding:12px;border:1px solid #94a3b8;border-radius:8px;font:16px/1.5 inherit;resize:vertical;';
+  const sample=document.createElement('div');
+  sample.textContent=passageContent;
+  sample.style.cssText='margin-top:12px;padding:12px;background:#f1f5f9;border-radius:8px;max-height:180px;overflow:auto;white-space:pre-wrap;line-height:1.5;';
+  const cancel=document.createElement('button');
+  cancel.type='button';cancel.textContent='Cancel and return';
+  cancel.style.cssText='margin-top:16px;padding:10px 16px;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;font-weight:600;cursor:pointer;';
+  card.append(heading,stage,timer,instruction,practice,sample,cancel);
+  overlay.append(card);document.body.append(overlay);
+  let interval=null,stageIndex=0,remaining=0,settled=false;
+  const stages=[
+   {name:'1-minute typing practice',seconds:warmupSeconds,canType:true,note:'This practice is not scored. The displayed passage is reset before the evaluated test.'},
+   {name:'Break',seconds:breakSeconds,canType:false,note:'Please wait. The evaluated 10-minute test starts after this break.'}
+  ].filter(item=>item.seconds>0);
+  const finish=(accepted)=>{
+   if(settled)return;settled=true;if(interval)clearInterval(interval);
+   overlay.remove();resolve(accepted);
+  };
+  const showStage=()=>{
+   if(stageIndex>=stages.length){finish(true);return;}
+   const current=stages[stageIndex];remaining=current.seconds;
+   stage.textContent=current.name;
+   instruction.textContent=current.note;
+   practice.hidden=!current.canType;practice.disabled=!current.canType;
+   sample.hidden=!current.canType;
+   practice.value='';
+   timer.textContent=formatTime(remaining);
+  };
+  cancel.addEventListener('click',()=>finish(false));
+  showStage();
+  interval=setInterval(()=>{
+   remaining=Math.max(0,remaining-1);timer.textContent=formatTime(remaining);
+   if(remaining===0){stageIndex+=1;showStage();}
+  },1000);
+  if(warmupSeconds>0)practice.focus();
+ });
+}
 async function startTest({automatic=false}={}){
  if(state.status!=='ready')return;
  elements.confirmStart.disabled=true;
  try{
+  if(mode!=='practice'&&testConfig.warmupSeconds+testConfig.breakSeconds>0){
+   const completed=await runRrbPreTestSequence(testConfig.nativeExamConfig);
+   if(!completed)return;
+  }
   const response=await api('/api/practice/sessions',{method:'POST',body:JSON.stringify({passageId:testConfig.passageId,passageNumber:testConfig.passageNumber,examProfileId:testConfig.profileId,attemptMode:mode})});
   state.sessionId=response.session.id;
   state.sessionSaved=false;state.resultSaved=false;state.status='running';
@@ -756,6 +822,7 @@ async function loadTest(){
    examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,keyboardLayout:delhiPoliceAwotpoProfile?'English (US) · simulator default (not prescribed by notice)':(passage.profile_keyboard||passage.exam_keyboard||''),
    aiimsCre:Boolean(aiimsCreProfile),aiimsCreConfig:aiimsCreProfile,ahcTyping:Boolean(ahcTypingProfile),ahcTypingConfig:ahcTypingProfile,delhiPoliceHcm:Boolean(delhiPoliceHcmProfile),delhiPoliceHcmConfig:delhiPoliceHcmProfile,delhiPoliceAwotpo:Boolean(delhiPoliceAwotpoProfile),delhiPoliceAwotpoConfig:delhiPoliceAwotpoProfile,nativeExam:Boolean(nativeExamProfile),nativeExamConfig:nativeExamProfile,minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??delhiPoliceAwotpoProfile?.minimumKeystrokes??null,
    duration:(mode==='mock'&&nativeExamProfile?.mockDurationSeconds)?nativeExamProfile.mockDurationSeconds:nativeExamProfile?.durationSeconds??delhiPoliceAwotpoProfile?.durationSeconds??delhiPoliceHcmProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??Math.max(60,Number(passage.duration_minutes||10)*60),
+   warmupSeconds:nativeExamProfile?.warmupSeconds??0,breakSeconds:nativeExamProfile?.breakSeconds??0,
    requiredNetWPM:nativeExamProfile?.minimumNetWpm??nativeExamProfile?.minimumWpm??delhiPoliceHcmProfile?.minimumNetWpm??ahcTypingProfile?.minimumNetWpm??(aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0)),
    speedRequirementLabel:delhiPoliceAwotpoProfile?'1,000 key depressions in 15 minutes':nativeExamProfile?.minimumKeystrokesPerHour
     ? nativeExamProfile.minimumKeystrokesPerHour.toLocaleString('en-IN')+' correct KDPH'
