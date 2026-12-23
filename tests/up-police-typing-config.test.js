@@ -28,7 +28,7 @@ test('UP Police Hindi variants require Unicode Inscript and keep the language ke
     assert.deepEqual(profile.keyboardOptions,['Unicode Inscript']);
     assert.equal(profile.defaultKeyboard,'Unicode Inscript');
   }
-  assert.equal(validateUpPoliceTypingPassage('UP_POLICE_COMPUTER_OPERATOR_HI','यह हिन्दी परीक्षण है।','normal'),null);
+  assert.equal(validateUpPoliceTypingPassage('UP_POLICE_COMPUTER_OPERATOR_HI','यह हिन्दी परीक्षण है। '.repeat(375),'normal'),null);
   assert.match(validateUpPoliceTypingPassage('UP_POLICE_COMPUTER_OPERATOR_HI','Only English text','normal'),/Unicode Hindi/);
 });
 
@@ -43,6 +43,12 @@ test('UP Police profiles retain 15-minute duration, 85 percent accuracy and appr
   assert.equal(en.arrowKeysAllowed,false);
   assert.equal(en.pasteDisabled,true);
   assert.match(en.editingControlsStatus,/not specified/);
+});
+
+test('UP Police passage upload enforces the profile-specific minimum word count', () => {
+  assert.match(validateUpPoliceTypingPassage('UP_POLICE_COMPUTER_OPERATOR_EN','word '.repeat(449),'normal'),/at least 450 words/);
+  assert.equal(validateUpPoliceTypingPassage('UP_POLICE_COMPUTER_OPERATOR_EN','word '.repeat(450),'normal'),null);
+  assert.match(validateUpPoliceTypingPassage('UP_POLICE_COMPUTER_OPERATOR_HI','क '.repeat(374),'normal'),/at least 375 words/);
 });
 
 test('UP Police scoring requires both correct-word speed and 85 percent accuracy', () => {
