@@ -29,6 +29,8 @@ INSERT INTO examinations (
 ('SSC_CHSL_2026_LDC_JSA_HI','SSC CHSL 2026 LDC/JSA Hindi','SSC CHSL 2026 Hindi typing test — Mangal font only','Hindi','Mangal',10,30,0,'word',0,NULL,1,1,1,1,0,'continuous','screen-to-screen','active',20,'{"native_exam_profile":"SSC_CHSL_2026_LDC_JSA_HI","profile_version":1,"cycle":"CHSLE 2026","family":"SSC","minimum_kph":9000,"keyboard":"Mangal","scribe_duration_seconds":900}'),
 ('SSC_CHSL_2026_DEO_EN','SSC CHSL 2026 DEO English','SSC CHSL 2026 DEO standard 8,000 KDPH skill test','English','English (US)',15,0,0,'character',0,NULL,1,1,1,1,0,'continuous','paper-to-screen','active',21,'{"native_exam_profile":"SSC_CHSL_2026_DEO_EN","profile_version":1,"cycle":"CHSLE 2026","family":"SSC","minimum_kph":8000,"target_passage_keystrokes":{"min":2000,"max":2200},"scribe_duration_seconds":1200}'),
 ('SSC_CHSL_2026_DEO_A_EN','SSC CHSL 2026 DEO Grade A English','SSC CHSL 2026 DEO Grade A 15,000 KDPH skill test','English','English (US)',15,0,0,'character',0,NULL,1,1,1,1,0,'continuous','paper-to-screen','active',22,'{"native_exam_profile":"SSC_CHSL_2026_DEO_A_EN","profile_version":1,"cycle":"CHSLE 2026","family":"SSC","minimum_kph":15000,"target_passage_keystrokes":{"min":3700,"max":4000},"scribe_duration_seconds":1200}')
+('RRB_NTPC_2025_CBTST_EN','RRB NTPC 2025 CBTST English','RRB NTPC CEN 06/2025 and 07/2025 English typing skill test','English','English (US)',10,30,0,'word',0,NULL,0,0,0,1,0,'continuous','screen-to-screen','active',23,'{"native_exam_profile":"RRB_NTPC_2025_CBTST_EN","profile_version":1,"cycle":"CEN 06/2025 and CEN 07/2025","family":"RAILWAY","minimum_words":300,"warmup_seconds":60,"break_seconds":300,"retype_allowed":true}'),
+('RRB_NTPC_2025_CBTST_HI','RRB NTPC 2025 CBTST Hindi','RRB NTPC CEN 06/2025 and 07/2025 Hindi typing skill test','Hindi','Mangal',10,25,0,'word',0,NULL,0,0,0,1,0,'continuous','screen-to-screen','active',24,'{"native_exam_profile":"RRB_NTPC_2025_CBTST_HI","profile_version":1,"cycle":"CEN 06/2025 and CEN 07/2025","family":"RAILWAY","minimum_words":250,"warmup_seconds":60,"break_seconds":300,"retype_allowed":true,"keyboard_options":["Kruti Dev","Mangal"]}')
 ON CONFLICT(code) DO NOTHING;
 
 -- The 2025 SSC configurations are retained for historical practice but are not the current cycle.
@@ -39,3 +41,7 @@ WHERE code IN (
   'SSC_CHSL_2025_DEO_EN',
   'SSC_CHSL_2025_DEO_A_EN'
 );
+
+-- The 2024 NTPC profiles are retained in source for historical practice only.
+UPDATE examinations SET status = 'inactive'
+WHERE code IN ('RRB_NTPC_2024_CBTST_EN', 'RRB_NTPC_2024_CBTST_HI');
