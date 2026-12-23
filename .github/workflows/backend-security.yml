@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - security/backend-hardening
+      - feature/native-ready-exam-profiles
   pull_request:
     branches:
       - main
