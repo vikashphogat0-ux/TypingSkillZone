@@ -310,7 +310,7 @@ test('profile presentation explains source-backed SSC, Railway and CAPF rules', 
   assert.ok(capf.some(([label,value]) => label === 'Penalty' && value.includes('10 words')));
 });
 
-test('Delhi Police HCM source provenance is official 2025 notice for both languages', () => {
+test('Delhi Police HCM links the 2025 notice but keeps simulator scoring provisional', () => {
   assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').sourceStatus,'official_notice_linked_scoring_rules_not_verified');
   assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_HI').sourceStatus,'official_notice_linked_scoring_rules_not_verified');
 });
