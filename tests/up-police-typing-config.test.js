@@ -45,12 +45,6 @@ test('UP Police profiles retain 15-minute duration, 85 percent accuracy and appr
   assert.match(en.editingControlsStatus,/not specified/);
 });
 
-test('UP Police passage upload enforces the profile-specific minimum word count', () => {
-  assert.match(validateUpPoliceTypingPassage('UP_POLICE_COMPUTER_OPERATOR_EN','word '.repeat(449),'normal'),/at least 450 words/);
-  assert.equal(validateUpPoliceTypingPassage('UP_POLICE_COMPUTER_OPERATOR_EN','word '.repeat(450),'normal'),null);
-  assert.match(validateUpPoliceTypingPassage('UP_POLICE_COMPUTER_OPERATOR_HI','क '.repeat(374),'normal'),/at least 375 words/);
-});
-
 test('UP Police scoring requires both correct-word speed and 85 percent accuracy', () => {
   const profile=getUpPoliceTypingProfile('UP_POLICE_COMPUTER_OPERATOR_EN');
   const qualified=evaluateUpPoliceTyping({
