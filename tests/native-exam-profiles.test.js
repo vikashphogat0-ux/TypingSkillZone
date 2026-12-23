@@ -142,7 +142,7 @@ test('CAPF direct profiles preserve force-specific Backspace and the supplied pa
     assert.equal(en.errorAllowancePercentage,5);
     assert.equal(en.excessErrorPenaltyWords,10);
     assert.equal(en.inputMode,mode);
-    assert.deepEqual(en.inputModeOptions,modes);
+    assert.deepEqual(en.inputModeOptions,force==='CRPF'?['screen-to-screen','paper-to-screen']:[mode]);
     assert.deepEqual(en.passageFormats,force==='BSF'?['continuous']:['paragraph','continuous']);
     assert.equal(en.backspaceRule,backspace);
     assert.equal(en.deleteAllowed,del);
