@@ -27,7 +27,7 @@ const analysis = ({
 
 test('native catalogue contains only SSC, Railway and CAPF; Delhi Police remains dedicated', () => {
   const profiles = Object.values(NATIVE_EXAM_PROFILES);
-  assert.equal(profiles.length, 22);
+  assert.equal(profiles.length, 24);
   assert.deepEqual(new Set(profiles.map(profile => profile.family)), new Set(['SSC', 'RAILWAY', 'CAPF']));
   assert.ok(profiles.every(profile => profile.profileVersion === 1));
   assert.ok(profiles.every(profile => profile.sourceUrl && profile.sourceStatus));
@@ -147,7 +147,14 @@ test('RRB NTPC English and Hindi enforce passage minima, 5 percent relaxation an
   assert.equal(incomplete.qualified,false);
   assert.equal(hi.minimumNetWpm,25);
   assert.equal(en.warmupSeconds,60);
-  assert.equal(en.breakSeconds,30);
+  assert.equal(en.breakSeconds,60);
+  const currentEn = getNativeExamProfile('RRB_NTPC_2025_CBTST_EN');
+  const currentHi = getNativeExamProfile('RRB_NTPC_2025_CBTST_HI');
+  assert.equal(currentEn.minimumNetWpm,30);
+  assert.equal(currentHi.minimumNetWpm,25);
+  assert.equal(currentEn.breakSeconds,300);
+  assert.equal(currentEn.retypeAllowed,true);
+  assert.equal(currentEn.currentCycleNote.includes('dispense with pre-appointment CBTST'),true);
   assert.equal(en.retypeAllowed,true);
 });
 
@@ -191,7 +198,7 @@ test('all active native codes are seeded by the additive D1 migration', async ()
 
 test('profile presentation explains source-backed SSC, Railway and CAPF rules', () => {
   const ssc = getEvaluationPresentation({code:'SSC_CHSL_2025_LDC_JSA_EN'});
-  const railway = getEvaluationPresentation({code:'RRB_NTPC_2024_CBTST_HI'});
+  const railway = getEvaluationPresentation({code:'RRB_NTPC_2025_CBTST_HI'});
   const capf = getEvaluationPresentation({code:'CAPF_LDCE_2024_CRPF_HCM_EN'});
   assert.ok(ssc.some(([label,value]) => label === 'Minimum speed' && value === '35 WPM'));
   assert.ok(ssc.some(([label,value]) => label === 'Error allowance' && value.includes('UR 7%')));
@@ -217,7 +224,7 @@ test('RRB retyping is available within one session and included in server-side s
 
 test('native timed session policy reads exact durations from each profile', () => {
   const ssc = resolveTimedSessionPolicy({exam:{code:'SSC_CHSL_2025_LDC_JSA_EN'},attemptMode:'exam'});
-  const rrb = resolveTimedSessionPolicy({exam:{code:'RRB_NTPC_2024_CBTST_HI'},attemptMode:'exam'});
+  const rrb = resolveTimedSessionPolicy({exam:{code:'RRB_NTPC_2025_CBTST_HI'},attemptMode:'exam'});
   const capf = resolveTimedSessionPolicy({exam:{code:'CAPF_LDCE_2024_CISF_HCM_EN'},attemptMode:'exam'});
   assert.equal(ssc.durationSeconds,600);
   assert.equal(rrb.durationSeconds,600);
