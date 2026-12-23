@@ -202,8 +202,9 @@ test('timed session policy uses the configured durations and practice-only cycle
   const rrb=resolveTimedSessionPolicy({exam:{code:'RRB_NTPC_2025_CEN07_CBTST_HI'},attemptMode:'exam'});
   const capf=resolveTimedSessionPolicy({exam:{code:'CAPF_DIRECT_2024_BSF_HCM_EN'},attemptMode:'exam'});
   assert.equal(ssc.durationSeconds,600);
-  assert.equal(rrb.isTimed,false);
-  assert.equal(rrb.attemptMode,'practice');
+  assert.equal(rrb.isTimed,true);
+  assert.equal(rrb.attemptMode,'exam');
+  assert.equal(rrb.durationSeconds,600);
   assert.equal(capf.durationSeconds,600);
 });
 
