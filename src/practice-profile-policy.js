@@ -112,7 +112,7 @@ export function getEvaluationPresentation(exam = {}) {
       rows.push(
         ['Correct entry speed', native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct key depressions/hour'],
         ['Test passage', native.targetPassageKeystrokes ? native.targetPassageKeystrokes.min.toLocaleString('en-IN') + '–' + native.targetPassageKeystrokes.max.toLocaleString('en-IN') + ' key depressions' : 'Passage length per notice'],
-        ['Mistake allowance', native.maximumErrorPercentage == null ? 'No separate category error ceiling specified; correct-entry speed is the gate' : 'UR 5%; other listed categories 7% (CHSLE 2025 FRTA)'],
+        ['Mistake allowance', native.maximumErrorPercentage == null ? 'No separate category error ceiling specified; correct-entry speed is the gate' : 'UR ' + native.errorLimitsByCategory?.UR + '%; other listed categories ' + Math.max(...Object.values(native.errorLimitsByCategory || {}).filter(value => value !== native.errorLimitsByCategory?.UR)) + '%'],
         ['Duration', '15 minutes'],
         ['Scoring basis', 'Correctly entered key depressions, not WPM'],
         ...(native.scribeDurationSeconds ? [['Scribe duration', (native.scribeDurationSeconds / 60) + ' minutes where officially eligible']] : [])
@@ -132,13 +132,14 @@ export function getEvaluationPresentation(exam = {}) {
         ...(native.warmupTextStatus ? [['Warm-up passage', native.warmupTextStatus]] : []),
         ...(native.currentCycleNote ? [['Newer recruitment cycle', native.currentCycleNote]] : [])
       );
-    } else if (native.scoringStrategy === 'capf_ldce_typing_v1') {
+    } else if (['capf_ldce_typing_v1', 'capf_hcm_direct_typing_v1'].includes(native.scoringStrategy)) {
       rows.push(
         ['Minimum speed', native.minimumWpm + ' WPM'],
         ['Error allowance', native.errorAllowancePercentage + '% of typed words'],
         ['Mistake classification', native.errorClassificationStatus || 'Whole-word error calculation; confirm the cycle-specific notice'],
         ['Penalty', '10 words deducted for each mistake beyond the allowance'],
-        ['Hindi keyboard/font', native.language === 'Hindi' ? 'Mangal Inscript font' : 'Not applicable'],
+        ['Hindi keyboard/font', native.language === 'Hindi' ? native.keyboardPolicy : 'English QWERTY'],
+        ['Force preset', native.force + ' · ' + native.backspaceRule + ' Backspace · ' + native.inputMode],
         ['Qualification', native.qualificationStatus || 'Qualifying only; no typing marks awarded'],
         ...(native.inputRestrictionsStatus ? [['Editing controls', native.inputRestrictionsStatus]] : [])
       );
