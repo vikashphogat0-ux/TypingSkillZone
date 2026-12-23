@@ -27,7 +27,7 @@ const analysis = ({
 
 test('native catalogue contains only SSC, Railway and CAPF; Delhi Police remains dedicated', () => {
   const profiles = Object.values(NATIVE_EXAM_PROFILES);
-  assert.equal(profiles.length, 24);
+  assert.equal(profiles.length, 36);
   assert.deepEqual(new Set(profiles.map(profile => profile.family)), new Set(['SSC', 'RAILWAY', 'CAPF']));
   assert.ok(profiles.every(profile => profile.profileVersion === 1));
   assert.ok(profiles.every(profile => profile.sourceUrl && profile.sourceStatus));
@@ -177,6 +177,31 @@ test('CAPF LDCE uses 35/30 WPM, 10 percent allowance and ten-word excess penalty
   assert.equal(hi.minimumWpm,30);
   assert.deepEqual(hi.keyboardOptions,['Mangal InScript']);
   assert.equal(getNativeExamProfile('CAPF_LDCE_2024_SSB_HCM_EN').sourceStatus.includes('zero_ssb'),true);
+});
+
+test('CAPF 2024 common direct recruitment has separate force and language profiles', () => {
+  for (const force of ['BSF','CRPF','ITBP','CISF','SSB']) {
+    const en = getNativeExamProfile('CAPF_DIRECT_2024_' + force + '_HCM_EN');
+    const hi = getNativeExamProfile('CAPF_DIRECT_2024_' + force + '_HCM_HI');
+    assert.equal(en.durationSeconds, 600);
+    assert.equal(en.minimumWpm, 35);
+    assert.equal(en.errorAllowancePercentage, 5);
+    assert.equal(en.excessErrorPenaltyWords, 10);
+    assert.equal(en.qualificationStatus, 'qualifying_only_no_skill_test_marks');
+    assert.deepEqual(hi.keyboardOptions, ['Mangal']);
+    assert.equal(hi.minimumWpm, 30);
+  }
+  const ar = getNativeExamProfile('CAPF_DIRECT_2024_AR_HAV_CLERK_HI');
+  assert.equal(ar.post, 'Havildar (Clerk)');
+  assert.equal(ar.force, 'AR');
+  const result = evaluateNativeExamTyping({
+    analysis: analysis({referenceWords:400,typedWords:400,fullMistakes:24}),
+    typedText:'word '.repeat(400),durationSeconds:600,
+    profile:getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN')
+  });
+  assert.equal(result.errorCount, 4);
+  assert.equal(result.netWPM, 34.6);
+  assert.equal(result.qualified, false);
 });
 
 test('CRPF direct recruitment remains distinct from the CAPF LDCE cycle', () => {
