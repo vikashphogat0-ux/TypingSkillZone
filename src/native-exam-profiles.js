@@ -327,7 +327,6 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
           ? 'Mangal font with Inscript and Remington GAIL; Kruti Dev 010 is an additional SSB option.'
           : 'Mangal font with Inscript and Remington GAIL options.'
         : 'English QWERTY keyboard.',
-      keyboardLockedAtStart: true,
       passageFormats: preset.passageFormats || ['paragraph', 'continuous'],
       inputMode: preset.inputMode,
       inputModeOptions: preset.inputModeOptions || [preset.inputMode],
