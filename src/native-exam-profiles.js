@@ -443,7 +443,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   const minutes = duration / 60;
   const counts = countsOf(analysis);
   const typedKeystrokes = countKeystrokes(String(typedText ?? ''));
-  const grossWPM = Number((counts.typedWords / minutes).toFixed(2));
+  let grossWPM = Number((counts.typedWords / minutes).toFixed(2));
   const category = String(candidateCategory || 'UR').toUpperCase();
   let netWPM = grossWPM;
   let accuracy = 0;
