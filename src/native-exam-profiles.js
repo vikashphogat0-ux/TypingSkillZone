@@ -648,6 +648,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   let netWPM = grossWPM;
   let accuracy = 0;
   let errorPercentageValue = 0;
+  let maximumErrorPercentage = null;
   let errorCount = counts.affectedWords;
   let speedGateMet = false;
   let errorGateMet = true;
