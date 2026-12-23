@@ -7,12 +7,10 @@ test('AIIMS CRE profiles are native timed configurations for English, Hindi and 
   assert.deepEqual(Object.keys(AIIMS_CRE_PROFILES).sort(),[
     'AIIMS_CRE_DEO_GRADE_A_EN',
     'AIIMS_CRE_LDC_UDC_JAA_SAA_EN',
-    'AIIMS_CRE_LDC_UDC_JAA_SAA_HI',
-    'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI',
-    'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL'
+    'AIIMS_CRE_LDC_UDC_JAA_SAA_HI'
   ]);
   assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_EN').minimumNetWpm,35);
-  assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL').minimumNetWpm,30);
+  assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI').minimumNetWpm,30);
   assert.equal(getAiimsCreProfile('AIIMS_CRE_DEO_GRADE_A_EN').minimumNetKeystrokesPerHour,8000);
 });
 
