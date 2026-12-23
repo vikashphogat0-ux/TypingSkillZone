@@ -30,7 +30,7 @@ test('dedicated AHC evaluation display uses the actual marks formula, not generi
   assert.equal(rows[8][1], '10');
 });
 
-test('dedicated AIIMS evaluation display exposes full/half mistake and keystroke penalties', () => {
+test('dedicated AIIMS evaluation display exposes full/half mistake and keystroke penalties without AHC branch collision', () => {
   const rows = getEvaluationPresentation({ code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN', error_penalty: 0, aiims_cre_config: { penalty_strokes_per_mistake: 50, minimum_keystrokes: 2625, minimum_net_wpm: 35 } });
   assert.equal(rows[0][1], 'AIIMS CRE full/half mistake evaluation');
   assert.equal(rows[2][1], '50 strokes per total mistake (10 standard words)');
