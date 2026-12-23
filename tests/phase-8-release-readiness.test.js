@@ -22,10 +22,11 @@ test('production deployment validates required Cloudflare secret bindings withou
   for (const name of ['JWT_SECRET', 'RESEND_API_KEY', 'EMAIL_FROM']) {
     assert.ok(config.includes(name), 'required Cloudflare secret binding: ' + name);
   }
-  assert.match(config, /required = \\["JWT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"\\]/);
+  assert.match(config, /required = \["JWT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"\]/);
   assert.match(workflow, /Wrangler preserves existing remote Worker secrets/);
-  assert.doesNotMatch(workflow, /secrets\\.JWT_SECRET|secrets\\.RESEND_API_KEY|secrets\\.EMAIL_FROM|--secrets-file/);
+  assert.doesNotMatch(workflow, /secrets\.JWT_SECRET|secrets\.RESEND_API_KEY|secrets\.EMAIL_FROM|--secrets-file/);
 });
+
 test('main CI installs locked dependencies and runs the complete test suite', async () => {
   const workflow = await read(' .github/workflows/ci.yml'.trim());
   assert.match(workflow, /npm ci/);
