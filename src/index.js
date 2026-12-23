@@ -5,13 +5,26 @@ import { z } from 'zod';
 import { createDb } from './db.js';
 import { authMiddleware, adminMiddleware, signJWT } from './middleware/auth.js';
 import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluator.js';
-import { registerArExamProfileRoutes } from './routes/ar-exam-profiles.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping, validateDelhiPoliceHcmPassage } from './delhi-police-hcm-config.js';
+import { getUpPoliceTypingProfile, evaluateUpPoliceTyping, validateUpPoliceTypingPassage } from './up-police-typing-config.js';
+import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping, validateDelhiPoliceAwotpoPassage } from './delhi-police-awotpo-config.js';
+import { getNativeExamProfile, isApprovedNativeExamProfileCode, evaluateNativeExamTyping, validateNativeExamPassage } from './native-exam-profiles.js';
 import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
 import { getPracticeInputPolicy } from './practice-profile-policy.js';
 import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from './timed-session-policy.js';
+
+const isApprovedExamProfileCode = code => {
+  const normalized = String(code || '').trim().toUpperCase();
+  return Boolean(
+    isApprovedNativeExamProfileCode(normalized)
+    || getAiimsCreProfile(normalized)
+    || getAhcTypingProfile(normalized)
+    || getDelhiPoliceHcmProfile(normalized)
+    || getUpPoliceTypingProfile(normalized)
+  );
+};
 
 const app = new Hono();
 
@@ -29,7 +42,7 @@ app.use('*', cors({
 
 app.use('*', async (c, next) => {
   try {
-    c.set('db', createDb(c.env.DATABASE_URL || c.env.DB));
+    c.set('db', createDb(c.env.DB));
   } catch {
     return c.json({ error: 'Database service is not configured.' }, 503);
   }
@@ -44,7 +57,7 @@ app.get('/api/health', async (c) => {
     }
     return c.json({
       status: 'ok',
-      database: c.env.DATABASE_URL ? 'neon-postgresql' : 'cloudflare-d1-fallback',
+      database: 'cloudflare-d1',
       timestamp: new Date().toISOString()
     });
   } catch {
@@ -129,6 +142,7 @@ const sessionUpdateSchema = z.object({
     deletePresses: z.number().int().min(0).max(200000),
     enterPresses: z.number().int().min(0).max(200000),
     tabPresses: z.number().int().min(0).max(200000),
+    retypePasses: z.number().int().min(0).max(10).optional(),
     displayMode: z.enum(['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted']).optional()
   }).strict().optional(),
   status: z.enum(['active', 'completed', 'abandoned']).optional()
@@ -226,7 +240,7 @@ const formatterConfigSchema = z.object({
   textAlign: z.enum(['left', 'center', 'right', 'justify']).default('left'),
   indentation: z.number().min(0).max(80).default(0),
   fontSize: z.number().min(10).max(24).default(16),
-  fontFamily: z.enum(['auto', 'ibm-plex-mono', 'arial', 'courier-new', 'noto-sans-devanagari', 'mangal']).default('auto'),
+  fontFamily: z.enum(['auto', 'times-new-roman', 'ibm-plex-mono', 'arial', 'courier-new', 'noto-sans-devanagari', 'mangal']).default('auto'),
   containerWidth: z.number().int().min(480).max(1200).default(1180)
 }).strict().default({
   paragraphSpacing: 16, paragraphSeparator: 'double', lineSpacing: 1.9, tabWidth: 8,
@@ -367,6 +381,8 @@ function timestampAfterSeconds(seconds) {
 function validateExamPassageRules(exam, content, format, formatterConfig) {
   const delhiPoliceHcmError = validateDelhiPoliceHcmPassage(exam, content);
   if (delhiPoliceHcmError) return delhiPoliceHcmError;
+  const awotpoError = validateDelhiPoliceAwotpoPassage(exam, content);
+  if (awotpoError) return awotpoError;
   const profile = getAiimsCreProfile(exam);
   if (profile) {
     if (!profile.passageFormats.includes(format)) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
@@ -375,6 +391,10 @@ function validateExamPassageRules(exam, content, format, formatterConfig) {
   }
   const ahcError = validateAhcTypingPassage(exam, content, format, formatterConfig);
   if (ahcError) return ahcError;
+  const upPoliceError = validateUpPoliceTypingPassage(exam, content, format);
+  if (upPoliceError) return upPoliceError;
+  const nativeError = validateNativeExamPassage(exam, content, format);
+  if (nativeError) return nativeError;
   return validateConfiguredTimedPracticePassage(exam, content, format, formatterConfig);
 }
 
@@ -1105,17 +1125,18 @@ app.get('/api/admin/audit-logs', authMiddleware, adminMiddleware, async (c) => {
 });
 
 app.get('/api/admin/exam-profiles', authMiddleware, adminMiddleware, async (c) => {
-  const profiles = await c.get('db').prepare('SELECT sp.id, sp.user_id, u.name AS student_name, u.email AS student_email, sp.exam_id, e.code AS exam_code, e.name AS exam_name, sp.language, sp.keyboard, sp.priority, sp.qualification, sp.progress, sp.status, sp.plan, sp.profile_completion, sp.created_at, sp.updated_at FROM student_profiles sp JOIN users u ON u.id = sp.user_id JOIN examinations e ON e.id = sp.exam_id ORDER BY sp.created_at DESC LIMIT 250').all();
-  return c.json({ success: true, profiles: profiles.results || [] });
+  const profiles = await c.get('db').prepare('SELECT sp.id, sp.user_id, u.name AS student_name, u.email AS student_email, sp.exam_id, e.code AS exam_code, e.name AS exam_name, e.status AS exam_status, sp.language, sp.keyboard, sp.priority, sp.qualification, sp.progress, sp.status, sp.plan, sp.profile_completion, sp.created_at, sp.updated_at FROM student_profiles sp JOIN users u ON u.id = sp.user_id JOIN examinations e ON e.id = sp.exam_id ORDER BY sp.created_at DESC LIMIT 250').all();
+  return c.json({ success: true, profiles: (profiles.results || []).filter(profile => profile.exam_status === 'active' && isApprovedExamProfileCode(profile.exam_code)) });
 });
 
 app.get('/api/admin/exams', authMiddleware, adminMiddleware, async (c) => {
   const exams = await c.get('db').prepare('SELECT * FROM examinations ORDER BY display_order, name').all();
-  return c.json({ success: true, exams: exams.results || [] });
+  return c.json({ success: true, exams: (exams.results || []).filter(exam => isApprovedExamProfileCode(exam.code)) });
 });
 
 app.post('/api/admin/exams', authMiddleware, adminMiddleware, zValidator('json', examinationSchema), async (c) => {
   const data = c.req.valid('json');
+  if (!isApprovedExamProfileCode(data.code)) return c.json({ error: 'Only document-approved exam profiles can be created.' }, 400);
   const existing = await c.get('db').prepare('SELECT id FROM examinations WHERE code = ?').bind(data.code).first();
   if (existing) return c.json({ error: 'An examination with this code already exists.' }, 409);
   const result = await c.get('db').prepare('INSERT INTO examinations (code, name, description, language, keyboard, duration_minutes, passing_wpm, passing_accuracy, evaluation_mode, error_penalty, max_errors, backspace_allowed, delete_allowed, arrow_keys_allowed, paste_disabled, show_errors_live, passage_format, input_mode, status, display_order, profile_configuration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(data.code, data.name, data.description || '', data.language, data.keyboard, data.durationMinutes, data.passingWpm, data.passingAccuracy, data.evaluationMode, data.errorPenalty, data.maxErrors ?? null, data.backspaceAllowed ? 1 : 0, data.deleteAllowed ? 1 : 0, data.arrowKeysAllowed ? 1 : 0, data.pasteDisabled ? 1 : 0, data.showErrorsLive ? 1 : 0, data.passageFormat, data.inputMode, data.status, data.displayOrder, JSON.stringify(data.profileConfiguration || {})).run();
@@ -1127,6 +1148,9 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
   const examId = Number(c.req.param('examId'));
   if (!Number.isSafeInteger(examId) || examId <= 0) return c.json({ error: 'Invalid examination ID.' }, 400);
   const data = c.req.valid('json');
+  const currentExam = await c.get('db').prepare('SELECT code FROM examinations WHERE id = ?').bind(examId).first();
+  if (!currentExam) return c.json({ error: 'Examination not found.' }, 404);
+  if (!isApprovedExamProfileCode(data.code || currentExam.code)) return c.json({ error: 'Only document-approved exam profiles can be configured or activated.' }, 400);
   if (data.profileConfiguration !== undefined) {
     const current = await c.get('db').prepare('SELECT code, language FROM examinations WHERE id = ?').bind(examId).first();
     if (!current) return c.json({ error: 'Examination not found.' }, 404);
@@ -1751,6 +1775,8 @@ app.get('/api/practice/passages/:passageId', async (c) => {
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
   const passageValidationError = validateTimedPracticePassage(result, result);
   if (passageValidationError) return c.json({ error: passageValidationError }, 409);
+  const nativeExamConfig = getNativeExamProfile(result);
+  if (nativeExamConfig) result.native_exam_config = nativeExamConfig;
   return c.json({ success: true, passage: result });
 });
 
@@ -1766,17 +1792,21 @@ app.get('/api/exams', async (c) => {
   const exams = await c.get('db').prepare(
     "SELECT * FROM examinations WHERE status = 'active' ORDER BY display_order"
   ).all();
-  const items = (exams.results || []).map(exam => {
+  const items = (exams.results || []).filter(exam => isApprovedExamProfileCode(exam.code)).map(exam => {
     const config = getAiimsCreProfile(exam);
     const ahcConfig = getAhcTypingProfile(exam);
     const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
+    const upPoliceConfig = getUpPoliceTypingProfile(exam);
+    const nativeExamConfig = getNativeExamProfile(exam);
     return {
       ...exam,
+      ...(nativeExamConfig ? { native_exam_config: nativeExamConfig } : {}),
       ...(config ? {
         aiims_cre_config: {
           duration_seconds: config.durationSeconds,
           minimum_keystrokes: config.minimumKeystrokes,
           minimum_net_wpm: config.minimumNetWpm,
+          minimum_net_keystrokes_per_hour: config.minimumNetKeystrokesPerHour,
           penalty_strokes_per_mistake: config.penaltyStrokesPerMistake,
           keyboard_options: config.keyboardOptions,
           passage_formats: config.passageFormats,
@@ -1788,7 +1818,8 @@ app.get('/api/exams', async (c) => {
         }
       } : {}),
       ...(ahcConfig ? { ahc_typing_config: { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode } } : {}),
-      ...(delhiPoliceHcmConfig ? { delhi_police_hcm_config: { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode } } : {})
+      ...(delhiPoliceHcmConfig ? { delhi_police_hcm_config: { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode } } : {}),
+      ...(upPoliceConfig ? { up_police_typing_config: { ...upPoliceConfig, duration_seconds: upPoliceConfig.durationSeconds, minimum_net_wpm: upPoliceConfig.minimumNetWpm, accuracy_threshold: upPoliceConfig.accuracyThreshold, target_words: upPoliceConfig.targetWords, keyboard_options: upPoliceConfig.keyboardOptions } } : {})
     };
   });
   return c.json({ success: true, exams: items });
@@ -1798,17 +1829,22 @@ app.get('/api/exams/:code', async (c) => {
   const exam = await c.get('db').prepare(
     "SELECT * FROM examinations WHERE code = ? AND status = 'active'"
   ).bind(c.req.param('code')).first();
-  if (!exam) return c.json({ error: 'Exam not found.' }, 404);
+  if (!exam || !isApprovedExamProfileCode(exam.code)) return c.json({ error: 'Exam not found.' }, 404);
   const config = getAiimsCreProfile(exam);
   const ahcConfig = getAhcTypingProfile(exam);
   const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
+  const upPoliceConfig = getUpPoliceTypingProfile(exam);
+  const nativeExamConfig = getNativeExamProfile(exam);
+  if (nativeExamConfig) exam.native_exam_config = nativeExamConfig;
   if (delhiPoliceHcmConfig) exam.delhi_police_hcm_config = { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode };
   if (ahcConfig) exam.ahc_typing_config = { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode };
+  if (upPoliceConfig) exam.up_police_typing_config = { ...upPoliceConfig, duration_seconds: upPoliceConfig.durationSeconds, minimum_net_wpm: upPoliceConfig.minimumNetWpm, accuracy_threshold: upPoliceConfig.accuracyThreshold, target_words: upPoliceConfig.targetWords, keyboard_options: upPoliceConfig.keyboardOptions };
   if (config) exam.aiims_cre_config = {
     ...config,
     duration_seconds: config.durationSeconds,
     minimum_keystrokes: config.minimumKeystrokes,
     minimum_net_wpm: config.minimumNetWpm,
+    minimum_net_keystrokes_per_hour: config.minimumNetKeystrokesPerHour,
     penalty_strokes_per_mistake: config.penaltyStrokesPerMistake,
     keyboard_options: config.keyboardOptions,
     passage_formats: config.passageFormats
@@ -1818,9 +1854,9 @@ app.get('/api/exams/:code', async (c) => {
 
 app.get('/api/student/profiles', async (c) => {
   const profiles = await c.get('db').prepare(
-    'SELECT sp.*, e.name AS exam_name, e.code AS exam_code, e.duration_minutes, e.passing_wpm, e.passing_accuracy FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.user_id = ? ORDER BY sp.created_at DESC'
+    "SELECT sp.*, e.name AS exam_name, e.code AS exam_code, e.status AS exam_status, e.duration_minutes, e.passing_wpm, e.passing_accuracy FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.user_id = ? ORDER BY sp.created_at DESC"
   ).bind(c.get('user').userId).all();
-  return c.json({ success: true, profiles: profiles.results || [] });
+  return c.json({ success: true, profiles: (profiles.results || []).filter(profile => profile.exam_status === 'active' && isApprovedExamProfileCode(profile.exam_code)) });
 });
 
 app.post('/api/student/profiles/ensure', zValidator('json', z.object({ examId: z.number().int().positive() }).strict()), async (c) => {
@@ -1828,11 +1864,13 @@ app.post('/api/student/profiles/ensure', zValidator('json', z.object({ examId: z
   const userId = c.get('user').userId;
   const { examId } = c.req.valid('json');
   const exam = await db.prepare("SELECT id, language, keyboard, code, profile_configuration FROM examinations WHERE id = ? AND status = 'active'").bind(examId).first();
-  if (!exam) return c.json({ error: 'Active examination not found.' }, 404);
+  if (!exam || !isApprovedExamProfileCode(exam.code)) return c.json({ error: 'Active approved examination not found.' }, 404);
   let profile = await db.prepare("SELECT * FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, examId).first();
   if (!profile) {
     const aiimsConfig = getAiimsCreProfile(exam);
-    const defaultKeyboard = aiimsConfig?.keyboardOptions?.[0]?.replace(/ \(branch-permitted only\)$/i, '') || exam.keyboard;
+    const upPoliceConfig = getUpPoliceTypingProfile(exam);
+    const nativeExamConfig = getNativeExamProfile(exam);
+    const defaultKeyboard = nativeExamConfig?.defaultKeyboard || aiimsConfig?.keyboardOptions?.[0]?.replace(/ \(branch-permitted only\)$/i, '') || upPoliceConfig?.defaultKeyboard || upPoliceConfig?.keyboardOptions?.[0] || exam.keyboard;
     if (defaultKeyboard.toLowerCase() === 'kruti dev 010') {
       return c.json({ error: 'Kruti Dev 010 requires explicit branch-permission confirmation. Add this profile through the keyboard selection form.' }, 409);
     }
@@ -1850,18 +1888,36 @@ app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) =
   const exam = await db.prepare(
     "SELECT id, language, keyboard, code, profile_configuration FROM examinations WHERE id = ? AND status = 'active'"
   ).bind(data.examId).first();
-  if (!exam) return c.json({ error: 'Active examination not found.' }, 404);
+  if (!exam || !isApprovedExamProfileCode(exam.code)) return c.json({ error: 'Active approved examination not found.' }, 404);
   const aiimsConfig = getAiimsCreProfile(exam);
-  const allowedKeyboards = aiimsConfig?.keyboardOptions?.length
-    ? aiimsConfig.keyboardOptions.map(option => String(option).replace(/ \(branch-permitted only\)$/i, ''))
-    : [String(exam.keyboard)];
-  const keyboardAllowed = allowedKeyboards.some(option => option.toLowerCase() === data.keyboard.toLowerCase());
-  const requiresKrutiBranchPermission = data.keyboard.toLowerCase() === 'kruti dev 010';
+  const ahcConfig = getAhcTypingProfile(exam);
+  const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
+  const upPoliceConfig = getUpPoliceTypingProfile(exam);
+  const nativeExamConfig = getNativeExamProfile(exam);
+  const keyboardSource = [
+    nativeExamConfig?.keyboardOptions,
+    aiimsConfig?.keyboardOptions,
+    ahcConfig?.keyboardOptions,
+    delhiPoliceHcmConfig?.keyboardOptions,
+    upPoliceConfig?.keyboardOptions
+  ].find(options => Array.isArray(options) && options.length) || [String(exam.keyboard)];
+  const allowedKeyboardOptions = keyboardSource.map(option => {
+    const source = String(option);
+    const suffix = ' (branch-permitted only)';
+    const branchPermittedOnly = source.toLowerCase().endsWith(suffix);
+    return {
+      value: branchPermittedOnly ? source.slice(0, -suffix.length) : source,
+      branchPermittedOnly
+    };
+  });
+  const selectedKeyboardOption = allowedKeyboardOptions.find(option => option.value.toLowerCase() === data.keyboard.toLowerCase());
+  const keyboardAllowed = Boolean(selectedKeyboardOption);
+  const requiresKrutiBranchPermission = selectedKeyboardOption?.branchPermittedOnly === true;
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase() || !keyboardAllowed) {
     return c.json({ error: 'Language and keyboard must match an available examination configuration.' }, 400);
   }
   if (requiresKrutiBranchPermission && data.krutiDevBranchPermitted !== true) {
-    return c.json({ error: 'Kruti Dev 010 may be selected only when your AIIMS branch permits it. Confirm branch permission to continue.' }, 400);
+    return c.json({ error: 'This keyboard layout may be selected only when the relevant exam branch or authority permits it. Confirm permission to continue.' }, 400);
   }
   const existing = await db.prepare("SELECT id FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, data.examId).first();
   if (existing) return c.json({ error: 'An active profile for this examination already exists.' }, 409);
@@ -1883,7 +1939,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const profile = await db.prepare(
     "SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code, e.language AS exam_language, e.profile_configuration FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
   ).bind(data.examProfileId, userId).first();
-  if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
+  if (!profile || !isApprovedExamProfileCode(profile.exam_code)) return c.json({ error: 'Active approved examination profile not found.' }, 404);
 
   const passage = await db.prepare(
     "SELECT id, passage_number, content, language, format, formatter_config FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
@@ -1895,10 +1951,12 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
   const passageValidationError = validateTimedPracticePassage(profile, passage);
   if (passageValidationError) return c.json({ error: passageValidationError }, 409);
+  const nativeExamConfig = getNativeExamProfile(profile);
+  const attemptMode = data.attemptMode;
 
   const inserted = await db.prepare(
     "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, attempt_mode, typing_started_at, status) VALUES (?, ?, ?, ?, datetime('now'), ?, NULL, 'active')"
-  ).bind(userId, data.examProfileId, data.passageId, data.passageNumber, data.attemptMode).run();
+  ).bind(userId, data.examProfileId, data.passageId, data.passageNumber, attemptMode).run();
 
   const session = await db.prepare(
     'SELECT * FROM practice_sessions WHERE id = ? AND student_id = ?'
@@ -1944,7 +2002,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
   const currentSession = await db.prepare(
     "SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, e.code, e.input_mode, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, p.content AS reference_text, p.language AS passage_language FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id JOIN passages p ON p.id = ps.passage_id WHERE ps.id = ? AND ps.student_id = ? AND p.exam_id = sp.exam_id"
   ).bind(sessionId, userId).first();
-  if (!currentSession) return c.json({ error: 'Practice session not found.' }, 404);
+  if (!currentSession || !isApprovedExamProfileCode(currentSession.code)) return c.json({ error: 'Practice session not found.' }, 404);
   if (currentSession.status !== 'active') return c.json({ error: 'Practice session is already closed.' }, 409);
 
   if (data.inputMetrics?.displayMode && currentSession.attempt_mode !== 'practice') {
@@ -1994,7 +2052,14 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
         }, 409);
       }
       authoritative = deriveSavedAttemptMetrics(
-        { ...currentSession, time_taken: elapsedSeconds },
+        {
+          ...currentSession,
+          time_taken: elapsedSeconds,
+          input_metrics: JSON.stringify({
+            ...(data.inputMetrics || {}),
+            retypePasses: Number(data.inputMetrics?.retypePasses) || 0
+          })
+        },
         currentSession.reference_text,
         data.typedText
       );
@@ -2021,6 +2086,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
     deletePresses: data.inputMetrics.deletePresses,
     enterPresses: data.inputMetrics.enterPresses,
     tabPresses: data.inputMetrics.tabPresses,
+    retypePasses: Number(data.inputMetrics.retypePasses) || 0,
     displayMode: data.inputMetrics.displayMode || null,
     attemptMode: currentSession.attempt_mode
   } : {};
@@ -2040,8 +2106,11 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
       omittedWords: authoritative.metrics.omittedWords,
       correctWords: authoritative.metrics.correctWords,
       minimumNetWPM: authoritative.metrics.minimumNetWPM,
+      minimumWPM: authoritative.metrics.minimumWPM,
       deductionPerError: authoritative.metrics.deductionPerError,
-      qualification: score.qualified ? 'Qualified' : 'Not Qualified',
+      qualification: score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified',
+      practiceOnly: score.practiceOnly === true,
+      scoringStrategy: score.scoringStrategy || null,
       serverScored: true
     });
     assignments.push('gross_wpm = ?', 'net_wpm = ?', 'accuracy = ?', 'total_errors = ?', 'input_metrics = ?');
@@ -2116,11 +2185,26 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   }
   const source = String(referenceText);
   const transcript = String(typedText);
-  const analysis = analyzeTyping(source, transcript);
   const aiimsProfile = getAiimsCreProfile(record);
   const ahcProfile = getAhcTypingProfile(record);
+  const upPoliceProfile = getUpPoliceTypingProfile(record);
   const delhiPoliceHcmProfile = getDelhiPoliceHcmProfile(record);
-  const score = delhiPoliceHcmProfile
+  const delhiPoliceAwotpoProfile = getDelhiPoliceAwotpoProfile(record);
+  const nativeExamProfile = getNativeExamProfile(record);
+  let savedInputMetrics = {};
+  try {
+    savedInputMetrics = record.input_metrics && typeof record.input_metrics === 'string'
+      ? JSON.parse(record.input_metrics)
+      : (record.input_metrics && typeof record.input_metrics === 'object' ? record.input_metrics : {});
+  } catch { savedInputMetrics = {}; }
+  const retypePasses = nativeExamProfile?.retypeAllowed
+    ? Math.min(10, Math.max(0, Number(savedInputMetrics.retypePasses) || 0))
+    : 0;
+  const scoringSource = retypePasses ? Array(retypePasses + 1).fill(source).join(' ') : source;
+  const analysis = analyzeTyping(scoringSource, transcript);
+  const score = delhiPoliceAwotpoProfile
+    ? evaluateDelhiPoliceAwotpoTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || delhiPoliceAwotpoProfile.durationSeconds, profile: delhiPoliceAwotpoProfile })
+    : delhiPoliceHcmProfile
     ? evaluateDelhiPoliceHcmTyping({ analysis, typedText: transcript, durationSeconds: delhiPoliceHcmProfile.durationSeconds, profile: delhiPoliceHcmProfile })
     : ahcProfile
     ? evaluateAhcTyping({ analysis, durationSeconds: Number(record.time_taken) || ahcProfile.durationSeconds, profile: ahcProfile })
@@ -2131,6 +2215,10 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
         durationSeconds: aiimsProfile.durationSeconds,
         penaltyStrokesPerMistake: aiimsProfile.penaltyStrokesPerMistake
       }), record)
+    : upPoliceProfile
+    ? evaluateUpPoliceTyping({ analysis, durationSeconds: upPoliceProfile.durationSeconds, profile: upPoliceProfile })
+    : nativeExamProfile
+    ? evaluateNativeExamTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || nativeExamProfile.durationSeconds, profile: nativeExamProfile, candidateCategory: record.candidate_category || record.category || 'UR' })
     : evaluateTyping({
         expectedText: source,
         typedText: transcript,
@@ -2159,13 +2247,25 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     penalty_strokes: score.penaltyStrokes ?? null,
     minimum_keystrokes: score.minimumKeystrokes ?? null,
     minimum_net_wpm: score.minimumNetWPM ?? null,
+    minimum_wpm: score.minimumWPM ?? null,
+    minimum_accuracy: score.minimumAccuracy ?? null,
+    accuracy_gate_met: score.accuracyGateMet ?? null,
+    speed_gate_met: score.speedGateMet ?? null,
+    minimum_keystrokes_per_hour: score.minimumKeystrokesPerHour ?? null,
+    minimum_net_keystrokes_per_hour: score.minimumNetKeystrokesPerHour ?? null,
+    category_used: score.categoryUsed ?? null,
+    retype_passes: retypePasses,
     marks_obtained: score.marksObtained ?? null,
     maximum_marks: score.maximumMarks ?? null,
     minimum_marks: score.minimumMarks ?? null,
     wrong_words: score.wrongWords ?? null,
     omitted_words: score.omittedWords ?? null,
     correct_words: score.correctWords ?? null,
-    qualification: score.qualified ? 'Qualified' : 'Not Qualified',
+    qualification: score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified',
+    practice_only: score.practiceOnly === true,
+    qualification_only: score.qualificationOnly === true,
+    scoring_strategy: score.scoringStrategy || null,
+    error_percentage: score.errorPercentage ?? null,
     typed_keystrokes: keystrokes,
     words_at_keystrokes: Math.round(keystrokes / 5),
     tentative_wpm: score.grossWPM,
@@ -2192,7 +2292,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       errors: score.errorCount,
       durationSeconds: score.elapsed,
       language: record.passage_language || record.exam_language || '—',
-      evaluationMode: delhiPoliceHcmProfile ? 'Delhi Police HCM one-word/one-WPM scoring' : ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : (record.evaluation_mode || 'character'),
+      evaluationMode: delhiPoliceAwotpoProfile ? 'Delhi Police AWO/TPO 2025 English word-processing qualifying test' : delhiPoliceHcmProfile ? 'Delhi Police HCM one-word/one-WPM scoring' : ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : nativeExamProfile ? nativeExamProfile.scoringStrategy : (record.evaluation_mode || 'character'),
       errorPenalty: aiimsProfile ? 50 : Number(record.error_penalty ?? 1),
       fullMistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
       halfMistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
@@ -2200,6 +2300,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       penaltyStrokes: score.penaltyStrokes ?? null,
       minimumKeystrokes: score.minimumKeystrokes ?? null,
       minimumNetWPM: score.minimumNetWPM ?? null,
+      minimumWPM: score.minimumWPM ?? null,
       deductionPerError: delhiPoliceHcmProfile ? 1 : null,
       marksObtained: score.marksObtained ?? null,
       maximumMarks: score.maximumMarks ?? null,
@@ -2330,7 +2431,7 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   ).bind(
     userId, data.examinationProfileId, String(profile.code).toUpperCase(), data.passageId,
     data.passageNumber, score.grossWPM, score.netWPM, score.accuracy, score.errorCount,
-    score.qualified ? 'Qualified' : 'Not Qualified', timeTaken, source, data.sessionId,
+    score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified', timeTaken, source, data.sessionId,
     data.sessionId, userId
   ).run();
   if (inserted.meta?.changes !== 1) {
@@ -2433,7 +2534,6 @@ const pageAliases = {
   '/admin/institutes': '/admin-institutes.html',
   '/admin/exams': '/admin-exams.html',
   '/admin/exam-profiles': '/admin-exam-profiles.html',
-  '/admin/exam-profile-configuration': '/admin-ar-exam-profiles.html',
   '/admin/passages': '/admin-passages.html',
   '/admin/roles': '/admin-roles.html',
   '/admin/content': '/admin-content.html',
@@ -2462,7 +2562,6 @@ app.get('/admin/content/:section', (c) => serveStaticPage(c, '/admin-content.htm
 app.get('/faq', (c) => c.redirect('/#home-faq-title', 302));
 app.get('/about', (c) => serveStaticPage(c, '/about.html'));
 app.get('/exams/:examCode', (c) => serveStaticPage(c, '/exam-detail.html', { code: c.req.param('examCode') }));
-app.get('/exam-profiles/:slug', (c) => serveStaticPage(c, '/ar-exam-profile.html', { slug: c.req.param('slug') }));
 app.get('/test/:profileId/next', (c) => c.redirect('/passages?profileId=' + encodeURIComponent(c.req.param('profileId')), 302));
 app.get('/test/:profileId/:passageId', (c) => {
   const profileId = c.req.param('profileId');
@@ -2494,7 +2593,6 @@ app.patch('/api/institutes/:instituteId', zValidator('json', instituteUpdateSche
   const institute = await c.get('db').prepare('SELECT * FROM institutes WHERE id = ?').bind(instituteId).first();
   return c.json({ success: true, institute });
 });
-registerArExamProfileRoutes(app, { authMiddleware, adminMiddleware, zValidator, z });
 
 app.onError((error, c) => {
   console.error('Worker request failed:', error);
@@ -2535,7 +2633,7 @@ export async function publishDueScheduledPassages(db) {
 }
 
 app.scheduled = async (_controller, env) => {
-  const db = createDb(env.DATABASE_URL || env.DB);
+  const db = createDb(env.DB);
   await publishDueScheduledPassages(db);
 };
 

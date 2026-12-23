@@ -109,7 +109,7 @@ jobs:
           if (!home.toLowerCase().includes("<html")) {
             throw new Error("Staging homepage did not return an HTML document.");
           }
-          if (health.status !== "ok" || health.database !== "cloudflare-d1-fallback") {
+          if (health.status !== "ok" || health.database !== "cloudflare-d1") {
             throw new Error("Staging health endpoint did not confirm healthy isolated D1.");
           }
           if (!Array.isArray(catalogue.exams) || catalogue.exams.length === 0) {

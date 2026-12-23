@@ -16,7 +16,7 @@ test('AIIMS CRE policy resolves its configured 15-minute duration and blocks ear
 });
 
 test('AHC policy resolves the profile duration rather than a generic examination duration', () => {
-  const policy = resolveTimedSessionPolicy({ exam: exam('AHC_RO_ARO_CA_EN', 10), attemptMode: 'exam' });
+  const policy = resolveTimedSessionPolicy({ exam: exam('AHC_RO_ARO_EN', 10), attemptMode: 'exam' });
   assert.equal(policy.durationSeconds, 1200);
   assert.equal(policy.allowEarlySubmission, false);
 });
@@ -40,6 +40,13 @@ test('only an explicit boolean profile override permits early submission', () =>
     attemptMode: 'exam'
   });
   assert.equal(policy.allowEarlySubmission, true);
+});
+
+test('practice-only qualification labels do not disable the configured exam timer', () => {
+  const policy = resolveTimedSessionPolicy({ exam: exam('RRB_NTPC_2025_CEN06_CBTST_EN', 10), attemptMode: 'exam' });
+  assert.equal(policy.isTimed, true);
+  assert.equal(policy.attemptMode, 'exam');
+  assert.equal(policy.durationSeconds, 600);
 });
 
 test('free practice is not duration-gated', () => {

@@ -35,11 +35,11 @@
 <form id="add-profile-form"><div class="student-form-grid">
 <div class="student-field student-field-full"><label for="profile-exam">Examination</label><select id="profile-exam" required><option value="">Loading examinations…</option></select></div>
 <div class="student-field"><label for="profile-language">Language</label><input id="profile-language" readonly required></div>
-<div class="student-field"><label for="profile-keyboard">Keyboard layout</label><select id="profile-keyboard" required><option value="">Select keyboard layout</option></select><small id="profile-keyboard-note" class="student-muted"></small><label id="profile-kruti-confirm-wrap" hidden><input id="profile-kruti-confirm" type="checkbox"> My AIIMS branch permits Kruti Dev 010.</label></div>
+<div class="student-field"><label for="profile-keyboard">Keyboard layout</label><select id="profile-keyboard" required><option value="">Select keyboard layout</option></select><small id="profile-keyboard-note" class="student-muted"></small><label id="profile-kruti-confirm-wrap" hidden><input id="profile-kruti-confirm" type="checkbox"> My exam branch or authority permits this keyboard layout.</label></div>
 <div class="student-field"><label for="profile-priority">Practice priority</label><select id="profile-priority"><option value="1">High</option><option value="2" selected>Normal</option><option value="3">Low</option></select></div>
 </div><div class="student-form-actions"><button class="btn btn-primary" id="profile-submit" type="submit">Add profile</button></div><p class="student-message" id="profile-message" role="status" aria-live="polite"></p></form>
 </div></details>
 </div></main></div>
 <script src="/src/components/student-shell.js" defer></script>
-<script src="/src/components/practice.js" defer></script>
+<script type="module" src="/src/components/practice.js"></script>
 </body></html>

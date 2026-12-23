@@ -1,13 +1,12 @@
 /**
  * Delhi Police Head Constable (Ministerial) typing simulator profile.
  *
- * This profile implements the user-supplied examination policy. Marks slabs
- * and passage-size targets are practice configuration inputs, not represented
- * here as independently source-verified recruitment rules.
+ * The official 2025 SSC/Delhi Police notice verifies duration, speed thresholds, passage minimums,
+ * marks slabs and one-word-per-mistake scoring. Keyboard and editing controls remain simulator defaults.
  */
 import { countKeystrokes } from './typing-evaluator.js';
 
-export const DELHI_POLICE_HCM_RULESET_ID = 'DELHI_POLICE_HCM_TYPING_2025_USER_SUPPLIED_V1';
+export const DELHI_POLICE_HCM_RULESET_ID = 'DELHI_POLICE_HCM_TYPING_OFFICIAL_2025_POLICY_V1';
 export const DELHI_POLICE_HCM_SCORING_STRATEGY = 'delhi_police_hcm_marks_v1';
 
 const MARKS_SLABS = Object.freeze({
@@ -36,6 +35,10 @@ export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
     code: 'DELHI_POLICE_HCM_EN',
     language: 'English',
     keyboardOptions: [],
+    passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
+    fontFamilyOptions: ['times-new-roman', 'arial', 'ibm-plex-mono', 'courier-new'],
+    defaultFontFamily: 'times-new-roman',
+    fontFamilyLocked: false,
     durationSeconds: 600,
     minimumNetWpm: 30,
     minimumWords: 400,
@@ -46,16 +49,27 @@ export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
     allowedInputModes: ['paper-to-screen'],
     backspaceAllowed: true,
     retypeAllowed: true,
+    deleteAllowed: false,
+    arrowKeysAllowed: false,
     evaluationMode: 'whole-word',
     errorPenaltyWpm: 1,
     scoringStrategy: DELHI_POLICE_HCM_SCORING_STRATEGY,
     scoringPolicyId: DELHI_POLICE_HCM_RULESET_ID,
+    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_DPHCM_2025.pdf',
+    sourceStatus: 'official_2025_notice_scoring_verified_simulator_controls_provisional',
+    scoringStatus: 'official_2025_notice_verified',
+    inputRestrictionsStatus: 'Backspace and retyping from the beginning after finishing early are enabled per the supplied simulator rules; Delete and arrow navigation are not specified and are disabled by default.',
+    keyboardOptionsStatus: 'Hindi keyboard choices are simulator options; the official notice does not prescribe a physical layout.',
     marksSlabs: MARKS_SLABS.English
   }),
   DELHI_POLICE_HCM_HI: Object.freeze({
     code: 'DELHI_POLICE_HCM_HI',
     language: 'Hindi',
     keyboardOptions: ['Mangal Inscript', 'Remington GAIL', 'Kruti Dev 010'],
+    passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
+    fontFamilyOptions: ['mangal'],
+    defaultFontFamily: 'mangal',
+    fontFamilyLocked: true,
     durationSeconds: 600,
     minimumNetWpm: 25,
     minimumWords: 350,
@@ -66,10 +80,17 @@ export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
     allowedInputModes: ['paper-to-screen'],
     backspaceAllowed: true,
     retypeAllowed: true,
+    deleteAllowed: false,
+    arrowKeysAllowed: false,
     evaluationMode: 'whole-word',
     errorPenaltyWpm: 1,
     scoringStrategy: DELHI_POLICE_HCM_SCORING_STRATEGY,
     scoringPolicyId: DELHI_POLICE_HCM_RULESET_ID,
+    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_DPHCM_2025.pdf',
+    sourceStatus: 'official_2025_notice_scoring_verified_simulator_controls_provisional',
+    scoringStatus: 'official_2025_notice_verified',
+    inputRestrictionsStatus: 'Backspace and retyping from the beginning after finishing early are enabled per the supplied simulator rules; Delete and arrow navigation are not specified and are disabled by default.',
+    keyboardOptionsStatus: 'Hindi keyboard choices are simulator options; the official notice does not prescribe a physical layout.',
     marksSlabs: MARKS_SLABS.Hindi
   })
 });
@@ -102,7 +123,7 @@ export function getDelhiPoliceHcmProfile(examOrCode) {
   if (profile.scoringStrategy !== DELHI_POLICE_HCM_SCORING_STRATEGY) profile.configurationErrors.push('The HCM marks-slab scoring strategy is not configured.');
   if (profile.inputMode !== 'paper-to-screen') profile.configurationErrors.push('Delhi Police HCM timed attempts must use paper-to-screen mode.');
   if (profile.backspaceAllowed !== true) profile.configurationErrors.push('Backspace must remain enabled for this configured profile.');
-  if (profile.retypeAllowed !== true) profile.configurationErrors.push('Retyping must remain enabled for this configured profile.');
+  if (profile.retypeAllowed !== true) profile.configurationErrors.push('Retyping from the beginning after finishing early must remain enabled per the supplied simulator rules.');
   profile.configurationValid = profile.configurationErrors.length === 0;
   return profile;
 }

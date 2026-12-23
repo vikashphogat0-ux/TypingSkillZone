@@ -3,19 +3,7 @@ export const AIIMS_CRE_PROFILES = Object.freeze({
     group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'English',
     durationSeconds: 900, minimumKeystrokes: 2625, minimumNetWpm: 35,
     penaltyStrokesPerMistake: 50, keyboardOptions: [], passageFormats: ['paragraph', 'tabbed'],
-    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
-  }),
-  'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL': Object.freeze({
-    group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
-    durationSeconds: 900, minimumKeystrokes: 2250, minimumNetWpm: 30,
-    penaltyStrokesPerMistake: 50, keyboardOptions: ['Mangal Inscript'], passageFormats: ['paragraph', 'tabbed'],
-    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
-  }),
-  'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI': Object.freeze({
-    group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
-    durationSeconds: 900, minimumKeystrokes: 2250, minimumNetWpm: 30,
-    penaltyStrokesPerMistake: 50, keyboardOptions: ['Kruti Dev 010 (branch-permitted only)'], passageFormats: ['paragraph', 'tabbed'],
-    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, inputMode: 'screen-to-screen', practiceOnly: true, qualificationStatus: 'User-supplied AIIMS CRE simulator rules; exact post/cycle match requires review against the controlling notice.', editingControlsStatus: 'Delete and arrow-key rules are not specified; disabled as simulator defaults.'
   }),
   'AIIMS_CRE_LDC_UDC_JAA_SAA_HI': Object.freeze({
     group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
@@ -23,13 +11,13 @@ export const AIIMS_CRE_PROFILES = Object.freeze({
     penaltyStrokesPerMistake: 50,
     keyboardOptions: ['Mangal Inscript', 'Kruti Dev 010 (branch-permitted only)'],
     passageFormats: ['paragraph', 'tabbed'], wordHighlightingEnabled: false,
-    errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
+    errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, inputMode: 'screen-to-screen', practiceOnly: true, qualificationStatus: 'User-supplied AIIMS CRE simulator rules; exact post/cycle match requires review against the controlling notice.', editingControlsStatus: 'Delete and arrow-key rules are not specified; disabled as simulator defaults.'
   }),
   'AIIMS_CRE_DEO_GRADE_A_EN': Object.freeze({
     group: 'AIIMS CRE', posts: ['DEO Grade A'], language: 'English',
     durationSeconds: 900, minimumKeystrokes: 2000, minimumNetWpm: null,
     penaltyStrokesPerMistake: 50, keyboardOptions: [], passageFormats: ['paragraph', 'tabbed'],
-    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, inputMode: 'screen-to-screen', practiceOnly: true, qualificationStatus: 'User-supplied AIIMS CRE simulator rules; exact post/cycle match requires review against the controlling notice.', editingControlsStatus: 'Delete and arrow-key rules are not specified; disabled as simulator defaults.'
   })
 });
 
@@ -56,6 +44,7 @@ export function getAiimsCreProfile(examOrCode) {
   profile.durationSeconds = Number(profile.durationSeconds ?? (Number(exam?.duration_minutes) * 60) ?? base.durationSeconds);
   profile.minimumKeystrokes = Number(profile.minimumKeystrokes);
   profile.minimumNetWpm = profile.minimumNetWpm === null || profile.minimumNetWpm === '' ? null : Number(profile.minimumNetWpm);
+  profile.minimumNetKeystrokesPerHour = profile.minimumNetKeystrokesPerHour == null || profile.minimumNetKeystrokesPerHour === '' ? null : Number(profile.minimumNetKeystrokesPerHour);
   profile.penaltyStrokesPerMistake = Number(profile.penaltyStrokesPerMistake ?? 50);
   profile.keyboardOptions = Array.isArray(profile.keyboardOptions) ? profile.keyboardOptions.map(String) : [];
   profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
@@ -81,7 +70,8 @@ export function evaluateAiimsCreTyping({ typedKeystrokes, analysis, durationSeco
   const netWpm = Number((Math.max(0, typed - penaltyStrokes) / denominator).toFixed(2));
   const accuracy = grossWpm > 0 ? Number((netWpm / grossWpm * 100).toFixed(1)) : 0;
   return {
-    grossWPM: grossWpm, netWPM: netWpm, accuracy, errorCount: totalMistakes,
+    grossWPM: grossWpm, netWPM: netWpm, grossKeystrokesPerHour: Number((typed / (duration / 3600)).toFixed(2)),
+    netKeystrokesPerHour: Number((Math.max(0, typed - penaltyStrokes) / (duration / 3600)).toFixed(2)), accuracy, errorCount: totalMistakes,
     fullMistakes, halfMistakes, totalMistakes, penaltyStrokes, typedLength: typed,
     elapsed: duration, qualified: false, requirements: {}
   };
@@ -91,14 +81,20 @@ export function applyAiimsCreQualification(result, examOrCode) {
   const profile = getAiimsCreProfile(examOrCode);
   if (!profile) return result;
   const keystrokeGateMet = result.typedLength >= profile.minimumKeystrokes;
-  const speedGateMet = profile.minimumNetWpm === null || result.netWPM >= profile.minimumNetWpm;
+  const wpmGateMet = profile.minimumNetWpm === null || result.netWPM >= profile.minimumNetWpm;
+  const kdpHGateMet = profile.minimumNetKeystrokesPerHour == null || result.netKeystrokesPerHour >= profile.minimumNetKeystrokesPerHour;
+  const speedGateMet = wpmGateMet && kdpHGateMet;
   return {
     ...result, qualified: keystrokeGateMet && speedGateMet,
     minimumKeystrokes: profile.minimumKeystrokes, minimumNetWPM: profile.minimumNetWpm,
-    keystrokeGateMet, speedGateMet,
+    minimumNetKeystrokesPerHour: profile.minimumNetKeystrokesPerHour ?? null,
+    keystrokeGateMet, speedGateMet, wpmGateMet, kdpHGateMet,
+    practiceOnly: profile.practiceOnly === true,
+    qualificationStatus: profile.qualificationStatus || null,
     requirements: {
       keystrokes: { required: profile.minimumKeystrokes, achieved: result.typedLength, met: keystrokeGateMet },
-      ...(profile.minimumNetWpm === null ? {} : { netWPM: { required: profile.minimumNetWpm, achieved: result.netWPM, met: speedGateMet } })
+      ...(profile.minimumNetWpm === null ? {} : { netWPM: { required: profile.minimumNetWpm, achieved: result.netWPM, met: wpmGateMet } }),
+      ...(profile.minimumNetKeystrokesPerHour == null ? {} : { netKeystrokesPerHour: { required: profile.minimumNetKeystrokesPerHour, achieved: result.netKeystrokesPerHour, met: kdpHGateMet } })
     }
   };
 }

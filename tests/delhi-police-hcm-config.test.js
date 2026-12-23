@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { analyzeTyping } from '../src/typing-evaluator.js';
 import {
   DELHI_POLICE_HCM_PROFILES,
@@ -44,6 +45,8 @@ test('both Delhi Police HCM language profiles have the exact ten-minute user-sup
   assert.equal(hindi.backspaceAllowed, true);
   assert.equal(english.retypeAllowed, true);
   assert.equal(hindi.retypeAllowed, true);
+  assert.equal(english.deleteAllowed, false);
+  assert.equal(english.arrowKeysAllowed, false);
 });
 
 test('gross WPM uses total typed keystrokes divided by five and ten minutes', () => {
@@ -135,13 +138,27 @@ test('profile rejects invalid duration, minimum speed, passage size and editing 
   });
   assert.equal(invalid.configurationValid,false);
   assert.ok(invalid.configurationErrors.length>=6);
+  assert.ok(invalid.configurationErrors.some(message=>message.includes('duration')));
+  assert.ok(invalid.configurationErrors.some(message=>message.includes('net-WPM')));
+  assert.ok(invalid.configurationErrors.some(message=>message.includes('word count')));
+  assert.ok(invalid.configurationErrors.some(message=>message.includes('keystroke count')));
+  assert.ok(invalid.configurationErrors.some(message=>message.includes('Backspace')));
+  assert.equal(invalid.retypeAllowed,false);
+  assert.ok(invalid.configurationErrors.some(message=>message.includes('Retyping')),'retyping must remain enabled under the supplied HCM simulator rules');
 });
 
 test('Hindi profile exposes the exact supplied keyboard choices without inventing an English layout', () => {
   assert.deepEqual(hindi.keyboardOptions, ['Mangal Inscript', 'Remington GAIL', 'Kruti Dev 010']);
   assert.deepEqual(english.keyboardOptions, []);
+  assert.deepEqual(hindi.fontFamilyOptions,['mangal']);
+  assert.equal(hindi.defaultFontFamily,'mangal');
+  assert.equal(hindi.fontFamilyLocked,true);
+  assert.deepEqual(english.fontFamilyOptions,['times-new-roman','arial','ibm-plex-mono','courier-new']);
+  assert.equal(english.defaultFontFamily,'times-new-roman');
+  assert.equal(english.fontFamilyLocked,false);
   const rows = getEvaluationPresentation({code:'DELHI_POLICE_HCM_HI'});
   assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value.includes('Mangal Inscript')&&value.includes('Kruti Dev 010')));
+  assert.ok(rows.some(([label,value])=>label==='Passage font'&&value.toLowerCase().includes('mangal')));
 });
 
 test('capitalization, punctuation, spelling, omissions, insertions and spacing count as whole-word mistakes', () => {
@@ -161,4 +178,11 @@ test('capitalization, punctuation, spelling, omissions, insertions and spacing c
   });
   assert.equal(result.errorCount, analysis.summary.wordErrorCount);
   assert.equal(result.netWPM, Math.max(0, result.grossWPM - result.errorCount));
+});
+
+test('Delhi Police HCM retyping configuration is wired to the timed simulator controls', async () => {
+  const engine = await readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  assert.equal(english.retypeAllowed, true);
+  assert.match(engine, /retypeAllowed:nativeExamProfile\?\.retypeAllowed===true\|\|delhiPoliceHcmProfile\?\.retypeAllowed===true/);
+  assert.match(engine, /testConfig\?\.retypeAllowed/);
 });

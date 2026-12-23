@@ -4,16 +4,18 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('source examination profiles link every native variant to account-level timed-practice activation', async () => {
-  const detail = await read('src/components/ar-exam-profile.js');
+test('document-approved examination profiles link to account-level timed-practice activation', async () => {
   const practice = await read('src/components/practice.js');
-  const html = await read('ar-exam-profile.html');
-  assert.match(html, /ar-profile-activation-actions/);
-  assert.match(detail, /practice\?examId=/);
-  assert.match(detail, /compatibility\.nativePracticeProfiles/);
+  const html = await read('practice.html');
+  const api = await read('src/index.js');
+  assert.match(html, /Your examination profiles/);
   assert.match(practice, /params\.get\('examId'\)/);
   assert.match(practice, /Activate timed practice/);
   assert.match(practice, /api\('\/api\/student\/profiles'/);
+  assert.match(api, /isApprovedExamProfileCode/);
+  assert.match(api, /getUpPoliceTypingProfile\(normalized\)/);
+  assert.match(api, /getAiimsCreProfile\(normalized\)/);
+  assert.doesNotMatch(api, /registerArExamProfileRoutes/);
 });
 
 test('student passage discovery and timed-session creation share the same eligibility gate', async () => {

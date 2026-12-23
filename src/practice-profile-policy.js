@@ -1,7 +1,30 @@
+import { getNativeExamProfile } from './native-exam-profiles.js';
+import { getDelhiPoliceAwotpoProfile } from './delhi-police-awotpo-config.js';
+import { getDelhiPoliceHcmProfile } from './delhi-police-hcm-config.js';
+import { getUpPoliceTypingProfile } from './up-police-typing-config.js';
+import { getAiimsCreProfile } from './aiims-cre-config.js';
+import { getAhcTypingProfile } from './ahc-typing-config.js';
+
 export function getPracticeInputPolicy(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
+  const native = getNativeExamProfile(exam);
+  const awotpo = getDelhiPoliceAwotpoProfile(exam);
+  const upPolice = getUpPoliceTypingProfile(exam);
+  if (upPolice) {
+    return { examMode: upPolice.inputMode, allowedModes: [upPolice.inputMode], userMayChoose: false };
+  }
+  if (native) {
+    const examMode = native.inputMode || 'screen-to-screen';
+    const allowedModes = Array.isArray(native.inputModeOptions) && native.inputModeOptions.length
+      ? [...native.inputModeOptions]
+      : [examMode];
+    return { examMode, allowedModes, userMayChoose: allowedModes.length > 1 };
+  }
   if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI') {
     return { examMode: 'paper-to-screen', allowedModes: ['paper-to-screen'], userMayChoose: false };
+  }
+  if (awotpo) {
+    return { examMode: 'screen-to-screen', allowedModes: ['screen-to-screen'], userMayChoose: false };
   }
   const ahc = exam.ahc_typing_config || exam.ahcTypingConfig || {};
   const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || {};
@@ -27,8 +50,132 @@ export function resolvePracticeInputMode(exam, requestedMode, attemptMode = 'exa
 
 export function getEvaluationPresentation(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
+  const native = getNativeExamProfile(exam);
+  const awotpo = getDelhiPoliceAwotpoProfile(exam);
+  const upPolice = getUpPoliceTypingProfile(exam);
+  if (awotpo) {
+    return [
+      ['Profile', awotpo.name],
+      ['Recruitment cycle', awotpo.recruitmentCycle],
+      ['Duration', '15 minutes'],
+      ['Passage', 'Length and presentation method are not specified in the central 2025 notice.'],
+      ['Required entry', '1,000 key depressions in 15 minutes'],
+      ['Entry format', 'MS Word is the required format; the browser editor simulates word processing and is not a full Microsoft Word application.'],
+      ['Separate assessment', 'Basic computer functions are a separate qualifying test; they are not included in this typing profile.'],
+      ['Scoring', 'The notice specifies the 1,000-key-depression threshold; it does not specify a word-count conversion or net-speed deduction formula.'],
+      ['Error ceiling', 'No separate error ceiling or deduction formula is specified in the central notice.'],
+      ['Qualification', 'Qualifying only; no typing marks'],
+      ['Input mode', awotpo.inputModeStatus],
+      ['Error policy', awotpo.errorPolicyStatus],
+      ['Input restrictions', awotpo.inputRestrictionsStatus],
+      ['Keyboard', awotpo.keyboardPolicy],
+      ['Source', awotpo.sourceStatus + ' · ' + awotpo.sourceReference],
+      ['Official notice', awotpo.sourceUrl]
+    ];
+  }
+  if (upPolice) {
+    return [
+      ['Profile family', 'UP Police'],
+      ['Profile', upPolice.posts.join(' / ') + ' — ' + upPolice.language],
+      ['Duration', '15 minutes'],
+      ['Target passage', 'Approximately ' + upPolice.targetWords.toLocaleString('en-IN') + ' words; not a hard disqualification gate.'],
+      ['Minimum speed', upPolice.minimumNetWpm + ' net WPM'],
+      ['Accuracy gate', upPolice.accuracyThreshold + '% minimum'],
+      ['Keyboard options', upPolice.keyboardOptions.join(' / ')],
+      ['Interface', 'No word highlighting, no error highlighting, no automatic scrolling'],
+      ['Input mode', upPolice.inputModeStatus],
+      ['Backspace', upPolice.backspaceStatus || 'Backspace follows the configured simulator default.'],
+      ['Retyping', upPolice.retypeAllowed ? 'Allowed' : 'Not specified; disabled by simulator default.'],
+      ['Editing controls', upPolice.editingControlsStatus || 'Unspecified controls use simulator defaults.'],
+      ['Scoring', 'Correct words ÷ total passage words × 100; speed is based on correct words per minute.'],
+      ['Additional assessment', upPolice.separateAssessment ? 'Separate ' + upPolice.separateAssessment.type + ' at ' + upPolice.separateAssessment.minimumWpm + ' WPM; not included in typing score.' : 'No additional typing component in this profile.'],
+      ['Source status', upPolice.sourceStatus]
+    ];
+  }
+  if (native) {
+    const rows = [
+      ['Profile family', native.family],
+      ['Profile', native.name],
+      ['Recruitment cycle', native.recruitmentCycle],
+      ['Duration', native.durationSeconds ? (native.durationSeconds / 60) + ' minutes' : 'Not verified; official timed mode unavailable'],
+      ['Input mode', native.inputModeStatus || (native.inputMode === 'paper-to-screen' ? 'Printed matter supplied; notice permits on-screen display too' : 'Simulator default; official notice does not prescribe display mode')],
+      ['Error display', native.errorHighlightingEnabled ? 'Enabled' : 'Hidden during timed test']
+    ];
+    if (native.practiceOnly) rows.push(['Qualification', 'Practice only; ' + (native.qualificationStatus || 'official qualification is not assessed.')]);
+    if (['ssc_typing_error_percentage_v1', 'ssc_chsl_2026_typing_v1'].includes(native.scoringStrategy)) {
+      rows.push(
+        ['Minimum speed', native.minimumWpm + ' WPM / ' + native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct KDPH'],
+        ['Error allowance', native.errorLimitsByCategory
+          ? 'UR ' + native.errorLimitsByCategory.UR + '%; reserved categories ' + Math.max(...Object.values(native.errorLimitsByCategory).filter(value => value !== native.errorLimitsByCategory.UR)) + '% (supplied rules reference)'
+          : 'No separate category error cutoff published in the 2026 notice; percentage is diagnostic only'],
+        ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2; CHSL denominator = total words in the master passage'],
+        ['Full mistakes', 'Omission, substitution, addition, spelling, repetition and incomplete word (SSC 2022 guidelines)'],
+        ['Half mistakes', 'Spacing, capitalization (English), punctuation, transposition and paragraph errors (SSC 2022 guidelines)'],
+        ['Hindi keyboard', native.language === 'Hindi'
+          ? (native.defaultKeyboard === 'Mangal' ? 'Mangal font only (official CHSLE 2026 rule)' : 'Simulator options; CHSLE 2025 notice did not prescribe one layout')
+          : 'Not applicable'],
+      );
+    } else if (native.scoringStrategy === 'ssc_cgl_dest_practice_only_v1') {
+      rows.push(
+        ['Duration', '15 minutes'],
+        ['Passage size', (native.targetPassageKeystrokes?.min ?? native.minimumKeystrokes ?? 0).toLocaleString('en-IN') + ' examination-text key depressions (practice target)'],
+        ...(native.minimumKeystrokesPerHour ? [['Throughput target', native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' KDPH']] : []),
+        ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2; denominator = total words typed by the candidate'],
+        ['Error reference', native.errorLimitsByCategory?.UR ? 'UR ' + native.errorLimitsByCategory.UR + '% reference only; specific DEST posts may require a stricter current-cycle limit' : 'No category ceiling supplied'],
+        ['Qualification', 'Practice-only diagnostic; verify the current CGL DEST post-specific cutoff before treating the reference as qualifying']
+      );
+    } else if (['ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(native.scoringStrategy)) {
+      rows.push(
+        ['Correct entry speed', native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct key depressions/hour'],
+        ['Test passage', native.targetPassageKeystrokes ? native.targetPassageKeystrokes.min.toLocaleString('en-IN') + '–' + native.targetPassageKeystrokes.max.toLocaleString('en-IN') + ' key depressions' : 'Passage length per notice'],
+        ['Mistake allowance', native.maximumErrorPercentage == null ? 'No separate category error ceiling specified; correct-entry speed is the gate' : 'UR ' + native.errorLimitsByCategory?.UR + '%; other listed categories ' + Math.max(...Object.values(native.errorLimitsByCategory || {}).filter(value => value !== native.errorLimitsByCategory?.UR)) + '%'],
+        ['Duration', '15 minutes'],
+        ['Scoring basis', 'Correctly entered key depressions, not WPM'],
+      );
+    } else if (native.scoringStrategy === 'rrb_ntpc_cbtst_v1') {
+      rows.push(
+        ['Minimum speed', native.minimumNetWpm + ' net WPM'],
+        ['Minimum passage', native.minimumAttemptedWords + ' words must be typed'],
+        ['Error relaxation', 'Exactly 5% of total typed words is subtracted from full + half/2 mistakes'],
+        ['Error categories', 'RRB special instructions do not enumerate full/half categories; displayed category classification is simulator practice guidance'],
+        ['Penalty', 'Each remaining mistake deducts 10 words before net speed calculation'],
+        ['Hindi font choices', native.language === 'Hindi' ? 'Krutidev or Mangal' : 'Not applicable'],
+        ['Retyping', 'Complete the full passage once, then restart from the beginning while the same 10-minute timer continues'],
+        ...(native.warmupSeconds ? [['Warm-up', (native.warmupSeconds / 60) + ' minutes of unscored typing practice']] : []),
+        ...(native.breakSeconds ? [['Pre-test break', (native.breakSeconds / 60) + ' minutes']] : []),
+        ...(native.inputRestrictionsStatus ? [['Editing controls', native.inputRestrictionsStatus]] : []),
+        ...(native.warmupTextStatus ? [['Warm-up passage', native.warmupTextStatus]] : []),
+        ...(native.currentCycleNote ? [['Newer recruitment cycle', native.currentCycleNote]] : [])
+      );
+    } else if (['capf_ldce_typing_v1', 'capf_hcm_direct_typing_v1'].includes(native.scoringStrategy)) {
+      rows.push(
+        ['Minimum speed', native.minimumWpm + ' WPM'],
+        ['Error allowance', native.errorAllowancePercentage + '% of words derived from total key depressions (key depressions ÷ 5)'],
+        ['Mistake classification', native.errorClassificationStatus || 'Whole-word error calculation; confirm the cycle-specific notice'],
+        ['Penalty', '10 words deducted for each mistake beyond the allowance'],
+        ['Passage target', 'Approximately ' + native.passageWordTarget + ' words; ' + (native.passageSizeStatus || 'not a hard disqualification gate.')],
+        ['Hindi keyboard/font', native.language === 'Hindi' ? native.keyboardPolicy : 'English QWERTY'],
+        ['Passage font', native.fontFamilyOptions?.map(font => ({ 'times-new-roman':'Times New Roman', arial:'Arial', mangal:'Mangal' }[font] || font)).join(' / ') + ' · default ' + ({ 'times-new-roman':'Times New Roman', arial:'Arial', mangal:'Mangal' }[native.defaultFontFamily] || native.defaultFontFamily)],
+        ['Force preset', native.force + ' · ' + native.backspaceRule + ' Backspace · ' + native.inputMode],
+        ['Backspace details', native.backspaceStatus || 'See force-specific preset.'],
+        ['Retyping', native.retypeAllowed ? 'Allowed' : 'Not allowed in this profile'],
+        ['Highlighting / scrolling', (native.wordHighlightingEnabled ? 'Word highlighting on' : 'No word highlighting') + '; ' + (native.autoScrollEnabled ? 'auto-scroll on' : 'no automatic scrolling')],
+        ['Qualification', native.qualificationStatus || 'Qualifying only; no typing marks awarded'],
+        ['Editing controls', native.editingControlsStatus || 'Unspecified controls use simulator defaults.']
+      );
+    }
+    rows.push(
+      ['Qualification', native.practiceOnly
+        ? 'Practice only — official cycle-specific qualification or timing is not fully verified'
+        : (native.qualificationStatus || 'Official qualifying rule configured').replace(/_/g, ' ')],
+      ['Source verification', native.sourceStatus],
+      ['Official notice', native.sourceUrl]
+    );
+    return rows;
+  }
   if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI') {
     const hindi = code.endsWith('_HI');
+    const hcmProfile = getDelhiPoliceHcmProfile(exam);
     const minimum = hindi ? 25 : 30;
     const passageWords = hindi ? 350 : 400;
     const bands = hindi
@@ -45,27 +192,32 @@ export function getEvaluationPresentation(exam = {}) {
       ['Marks', 'Out of 25; minimum 10 marks to qualify'],
       ['English / Hindi marks slabs', bands],
       ['Passage requirement', passageWords + ' words and ' + (hindi ? '1,750' : '2,000') + ' keystrokes minimum'],
-      ['Backspace and retyping', 'Backspace enabled; candidate may correct or retype from the beginning within the 10-minute limit'],
+      ['Backspace and retyping', 'Backspace and retyping from the beginning after finishing early are enabled per the supplied simulator rules; Delete and arrow navigation are not specified and are disabled by default.'],
       ['Error display', 'Hidden during the timed test; detailed errors shown in the result'],
       ['Counted errors', 'Omissions, substitutions, extra words, punctuation, capitalization, spacing/gaps and paragraph errors; one affected whole word = one mistake'],
       ['Passage formatting', 'Continuous, paragraph and tabbed formats are supported'],
-      ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev 010 (user-supplied simulator options)' : 'No specific English keyboard layout configured'],
-      ['Policy provenance', 'Verified against the user-supplied TypingSkillZone simulator specification; not an official recruitment certification']
+      ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev 010 (selectable simulator options)' : 'English QWERTY; no specific physical layout prescribed'],
+      ['Passage font', hcmProfile.fontFamilyOptions.map(font => ({ 'times-new-roman':'Times New Roman', arial:'Arial', 'ibm-plex-mono':'IBM Plex Mono', 'courier-new':'Courier New', mangal:'Mangal' }[font] || font)).join(' / ') + ' · default ' + ({ 'times-new-roman':'Times New Roman', arial:'Arial', 'ibm-plex-mono':'IBM Plex Mono', 'courier-new':'Courier New', mangal:'Mangal' }[hcmProfile.defaultFontFamily] || hcmProfile.defaultFontFamily) + (hcmProfile.fontFamilyLocked ? ' (locked)' : ' (selectable)')],
+      ['Policy provenance', 'Official 2025 notice verifies duration, speed, passage minimums, marks slabs and one-word-per-mistake scoring; keyboard/editing controls remain simulator defaults']
     ];
   }
-  const ahc = exam.ahc_typing_config || exam.ahcTypingConfig;
-  const aiims = exam.aiims_cre_config || exam.aiimsCreConfig;
+  const ahcBase = getAhcTypingProfile(exam);
+  const ahcOverride = exam.ahc_typing_config || exam.ahcTypingConfig || {};
+  const ahc = ahcBase
+    ? { ...ahcBase, ...ahcOverride }
+    : (Object.keys(ahcOverride).length ? ahcOverride : null);
+  const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || getAiimsCreProfile(exam);
   if (ahc || code.startsWith('AHC_')) {
     const c = ahc || {};
     const max = Number(c.maximum_marks ?? c.maximumMarks ?? 25);
     const min = Number(c.minimum_marks ?? c.minimumMarks ?? 10);
     const speed = Number(c.minimum_net_wpm ?? c.minimumNetWpm ?? 30);
-    const targetWords = Number(c.target_words ?? c.targetWords ?? 0);
+    const targetWords = Number(c.target_words ?? c.targetWords ?? getAhcTypingProfile(exam)?.targetWords ?? 0);
     return [
       ['Evaluation', 'AHC word-level marks evaluation'],
       ['Scoring unit', 'Each wrong or omitted reference word counts once'],
-      ['Marks deduction', max + ' ÷ actual passage word count for each wrong or omitted word'],
-      ['Marks formula', 'Marks = max(0, ' + max + ' − (wrong + omitted words) × (' + max + ' ÷ actual passage words))'],
+      ['Marks deduction', max + ' ÷ fixed target word count (' + targetWords + ') for each wrong or omitted word'],
+      ['Marks formula', 'Marks = max(0, ' + max + ' − (wrong + omitted words) × (' + max + ' ÷ ' + targetWords + '))'],
       ['Extra words', 'No marks deduction'],
       ['Net speed', 'Correct reference words ÷ elapsed minutes'],
       ['Passage target', targetWords ? targetWords + ' words minimum' : 'Use the configured passage word-count gate'],
@@ -88,8 +240,8 @@ export function getEvaluationPresentation(exam = {}) {
       ['Penalty calculation', 'Penalty strokes = (' + penalty + ' × full mistakes) + (' + (penalty / 2) + ' × half mistakes)'],
       ['Net speed formula', 'max(0, typed strokes − penalty strokes) ÷ (5 × test minutes)'],
       ['Minimum keystrokes', minimum.toLocaleString('en-IN')],
-      ['Minimum net speed', speed == null ? 'No WPM threshold for this post' : Number(speed) + ' WPM'],
-      ['Qualification', 'Minimum keystroke gate' + (speed == null ? '' : ' and minimum net-speed gate')],
+      ['Minimum net speed', speed == null ? (c.minimum_net_keystrokes_per_hour ?? c.minimumNetKeystrokesPerHour ? Number(c.minimum_net_keystrokes_per_hour ?? c.minimumNetKeystrokesPerHour).toLocaleString('en-IN') + ' net KDPH' : 'No WPM threshold for this post') : Number(speed) + ' WPM'],
+      ['Qualification', 'Minimum keystroke gate' + (speed == null ? (c.minimum_net_keystrokes_per_hour ?? c.minimumNetKeystrokesPerHour ? ' and net KDPH gate' : '') : ' and minimum net-speed gate')],
       ['Error display during test', 'Hidden; detailed errors appear in the result']
     ];
   }

@@ -24,18 +24,31 @@ test('screen-to-screen profiles lock timed interface to the configured examinati
 test('dedicated AHC evaluation display uses the actual marks formula, not generic zero penalty', () => {
   const rows = getEvaluationPresentation({ code: 'AHC_JA_PA_EN', error_penalty: 0, ahc_typing_config: { maximum_marks: 25, minimum_marks: 10, minimum_net_wpm: 30 } });
   assert.equal(rows[0][1], 'AHC word-level marks evaluation');
-  assert.match(rows[2][1], /25 ÷ actual passage word count/);
+  assert.match(rows[2][1], /25 ÷ fixed target word count \(300\)/);
   assert.match(rows[3][1], /wrong \+ omitted words/);
   assert.equal(rows[7][1], '25');
   assert.equal(rows[8][1], '10');
 });
 
-test('dedicated AIIMS evaluation display exposes full/half mistake and keystroke penalties', () => {
+test('dedicated AIIMS evaluation display exposes full/half mistake and keystroke penalties without AHC branch collision', () => {
   const rows = getEvaluationPresentation({ code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN', error_penalty: 0, aiims_cre_config: { penalty_strokes_per_mistake: 50, minimum_keystrokes: 2625, minimum_net_wpm: 35 } });
   assert.equal(rows[0][1], 'AIIMS CRE full/half mistake evaluation');
   assert.equal(rows[2][1], '50 strokes per total mistake (10 standard words)');
   assert.match(rows[3][1], /full mistakes/);
   assert.match(rows[4][1], /typed strokes/);
+});
+
+test('Delhi Police HCM displays its supplied retyping, keyboard and font choices', () => {
+  const rows=getEvaluationPresentation({code:'DELHI_POLICE_HCM_HI'});
+  assert.ok(rows.some(([label,value])=>label==='Backspace and retyping'&&/retyping from the beginning after finishing early are enabled/.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value.includes('Remington GAIL')&&value.includes('Kruti Dev 010')));
+  assert.ok(rows.some(([label,value])=>label==='Passage font'&&value.toLowerCase().includes('mangal')));
+});
+
+test('UP Police passage length remains an approximate target rather than a hard gate', () => {
+  const rows=getEvaluationPresentation({code:'UP_POLICE_COMPUTER_OPERATOR_EN'});
+  assert.ok(rows.some(([label,value])=>label==='Target passage'&&/not a hard disqualification gate/i.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Backspace'&&/allowed/.test(value)));
 });
 
 test('generic profiles continue to display their configured character or word scoring rules', () => {
@@ -62,7 +75,7 @@ test('timed exam UI and API enforce the profile input-mode policy', async () => 
   assert.match(passages, /getModePolicy/);
   assert.doesNotMatch(html, /id="practice-display-mode"/);
   assert.match(engine, /resolvePracticeInputMode/);
-  assert.match(engine, /radio.value===inputPolicy.examMode/);
+  assert.match(engine, /inputPolicy.allowedModes.includes\(radio.value\)/);
   assert.match(api, /policy.allowedModes.includes\(data.inputMetrics.displayMode\)/);
 });
 
@@ -92,7 +105,7 @@ test('switching between free practice and timed exam reapplies the profile mode 
   const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
   const applyTypingMode = engine.match(/function applyTypingMode\(value\)\{([\s\S]*?)\n\}/)?.[1] || '';
   assert.match(applyTypingMode, /applyDisplayMode\(displayMode\)/);
-  assert.match(engine, /picker.hidden=mode!=='practice'/);
+  assert.match(engine, /picker.hidden=mode!=='practice'&&!inputPolicy.userMayChoose/);
   assert.match(engine, /await startTest\(\{automatic:true\}\)/);
   assert.match(engine, /mode==='practice'\?displayMode:inputPolicy\.examMode/);
 });

@@ -10,6 +10,11 @@ on:
         description: Type release to deploy the production Worker
         required: true
         type: string
+      d1_migrations_verified:
+        description: Confirm migrations 0022-0031 were separately applied and verified on the production D1 database
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,7 +25,7 @@ concurrency:
 
 jobs:
   validate-and-deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm == 'release' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm == 'release' && inputs.d1_migrations_verified == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: production
@@ -61,9 +66,9 @@ jobs:
           console.log("Production Worker configuration validated.");
           NODE
 
-      - name: Confirm production migration is managed separately
+      - name: Confirm production migrations are managed separately
         run: |
-          echo "D1 migration 0023 was applied and verified separately through the authorized Cloudflare database connection."
+          echo "D1 migrations 0022 through 0031 were confirmed as separately applied and verified before this deployment."
           echo "This deployment uses the existing Worker deployment credential only; no D1 schema or data is modified."
 
       - name: Deploy production Worker
@@ -121,7 +126,7 @@ jobs:
             throw lastError;
           }
           const health = await getJson("/api/health");
-          if (health.status !== "ok" || health.database !== "cloudflare-d1-fallback") {
+          if (health.status !== "ok" || health.database !== "cloudflare-d1") {
             throw new Error("Production health check did not confirm a healthy D1-backed Worker.");
           }
           const catalogue = await getJson("/api/exams");

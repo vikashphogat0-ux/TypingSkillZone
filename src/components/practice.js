@@ -1,38 +1,55 @@
-(() => {
+import { getAiimsCreProfile } from '../aiims-cre-config.js';
+import { getAhcTypingProfile } from '../ahc-typing-config.js';
+import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
+import { getNativeExamProfile } from '../native-exam-profiles.js';
+import { getUpPoliceTypingProfile } from '../up-police-typing-config.js';
+
+const initializePractice = () => {
 'use strict';
 const $=s=>document.querySelector(s);
 const api=window.TSZStudent.api,show=window.TSZStudent.showNotice;
 let profiles=[],exams=[],examById=new Map();
 const message=$('#profile-message');
 const msg=(t,ok=false)=>{message.textContent=t;message.classList.toggle('success',Boolean(ok));};
+function getKeyboardOptions(exam){
+ const configured=[
+  getNativeExamProfile(exam),
+  getAiimsCreProfile(exam),
+  getAhcTypingProfile(exam),
+  getDelhiPoliceHcmProfile(exam),
+  getUpPoliceTypingProfile(exam)
+ ].find(profile=>Array.isArray(profile?.keyboardOptions)&&profile.keyboardOptions.length);
+ const raw=configured?configured.keyboardOptions:[exam?.keyboard].filter(Boolean);
+ return raw.map(option=>{
+  const source=String(option),branchPermittedOnly=/\\(branch-permitted only\\)/i.test(source);
+  const value=source.replace(/ \\(branch-permitted only\\)$/i,'');
+  return {value,label:branchPermittedOnly?value+' (only where permitted by the relevant branch/authority)':value,branchPermittedOnly};
+ });
+}
 function setExamFields(){
  const exam=examById.get(Number($('#profile-exam').value));
  $('#profile-language').value=exam?.language||'';
  const keyboard=$('#profile-keyboard');
- const configured=Array.isArray(exam?.aiims_cre_config?.keyboard_options)?exam.aiims_cre_config.keyboard_options:[];
- const options=configured.length?configured:[exam?.keyboard].filter(Boolean);
+ const options=getKeyboardOptions(exam);
  keyboard.replaceChildren(new Option('Select keyboard layout',''));
- options.forEach(option=>{
-  const value=String(option).replace(/ \(branch-permitted only\)$/i,'');
-  const label=/branch-permitted only/i.test(String(option))
-   ? value+' (only where permitted by your AIIMS branch)'
-   : value;
-  keyboard.add(new Option(label,value));
- });
- if(options.length===1)keyboard.value=String(options[0]).replace(/ \(branch-permitted only\)$/i,'');
- const hasKruti=options.some(option=>/kruti dev 010/i.test(String(option)));
- $('#profile-keyboard-note').textContent=hasKruti?'Kruti Dev 010 may be used only if your AIIMS branch permits it.':'';
+ options.forEach(option=>keyboard.add(new Option(option.label,option.value)));
+ const preferred=options.find(option=>option.value.toLowerCase()===String(exam?.keyboard||'').toLowerCase());
+ if(preferred)keyboard.value=preferred.value;else if(options.length===1)keyboard.value=options[0].value;
+ const hasRestrictedOption=options.some(option=>option.branchPermittedOnly);
+ $('#profile-keyboard-note').textContent=hasRestrictedOption?'Some keyboard layouts require permission from the relevant exam branch or authority.':'';
  $('#profile-kruti-confirm-wrap').hidden=true;
  $('#profile-kruti-confirm').checked=false;
  $('#profile-kruti-confirm').required=false;
  updateKrutiPermissionPrompt();
 }
 function updateKrutiPermissionPrompt(){
- const selected=$('#profile-keyboard').value.toLowerCase()==='kruti dev 010';
+ const exam=examById.get(Number($('#profile-exam').value));
+ const selected=$('#profile-keyboard').value.toLowerCase();
+ const restricted=getKeyboardOptions(exam).some(option=>option.value.toLowerCase()===selected&&option.branchPermittedOnly);
  const wrap=$('#profile-kruti-confirm-wrap');
- wrap.hidden=!selected;
- $('#profile-kruti-confirm').required=selected;
- if(!selected)$('#profile-kruti-confirm').checked=false;
+ wrap.hidden=!restricted;
+ $('#profile-kruti-confirm').required=restricted;
+ if(!restricted)$('#profile-kruti-confirm').checked=false;
 }
 function renderProfiles(){
  const grid=$('#practice-profiles');grid.replaceChildren();
@@ -93,4 +110,6 @@ $('#add-profile-form').addEventListener('submit',async event=>{
  finally{button.disabled=false;}
 });
 load().catch(error=>show(error.message,'error'));
-})();
+};
+if(window.TSZStudent?.api) initializePractice();
+else window.addEventListener('tsz-student-shell-ready', initializePractice, { once: true });

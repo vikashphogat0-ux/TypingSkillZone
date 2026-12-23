@@ -28,7 +28,7 @@ function fakeDb(options = {}) {
           if (sql.includes('SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at') && sql.includes('FROM practice_sessions ps JOIN student_profiles')) {
             return options.currentSession === null ? null : (options.currentSession || {
               id: 99, status: 'active', attempt_mode: 'practice',
-              typing_started_at: '2026-12-08 10:00:00', code: 'TEST',
+              typing_started_at: '2026-12-08 10:00:00', code: 'DELHI_POLICE_HCM_EN',
               input_mode: 'paper-to-screen', profile_configuration: '{}', duration_minutes: 10
             });
           }

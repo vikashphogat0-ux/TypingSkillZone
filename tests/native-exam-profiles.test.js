@@ -1,0 +1,275 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import {
+  APPROVED_NATIVE_EXAM_PROFILE_CODES,
+  NATIVE_EXAM_PROFILES,
+  getNativeExamProfile,
+  isApprovedNativeExamProfileCode,
+  evaluateNativeExamTyping,
+  validateNativeExamPassage
+} from '../src/native-exam-profiles.js';
+import { getPracticeInputPolicy, getEvaluationPresentation } from '../src/practice-profile-policy.js';
+import { resolveTimedSessionPolicy } from '../src/timed-session-policy.js';
+
+function analysis({referenceWords=400,typedWords=400,fullMistakes=0,halfMistakes=0,wordErrorCount=fullMistakes+halfMistakes,unattemptedWords=0,correctCharacters=2000}={}) {
+  return {
+    rows:[],
+    wordStats:{referenceWords,typedWords,unattemptedWords,exactWords:Math.max(0,typedWords-fullMistakes-halfMistakes)},
+    characterStats:{correctCharacters},
+    summary:{fullMistakes,halfMistakes,wordErrorCount}
+  };
+}
+
+test('native catalogue contains only the 27 SSC, RRB NTPC and CAPF profiles in the supplied rules document', () => {
+  assert.equal(Object.keys(NATIVE_EXAM_PROFILES).length,27);
+  assert.deepEqual(Object.keys(NATIVE_EXAM_PROFILES),APPROVED_NATIVE_EXAM_PROFILE_CODES);
+  assert.equal(Object.keys(NATIVE_EXAM_PROFILES).filter(code=>code.startsWith('SSC_')).length,9);
+  assert.equal(Object.keys(NATIVE_EXAM_PROFILES).filter(code=>code.startsWith('RRB_')).length,4);
+  assert.equal(Object.keys(NATIVE_EXAM_PROFILES).filter(code=>code.startsWith('CAPF_')).length,14);
+  for(const code of ['RRB_NTPC_2024_CBTST_EN','CAPF_DIRECT_2023_CRPF_HCM_EN','CAPF_LDCE_2024_CRPF_HCM_EN','SSC_CHSL_2026_LDC_JSA_EN_SCRIBE','DELHI_POLICE_HC_AWOTPO_2025_EN']){
+    assert.equal(isApprovedNativeExamProfileCode(code),false,code+' must not be active');
+    assert.equal(Object.hasOwn(NATIVE_EXAM_PROFILES,code),false,code+' must not be in the public registry');
+  }
+  assert.ok(getNativeExamProfile('CAPF_DIRECT_2023_CRPF_HCM_EN'),'historical result scoring lookup must remain available');
+});
+
+test('SSC CHSL LDC/JSA English and Hindi have separate ten-minute speed and category gates', () => {
+  const en=getNativeExamProfile('SSC_CHSL_2025_LDC_JSA_EN');
+  const hi=getNativeExamProfile('SSC_CHSL_2025_LDC_JSA_HI');
+  assert.equal(en.durationSeconds,600);
+  assert.equal(en.minimumWpm,35);
+  assert.equal(en.minimumKeystrokesPerHour,10500);
+  assert.equal(en.errorLimitsByCategory.UR,7);
+  assert.equal(en.errorLimitsByCategory.EWS,10);
+  assert.equal(hi.minimumWpm,30);
+  assert.equal(hi.minimumKeystrokesPerHour,9000);
+  const score=evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:350,typedWords:350,fullMistakes:15,halfMistakes:10,wordErrorCount:20,correctCharacters:1750}),
+    typedText:'x'.repeat(1750),durationSeconds:600,profile:en,candidateCategory:'UR'
+  });
+  assert.equal(score.errorPercentage,5.71);
+  assert.equal(score.speedGateMet,true);
+  assert.equal(score.errorGateMet,true);
+  assert.equal(score.qualified,true);
+});
+
+test('all active SSC profiles disable unspecified Delete and arrow navigation by simulator default', () => {
+  for(const code of ['SSC_CHSL_2026_LDC_JSA_EN','SSC_CHSL_2026_LDC_JSA_HI','SSC_CHSL_2026_DEO_EN','SSC_CHSL_2026_DEO_A_EN','SSC_CGL_2026_DEST_EN','SSC_CHSL_2025_LDC_JSA_EN','SSC_CHSL_2025_LDC_JSA_HI','SSC_CHSL_2025_DEO_EN','SSC_CHSL_2025_DEO_A_EN']){
+    const profile=getNativeExamProfile(code);
+    assert.equal(profile.deleteAllowed,false,code);
+    assert.equal(profile.arrowKeysAllowed,false,code);
+    assert.match(profile.editingControlsStatus,/not specified/);
+  }
+});
+
+test('SSC CHSL 2026 uses the supplied CHSL error formula but remains practice-labelled pending cycle confirmation', () => {
+  const profile=getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
+  assert.equal(profile.scoringStrategy,'ssc_typing_error_percentage_v1');
+  assert.equal(profile.errorLimitsByCategory.UR,7);
+  assert.equal(profile.errorLimitsByCategory.OBC,10);
+  assert.equal(profile.practiceOnly,true);
+});
+
+test('SSC DEO variants use 8000 and 15000 KDPH with the 15-minute session', () => {
+  const standard=getNativeExamProfile('SSC_CHSL_2025_DEO_EN');
+  const gradeA=getNativeExamProfile('SSC_CHSL_2025_DEO_A_EN');
+  assert.equal(standard.durationSeconds,900);
+  assert.equal(standard.minimumKeystrokesPerHour,8000);
+  assert.equal(gradeA.durationSeconds,900);
+  assert.equal(gradeA.minimumKeystrokesPerHour,15000);
+  assert.equal(gradeA.errorLimitsByCategory.UR,7);
+  assert.equal(gradeA.errorLimitsByCategory.OBC,10);
+});
+
+test('SSC CGL DEST diagnostic uses total typed words as its error denominator and does not invent a qualification gate', () => {
+  const profile=getNativeExamProfile('SSC_CGL_2026_DEST_EN');
+  assert.equal(profile.minimumKeystrokesPerHour,8000);
+  const score=evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:100,typedWords:50,fullMistakes:5,halfMistakes:2,wordErrorCount:6,unattemptedWords:50}),
+    typedText:'x'.repeat(250),durationSeconds:900,profile
+  });
+  assert.equal(score.errorPercentage,12);
+  assert.equal(score.maximumErrorPercentage,20);
+  assert.equal(score.errorGateMet,true);
+  assert.equal(score.practiceOnly,true);
+  assert.equal(score.qualified,false);
+
+  const aboveReference=evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:100,typedWords:50,fullMistakes:13,wordErrorCount:13,unattemptedWords:50}),
+    typedText:'x'.repeat(250),durationSeconds:900,profile
+  });
+  assert.equal(aboveReference.errorPercentage,26);
+  assert.equal(aboveReference.errorGateMet,false);
+});
+
+test('RRB NTPC CEN 06/2025 graduate and CEN 07/2025 undergraduate keep independent language profiles', () => {
+  const graduate=getNativeExamProfile('RRB_NTPC_2025_CEN06_CBTST_EN');
+  const undergraduate=getNativeExamProfile('RRB_NTPC_2025_CEN07_CBTST_HI');
+  assert.equal(graduate.durationSeconds,600);
+  assert.equal(graduate.minimumNetWpm,30);
+  assert.equal(graduate.minimumAttemptedWords,300);
+  assert.equal(undergraduate.minimumNetWpm,25);
+  assert.equal(undergraduate.minimumAttemptedWords,250);
+  assert.equal(graduate.backspaceRule,'disabled');
+  assert.equal(graduate.retypeAllowed,true);
+  assert.equal(graduate.practiceOnly,true);
+  const score=evaluateNativeExamTyping({
+    analysis:analysis({typedWords:400,fullMistakes:30,wordErrorCount:30}),
+    typedText:'word '.repeat(400),durationSeconds:600,profile:graduate
+  });
+  assert.equal(score.errorCount,10);
+  assert.equal(score.netWPM,30);
+  assert.equal(score.qualified,true);
+});
+
+test('CAPF direct profiles preserve force-specific Backspace and the supplied paper-to-screen mode', () => {
+  const expected={
+    BSF:['paper-to-screen','disabled',false,false],
+    CRPF:['paper-to-screen','disabled',false,false],
+    CISF:['paper-to-screen','disabled',false,false],
+    ITBP:['paper-to-screen','disabled',false,false],
+    SSB:['paper-to-screen','full',false,false],
+    AR:['paper-to-screen','disabled',false,false]
+  };
+  for(const [force,[mode,backspace,del,arrows,modes=[mode]]] of Object.entries(expected)){
+    const enCode=force==='AR'?'CAPF_DIRECT_2024_AR_HAV_CLERK_EN':'CAPF_DIRECT_2024_'+force+'_HCM_EN';
+    const hiCode=force==='AR'?'CAPF_DIRECT_2024_AR_HAV_CLERK_HI':'CAPF_DIRECT_2024_'+force+'_HCM_HI';
+    const en=getNativeExamProfile(enCode), hi=getNativeExamProfile(hiCode);
+    assert.equal(en.durationSeconds,600);
+    assert.equal(en.minimumWpm,35);
+    assert.equal(en.errorAllowancePercentage,5);
+    assert.equal(en.excessErrorPenaltyWords,10);
+    assert.equal(en.inputMode,mode);
+    assert.deepEqual(en.inputModeOptions,modes);
+    assert.deepEqual(en.passageFormats,force==='BSF'?['continuous']:['paragraph','continuous']);
+    assert.equal(en.backspaceRule,backspace);
+    assert.equal(en.deleteAllowed,del);
+    assert.equal(en.arrowKeysAllowed,arrows);
+    assert.equal(hi.minimumWpm,30);
+    if(force==='CRPF') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL','Kruti Dev 010']);
+    else assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL']);
+    assert.equal(hi.defaultKeyboard,'Mangal InScript');
+    assert.deepEqual(hi.fontFamilyOptions,['mangal']);
+    assert.equal(en.defaultFontFamily,'times-new-roman');
+    assert.deepEqual(en.fontFamilyOptions,force==='SSB'?['times-new-roman']:['times-new-roman','arial']);
+    assert.equal(en.passageWordTarget,350);
+    assert.equal(hi.passageWordTarget,300);
+    assert.match(en.editingControlsStatus,/not specified/);
+  }
+});
+
+test('CAPF joint Hindi and English keyboard/font rules match the supplied matrix', () => {
+  const hindi=getNativeExamProfile('CAPF_JOINT_HCM_HI');
+  const english=getNativeExamProfile('CAPF_JOINT_HCM_EN');
+  assert.deepEqual(hindi.keyboardOptions,['Mangal InScript','Remington GAIL']);
+  assert.deepEqual(hindi.passageFormats,['continuous']);
+  assert.deepEqual(english.passageFormats,['continuous']);
+  assert.equal(hindi.defaultKeyboard,'Mangal InScript');
+  assert.deepEqual(hindi.fontFamilyOptions,['mangal']);
+  assert.deepEqual(english.fontFamilyOptions,['times-new-roman','arial']);
+  assert.equal(english.defaultFontFamily,'times-new-roman');
+});
+
+test('CAPF Times New Roman and Mangal font choices are supported in admin and timed typing UI', () => {
+  const html=readFileSync(new URL('../admin-passages.html',import.meta.url),'utf8');
+  const admin=readFileSync(new URL('../src/components/admin-passages.js',import.meta.url),'utf8');
+  const engine=readFileSync(new URL('../src/components/typing-test-engine.js',import.meta.url),'utf8');
+  const api=readFileSync(new URL('../src/index.js',import.meta.url),'utf8');
+  const practice=readFileSync(new URL('../src/components/practice.js',import.meta.url),'utf8');
+  const practicePage=readFileSync(new URL('../practice.html',import.meta.url),'utf8');
+  assert.match(html,/value="times-new-roman">Times New Roman/);
+  assert.match(admin,/native\?\.family==='CAPF'/);
+  assert.ok(admin.includes('input[name="passage-format"]'));
+  assert.match(admin,/allowedFormats/);
+  assert.match(engine,/times-new-roman/);
+  assert.match(api,/times-new-roman/);
+  assert.match(practice,/getDelhiPoliceHcmProfile/);
+  assert.match(practice,/getNativeExamProfile/);
+  assert.match(api,/delhiPoliceHcmConfig/);
+  assert.match(api,/branchPermittedOnly/);
+  assert.ok(practicePage.includes('type="module" src="/src/components/practice.js"'));
+});
+
+test('CAPF five-percent forgiveness retains its fractional allowance instead of rounding it down', () => {
+  const profile=getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN');
+  const score=evaluateNativeExamTyping({analysis:analysis({typedWords:101,fullMistakes:6,wordErrorCount:6}),typedText:'x'.repeat(505),durationSeconds:600,profile});
+  assert.equal(score.errorCount,6);
+  assert.equal(score.netWPM,9.15);
+  const strokeBased=evaluateNativeExamTyping({analysis:analysis({typedWords:10,fullMistakes:6,wordErrorCount:6}),typedText:'x'.repeat(500),durationSeconds:600,profile});
+  assert.equal(strokeBased.netWPM,9);
+});
+
+test('CAPF direct scoring applies the five-percent exemption and ten-word penalty', () => {
+  const profile=getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN');
+  const score=evaluateNativeExamTyping({
+    analysis:analysis({typedWords:400,fullMistakes:24,wordErrorCount:24}),
+    typedText:'x'.repeat(2000),durationSeconds:600,profile
+  });
+  assert.equal(score.errorCount,24);
+  assert.equal(score.netWPM,36);
+  assert.equal(score.qualified,true);
+  assert.equal(validateNativeExamPassage(profile,'word '.repeat(349),profile.passageFormats[0]),null);
+});
+
+test('CAPF joint mode locks editing and applies the nodal five-percent / ten-word rule', () => {
+  for(const code of ['CAPF_JOINT_HCM_EN','CAPF_JOINT_HCM_HI']){
+    const profile=getNativeExamProfile(code);
+    assert.equal(profile.errorAllowancePercentage,5);
+    assert.equal(profile.excessErrorPenaltyWords,10);
+    assert.equal(profile.backspaceRule,'disabled');
+    assert.equal(profile.deleteAllowed,false);
+    assert.equal(profile.arrowKeysAllowed,false);
+    assert.match(profile.errorClassificationStatus,/half_mistakes_disabled/);
+  }
+});
+
+test('CAPF force-specific input modes and Backspace settings match the supplied rules', () => {
+  for(const force of ['BSF','CRPF','CISF','ITBP','SSB','AR']){
+    const code=force==='AR'?'CAPF_DIRECT_2024_AR_HAV_CLERK_EN':'CAPF_DIRECT_2024_'+force+'_HCM_EN';
+    const profile=getNativeExamProfile(code);
+    const policy=getPracticeInputPolicy({code});
+    assert.deepEqual(policy.allowedModes,['paper-to-screen'],force);
+    assert.equal(policy.userMayChoose,false,force);
+    assert.equal(profile.inputMode,'paper-to-screen',force);
+  }
+  const joint=getNativeExamProfile('CAPF_JOINT_HCM_EN');
+  assert.deepEqual(joint.inputModeOptions,['paper-to-screen']);
+  assert.equal(joint.inputMode,'paper-to-screen');
+});
+
+test('SSB timed setup exposes the permitted alternate interface instead of silently locking it away', async () => {
+  const engine=await readFile(new URL('../src/components/typing-test-engine.js',import.meta.url),'utf8');
+  assert.match(engine,/picker\.hidden=mode!=='practice'&&!inputPolicy\.userMayChoose/);
+  assert.match(engine,/inputPolicy\.allowedModes\.includes\(radio\.value\)/);
+  assert.match(engine,/resolvePracticeInputMode\(passage\|\|\{input_mode:inputPolicy\.examMode\},value,mode\)/);
+});
+
+test('timed session policy uses the configured durations and practice-only cycle restrictions', () => {
+  const ssc=resolveTimedSessionPolicy({exam:{code:'SSC_CHSL_2025_LDC_JSA_EN'},attemptMode:'exam'});
+  const rrb=resolveTimedSessionPolicy({exam:{code:'RRB_NTPC_2025_CEN07_CBTST_HI'},attemptMode:'exam'});
+  const capf=resolveTimedSessionPolicy({exam:{code:'CAPF_DIRECT_2024_BSF_HCM_EN'},attemptMode:'exam'});
+  assert.equal(ssc.durationSeconds,600);
+  assert.equal(rrb.isTimed,true);
+  assert.equal(rrb.attemptMode,'exam');
+  assert.equal(rrb.durationSeconds,600);
+  assert.equal(capf.durationSeconds,600);
+});
+
+test('the document-scope migration activates exactly the registered native profiles and retires extras', async () => {
+  const migration=await readFile(new URL('../migrations/0026_document_scoped_exam_profiles.sql',import.meta.url),'utf8');
+  for(const code of APPROVED_NATIVE_EXAM_PROFILE_CODES) assert.ok(migration.includes(code),code);
+  assert.match(migration,/WHERE code NOT IN/);
+  assert.doesNotMatch(migration,/\b(DROP|TRUNCATE|DELETE FROM)\b/i);
+});
+
+test('public and admin API allowlist includes AIIMS, AHC, UP Police and Delhi Police HCM, but excludes AWO/TPO', async () => {
+  const api=await readFile(new URL('../src/index.js',import.meta.url),'utf8');
+  assert.match(api,/getAiimsCreProfile\(normalized\)/);
+  assert.match(api,/getAhcTypingProfile\(normalized\)/);
+  assert.match(api,/getUpPoliceTypingProfile\(normalized\)/);
+  assert.match(api,/getDelhiPoliceHcmProfile\(normalized\)/);
+  assert.doesNotMatch(api,/getDelhiPoliceAwotpoProfile\(normalized\)/);
+  assert.match(api,/filter\(exam => isApprovedExamProfileCode\(exam\.code\)\)/);
+});

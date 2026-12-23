@@ -2,6 +2,9 @@ import { formatPassageText, splitSourceParagraphs } from './passage-formatting.j
 import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
 import { getAhcTypingProfile } from '../ahc-typing-config.js';
+import { getDelhiPoliceHcmProfile, validateDelhiPoliceHcmPassage } from '../delhi-police-hcm-config.js';
+import { getNativeExamProfile, validateNativeExamPassage } from '../native-exam-profiles.js';
+import { getUpPoliceTypingProfile, validateUpPoliceTypingPassage } from '../up-police-typing-config.js';
 
 (() => {
 'use strict';
@@ -10,7 +13,7 @@ const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{retur
 const months=['','January','February','March','April','May','June','July','August','September','October','November','December'];
 const names={normal:'Normal English',continuous:'Continuous',paragraph:'Para format',tabbed:'Tab & Para',linebreak:'Enter / line break',custom:'Custom'};
 const defaults={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180};
-const passageFontStacks={auto:'auto','ibm-plex-mono':'"IBM Plex Mono",monospace',arial:'Arial,sans-serif','courier-new':'"Courier New",monospace','noto-sans-devanagari':'"Noto Sans Devanagari",Mangal,sans-serif',mangal:'Mangal,"Noto Sans Devanagari",sans-serif'};
+const passageFontStacks={auto:'auto','times-new-roman':'"Times New Roman",Times,serif','ibm-plex-mono':'"IBM Plex Mono",monospace',arial:'Arial,sans-serif','courier-new':'"Courier New",monospace','noto-sans-devanagari':'"Noto Sans Devanagari",Mangal,sans-serif',mangal:'Mangal,"Noto Sans Devanagari",sans-serif'};
 function resolvePassageFont(language,choice='auto'){
  if(choice&&choice!=='auto'&&passageFontStacks[choice])return passageFontStacks[choice];
  return /hindi|devanagari/i.test(String(language||''))?passageFontStacks['noto-sans-devanagari']:passageFontStacks['ibm-plex-mono'];
@@ -19,7 +22,27 @@ const MAX_SOURCE_FILES=20,MAX_PASSAGE_CANDIDATES=100,IMPORT_BATCH_SIZE=10;
 let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1;
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
-function applyAhcFontRule(){const profile=getAhcTypingProfile(currentExam()),select=$('#format-font-family');if(!select)return;const isHindi=profile?.language==='Hindi',fontFamily=isHindi?'mangal':'auto';if(isHindi){select.value='mangal';select.disabled=true;}else{if(select.disabled&&select.value==='mangal')select.value='auto';select.disabled=false;}queue.forEach(item=>{if(item&&!item.error)item.config={...(item.config||defaults),fontFamily};});if(currentItem()&&!currentItem().error)currentItem().config={...(currentItem().config||defaults),fontFamily};}
+function applyProfileFontRule(){
+ const exam=currentExam(),aiims=getAiimsCreProfile(exam),ahc=getAhcTypingProfile(exam),delhiHcm=getDelhiPoliceHcmProfile(exam),upPolice=getUpPoliceTypingProfile(exam),native=getNativeExamProfile(exam),select=$('#format-font-family');
+ const allowedFormats=native?.passageFormats||aiims?.passageFormats||ahc?.passageFormats||delhiHcm?.passageFormats||upPolice?.passageFormats;
+ const formatInputs=[...document.querySelectorAll('input[name="passage-format"]')];
+ if(allowedFormats?.length){
+  if(!allowedFormats.includes(format()))radio(allowedFormats[0]);
+  formatInputs.forEach(input=>{input.disabled=!allowedFormats.includes(input.value);});
+ }else formatInputs.forEach(input=>{input.disabled=false;});
+ if(!select)return;
+ let allowed=null,defaultFont='auto',locked=false;
+ if(ahc){allowed=ahc.language==='Hindi'?['mangal']:['auto'];defaultFont=ahc.language==='Hindi'?'mangal':'auto';locked=ahc.language==='Hindi';}
+ else if(aiims?.language==='Hindi'){allowed=['mangal'];defaultFont='mangal';locked=true;}
+ else if(delhiHcm){allowed=delhiHcm.fontFamilyOptions||['auto'];defaultFont=delhiHcm.defaultFontFamily||allowed[0];locked=delhiHcm.fontFamilyLocked===true;}
+ else if(native?.family==='CAPF'){allowed=native.fontFamilyOptions||['times-new-roman'];defaultFont=native.defaultFontFamily||allowed[0];locked=native.fontFamilyLocked===true;}
+ else{select.disabled=false;if(['mangal','times-new-roman'].includes(select.value))select.value='auto';return;}
+ const existing=currentItem()?.config?.fontFamily||select.value;
+ const fontFamily=allowed.includes(existing)?existing:defaultFont;
+ select.value=fontFamily;select.disabled=locked;
+ queue.forEach(item=>{if(item&&!item.error){const current=item.config?.fontFamily;item.config={...(item.config||defaults),fontFamily:allowed.includes(current)?current:fontFamily};}});
+ if(currentItem()&&!currentItem().error)currentItem().config={...(currentItem().config||defaults),fontFamily};
+}
 const textSource=()=>$('#passage-source-content').value||'';
 const examText=()=>$('#passage-content').value||'';
 const format=()=>document.querySelector('input[name="passage-format"]:checked')?.value||'continuous';
@@ -210,9 +233,9 @@ function renderPreview(){
  const m=metrics(source);$('#preview-metrics').textContent=m.words+' words · '+m.chars+' characters · '+m.paragraphs+' paragraphs';
 }
 function updateExamGuidance(){
- const node=$('#aiims-profile-guidance'),exam=currentExam(),aiims=getAiimsCreProfile(exam),ahc=getAhcTypingProfile(exam);
+ const node=$('#aiims-profile-guidance'),exam=currentExam(),aiims=getAiimsCreProfile(exam),ahc=getAhcTypingProfile(exam),delhiHcm=getDelhiPoliceHcmProfile(exam),upPolice=getUpPoliceTypingProfile(exam),native=getNativeExamProfile(exam);
  node.replaceChildren();
- if(!aiims&&!ahc){node.hidden=true;return;}
+ if(!aiims&&!ahc&&!delhiHcm&&!upPolice&&!native){node.hidden=true;return;}
  let lines=[],headingText='',valid=false,progressText='';
  if(aiims){
   const strokes=countKeystrokes(examText());
@@ -220,19 +243,43 @@ function updateExamGuidance(){
   headingText='AIIMS CRE timed-practice requirements';
   progressText='Current examination text: '+strokes.toLocaleString('en-IN')+' / '+aiims.minimumKeystrokes.toLocaleString('en-IN')+' keystrokes';
   valid=strokes>=aiims.minimumKeystrokes&&aiims.passageFormats.includes(format());
- } else {
+ } else if(ahc){
   const words=metrics(examText()).words;
   lines=['Duration: '+(ahc.durationSeconds/60)+' minutes','Target passage: at least '+ahc.targetWords+' words','Minimum net speed: '+ahc.minimumNetWpm+' WPM','Marks: '+ahc.maximumMarks+' total; minimum '+ahc.minimumMarks,'Allowed formats: '+ahc.passageFormats.join(' / '),'Word deduction: '+ahc.maximumMarks+' / actual passage words per wrong or omitted word','Interface: screen-to-screen; no highlighting; manual scroll; Backspace enabled',ahc.keyboardOptions.length?'Hindi keyboard: Mangal Inscript only; passage font: Mangal Unicode':'English keyboard: no AHC-specific layout configured'];
   if(ahc.shorthandComponent?.status==='pending')lines.push('Stenographer shorthand: separate 50-mark component pending its own rules');
   headingText='TypingSkillZone AHC timed-practice requirements';
   progressText='Current examination text: '+words.toLocaleString('en-IN')+' / '+ahc.targetWords.toLocaleString('en-IN')+' words';
   valid=words>=ahc.targetWords&&ahc.passageFormats.includes(format())&&(!ahc.keyboardOptions.length||String(exam?.keyboard||'').includes('Mangal Inscript'));
+ } else if(delhiHcm){
+  const words=metrics(examText()).words,strokes=countKeystrokes(examText());
+  lines=['Duration: 10 minutes','Minimum passage: '+delhiHcm.minimumWords+' words and '+delhiHcm.minimumKeystrokes.toLocaleString('en-IN')+' text units','Minimum speed: '+delhiHcm.minimumNetWpm+' WPM','Marks: '+delhiHcm.maximumMarks+' total; minimum '+delhiHcm.minimumMarks,'Input mode: paper-to-screen','Backspace and early retyping: enabled','Keyboard options: '+(delhiHcm.keyboardOptions.length?delhiHcm.keyboardOptions.join(' / '):'English QWERTY'),'Passage font: '+delhiHcm.fontFamilyOptions.map(font=>passageFontLabels[font]||font).join(' / ')+'; default '+(passageFontLabels[delhiHcm.defaultFontFamily]||delhiHcm.defaultFontFamily)];
+  headingText='Delhi Police HCM timed-practice requirements';
+  progressText='Current examination text: '+words.toLocaleString('en-IN')+' words · '+strokes.toLocaleString('en-IN')+' text units';
+  valid=!validateDelhiPoliceHcmPassage(exam,examText());
+ } else if(upPolice){
+  const words=metrics(examText()).words;
+  lines=['Duration: 15 minutes','Approximate passage target: '+upPolice.targetWords+' words (not a hard gate)','Minimum net speed: '+upPolice.minimumNetWpm+' WPM','Accuracy threshold: '+upPolice.accuracyThreshold+'%','Allowed formats: '+upPolice.passageFormats.join(' / '),upPolice.keyboardOptions.length?'Keyboard options: '+upPolice.keyboardOptions.join('; '):'English keyboard: QWERTY','Interface: '+upPolice.inputModeStatus,'Backspace: '+upPolice.backspaceStatus];
+  headingText='UP Police timed-practice requirements';
+  progressText='Current examination text: '+words.toLocaleString('en-IN')+' words';
+  valid=!validateUpPoliceTypingPassage(exam,examText(),format());
+ } else {
+  const words=metrics(examText()).words,duration=Number(native.durationSeconds||0),speed=native.minimumNetWpm??native.minimumWpm;
+  lines.push(duration>0?'Duration: '+(duration/60)+' minutes':'Duration: not verified');
+  if(native.passageWordTarget)lines.push('Approximate passage target: '+native.passageWordTarget+' words (not a hard gate)');
+  if(speed!==null&&speed!==undefined)lines.push('Minimum speed: '+speed+' WPM');
+  lines.push('Allowed formats: '+(native.passageFormats||[]).join(' / '));
+  if(native.keyboardOptions?.length)lines.push('Keyboard options: '+native.keyboardOptions.join('; '));
+  if(native.fontFamilyOptions?.length)lines.push('Passage font: '+native.fontFamilyOptions.map(font=>passageFontLabels[font]||font).join(' / ')+'; default '+(passageFontLabels[native.defaultFontFamily]||native.defaultFontFamily)+(native.fontFamilyLocked?' (locked)':''));
+  if(native.inputModeOptions?.length)lines.push('Input modes: '+native.inputModeOptions.join(' / '));
+  if(native.backspaceRule)lines.push('Backspace: '+native.backspaceRule);
+  headingText=native.name+' passage requirements';
+  progressText='Current examination text: '+words.toLocaleString('en-IN')+' words';
+  valid=!validateNativeExamPassage(exam,examText(),format());
  }
  const heading=document.createElement('strong');heading.textContent=headingText;
  const detail=document.createElement('span');detail.textContent=lines.join(' · ');
  const progress=document.createElement('small');progress.textContent=progressText;
  node.append(heading,detail,progress);node.hidden=false;node.dataset.valid=String(valid);
-
 }
 function validate(){
  const errors=[],warnings=[],exam=currentExam(),source=textSource(),content=examText();
@@ -247,12 +294,27 @@ function validate(){
   if(!aiimsProfile.passageFormats.includes(format()))errors.push('AIIMS CRE passages must use paragraph or tabbed formatting.');
   if(keystrokes<aiimsProfile.minimumKeystrokes)errors.push('AIIMS CRE requires at least '+aiimsProfile.minimumKeystrokes.toLocaleString('en-IN')+' examination-text keystrokes. Current passage: '+keystrokes.toLocaleString('en-IN')+'.');
  }
+ const delhiHcmProfile=getDelhiPoliceHcmProfile(exam);
+ if(delhiHcmProfile){
+  const delhiHcmError=validateDelhiPoliceHcmPassage(exam,content);
+  if(delhiHcmError)errors.push(delhiHcmError);
+ }
+ const upPoliceProfile=getUpPoliceTypingProfile(exam);
+ if(upPoliceProfile){
+  const upPoliceError=validateUpPoliceTypingPassage(exam,content,format());
+  if(upPoliceError)errors.push(upPoliceError);
+ }
  const ahcProfile=getAhcTypingProfile(exam);
  if(ahcProfile){
   const words=metrics(content).words;
   if(!ahcProfile.passageFormats.includes(format()))errors.push('AHC practice passage format is not supported by this profile.');
   if(words<ahcProfile.targetWords)errors.push('TypingSkillZone AHC requires at least '+ahcProfile.targetWords+' words for this profile. Current passage: '+words+'.');
   if(ahcProfile.keyboardOptions.length&&!String(exam?.keyboard||'').includes('Mangal Inscript'))errors.push('AHC Hindi profiles require Mangal Inscript only.');
+ }
+ const nativeProfile=getNativeExamProfile(exam);
+ if(nativeProfile){
+  const nativeError=validateNativeExamPassage(exam,content,format());
+  if(nativeError)errors.push(nativeError);
  }
  if(format()==='tabbed'){
   const paragraphs=content.split(/\n+/u).filter(paragraph=>paragraph.trim());
@@ -354,7 +416,7 @@ function selectQueue(index){
  $('#passage-title-auto').checked=item.titleMode!=='manual';$('#passage-title').value=item.titleMode==='manual'?item.title:generatedPassageTitle(previewPassageNumber(index));$('#passage-title').readOnly=$('#passage-title-auto').checked;
  $('#source-edit-approval').hidden=true;$('#source-change-reason').value='';
  $('#passage-language').value=currentExam()?.language||'';
- applyAhcFontRule();
+ applyProfileFontRule();
  $('#passage-duration').value='';
  radio(item.format);setConfig(item.config||defaults);updateSourceLock();setSourceMeta(item);renderStructuredReview(item);renderMetrics();renderPreview();updateQueue();setStep(1);
 }
@@ -493,7 +555,7 @@ async function loadExams(){
  if(otherGroup.children.length)main.add(otherGroup);
  if(exams.length)main.value=String(exams[0].id);
  $('#passage-language').value=currentExam()?.language||'';
- applyAhcFontRule();
+ applyProfileFontRule();
  applyExamFormatRules();
  updateExamGuidance();
  await refreshNextNumber();
@@ -672,7 +734,7 @@ function bind(){
  $('#studio-new').addEventListener('click',()=>{queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
  $('#passage-exam').addEventListener('change',async()=>{
   $('#passage-language').value=currentExam()?.language||'';
- applyAhcFontRule();
+ applyProfileFontRule();
   applyExamFormatRules();
   $('#passage-number').value='';
   if($('#format-font-family').value==='auto')renderPreview();

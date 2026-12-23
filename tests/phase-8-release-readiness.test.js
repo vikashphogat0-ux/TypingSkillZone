@@ -30,13 +30,24 @@ test('main CI installs locked dependencies and runs the complete test suite', as
   assert.match(workflow, /run: npm test/);
 });
 
-test('Cloudflare release target and D1 binding are explicitly configured', async () => {
+test('Cloudflare Worker serves static assets and routes API through the shared D1 database', async () => {
   const config = await read('wrangler.toml');
-  assert.match(config, /^name = "typing-skill-zone-v2"$/m);
-  assert.match(config, /^main = "src\/index.js"$/m);
-  assert.match(config, /binding = "DB"/);
-  assert.match(config, /database_name = "typing-skill-zone-current"/);
-  assert.match(config, /binding = "ASSETS"/);
+  const api = await read('src/index.js');
+  const database = await read('src/db.js');
+  assert.ok(config.includes('name = "typing-skill-zone-v2"'));
+  assert.ok(config.includes('main = "src/index.js"'));
+  assert.ok(config.includes('binding = "DB"'));
+  assert.ok(config.includes('database_name = "typing-skill-zone-current"'));
+  assert.ok(config.includes('database_id = "383836ec-a1b2-4bcf-8041-685ef2a7595e"'));
+  assert.ok(config.includes('[assets]'));
+  assert.ok(config.includes('directory = "."'));
+  assert.ok(config.includes('binding = "ASSETS"'));
+  assert.ok(config.includes('run_worker_first = ["/api/*"]'));
+  assert.ok(api.includes('createDb(c.env.DB)'));
+  assert.ok(api.includes("database: 'cloudflare-d1'"));
+  assert.ok(!api.includes('DATABASE_URL'));
+  assert.ok(!database.includes('@neondatabase/serverless'));
+  assert.ok(database.includes('Cloudflare D1 binding DB is not configured.'));
 });
 
 test('canonical student route and same-exam result return contracts remain covered', async () => {

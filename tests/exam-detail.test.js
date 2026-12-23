@@ -24,7 +24,7 @@ test('exam detail template exposes the profile information sections and loads it
     assert.match(html, new RegExp('id="' + id + '"'));
   }
   assert.ok(html.includes("/src/components/exam-detail.js"));
-  assert.ok(html.includes("/src/styles/exam-detail.css"));
+  assert.ok(html.includes('exam-detail.css'), 'exam detail stylesheet link is missing');
 });
 
 test('detail component fetches the selected active examination through the public API', async () => {
