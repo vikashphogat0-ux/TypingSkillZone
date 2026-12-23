@@ -149,10 +149,12 @@ test('Admin profile screen exposes native HCM configuration and save workflow', 
 
 test('official Delhi Police HCM verification migration preserves existing source data', async () => {
   const migration = await read('migrations/0025_delhi_police_hcm_official_2025_verification.sql');
-  assert.match(migration, /official_2025_notice_verified/);
+  assert.match(migration, /official_notice_linked_scoring_rules_not_verified/);
   assert.match(migration, /official_notice_url/);
+  assert.match(migration, /scoring_rules_not_verified/);
+  assert.match(migration, /provisional_user_supplied_simulator_rules/);
   assert.match(migration, /keyboard_layout_status/);
-  assert.match(migration, /DELHI_POLICE_HCM_TYPING_2025_OFFICIAL_NOTICE_V1/);
+  assert.match(migration, /DELHI_POLICE_HCM_TYPING_SIMULATOR_POLICY_V1/);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
 });
 
