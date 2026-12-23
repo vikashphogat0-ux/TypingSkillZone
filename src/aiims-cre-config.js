@@ -3,7 +3,7 @@ export const AIIMS_CRE_PROFILES = Object.freeze({
     group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'English',
     durationSeconds: 900, minimumKeystrokes: 2625, minimumNetWpm: 35,
     penaltyStrokesPerMistake: 50, keyboardOptions: [], passageFormats: ['paragraph', 'tabbed'],
-    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, inputMode: 'screen-to-screen', practiceOnly: true, qualificationStatus: 'User-supplied AIIMS CRE simulator rules; exact post/cycle match requires review against the controlling notice.', deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, inputMode: 'screen-to-screen', practiceOnly: true, qualificationStatus: 'User-supplied AIIMS CRE simulator rules; exact post/cycle match requires review against the controlling notice.'
   }),
   'AIIMS_CRE_LDC_UDC_JAA_SAA_HI': Object.freeze({
     group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
@@ -11,13 +11,13 @@ export const AIIMS_CRE_PROFILES = Object.freeze({
     penaltyStrokesPerMistake: 50,
     keyboardOptions: ['Mangal Inscript', 'Kruti Dev 010 (branch-permitted only)'],
     passageFormats: ['paragraph', 'tabbed'], wordHighlightingEnabled: false,
-    errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
+    errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, inputMode: 'screen-to-screen', practiceOnly: true, qualificationStatus: 'User-supplied AIIMS CRE simulator rules; exact post/cycle match requires review against the controlling notice.'
   }),
   'AIIMS_CRE_DEO_GRADE_A_EN': Object.freeze({
     group: 'AIIMS CRE', posts: ['DEO Grade A'], language: 'English',
     durationSeconds: 900, minimumKeystrokes: 2000, minimumNetWpm: null,
     penaltyStrokesPerMistake: 50, keyboardOptions: [], passageFormats: ['paragraph', 'tabbed'],
-    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, inputMode: 'screen-to-screen', practiceOnly: true, qualificationStatus: 'User-supplied AIIMS CRE simulator rules; exact post/cycle match requires review against the controlling notice.', deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, inputMode: 'screen-to-screen', practiceOnly: true, qualificationStatus: 'User-supplied AIIMS CRE simulator rules; exact post/cycle match requires review against the controlling notice.'
   })
 });
 
@@ -89,6 +89,8 @@ export function applyAiimsCreQualification(result, examOrCode) {
     minimumKeystrokes: profile.minimumKeystrokes, minimumNetWPM: profile.minimumNetWpm,
     minimumNetKeystrokesPerHour: profile.minimumNetKeystrokesPerHour ?? null,
     keystrokeGateMet, speedGateMet, wpmGateMet, kdpHGateMet,
+    practiceOnly: profile.practiceOnly === true,
+    qualificationStatus: profile.qualificationStatus || null,
     requirements: {
       keystrokes: { required: profile.minimumKeystrokes, achieved: result.typedLength, met: keystrokeGateMet },
       ...(profile.minimumNetWpm === null ? {} : { netWPM: { required: profile.minimumNetWpm, achieved: result.netWPM, met: wpmGateMet } }),
