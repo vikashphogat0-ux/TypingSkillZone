@@ -116,6 +116,7 @@ export function getEvaluationPresentation(exam = {}) {
       rows.push(
         ['Duration', '15 minutes'],
         ['Passage size', (native.targetPassageKeystrokes?.min ?? native.minimumKeystrokes ?? 0).toLocaleString('en-IN') + ' examination-text key depressions (practice target)'],
+        ...(native.minimumKeystrokesPerHour ? [['Throughput target', native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' KDPH']] : []),
         ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2; denominator = total words typed by the candidate'],
         ['Error reference', native.errorLimitsByCategory?.UR ? 'UR ' + native.errorLimitsByCategory.UR + '% reference only; specific DEST posts may require a stricter current-cycle limit' : 'No category ceiling supplied'],
         ['Qualification', 'Practice-only diagnostic; verify the current CGL DEST post-specific cutoff before treating the reference as qualifying']
