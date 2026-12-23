@@ -26,7 +26,7 @@ const nativeProfiles = {
   SSC_CHSL_2025_LDC_JSA_EN: freezeProfile({
     code: 'SSC_CHSL_2025_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2025 — LDC/JSA English', language: 'English', recruitmentCycle: 'CHSLE 2025',
-    profileVersion: 1, durationSeconds: 600, minimumWpm: 35,
+    profileVersion: 1, durationSeconds: 600, minimumWpm: 35, minimumKeystrokesPerHour: 10500,
     speedBasis: 'gross_typed_words_per_minute', maximumErrorPercentage: 7,
     errorLimitsByCategory: SSC_CATEGORY_LIMITS, errorFormula: 'full_plus_half_over_two_divided_by_master_words',
     keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
@@ -42,7 +42,7 @@ const nativeProfiles = {
   SSC_CHSL_2025_LDC_JSA_HI: freezeProfile({
     code: 'SSC_CHSL_2025_LDC_JSA_HI', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2025 — LDC/JSA Hindi', language: 'Hindi', recruitmentCycle: 'CHSLE 2025',
-    profileVersion: 1, durationSeconds: 600, minimumWpm: 30,
+    profileVersion: 1, durationSeconds: 600, minimumWpm: 30, minimumKeystrokesPerHour: 9000,
     speedBasis: 'gross_typed_words_per_minute', maximumErrorPercentage: 7,
     errorLimitsByCategory: SSC_CATEGORY_LIMITS, errorFormula: 'full_plus_half_over_two_divided_by_master_words',
     keyboardOptions: ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010'],
@@ -258,7 +258,8 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     const limit = categoryLimit(profile, category);
     errorGateMet = errorPercentageValue <= limit;
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
-    speedGateMet = grossWPM >= profile.minimumWpm;
+    correctKeystrokesPerHour = Number((typedKeystrokes / minutes * 60).toFixed(2));
+    speedGateMet = correctKeystrokesPerHour >= profile.minimumKeystrokesPerHour;
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
     requiredSpeed = profile.minimumWpm;
