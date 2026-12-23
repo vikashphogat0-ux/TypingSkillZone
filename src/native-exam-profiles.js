@@ -259,14 +259,14 @@ nativeProfiles.CAPF_DIRECT_2023_CRPF_HCM_HI = freezeProfile({
   sourceUrl: 'https://rect.crpf.gov.in/Upload/Recruitment/182052023-191.pdf',
   sourceStatus: 'official_speed_and_error_rules_partially_verified_duration_not_verified'
 });
-// Current common direct-recruitment cycle: BSF is the nodal force for CAPFs and Assam Rifles.
+// Direct-recruitment profiles are limited to the five CAPF forces in the approved catalogue.
+// Assam Rifles (AR) is intentionally excluded from this website's configured profiles.
 const CAPF_DIRECT_2024_FORCES = [
   { force: 'BSF', post: 'Head Constable (Ministerial)' },
   { force: 'CRPF', post: 'Head Constable (Ministerial)' },
   { force: 'ITBP', post: 'Head Constable (Ministerial)' },
   { force: 'CISF', post: 'Head Constable (Ministerial)' },
-  { force: 'SSB', post: 'Head Constable (Ministerial)' },
-  { force: 'AR', post: 'Havildar (Clerk)' }
+  { force: 'SSB', post: 'Head Constable (Ministerial)' }
 ];
 for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
   for (const language of ['EN', 'HI']) {
@@ -275,7 +275,7 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
     nativeProfiles[code] = freezeProfile({
       code, family: 'CAPF', authority: 'Border Security Force (nodal force) / ' + force,
       force, post, name: 'CAPF Direct Recruitment 2024 — ' + force + ' ' + post + ' ' + (hindi ? 'Hindi' : 'English'),
-      language: hindi ? 'Hindi' : 'English', recruitmentCycle: 'CAPF and Assam Rifles Direct Recruitment 2024',
+      language: hindi ? 'Hindi' : 'English', recruitmentCycle: 'CAPF Direct Recruitment 2024',
       profileVersion: 1, durationSeconds: 600, minimumWpm: hindi ? 30 : 35,
       minimumKeystrokesPerHour: hindi ? 9000 : 10500,
       speedBasis: 'typed_words_per_minute; 5 key depressions per word equivalent',
@@ -458,7 +458,7 @@ for (const force of CAPF_FORCES) {
       code, family: 'CAPF', authority: 'Ministry of Home Affairs / BSF nodal force',
       force, post: 'Head Constable (Ministerial / Combatant Ministerial)',
       name: 'CAPF LDCE 2024 — ' + force + ' HC(M) ' + (hindi ? 'Hindi' : 'English'),
-      language: hindi ? 'Hindi' : 'English', recruitmentCycle: 'CAPF and Assam Rifles LDCE 2024',
+      language: hindi ? 'Hindi' : 'English', recruitmentCycle: 'CAPF Departmental LDCE 2024',
       profileVersion: 1, durationSeconds: 600, minimumWpm: hindi ? 30 : 35,
       speedBasis: 'typed_words_per_minute', errorAllowancePercentage: 10,
       excessErrorPenaltyWords: 10,
