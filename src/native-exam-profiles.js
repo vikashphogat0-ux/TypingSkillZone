@@ -235,6 +235,43 @@ nativeProfiles.CAPF_DIRECT_2023_CRPF_HCM_HI = freezeProfile({
   sourceUrl: 'https://rect.crpf.gov.in/Upload/Recruitment/182052023-191.pdf',
   sourceStatus: 'official_direct_recruitment_notice_verified_cycle_specific'
 });
+// Current common direct-recruitment cycle: BSF is the nodal force for CAPFs and Assam Rifles.
+const CAPF_DIRECT_2024_FORCES = [
+  { force: 'BSF', post: 'Head Constable (Ministerial)' },
+  { force: 'CRPF', post: 'Head Constable (Ministerial)' },
+  { force: 'ITBP', post: 'Head Constable (Ministerial)' },
+  { force: 'CISF', post: 'Head Constable (Ministerial)' },
+  { force: 'SSB', post: 'Head Constable (Ministerial)' },
+  { force: 'AR', post: 'Havildar (Clerk)' }
+];
+for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
+  for (const language of ['EN', 'HI']) {
+    const hindi = language === 'HI';
+    const code = 'CAPF_DIRECT_2024_' + force + '_' + (force === 'AR' ? 'HAV_CLERK' : 'HCM') + '_' + language;
+    nativeProfiles[code] = freezeProfile({
+      code, family: 'CAPF', authority: 'Border Security Force (nodal force) / ' + force,
+      force, post, name: 'CAPF Direct Recruitment 2024 — ' + force + ' ' + post + ' ' + (hindi ? 'Hindi' : 'English'),
+      language: hindi ? 'Hindi' : 'English', recruitmentCycle: 'CAPF and Assam Rifles Direct Recruitment 2024',
+      profileVersion: 1, durationSeconds: 600, minimumWpm: hindi ? 30 : 35,
+      minimumKeystrokesPerHour: hindi ? 9000 : 10500,
+      speedBasis: 'typed_words_per_minute; 5 key depressions per word equivalent',
+      errorAllowancePercentage: 5, excessErrorPenaltyWords: 10,
+      errorFormula: 'one_word_error; five_percent_of_typed_words_allowed; ten_words_deducted_per_excess_error',
+      keyboardOptions: hindi ? ['Mangal'] : ['English (US)'],
+      defaultKeyboard: hindi ? 'Mangal' : 'English (US)',
+      keyboardPolicy: hindi ? 'Official 2024 notice requires Mangal font; no physical key layout prescribed' : 'English keyboard supplied by recruitment centre',
+      keyboardLockedAtStart: true, inputMode: 'screen-to-screen',
+      inputModeStatus: 'simulator_default; BSF decides official skill-test procedure',
+      backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
+      retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false,
+      autoScrollEnabled: false, scoringStrategy: 'capf_ldce_typing_v1', practiceOnly: false,
+      sourceUrl: 'https://rectt.bsf.gov.in/',
+      sourceDocumentMirrorUrl: 'https://sarkaripower.com/wp-content/uploads/2024/06/CAPF-HC-Ministerial-and-ASI-Steno-Notification-2024.pdf',
+      sourceStatus: 'official_bsf_2024_common_direct_recruitment_notice_verified_from_mirrored_copy',
+      qualificationStatus: 'qualifying_only_no_skill_test_marks'
+    });
+  }
+}
 nativeProfiles.RRB_NTPC_2025_CBTST_EN = freezeProfile({
   code: 'RRB_NTPC_2025_CBTST_EN', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
   name: 'RRB NTPC 2025 — CBTST English', language: 'English',
