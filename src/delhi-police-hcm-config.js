@@ -1,13 +1,12 @@
 /**
  * Delhi Police Head Constable (Ministerial) typing simulator profile.
  *
- * The 2025 SSC/Delhi Police notice is linked as the recruitment-cycle source.
- * The simulator's detailed scoring slabs, passage-size gates and editing rules
- * remain provisional until independently verified against the notice.
+ * The official 2025 SSC/Delhi Police notice verifies duration, speed thresholds, passage minimums,
+ * marks slabs and one-word-per-mistake scoring. Keyboard and editing controls remain simulator defaults.
  */
 import { countKeystrokes } from './typing-evaluator.js';
 
-export const DELHI_POLICE_HCM_RULESET_ID = 'DELHI_POLICE_HCM_TYPING_SIMULATOR_POLICY_V1';
+export const DELHI_POLICE_HCM_RULESET_ID = 'DELHI_POLICE_HCM_TYPING_OFFICIAL_2025_POLICY_V1';
 export const DELHI_POLICE_HCM_SCORING_STRATEGY = 'delhi_police_hcm_marks_v1';
 
 const MARKS_SLABS = Object.freeze({
@@ -51,8 +50,10 @@ export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
     scoringStrategy: DELHI_POLICE_HCM_SCORING_STRATEGY,
     scoringPolicyId: DELHI_POLICE_HCM_RULESET_ID,
     sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_DPHCM_2025.pdf',
-    sourceStatus: 'official_notice_linked_scoring_rules_not_verified',
-    scoringStatus: 'provisional_user_supplied_simulator_rules',
+    sourceStatus: 'official_2025_notice_scoring_verified_simulator_controls_provisional',
+    scoringStatus: 'official_2025_notice_verified',
+    inputRestrictionsStatus: 'Backspace and retyping behavior are simulator defaults; the official notice does not prescribe them.',
+    keyboardOptionsStatus: 'Hindi keyboard choices are simulator options; the official notice does not prescribe a physical layout.',
     marksSlabs: MARKS_SLABS.English
   }),
   DELHI_POLICE_HCM_HI: Object.freeze({
@@ -74,8 +75,10 @@ export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
     scoringStrategy: DELHI_POLICE_HCM_SCORING_STRATEGY,
     scoringPolicyId: DELHI_POLICE_HCM_RULESET_ID,
     sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_DPHCM_2025.pdf',
-    sourceStatus: 'official_notice_linked_scoring_rules_not_verified',
-    scoringStatus: 'provisional_user_supplied_simulator_rules',
+    sourceStatus: 'official_2025_notice_scoring_verified_simulator_controls_provisional',
+    scoringStatus: 'official_2025_notice_verified',
+    inputRestrictionsStatus: 'Backspace and retyping behavior are simulator defaults; the official notice does not prescribe them.',
+    keyboardOptionsStatus: 'Hindi keyboard choices are simulator options; the official notice does not prescribe a physical layout.',
     marksSlabs: MARKS_SLABS.Hindi
   })
 });
