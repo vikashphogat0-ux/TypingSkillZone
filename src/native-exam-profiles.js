@@ -276,6 +276,7 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       minimumKeystrokesPerHour: hindi ? 9000 : 10500,
       speedBasis: 'typed_words_per_minute; 5 key depressions per word equivalent',
       errorAllowancePercentage: 5, excessErrorPenaltyWords: 10,
+      errorClassificationStatus: 'whole_word_mistakes_only; no_half_mistake_classification',
       errorFormula: 'one_word_error; five_percent_of_typed_words_allowed; ten_words_deducted_per_excess_error',
       keyboardOptions: hindi ? ['Mangal'] : ['English (US)'],
       defaultKeyboard: hindi ? 'Mangal' : 'English (US)',
@@ -415,7 +416,9 @@ for (const force of CAPF_FORCES) {
       language: hindi ? 'Hindi' : 'English', recruitmentCycle: 'CAPF and Assam Rifles LDCE 2024',
       profileVersion: 1, durationSeconds: 600, minimumWpm: hindi ? 30 : 35,
       speedBasis: 'typed_words_per_minute', errorAllowancePercentage: 10,
-      excessErrorPenaltyWords: 10, errorFormula: 'one_word_error; ten_percent_allowance; ten_words_deducted_per_excess_error',
+      excessErrorPenaltyWords: 10,
+      errorClassificationStatus: 'whole_word_mistakes_only; no_half_mistake_classification',
+      errorFormula: 'one_word_error; ten_percent_allowance; ten_words_deducted_per_excess_error',
       keyboardOptions: hindi ? ['Mangal InScript'] : ['English (US)'],
       defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
       keyboardPolicy: hindi ? 'Mangal Inscript font specified by common LDCE notice' : 'English layout not further specified',
@@ -552,7 +555,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     requiredSpeed = profile.minimumNetWpm;
   } else if (profile.scoringStrategy === 'capf_ldce_typing_v1') {
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
-    const rawErrors = counts.affectedWords + counts.unattemptedWords;
+    const rawErrors = counts.affectedWords;
     const allowedErrors = Math.floor(counts.typedWords * profile.errorAllowancePercentage / 100);
     const excessErrors = Math.max(0, rawErrors - allowedErrors);
     const penalizedWords = excessErrors * profile.excessErrorPenaltyWords;
