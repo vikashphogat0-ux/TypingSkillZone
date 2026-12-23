@@ -46,7 +46,7 @@ export function getEvaluationPresentation(exam = {}) {
     ];
     if (native.scoringStrategy === 'ssc_typing_error_percentage_v1') {
       rows.push(
-        ['Minimum speed', native.minimumNetWpm + ' WPM'],
+        ['Minimum speed', native.minimumWpm + ' WPM (gross typed words/minute)'],
         ['Error allowance', 'UR ' + native.errorLimitsByCategory.UR + '%; other listed categories 10% (CHSLE 2025 FRTA)'],
         ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2, divided by master passage words'],
         ['Full mistakes', 'Omission, substitution, addition, spelling, repetition and incomplete word'],
