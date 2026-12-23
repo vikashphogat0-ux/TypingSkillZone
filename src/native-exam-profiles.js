@@ -53,6 +53,20 @@ const nativeProfiles = {
     sourceResultUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=HP3uOLH9Wkjv%2BHQvgSUtiYCLBmBRMSJlqqygex3niKzKw95xpT30oEOEK9uH%2Bzrazk7SnbG5xSPNx7y%2BZZZAK4S6at0FGvg%2BHKOLQ1SkfTysbz6f9DQAgEBTTjc0DL6LQOoGXSbFJvF3i4IIW9XQ5w%3D%3D&token=1a4b1ec934259313b0a2c637344984ccc08c0e1f65436a1e80b9fcf88855c9d1',
     sourceStatus: 'official_2025_notice_and_2025_frta_verified'
   }),
+  SSC_CHSL_2025_DEO_EN: freezeProfile({
+    code: 'SSC_CHSL_2025_DEO_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    name: 'SSC CHSL 2025 — DEO English Skill Test (8,000 KDPH)', language: 'English',
+    recruitmentCycle: 'CHSLE 2025', profileVersion: 1, durationSeconds: 900,
+    minimumKeystrokesPerHour: 8000, targetPassageKeystrokes: { min: 2000, max: 2200 },
+    errorFormula: 'correct_key_depressions_per_hour; no separate category error ceiling asserted',
+    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+    inputMode: 'paper-to-screen', backspaceRule: 'full', deleteAllowed: true,
+    arrowKeysAllowed: true, pasteDisabled: true, retypeAllowed: false,
+    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'ssc_deo_keystroke_speed_v1', practiceOnly: false,
+    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2025.pdf',
+    sourceStatus: 'official_2025_notice_verified_error_ceiling_not_independently_published'
+  }),
   SSC_CHSL_2025_DEO_A_EN: freezeProfile({
     code: 'SSC_CHSL_2025_DEO_A_EN', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2025 — DEO Grade A English Skill Test', language: 'English',
@@ -244,13 +258,13 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
     requiredSpeed = profile.minimumNetWpm;
-  } else if (profile.scoringStrategy === 'ssc_deo_keystroke_error_percentage_v1') {
+  } else if (profile.scoringStrategy === 'ssc_deo_keystroke_error_percentage_v1' || profile.scoringStrategy === 'ssc_deo_keystroke_speed_v1') {
     const characterStats = analysis.characterStats || {};
     const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
     correctKeystrokesPerHour = Number((correctCharacters / minutes * 60).toFixed(2));
     errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
-    const limit = categoryLimit(profile, category);
-    errorGateMet = errorPercentageValue <= limit;
+    const limit = profile.scoringStrategy === 'ssc_deo_keystroke_speed_v1' ? null : categoryLimit(profile, category);
+    errorGateMet = profile.scoringStrategy === 'ssc_deo_keystroke_speed_v1' ? true : errorPercentageValue <= limit;
     speedGateMet = correctKeystrokesPerHour >= profile.minimumKeystrokesPerHour;
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     netWPM = Number((correctKeystrokesPerHour / 300).toFixed(2));
