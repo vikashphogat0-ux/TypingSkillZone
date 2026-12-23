@@ -44,6 +44,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Input mode', native.inputModeStatus || (native.inputMode === 'paper-to-screen' ? 'Printed matter supplied; notice permits on-screen display too' : 'Simulator default; official notice does not prescribe display mode')],
       ['Error display', native.errorHighlightingEnabled ? 'Enabled' : 'Hidden during timed test']
     ];
+    if (native.practiceOnly) rows.push(['Qualification', 'Practice only; official qualification is not assessed until the regional DEST evaluation instructions are available.']);
     if (['ssc_typing_error_percentage_v1', 'ssc_chsl_2026_typing_v1'].includes(native.scoringStrategy)) {
       rows.push(
         ['Minimum speed', native.minimumWpm + ' WPM / ' + native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct KDPH'],
