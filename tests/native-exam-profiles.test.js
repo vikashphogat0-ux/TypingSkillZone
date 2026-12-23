@@ -25,7 +25,7 @@ const analysis = ({
   rows: []
 });
 
-test('native catalogue contains only SSC, Railway and CAPF; Delhi Police remains dedicated', () => {
+test('native catalogue contains only the four requested families; Delhi Police HCM remains dedicated', () => {
   const profiles = Object.values(NATIVE_EXAM_PROFILES);
   assert.equal(profiles.length, 45);
   assert.deepEqual(new Set(profiles.map(profile => profile.family)), new Set(['SSC', 'RAILWAY', 'CAPF', 'DELHI_POLICE']));
