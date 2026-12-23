@@ -74,7 +74,9 @@ export function getEvaluationPresentation(exam = {}) {
         ['Error categories', 'RRB special instructions do not enumerate full/half categories; displayed category classification is simulator practice guidance'],
         ['Penalty', 'Each remaining mistake deducts 10 words before net speed calculation'],
         ['Hindi font choices', native.language === 'Hindi' ? 'Krutidev or Mangal' : 'Not applicable'],
-        ['Retyping', 'Complete the full passage once, then restart from the beginning while the same 10-minute timer continues']
+        ['Retyping', 'Complete the full passage once, then restart from the beginning while the same 10-minute timer continues'],
+        ...(native.breakSeconds ? [['Pre-test break', (native.breakSeconds / 60) + ' minutes']] : []),
+        ...(native.currentCycleNote ? [['Newer recruitment cycle', native.currentCycleNote]] : [])
       );
     } else if (native.scoringStrategy === 'capf_ldce_typing_v1') {
       rows.push(
