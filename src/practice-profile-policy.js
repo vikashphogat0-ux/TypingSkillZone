@@ -44,19 +44,24 @@ export function getEvaluationPresentation(exam = {}) {
       ['Input mode', native.inputModeStatus || (native.inputMode === 'paper-to-screen' ? 'Printed matter supplied; notice permits on-screen display too' : 'Simulator default; official notice does not prescribe display mode')],
       ['Error display', native.errorHighlightingEnabled ? 'Enabled' : 'Hidden during timed test']
     ];
-    if (native.scoringStrategy === 'ssc_typing_error_percentage_v1') {
+    if (['ssc_typing_error_percentage_v1', 'ssc_chsl_2026_typing_v1'].includes(native.scoringStrategy)) {
       rows.push(
-        ['Minimum speed', native.minimumWpm + ' WPM (gross typed words/minute)'],
-        ['Error allowance', 'UR ' + native.errorLimitsByCategory.UR + '%; other listed categories 10% (CHSLE 2025 FRTA)'],
-        ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2, divided by master passage words'],
-        ['Full mistakes', 'Omission, substitution, addition, spelling, repetition and incomplete word'],
-        ['Half mistakes', 'Spacing, capitalization (English), punctuation, transposition and paragraph errors'],
-        ['Hindi keyboard', native.language === 'Hindi' ? 'Mangal InScript / Remington GAIL / Kruti Dev 010 are simulator choices; SSC 2025 notice does not prescribe one layout' : 'Not applicable']
+        ['Minimum speed', native.minimumWpm + ' WPM / ' + native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct KDPH'],
+        ['Error allowance', native.errorLimitsByCategory
+          ? 'UR ' + native.errorLimitsByCategory.UR + '%; other listed categories 10% (CHSLE 2025 FRTA)'
+          : 'No separate category error cutoff published in the 2026 notice; percentage is diagnostic only'],
+        ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2; the percentage denominator is a simulator diagnostic, not a published SSC formula'],
+        ['Full mistakes', 'Omission, substitution, addition, spelling, repetition and incomplete word (SSC 2022 guidelines)'],
+        ['Half mistakes', 'Spacing, capitalization (English), punctuation, transposition and paragraph errors (SSC 2022 guidelines)'],
+        ['Hindi keyboard', native.language === 'Hindi'
+          ? (native.defaultKeyboard === 'Mangal' ? 'Mangal font only (official CHSLE 2026 rule)' : 'Simulator options; CHSLE 2025 notice did not prescribe one layout')
+          : 'Not applicable'],
+        ...(native.scribeDurationSeconds ? [['Scribe duration', (native.scribeDurationSeconds / 60) + ' minutes where officially eligible']] : [])
       );
-    } else if (['ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(native.scoringStrategy)) {
+    }    } else if (['ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(native.scoringStrategy)) {
       rows.push(
         ['Correct entry speed', native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct key depressions/hour'],
-        ['Test passage', 'Approximately 3,700–4,000 key depressions'],
+        ['Test passage', native.targetPassageKeystrokes ? native.targetPassageKeystrokes.min.toLocaleString('en-IN') + '–' + native.targetPassageKeystrokes.max.toLocaleString('en-IN') + ' key depressions' : 'Passage length per notice'],
         ['Mistake allowance', native.maximumErrorPercentage == null ? 'No separate category error ceiling specified; correct-entry speed is the gate' : 'UR 5%; other listed categories 7% (CHSLE 2025 FRTA)'],
         ['Duration', '15 minutes'],
         ['Scoring basis', 'Correctly entered key depressions, not WPM']
@@ -66,7 +71,7 @@ export function getEvaluationPresentation(exam = {}) {
         ['Minimum speed', native.minimumNetWpm + ' net WPM'],
         ['Minimum passage', native.minimumAttemptedWords + ' words must be typed'],
         ['Error relaxation', 'Exactly 5% of total typed words is subtracted from full + half/2 mistakes'],
-        ['Error categories', 'RRB special instructions do not enumerate full/half categories; displayed category classification is simulator practice guidance']
+        ['Error categories', 'RRB special instructions do not enumerate full/half categories; displayed category classification is simulator practice guidance'],
         ['Penalty', 'Each remaining mistake deducts 10 words before net speed calculation'],
         ['Hindi font choices', native.language === 'Hindi' ? 'Krutidev or Mangal' : 'Not applicable'],
         ['Retyping', 'Complete the full passage once, then restart from the beginning while the same 10-minute timer continues']
