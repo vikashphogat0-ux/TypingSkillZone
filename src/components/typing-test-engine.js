@@ -466,6 +466,10 @@ function calculateResults(){
   });
   return applyAiimsCreQualification(scored,{code:testConfig.examCode,aiims_cre_config:testConfig.aiimsCreConfig});
  }
+ if(testConfig.upPolice){
+  const analysis=analyzeTyping(scoringReference,scoringTranscript);
+  return evaluateUpPoliceTyping({analysis,durationSeconds:testConfig.duration,profile:testConfig.upPoliceConfig});
+ }
  if(testConfig.nativeExam){
   const analysis=analyzeTyping(scoringReference,scoringTranscript);
   return evaluateNativeExamTyping({analysis,typedText:scoringTranscript,durationSeconds:testConfig.nativeExamConfig?.practiceOnly?Math.max(1,state.elapsedTime):testConfig.duration,profile:testConfig.nativeExamConfig});
@@ -830,7 +834,9 @@ async function loadTest(){
     ? nativeExamProfile.minimumKeystrokesPerHour.toLocaleString('en-IN')+' correct KDPH'
     : nativeExamProfile?.minimumWpm
      ? nativeExamProfile.minimumWpm+' WPM'
-     : nativeExamProfile?.minimumNetWpm
+     : upPoliceProfile?.minimumNetWpm
+      ? upPoliceProfile.minimumNetWpm+' net WPM'
+      : nativeExamProfile?.minimumNetWpm
       ? nativeExamProfile.minimumNetWpm+' net WPM'
       : (aiimsCreProfile&&aiimsCreProfile.minimumKeystrokesPerHour
         ? aiimsCreProfile.minimumKeystrokesPerHour.toLocaleString('en-IN')+' KDPH'
