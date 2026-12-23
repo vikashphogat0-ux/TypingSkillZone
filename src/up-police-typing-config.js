@@ -140,7 +140,7 @@ export function validateUpPoliceTypingPassage(examOrCode, content, format) {
     return 'This UP Police profile does not support the selected passage format.';
   }
   const text = String(content ?? '');
-  const wordCount = text.trim() ? text.trim().split(/\\s+/u).length : 0;
+  const wordCount = text.trim() ? text.trim().split(/\s+/u).length : 0;
   if (wordCount < Number(selected.minimumPassageWords || 0)) {
     return 'UP Police passage must contain at least ' + selected.minimumPassageWords + ' words for this profile.';
   }
