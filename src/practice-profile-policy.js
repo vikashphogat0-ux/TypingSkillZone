@@ -106,7 +106,7 @@ export function getEvaluationPresentation(exam = {}) {
         ...(native.warmupSeconds ? [['Warm-up', (native.warmupSeconds / 60) + ' minutes of unscored typing practice']] : []),
         ...(native.breakSeconds ? [['Pre-test break', (native.breakSeconds / 60) + ' minutes']] : []),
         ...(native.inputRestrictionsStatus ? [['Editing controls', native.inputRestrictionsStatus]] : []),
-        ...(native.warmupTextStatus ? [['Warm-up passage', native.warmupTextStatus] : []),
+        ...(native.warmupTextStatus ? [['Warm-up passage', native.warmupTextStatus]] : []),
         ...(native.currentCycleNote ? [['Newer recruitment cycle', native.currentCycleNote]] : [])
       );
     } else if (native.scoringStrategy === 'capf_ldce_typing_v1') {
