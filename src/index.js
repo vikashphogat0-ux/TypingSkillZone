@@ -1894,7 +1894,8 @@ app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) =
     ? nativeExamConfig.keyboardOptions
     : aiimsConfig?.keyboardOptions?.length
       ? aiimsConfig.keyboardOptions.map(option => String(option).replace(/ \(branch-permitted only\)$/i, ''))
-      : [String(exam.keyboard)];
+      : upPoliceConfig?.keyboardOptions?.length ? upPoliceConfig.keyboardOptions
+        : [String(exam.keyboard)];
   const keyboardAllowed = allowedKeyboards.some(option => option.toLowerCase() === data.keyboard.toLowerCase());
   const requiresKrutiBranchPermission = data.keyboard.toLowerCase() === 'kruti dev 010';
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase() || !keyboardAllowed) {
