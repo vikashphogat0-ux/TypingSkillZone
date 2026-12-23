@@ -5,18 +5,6 @@ export const AIIMS_CRE_PROFILES = Object.freeze({
     penaltyStrokesPerMistake: 50, keyboardOptions: [], passageFormats: ['paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
   }),
-  'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL': Object.freeze({
-    group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
-    durationSeconds: 900, minimumKeystrokes: 2250, minimumNetWpm: 30,
-    penaltyStrokesPerMistake: 50, keyboardOptions: ['Mangal Inscript'], passageFormats: ['paragraph', 'tabbed'],
-    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
-  }),
-  'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI': Object.freeze({
-    group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
-    durationSeconds: 900, minimumKeystrokes: 2250, minimumNetWpm: 30,
-    penaltyStrokesPerMistake: 50, keyboardOptions: ['Kruti Dev 010 (branch-permitted only)'], passageFormats: ['paragraph', 'tabbed'],
-    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true
-  }),
   'AIIMS_CRE_LDC_UDC_JAA_SAA_HI': Object.freeze({
     group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
     durationSeconds: 900, minimumKeystrokes: 2250, minimumNetWpm: 30,
