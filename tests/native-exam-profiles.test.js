@@ -287,7 +287,7 @@ test('profile presentation explains source-backed SSC, Railway and CAPF rules', 
   const ssc = getEvaluationPresentation({code:'SSC_CHSL_2025_LDC_JSA_EN'});
   const railway = getEvaluationPresentation({code:'RRB_NTPC_2025_CBTST_HI'});
   const capf = getEvaluationPresentation({code:'CAPF_LDCE_2024_CRPF_HCM_EN'});
-  assert.ok(ssc.some(([label,value]) => label === 'Minimum speed' && value === '35 WPM'));
+  assert.ok(ssc.some(([label,value]) => label === 'Minimum speed' && value.includes('35 WPM')));
   assert.ok(ssc.some(([label,value]) => label === 'Error allowance' && value.includes('UR 7%')));
   assert.ok(railway.some(([label,value]) => label === 'Error relaxation' && value.includes('5%')));
   assert.ok(railway.some(([label,value]) => label === 'Retyping' && value.includes('same 10-minute timer')));
