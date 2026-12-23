@@ -53,6 +53,15 @@ test('SSC CHSL LDC/JSA English and Hindi have separate ten-minute speed and cate
   assert.equal(score.qualified,true);
 });
 
+test('all active SSC profiles disable unspecified Delete and arrow navigation by simulator default', () => {
+  for(const code of ['SSC_CHSL_2026_LDC_JSA_EN','SSC_CHSL_2026_LDC_JSA_HI','SSC_CHSL_2026_DEO_EN','SSC_CHSL_2026_DEO_A_EN','SSC_CGL_2026_DEST_EN','SSC_CHSL_2025_LDC_JSA_EN','SSC_CHSL_2025_LDC_JSA_HI','SSC_CHSL_2025_DEO_EN','SSC_CHSL_2025_DEO_A_EN']){
+    const profile=getNativeExamProfile(code);
+    assert.equal(profile.deleteAllowed,false,code);
+    assert.equal(profile.arrowKeysAllowed,false,code);
+    assert.match(profile.editingControlsStatus,/not specified/);
+  }
+});
+
 test('SSC CHSL 2026 uses the supplied CHSL error formula but remains practice-labelled pending cycle confirmation', () => {
   const profile=getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
   assert.equal(profile.scoringStrategy,'ssc_typing_error_percentage_v1');
