@@ -6,6 +6,7 @@ import {
   evaluateAiimsCreTyping,
   applyAiimsCreQualification
 } from '../src/aiims-cre-config.js';
+import { getEvaluationPresentation } from '../src/practice-profile-policy.js';
 
 const analysis = (fullMistakes, halfMistakes) => ({
   summary: { fullMistakes, halfMistakes }
