@@ -53,11 +53,11 @@ export function getEvaluationPresentation(exam = {}) {
         ['Half mistakes', 'Spacing, capitalization (English), punctuation, transposition and paragraph errors'],
         ['Hindi keyboard', native.language === 'Hindi' ? 'Mangal InScript / Remington GAIL / Kruti Dev 010 are simulator choices; SSC 2025 notice does not prescribe one layout' : 'Not applicable']
       );
-    } else if (native.scoringStrategy === 'ssc_deo_keystroke_error_percentage_v1') {
+    } else if (['ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(native.scoringStrategy)) {
       rows.push(
         ['Correct entry speed', native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct key depressions/hour'],
         ['Test passage', 'Approximately 3,700–4,000 key depressions'],
-        ['Mistake allowance', 'UR 5%; other listed categories 7% (CHSLE 2025 FRTA)'],
+        ['Mistake allowance', native.maximumErrorPercentage == null ? 'No separate category error ceiling specified; correct-entry speed is the gate' : 'UR 5%; other listed categories 7% (CHSLE 2025 FRTA)'],
         ['Duration', '15 minutes'],
         ['Scoring basis', 'Correctly entered key depressions, not WPM']
       );
