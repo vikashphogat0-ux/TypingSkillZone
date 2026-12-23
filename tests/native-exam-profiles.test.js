@@ -109,6 +109,18 @@ test('SSC DEO Grade A checks correct key depressions per hour and distinct categ
   assert.equal(profile.durationSeconds, 900);
 });
 
+test('SSC CHSL 2026 scribe variants use the prescribed compensatory durations', () => {
+  const en = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN_SCRIBE');
+  const hi = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_HI_SCRIBE');
+  const deo = getNativeExamProfile('SSC_CHSL_2026_DEO_EN_SCRIBE');
+  const deoA = getNativeExamProfile('SSC_CHSL_2026_DEO_A_EN_SCRIBE');
+  assert.equal(en.durationSeconds,900);
+  assert.equal(hi.durationSeconds,900);
+  assert.equal(deo.durationSeconds,1200);
+  assert.equal(deoA.durationSeconds,1200);
+  assert.ok([en,hi,deo,deoA].every(profile => profile.scribeAccommodation && profile.eligibilityRequired));
+});
+
 test('SSC standard DEO uses the 8,000 KDPH gate without borrowing Grade A error limits', () => {
   const profile = getNativeExamProfile('SSC_CHSL_2025_DEO_EN');
   const result = evaluateNativeExamTyping({
