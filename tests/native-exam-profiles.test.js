@@ -192,6 +192,8 @@ test('RRB NTPC English and Hindi enforce passage minima, 5 percent relaxation an
   assert.equal(en.warmupSeconds,60);
   assert.equal(en.breakSeconds,60);
   assert.equal(hi.breakSeconds,60);
+  assert.match(en.sourceUrl,/052024-CBTST_Instructions/);
+  assert.match(en.corrigendumUrl,/Corrigendum-5/);
   const gradEn = getNativeExamProfile('RRB_NTPC_2025_CEN06_CBTST_EN');
   const gradHi = getNativeExamProfile('RRB_NTPC_2025_CEN06_CBTST_HI');
   const ugEn = getNativeExamProfile('RRB_NTPC_2025_CEN07_CBTST_EN');
@@ -342,6 +344,9 @@ test('RRB retyping is available within one session and included in server-side s
   const engine = await readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
   const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(engine, /Retype passage from beginning/);
+  assert.match(engine, /runRrbPreTestSequence/);
+  assert.match(engine, /warmupSeconds/);
+  assert.match(engine, /breakSeconds/);
   assert.match(engine, /state\.completedPasses\.push/);
   assert.match(engine, /getScoringTranscript/);
   assert.match(api, /retypePasses/);
