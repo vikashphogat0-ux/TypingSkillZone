@@ -262,6 +262,12 @@ test('CAPF 2024 common direct recruitment has separate force and language profil
   assert.equal(result.qualified, true);
 });
 
+test('CRPF 2023 direct profile never displays an invented official duration or qualification', () => {
+  const rows = getEvaluationPresentation({code:'CAPF_DIRECT_2023_CRPF_HCM_EN'});
+  assert.ok(rows.some(([label,value]) => label === 'Duration' && value.includes('Not verified')));
+  assert.ok(rows.some(([label,value]) => label === 'Qualification' && value.includes('Practice only')));
+});
+
 test('CRPF direct recruitment remains distinct from the CAPF LDCE cycle', () => {
   const directEn = getNativeExamProfile('CAPF_DIRECT_2023_CRPF_HCM_EN');
   const directHi = getNativeExamProfile('CAPF_DIRECT_2023_CRPF_HCM_HI');
