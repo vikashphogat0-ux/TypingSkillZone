@@ -176,20 +176,18 @@ test('CAPF joint mode locks editing and applies the nodal five-percent / ten-wor
   }
 });
 
-test('CAPF force-specific input modes flow into the timed simulator policy', () => {
-  assert.equal(getPracticeInputPolicy({code:'CAPF_DIRECT_2024_BSF_HCM_EN'}).examMode,'paper-to-screen');
-  const cisfPolicy=getPracticeInputPolicy({code:'CAPF_DIRECT_2024_CISF_HCM_EN'});
-  assert.equal(cisfPolicy.examMode,'screen-to-screen');
-  assert.deepEqual(cisfPolicy.allowedModes,['screen-to-screen','paper-to-screen']);
-  assert.equal(cisfPolicy.userMayChoose,true);
-  const itbpPolicy=getPracticeInputPolicy({code:'CAPF_DIRECT_2024_ITBP_HCM_EN'});
-  assert.deepEqual(itbpPolicy.allowedModes,['screen-to-screen','paper-to-screen']);
-  const ssbPolicy=getPracticeInputPolicy({code:'CAPF_DIRECT_2024_SSB_HCM_EN'});
-  assert.equal(ssbPolicy.examMode,'paper-to-screen');
-  assert.deepEqual(ssbPolicy.allowedModes,['paper-to-screen','screen-to-screen']);
-  assert.equal(ssbPolicy.userMayChoose,true);
-  const rows=getEvaluationPresentation({code:'CAPF_DIRECT_2024_ITBP_HCM_EN'});
-  assert.ok(rows.some(([label,value])=>label==='Force preset'&&value.includes('disabled Backspace')));
+test('CAPF force-specific input modes and Backspace settings match the supplied rules', () => {
+  for (const force of ['BSF','CRPF','CISF','ITBP','SSB','AR']) {
+    const code='CAPF_DIRECT_2024_'+force+'_'+(force==='AR'?'HAV_CLERK':'HCM')+'_EN';
+    const policy=getPracticeInputPolicy({code});
+    assert.equal(policy.examMode,'paper-to-screen',force+' must use paper-to-screen');
+    assert.deepEqual(policy.allowedModes,['paper-to-screen']);
+    assert.equal(policy.userMayChoose,false);
+  }
+  const itbpRows=getEvaluationPresentation({code:'CAPF_DIRECT_2024_ITBP_HCM_EN'});
+  assert.ok(itbpRows.some(([label,value])=>label==='Force preset'&&value.includes('disabled Backspace')));
+  const ssbRows=getEvaluationPresentation({code:'CAPF_DIRECT_2024_SSB_HCM_EN'});
+  assert.ok(ssbRows.some(([label,value])=>label==='Force preset'&&value.includes('full Backspace')));
 });
 
 test('SSB timed setup exposes the permitted alternate interface instead of silently locking it away', async () => {
