@@ -1,10 +1,12 @@
 import { getNativeExamProfile } from './native-exam-profiles.js';
 import { getDelhiPoliceAwotpoProfile } from './delhi-police-awotpo-config.js';
+import { getUpPoliceTypingProfile } from './up-police-typing-config.js';
 
 export function getPracticeInputPolicy(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
   const native = getNativeExamProfile(exam);
   const awotpo = getDelhiPoliceAwotpoProfile(exam);
+  const upPolice = getUpPoliceTypingProfile(exam);
   if (native) {
     const examMode = native.inputMode || 'screen-to-screen';
     return { examMode, allowedModes: [examMode], userMayChoose: false };
@@ -14,6 +16,9 @@ export function getPracticeInputPolicy(exam = {}) {
   }
   if (awotpo) {
     return { examMode: 'screen-to-screen', allowedModes: ['screen-to-screen'], userMayChoose: false };
+  }
+  if (upPolice) {
+    return { examMode: upPolice.inputMode, allowedModes: [upPolice.inputMode], userMayChoose: false };
   }
   const ahc = exam.ahc_typing_config || exam.ahcTypingConfig || {};
   const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || {};
@@ -41,6 +46,7 @@ export function getEvaluationPresentation(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
   const native = getNativeExamProfile(exam);
   const awotpo = getDelhiPoliceAwotpoProfile(exam);
+  const upPolice = getUpPoliceTypingProfile(exam);
   if (awotpo) {
     return [
       ['Profile', awotpo.name],
@@ -59,6 +65,23 @@ export function getEvaluationPresentation(exam = {}) {
       ['Keyboard', awotpo.keyboardPolicy],
       ['Source', awotpo.sourceStatus + ' · ' + awotpo.sourceReference],
       ['Official notice', awotpo.sourceUrl]
+    ];
+  }
+  if (upPolice) {
+    return [
+      ['Profile family', 'UP Police'],
+      ['Profile', upPolice.posts.join(' / ') + ' — ' + upPolice.language],
+      ['Duration', '15 minutes'],
+      ['Target passage', 'Approximately ' + upPolice.targetWords.toLocaleString('en-IN') + ' words; target length is not a hard disqualification gate.'],
+      ['Minimum speed', upPolice.minimumNetWpm + ' net WPM'],
+      ['Accuracy gate', upPolice.accuracyThreshold + '% minimum'],
+      ['Hindi keyboard', upPolice.language === 'Hindi' ? 'Unicode Inscript' : 'Not applicable'],
+      ['Interface', 'No word highlighting, no error highlighting, no automatic scrolling'],
+      ['Input mode', upPolice.inputModeStatus],
+      ['Editing controls', 'Not specified in the supplied rules; simulator defaults apply.'],
+      ['Scoring', 'Correct words ÷ total passage words × 100; speed is based on correct words per minute.'],
+      ['Additional assessment', upPolice.separateAssessment ? 'Separate ' + upPolice.separateAssessment.type + ' at ' + upPolice.separateAssessment.minimumWpm + ' WPM; not included in typing score.' : 'No additional typing component in this profile.'],
+      ['Source status', upPolice.sourceStatus]
     ];
   }
   if (native) {
