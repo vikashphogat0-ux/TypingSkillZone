@@ -40,8 +40,8 @@ test('SSC CHSL English and Hindi use separate ten-minute speed and category erro
   const en = getNativeExamProfile('SSC_CHSL_2025_LDC_JSA_EN');
   const hi = getNativeExamProfile('SSC_CHSL_2025_LDC_JSA_HI');
   assert.equal(en.durationSeconds, 600);
-  assert.equal(en.minimumNetWpm, 35);
-  assert.equal(hi.minimumNetWpm, 30);
+  assert.equal(en.minimumWpm, 35);
+  assert.equal(hi.minimumWpm, 30);
   const ur = evaluateNativeExamTyping({
     analysis: analysis({referenceWords:400,typedWords:400,fullMistakes:28}),
     typedText:'word '.repeat(400), durationSeconds:600, profile:en, candidateCategory:'UR'
