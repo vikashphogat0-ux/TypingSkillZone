@@ -472,7 +472,7 @@ function calculateResults(){
  }
  if(testConfig.nativeExam){
   const analysis=analyzeTyping(scoringReference,scoringTranscript);
-  return evaluateNativeExamTyping({analysis,typedText:scoringTranscript,durationSeconds:testConfig.nativeExamConfig?.practiceOnly?Math.max(1,state.elapsedTime):testConfig.duration,profile:testConfig.nativeExamConfig});
+  return evaluateNativeExamTyping({analysis,typedText:scoringTranscript,durationSeconds:mode==='exam'?testConfig.duration:Math.max(1,state.elapsedTime),profile:testConfig.nativeExamConfig});
  }
  return evaluateTyping({
   expectedText:scoringReference,
@@ -851,7 +851,6 @@ async function loadTest(){
    evaluationMode:(nativeExamProfile||aiimsCreProfile||ahcTypingProfile||upPoliceProfile||delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?'word':passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
-  if(nativeExamProfile?.practiceOnly){mode='practice';}
   if(nativeExamProfile&&!nativeExamProfile.practiceOnly){mode='exam';}
 
   if(delhiPoliceHcmProfile){displayMode='paper-to-screen';mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
