@@ -11,7 +11,7 @@ import { getEvaluationPresentation } from '../src/practice-profile-policy.js';
 
 const analysis = ({
   referenceWords = 400, typedWords = 400, unattemptedWords = 0,
-  fullMistakes = 0, halfMistakes = 0, spellingErrors = 0, correctCharacters = 0
+  fullMistakes = 0, halfMistakes = 0, spellingErrors = 0, correctCharacters = 2000
 } = {}) => ({
   summary: {
     fullMistakes, halfMistakes, totalMistakes: fullMistakes + halfMistakes / 2,
@@ -27,13 +27,37 @@ const analysis = ({
 
 test('native catalogue contains only SSC, Railway and CAPF; Delhi Police remains dedicated', () => {
   const profiles = Object.values(NATIVE_EXAM_PROFILES);
-  assert.equal(profiles.length, 18);
+  assert.equal(profiles.length, 22);
   assert.deepEqual(new Set(profiles.map(profile => profile.family)), new Set(['SSC', 'RAILWAY', 'CAPF']));
   assert.ok(profiles.every(profile => profile.profileVersion === 1));
   assert.ok(profiles.every(profile => profile.sourceUrl && profile.sourceStatus));
   assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').durationSeconds, 600);
   assert.equal(getNativeExamProfile('BHU_JUNIOR_CLERK_EN'), null);
   assert.equal(getNativeExamProfile('BIHAR_JEEVIKA_OFFICE_ASSISTANT_EN'), null);
+});
+
+test('current SSC CHSL 2026 profiles apply Mangal-only Hindi and official KDPH timings', () => {
+  const en = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
+  const hi = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_HI');
+  const deo = getNativeExamProfile('SSC_CHSL_2026_DEO_EN');
+  const deoA = getNativeExamProfile('SSC_CHSL_2026_DEO_A_EN');
+  assert.equal(en.durationSeconds,600);
+  assert.equal(en.minimumWpm,35);
+  assert.equal(en.minimumKeystrokesPerHour,10500);
+  assert.equal(en.scribeDurationSeconds,900);
+  assert.deepEqual(hi.keyboardOptions,['Mangal']);
+  assert.equal(hi.keyboardPolicy.includes('Mangal font only'),true);
+  assert.equal(deo.durationSeconds,900);
+  assert.equal(deo.minimumKeystrokesPerHour,8000);
+  assert.deepEqual(deo.targetPassageKeystrokes,{min:2000,max:2200});
+  assert.equal(deoA.minimumKeystrokesPerHour,15000);
+  assert.deepEqual(deoA.targetPassageKeystrokes,{min:3700,max:4000});
+  const result = evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:350,typedWords:350,correctCharacters:1750}),
+    typedText:'x'.repeat(1750),durationSeconds:600,profile:en
+  });
+  assert.equal(result.correctKeystrokesPerHour,10500);
+  assert.equal(result.qualified,true);
 });
 
 test('SSC CHSL English and Hindi use separate ten-minute speed and category error limits', () => {
