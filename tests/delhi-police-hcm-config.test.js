@@ -43,8 +43,10 @@ test('both Delhi Police HCM language profiles have the exact ten-minute user-sup
   assert.equal(hindi.minimumKeystrokes, 1750);
   assert.equal(english.backspaceAllowed, true);
   assert.equal(hindi.backspaceAllowed, true);
-  assert.equal(english.retypeAllowed, true);
-  assert.equal(hindi.retypeAllowed, true);
+  assert.equal(english.retypeAllowed, false);
+  assert.equal(hindi.retypeAllowed, false);
+  assert.equal(english.deleteAllowed, false);
+  assert.equal(english.arrowKeysAllowed, false);
 });
 
 test('gross WPM uses total typed keystrokes divided by five and ten minutes', () => {
@@ -166,7 +168,7 @@ test('capitalization, punctuation, spelling, omissions, insertions and spacing c
 
 test('Delhi Police HCM retyping configuration is wired to the timed simulator controls', async () => {
   const engine = await readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
-  assert.equal(english.retypeAllowed, true);
+  assert.equal(english.retypeAllowed, false);
   assert.match(engine, /retypeAllowed:nativeExamProfile\?\.retypeAllowed===true\|\|delhiPoliceHcmProfile\?\.retypeAllowed===true/);
   assert.match(engine, /testConfig\?\.retypeAllowed/);
 });
