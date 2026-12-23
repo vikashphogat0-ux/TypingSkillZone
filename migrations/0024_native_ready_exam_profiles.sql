@@ -140,3 +140,6 @@ WHERE code NOT IN (
   'DELHI_POLICE_HCM_EN',
   'DELHI_POLICE_HCM_HI'
 );
+
+-- Retire the imported AR Typing Platform source catalogue from all public/admin views.
+UPDATE exam_popular_groups SET is_active = 0 WHERE source_platform = 'AR Typing Platform';
