@@ -42,6 +42,13 @@ test('only an explicit boolean profile override permits early submission', () =>
   assert.equal(policy.allowEarlySubmission, true);
 });
 
+test('practice-only qualification labels do not disable the configured exam timer', () => {
+  const policy = resolveTimedSessionPolicy({ exam: exam('RRB_NTPC_2025_CEN06_CBTST_EN', 10), attemptMode: 'exam' });
+  assert.equal(policy.isTimed, true);
+  assert.equal(policy.attemptMode, 'exam');
+  assert.equal(policy.durationSeconds, 600);
+});
+
 test('free practice is not duration-gated', () => {
   const policy = resolveTimedSessionPolicy({ exam: { code: 'PRACTICE' }, attemptMode: 'practice' });
   assert.equal(policy.isTimed, false);
