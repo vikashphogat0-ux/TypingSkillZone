@@ -48,7 +48,7 @@ function lifecycleDb() {
               typing_started_at: state.session.typing_started_at,
               ended_at: state.session.ended_at || null,
               typed_text: state.session.typed_text || null,
-              code: 'TEST',
+              code: 'DELHI_POLICE_HCM_EN',
               input_mode: 'paper-to-screen',
               profile_configuration: '{}',
               duration_minutes: 10,
@@ -75,7 +75,7 @@ function lifecycleDb() {
               ended_at: state.session.ended_at,
               typed_text: state.session.typed_text,
               input_metrics: state.session.input_metrics,
-              code: 'TEST',
+              code: 'DELHI_POLICE_HCM_EN',
               profile_configuration: '{}',
               duration_minutes: 10,
               evaluation_mode: 'character',
@@ -88,7 +88,7 @@ function lifecycleDb() {
             };
           }
           if (sql.includes('SELECT sp.id, sp.exam_id, sp.plan, e.code FROM student_profiles')) {
-            return { id: 3, exam_id: 5, plan: 'free', code: 'TEST' };
+            return { id: 3, exam_id: 5, plan: 'free', code: 'DELHI_POLICE_HCM_EN' };
           }
           if (sql.includes('SELECT id, passage_number FROM passages')) {
             return { id: 9, passage_number: 1 };
@@ -263,7 +263,7 @@ test('completed typing session persists its transcript and saved result report r
     method: 'POST',
     body: JSON.stringify({
       examinationProfileId: 3,
-      examinationCode: 'TEST',
+      examinationCode: 'DELHI_POLICE_HCM_EN',
       passageId: 9,
       passageNumber: 1,
       sessionId: 41
@@ -327,7 +327,7 @@ test('result endpoint rejects client-supplied metrics and requires a session ref
   const response = await authorizedRequest('/api/results', {
     method: 'POST',
     body: JSON.stringify({
-      examinationProfileId: 3, examinationCode: 'TEST', passageId: 9, passageNumber: 1,
+      examinationProfileId: 3, examinationCode: 'DELHI_POLICE_HCM_EN', passageId: 9, passageNumber: 1,
       grossWPM: 999, netWPM: 999, accuracy: 100, errors: 0,
       qualification: 'Qualified', timeTaken: 600
     })
