@@ -7,6 +7,7 @@ import {
 } from '../src/native-exam-profiles.js';
 import { getDelhiPoliceHcmProfile } from '../src/delhi-police-hcm-config.js';
 import { resolveTimedSessionPolicy } from '../src/timed-session-policy.js';
+import { getEvaluationPresentation } from '../src/practice-profile-policy.js';
 
 const analysis = ({
   referenceWords = 400, typedWords = 400, unattemptedWords = 0,
@@ -133,6 +134,22 @@ test('all active native codes are seeded by the additive D1 migration', async ()
   const migration = await readFile(new URL('../migrations/0024_native_ready_exam_profiles.sql', import.meta.url), 'utf8');
   for (const code of Object.keys(NATIVE_EXAM_PROFILES)) assert.ok(migration.includes(code), code);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
+});
+
+test('profile presentation explains source-backed SSC, Railway and CAPF rules', () => {
+  const ssc = getEvaluationPresentation({code:'SSC_CHSL_2025_LDC_JSA_EN'});
+  const railway = getEvaluationPresentation({code:'RRB_NTPC_2024_CBTST_HI'});
+  const capf = getEvaluationPresentation({code:'CAPF_LDCE_2024_CRPF_HCM_EN'});
+  assert.ok(ssc.some(([label,value]) => label === 'Minimum speed' && value === '35 WPM'));
+  assert.ok(ssc.some(([label,value]) => label === 'Error allowance' && value.includes('UR 7%')));
+  assert.ok(railway.some(([label,value]) => label === 'Error relaxation' && value.includes('5%')));
+  assert.ok(railway.some(([label,value]) => label === 'Retyping' && value.includes('not yet implemented')));
+  assert.ok(capf.some(([label,value]) => label === 'Penalty' && value.includes('10 words')));
+});
+
+test('Delhi Police HCM source provenance is official 2025 notice for both languages', () => {
+  assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').sourceStatus,'official_2025_notice_verified');
+  assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_HI').sourceStatus,'official_2025_notice_verified');
 });
 
 test('native timed session policy reads exact durations from each profile', () => {
