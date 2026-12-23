@@ -1,13 +1,15 @@
 import { getNativeExamProfile } from './native-exam-profiles.js';
+import { getDelhiPoliceAwotpoProfile } from './delhi-police-awotpo-config.js';
 
 export function getPracticeInputPolicy(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
   const native = getNativeExamProfile(exam);
+  const awotpo = getDelhiPoliceAwotpoProfile(exam);
   if (native) {
     const examMode = native.inputMode || 'screen-to-screen';
     return { examMode, allowedModes: [examMode], userMayChoose: false };
   }
-  if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI') {
+  if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI' || awotpo) {
     return { examMode: 'paper-to-screen', allowedModes: ['paper-to-screen'], userMayChoose: false };
   }
   const ahc = exam.ahc_typing_config || exam.ahcTypingConfig || {};
@@ -35,6 +37,25 @@ export function resolvePracticeInputMode(exam, requestedMode, attemptMode = 'exa
 export function getEvaluationPresentation(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
   const native = getNativeExamProfile(exam);
+  const awotpo = getDelhiPoliceAwotpoProfile(exam);
+  if (awotpo) {
+    return [
+      ['Profile', awotpo.name],
+      ['Recruitment cycle', awotpo.recruitmentCycle],
+      ['Duration', '15 minutes'],
+      ['Passage', 'Printed English passage · exactly 200 words'],
+      ['Required entry', '1,000 key depressions in 15 minutes'],
+      ['Entry format', 'MS Word document'],
+      ['Scoring', 'Total strokes ÷ 5 = words; one word deducted per listed mistake'],
+      ['Disqualification', '25 or more mistakes'],
+      ['Qualification', 'Qualifying only; no typing marks'],
+      ['Mistake types', 'Omission, substitution, punctuation addition, incorrect capitalization, word gaps, excess spaces and missing paragraphs'],
+      ['Input restrictions', awotpo.inputRestrictionsStatus],
+      ['Keyboard', awotpo.keyboardPolicy],
+      ['Source', awotpo.sourceStatus + ' · ' + awotpo.sourceReference],
+      ['Official notice', awotpo.sourceUrl]
+    ];
+  }
   if (native) {
     const rows = [
       ['Profile family', native.family],
