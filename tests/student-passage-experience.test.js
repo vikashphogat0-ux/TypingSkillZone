@@ -118,7 +118,7 @@ test('live progress updates during typing while performance metrics remain hidde
 });
 
 test('completed attempt records keyboard metrics and links to its saved report', () => {
-  assert.match(testEngine, /inputMetrics:\{textInputEvents:state\.inputMetrics\.textInputEvents,backspacePresses:state\.inputMetrics\.backspacePresses,deletePresses:state\.inputMetrics\.deletePresses,enterPresses:state\.inputMetrics\.enterPresses,tabPresses:state\.inputMetrics\.tabPresses,displayMode\}/);
+  assert.match(testEngine, /inputMetrics:\{textInputEvents:state\.inputMetrics\.textInputEvents,backspacePresses:state\.inputMetrics\.backspacePresses,deletePresses:state\.inputMetrics\.deletePresses,enterPresses:state\.inputMetrics\.enterPresses,tabPresses:state\.inputMetrics\.tabPresses,retypePasses:state\.inputMetrics\.retypePasses,displayMode\}/);
   assert.match(testEngine, /sessionId:state\.sessionId/);
   assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\)/);
   assert.match(testEngine, /savedResultId=Number\(saved\?\.result\?\.id\)/);
@@ -253,7 +253,7 @@ test('all three display modes share live reference word indexing and the same po
   assert.match(testEngine, /liveWordAligner=createLiveWordAligner\(passageContent\)/);
   assert.match(testEngine, /const index=Math\.min\([\s\S]*?getCurrentExpectedIndex/);
   assert.match(testEngine, /if\(displayMode!=='paper-to-screen'\)active\.scrollIntoView/);
-  assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\),analysis,passageContent,state\.typedText/);
+  assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\),analysis,scoringReference,scoringTranscript/);
 });
 
 
@@ -369,7 +369,7 @@ test('reference-matched exam layouts keep each configured typing mode visually d
 test('the selected typing layout is presentation-only and preserves the exam result pipeline', () => {
   assert.ok(testEngine.includes('inputMetrics:{textInputEvents:state.inputMetrics.textInputEvents,backspacePresses:state.inputMetrics.backspacePresses'));
   assert.ok(testEngine.includes("await api('/api/practice/sessions/'+state.sessionId"));
-  assert.ok(testEngine.includes("renderTypingAnalysis($('result-analysis'),analysis,passageContent,state.typedText"));
+  assert.ok(testEngine.includes("renderTypingAnalysis($('result-analysis'),analysis,scoringReference,scoringTranscript"));
   assert.ok(testEngine.includes('finishTest()'));
 });
 
