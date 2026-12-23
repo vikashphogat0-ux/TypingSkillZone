@@ -1,13 +1,13 @@
 /**
  * Delhi Police Head Constable (Ministerial) typing simulator profile.
  *
- * Recruitment-cycle rules are verified against the SSC/Delhi Police HCM 2025
- * notice. Keyboard choices are simulator options only; the notice does not
- * prescribe the physical keyboard layout for Hindi typing.
+ * The 2025 SSC/Delhi Police notice is linked as the recruitment-cycle source.
+ * The simulator's detailed scoring slabs, passage-size gates and editing rules
+ * remain provisional until independently verified against the notice.
  */
 import { countKeystrokes } from './typing-evaluator.js';
 
-export const DELHI_POLICE_HCM_RULESET_ID = 'DELHI_POLICE_HCM_TYPING_2025_OFFICIAL_NOTICE_V1';
+export const DELHI_POLICE_HCM_RULESET_ID = 'DELHI_POLICE_HCM_TYPING_SIMULATOR_POLICY_V1';
 export const DELHI_POLICE_HCM_SCORING_STRATEGY = 'delhi_police_hcm_marks_v1';
 
 const MARKS_SLABS = Object.freeze({
@@ -51,7 +51,8 @@ export const DELHI_POLICE_HCM_PROFILES = Object.freeze({
     scoringStrategy: DELHI_POLICE_HCM_SCORING_STRATEGY,
     scoringPolicyId: DELHI_POLICE_HCM_RULESET_ID,
     sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_DPHCM_2025.pdf',
-    sourceStatus: 'official_2025_notice_verified',
+    sourceStatus: 'official_notice_linked_scoring_rules_not_verified',
+    scoringStatus: 'provisional_user_supplied_simulator_rules',
     marksSlabs: MARKS_SLABS.English
   }),
   DELHI_POLICE_HCM_HI: Object.freeze({
