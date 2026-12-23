@@ -14,9 +14,11 @@ test('AIIMS CRE combined Hindi profile preserves Mangal and branch-permitted Kru
   ]);
 });
 
-test('AIIMS CRE Hindi Mangal and Kruti variants remain separately selectable', () => {
-  assert.deepEqual(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL').keyboardOptions,['Mangal Inscript']);
-  assert.deepEqual(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI').keyboardOptions,['Kruti Dev 010 (branch-permitted only)']);
+test('AIIMS CRE Hindi remains one exam profile with the branch-gated keyboard choices', () => {
+  const profile=getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI');
+  assert.deepEqual(profile.keyboardOptions,['Mangal Inscript','Kruti Dev 010 (branch-permitted only)']);
+  assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL'),null);
+  assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI'),null);
 });
 
 test('AIIMS CRE combined Hindi migration stores the combined profile configuration', async () => {
