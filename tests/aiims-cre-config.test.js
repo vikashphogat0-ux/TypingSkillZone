@@ -82,7 +82,7 @@ test('AIIMS CRE DEO qualification enforces the hard stroke floor without an infe
     ...evaluateAiimsCreTyping({ typedKeystrokes: 2000, analysis: analysis(0, 0) })
   }, 'AIIMS_CRE_DEO_GRADE_A_EN');
   assert.equal(result.qualified, true);
-  assert.equal(result.minimumNetWpm, null);
+  assert.equal(result.minimumNetWPM, null);
   assert.equal(result.minimumNetKeystrokesPerHour, null);
   assert.equal(result.netKeystrokesPerHour, 8000);
   assert.equal(result.requirements.netWPM, undefined);
