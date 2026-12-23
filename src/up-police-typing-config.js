@@ -11,9 +11,10 @@ const profile = value => Object.freeze({
   errorHighlightingEnabled: false,
   autoScrollEnabled: false,
   backspaceRule: 'simulator_default',
-  deleteAllowed: null,
-  arrowKeysAllowed: null,
-  pasteDisabled: null,
+  deleteAllowed: false,
+  arrowKeysAllowed: false,
+  pasteDisabled: true,
+  editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied UP Police instructions; disabled as simulator defaults. Copy/paste is disabled.'
   passageFormats: Object.freeze(['normal', 'continuous', 'paragraph', 'tabbed']),
   keyboardOptions: Object.freeze([]),
   ...value
