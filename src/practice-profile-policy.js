@@ -98,15 +98,21 @@ export function getEvaluationPresentation(exam = {}) {
       rows.push(
         ['Minimum speed', native.minimumWpm + ' WPM / ' + native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct KDPH'],
         ['Error allowance', native.errorLimitsByCategory
-          ? 'UR ' + native.errorLimitsByCategory.UR + '%; other listed categories 10% (CHSLE 2025 FRTA)'
+          ? 'UR ' + native.errorLimitsByCategory.UR + '%; reserved categories ' + Math.max(...Object.values(native.errorLimitsByCategory).filter(value => value !== native.errorLimitsByCategory.UR)) + '% (supplied rules reference)'
           : 'No separate category error cutoff published in the 2026 notice; percentage is diagnostic only'],
-        ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2; the percentage denominator is a simulator diagnostic, not a published SSC formula'],
+        ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2; CHSL denominator = total words in the master passage'],
         ['Full mistakes', 'Omission, substitution, addition, spelling, repetition and incomplete word (SSC 2022 guidelines)'],
         ['Half mistakes', 'Spacing, capitalization (English), punctuation, transposition and paragraph errors (SSC 2022 guidelines)'],
         ['Hindi keyboard', native.language === 'Hindi'
           ? (native.defaultKeyboard === 'Mangal' ? 'Mangal font only (official CHSLE 2026 rule)' : 'Simulator options; CHSLE 2025 notice did not prescribe one layout')
           : 'Not applicable'],
-        ...(native.scribeAccommodation ? [['Accommodation', 'Scribe-eligible candidates only; ' + (native.durationSeconds / 60) + '-minute variant']] : native.scribeDurationSeconds ? [['Scribe duration', (native.scribeDurationSeconds / 60) + ' minutes where officially eligible']] : [])
+      );
+    } else if (native.scoringStrategy === 'ssc_cgl_dest_practice_only_v1') {
+      rows.push(
+        ['Duration', '15 minutes'],
+        ['Minimum keystrokes', native.minimumKeystrokes.toLocaleString('en-IN') + ' examination-text strokes'],
+        ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2; denominator = total words typed by the candidate'],
+        ['Qualification', 'Practice-only diagnostic; the supplied rules do not provide a verified CGL DEST-specific category cutoff']
       );
     } else if (['ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(native.scoringStrategy)) {
       rows.push(
@@ -115,7 +121,6 @@ export function getEvaluationPresentation(exam = {}) {
         ['Mistake allowance', native.maximumErrorPercentage == null ? 'No separate category error ceiling specified; correct-entry speed is the gate' : 'UR ' + native.errorLimitsByCategory?.UR + '%; other listed categories ' + Math.max(...Object.values(native.errorLimitsByCategory || {}).filter(value => value !== native.errorLimitsByCategory?.UR)) + '%'],
         ['Duration', '15 minutes'],
         ['Scoring basis', 'Correctly entered key depressions, not WPM'],
-        ...(native.scribeDurationSeconds ? [['Scribe duration', (native.scribeDurationSeconds / 60) + ' minutes where officially eligible']] : [])
       );
     } else if (native.scoringStrategy === 'rrb_ntpc_cbtst_v1') {
       rows.push(
@@ -214,8 +219,8 @@ export function getEvaluationPresentation(exam = {}) {
       ['Penalty calculation', 'Penalty strokes = (' + penalty + ' × full mistakes) + (' + (penalty / 2) + ' × half mistakes)'],
       ['Net speed formula', 'max(0, typed strokes − penalty strokes) ÷ (5 × test minutes)'],
       ['Minimum keystrokes', minimum.toLocaleString('en-IN')],
-      ['Minimum net speed', speed == null ? 'No WPM threshold for this post' : Number(speed) + ' WPM'],
-      ['Qualification', 'Minimum keystroke gate' + (speed == null ? '' : ' and minimum net-speed gate')],
+      ['Minimum net speed', speed == null ? (c.minimum_net_keystrokes_per_hour ?? c.minimumNetKeystrokesPerHour ? Number(c.minimum_net_keystrokes_per_hour ?? c.minimumNetKeystrokesPerHour).toLocaleString('en-IN') + ' net KDPH' : 'No WPM threshold for this post') : Number(speed) + ' WPM'],
+      ['Qualification', 'Minimum keystroke gate' + (speed == null ? (c.minimum_net_keystrokes_per_hour ?? c.minimumNetKeystrokesPerHour ? ' and net KDPH gate' : '') : ' and minimum net-speed gate')],
       ['Error display during test', 'Hidden; detailed errors appear in the result']
     ];
   }
