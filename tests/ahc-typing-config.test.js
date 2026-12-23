@@ -11,6 +11,17 @@ import { getEvaluationPresentation } from '../src/practice-profile-policy.js';
 
 const words = count => Array.from({length:count},(_,i)=>'word'+i).join(' ');
 
+test('AHC timed profiles disable Enter, Tab, Escape and Ctrl while retaining Backspace', () => {
+  for (const code of Object.keys(AHC_TYPING_PROFILES)) {
+    const profile=getAhcTypingProfile(code);
+    assert.equal(profile.backspaceAllowed,true);
+    assert.equal(profile.enterAllowed,false);
+    assert.equal(profile.tabAllowed,false);
+    assert.equal(profile.escapeAllowed,false);
+    assert.equal(profile.ctrlAllowed,false);
+  }
+});
+
 test('AHC catalogue contains only the six dedicated profiles described in the supplied rules', () => {
   assert.deepEqual(Object.keys(AHC_TYPING_PROFILES).sort(), [
     'AHC_COMPUTER_ASSISTANT_EN',
