@@ -76,8 +76,17 @@ test('SSC CGL DEST diagnostic uses total typed words as its error denominator an
     typedText:'x'.repeat(250),durationSeconds:900,profile
   });
   assert.equal(score.errorPercentage,12);
+  assert.equal(score.maximumErrorPercentage,20);
+  assert.equal(score.errorGateMet,true);
   assert.equal(score.practiceOnly,true);
   assert.equal(score.qualified,false);
+
+  const aboveReference=evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:100,typedWords:50,fullMistakes:13,wordErrorCount:13,unattemptedWords:50}),
+    typedText:'x'.repeat(250),durationSeconds:900,profile
+  });
+  assert.equal(aboveReference.errorPercentage,26);
+  assert.equal(aboveReference.errorGateMet,false);
 });
 
 test('RRB NTPC CEN 06/2025 graduate and CEN 07/2025 undergraduate keep independent language profiles', () => {
