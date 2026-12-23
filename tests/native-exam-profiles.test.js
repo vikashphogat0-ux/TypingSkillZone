@@ -166,13 +166,23 @@ test('profile presentation explains source-backed SSC, Railway and CAPF rules', 
   assert.ok(ssc.some(([label,value]) => label === 'Minimum speed' && value === '35 WPM'));
   assert.ok(ssc.some(([label,value]) => label === 'Error allowance' && value.includes('UR 7%')));
   assert.ok(railway.some(([label,value]) => label === 'Error relaxation' && value.includes('5%')));
-  assert.ok(railway.some(([label,value]) => label === 'Retyping' && value.includes('not yet implemented')));
+  assert.ok(railway.some(([label,value]) => label === 'Retyping' && value.includes('same 10-minute timer')));
   assert.ok(capf.some(([label,value]) => label === 'Penalty' && value.includes('10 words')));
 });
 
 test('Delhi Police HCM source provenance is official 2025 notice for both languages', () => {
   assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').sourceStatus,'official_2025_notice_verified');
   assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_HI').sourceStatus,'official_2025_notice_verified');
+});
+
+test('RRB retyping is available within one session and included in server-side scoring', async () => {
+  const engine = await readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(engine, /Retype passage from beginning/);
+  assert.match(engine, /state\.completedPasses\.push/);
+  assert.match(engine, /getScoringTranscript/);
+  assert.match(api, /retypePasses/);
+  assert.match(api, /Array\(retypePasses \+ 1\)\.fill\(source\)/);
 });
 
 test('native timed session policy reads exact durations from each profile', () => {
