@@ -31,10 +31,11 @@ test('AIIMS CRE Hindi preserves 2250 strokes, 30 WPM and branch-limited keyboard
   assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI').minimumNetWpm, 30);
 });
 
-test('AIIMS CRE DEO Grade A has a 2000-stroke gate and no invented WPM target', () => {
+test('AIIMS CRE DEO Grade A has a 2000-stroke floor and an 8000 net KDPH gate', () => {
   const profile = getAiimsCreProfile('AIIMS_CRE_DEO_GRADE_A_EN');
   assert.equal(profile.minimumKeystrokes, 2000);
   assert.equal(profile.minimumNetWpm, null);
+  assert.equal(profile.minimumNetKeystrokesPerHour, 8000);
   assert.equal(profile.language, 'English');
 });
 
@@ -65,13 +66,23 @@ test('AIIMS CRE standard qualification enforces both stroke and net-speed gates'
   assert.equal(aboveStrokesBelowSpeed.speedGateMet, false);
 });
 
-test('AIIMS CRE DEO qualification uses its stroke gate without an invented speed gate', () => {
+test('AIIMS CRE DEO qualification enforces both the hard stroke floor and net 8000 KDPH', () => {
   const result = applyAiimsCreQualification({
     ...evaluateAiimsCreTyping({ typedKeystrokes: 2000, analysis: analysis(0, 0) })
   }, 'AIIMS_CRE_DEO_GRADE_A_EN');
   assert.equal(result.qualified, true);
   assert.equal(result.minimumNetWPM, null);
+  assert.equal(result.minimumNetKeystrokesPerHour, 8000);
+  assert.equal(result.netKeystrokesPerHour, 8000);
   assert.equal(result.requirements.netWPM, undefined);
+  assert.equal(result.requirements.netKeystrokesPerHour.met, true);
+
+  const belowNetGate = applyAiimsCreQualification({
+    ...evaluateAiimsCreTyping({ typedKeystrokes: 2000, analysis: analysis(1, 0) })
+  }, 'AIIMS_CRE_DEO_GRADE_A_EN');
+  assert.equal(belowNetGate.keystrokeGateMet, true);
+  assert.equal(belowNetGate.kdpHGateMet, false);
+  assert.equal(belowNetGate.qualified, false);
 });
 
 test('AIIMS CRE evaluator accepts editable whole-minute durations and rejects invalid durations', () => {
