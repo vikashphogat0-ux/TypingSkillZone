@@ -272,6 +272,11 @@ test('CRPF direct recruitment remains distinct from the CAPF LDCE cycle', () => 
   assert.notEqual(directEn.sourceUrl,ldceEn.sourceUrl);
 });
 
+test('CAPF LDCE SSB profiles are inactive because the 2024 notice listed zero HCM vacancies', async () => {
+  const migration = await readFile(new URL('../migrations/0024_native_ready_exam_profiles.sql', import.meta.url), 'utf8');
+  assert.match(migration, /UPDATE examinations SET status = 'inactive' WHERE code IN \('CAPF_LDCE_2024_SSB_HCM_EN', 'CAPF_LDCE_2024_SSB_HCM_HI'\)/);
+});
+
 test('all active native codes are seeded by the additive D1 migration', async () => {
   const migration = await readFile(new URL('../migrations/0024_native_ready_exam_profiles.sql', import.meta.url), 'utf8');
   for (const code of Object.keys(NATIVE_EXAM_PROFILES)) assert.ok(migration.includes(code), code);
