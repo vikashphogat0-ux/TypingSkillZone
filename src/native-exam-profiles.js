@@ -280,7 +280,7 @@ const CAPF_FORCE_PRESETS = Object.freeze({
   BSF: { inputMode: 'paper-to-screen', backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 2200, max: 3500 }, HI: { min: 1800, max: 2200 } } },
   CRPF: { inputMode: 'paper-to-screen', backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 2200, max: 3500 }, HI: { min: 1800, max: 2200 } } },
   CISF: { inputMode: 'screen-to-screen', backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } },
-  ITBP: { inputMode: 'screen-to-screen', backspaceRule: 'current-word', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } },
+  ITBP: { inputMode: 'screen-to-screen', backspaceRule: 'word', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } },
   SSB: { inputMode: 'screen-to-screen', inputModeOptions: ['screen-to-screen', 'paper-to-screen'], backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } },
   AR: { inputMode: 'screen-to-screen', backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } }
 });
