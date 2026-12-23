@@ -117,7 +117,8 @@ export function getEvaluationPresentation(exam = {}) {
         ['Duration', '15 minutes'],
         ['Passage size', (native.targetPassageKeystrokes?.min ?? native.minimumKeystrokes ?? 0).toLocaleString('en-IN') + ' examination-text key depressions (practice target)'],
         ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2; denominator = total words typed by the candidate'],
-        ['Qualification', 'Practice-only diagnostic; the supplied rules do not provide a verified CGL DEST-specific category cutoff']
+        ['Error reference', native.errorLimitsByCategory?.UR ? 'UR ' + native.errorLimitsByCategory.UR + '% reference only; specific DEST posts may require a stricter current-cycle limit' : 'No category ceiling supplied'],
+        ['Qualification', 'Practice-only diagnostic; verify the current CGL DEST post-specific cutoff before treating the reference as qualifying']
       );
     } else if (['ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(native.scoringStrategy)) {
       rows.push(
