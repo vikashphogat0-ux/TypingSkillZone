@@ -154,6 +154,7 @@ test('Delhi Police HCM notice-reference migration preserves existing source data
   assert.match(migration, /typing_duration_speed_passage_marks_and_mistake_formula/);
   assert.match(migration, /official_2025_scoring_verified_simulator_controls_provisional/);
   assert.match(migration, /keyboard_layout_status/);
+  assert.match(migration, /inputRestrictionsStatus/);
   assert.match(migration, /DELHI_POLICE_HCM_TYPING_OFFICIAL_2025_POLICY_V1/);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
 });
