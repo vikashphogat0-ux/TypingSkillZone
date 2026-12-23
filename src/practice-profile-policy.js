@@ -48,7 +48,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Entry format', 'MS Word document'],
       ['Separate assessment', 'Basic computer functions and Word/PowerPoint/Excel formatting are separate qualifying tests; they are not included in this typing profile.'],
       ['Scoring', 'Total strokes ÷ 5 = words; one word deducted per listed mistake'],
-      ['Disqualification', '25 or more mistakes'],
+      ['Error ceiling', '25 or more mistakes causes disqualification'],
       ['Qualification', 'Qualifying only; no typing marks'],
       ['Mistake types', 'Omission, substitution, punctuation addition, incorrect capitalization, word gaps, excess spaces and missing paragraphs'],
       ['Input restrictions', awotpo.inputRestrictionsStatus],
