@@ -3,7 +3,6 @@
 const $=selector=>document.querySelector(selector);
 const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
 let records=[];
-const prettyProfileConfiguration=value=>{if(typeof value==='string'){try{value=JSON.parse(value);}catch{return '{}';}}return JSON.stringify(value&&typeof value==='object'&&!Array.isArray(value)?value:{},null,2);};
 const message=$('#exam-message');
 const setMessage=(text,success=false)=>{message.textContent=text;message.classList.toggle('success',success);};
 const api=async(url,options={})=>{
@@ -65,7 +64,6 @@ function editExam(exam){
  $('#exam-arrows').checked=Number(exam.arrow_keys_allowed)===1;
  $('#exam-paste').checked=Number(exam.paste_disabled)!==0;
  $('#exam-live-errors').checked=Number(exam.show_errors_live)!==0;
- $('#exam-profile-configuration').value=prettyProfileConfiguration(exam.profile_configuration);
  $('#exam-form-title').textContent='Edit examination';
  $('#exam-save').textContent='Save changes';
  $('#exam-cancel').hidden=false;
@@ -90,7 +88,6 @@ function resetForm(){
  $('#exam-status').value='active';
  $('#exam-passage-format').value='continuous';
  $('#exam-input-mode').value='paper-to-screen';
- $('#exam-profile-configuration').value='{}';
 }
 async function load(){
  $('#exams-refresh').disabled=true;
@@ -106,9 +103,6 @@ $('#exam-form').addEventListener('submit',async event=>{
  const button=$('#exam-save'),id=$('#exam-id').value;
  button.disabled=true;setMessage('');
  const maxErrorsValue=$('#exam-max-errors').value.trim();
- let profileConfiguration;
- try{profileConfiguration=JSON.parse($('#exam-profile-configuration').value||'{}');if(!profileConfiguration||typeof profileConfiguration!=='object'||Array.isArray(profileConfiguration))throw new Error('Expected a JSON object.');}
- catch{setMessage('Dedicated exam rules must be a valid JSON object.');button.disabled=false;return;}
  const payload={
   code:$('#exam-code').value.trim(),name:$('#exam-name').value.trim(),description:$('#exam-description').value.trim(),
   language:$('#exam-language').value.trim(),keyboard:$('#exam-keyboard').value.trim(),
@@ -119,7 +113,7 @@ $('#exam-form').addEventListener('submit',async event=>{
   displayOrder:Number($('#exam-order').value||0),status:$('#exam-status').value,
   backspaceAllowed:$('#exam-backspace').checked,deleteAllowed:$('#exam-delete').checked,
   arrowKeysAllowed:$('#exam-arrows').checked,pasteDisabled:$('#exam-paste').checked,
-  showErrorsLive:$('#exam-live-errors').checked,profileConfiguration
+  showErrorsLive:$('#exam-live-errors').checked
  };
  try{
   await api(id?'/api/admin/exams/'+id:'/api/admin/exams',{method:id?'PATCH':'POST',body:JSON.stringify(payload)});
