@@ -4,27 +4,30 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('production deploy remains manual and requires an explicit confirmation token', async () => {
-  const workflow = await read('.github/workflows/deploy-worker.yml');
+test('production deploy is manual and requires release confirmation plus verified D1 migrations', async () => {
+  const workflow = await read('.github/workflows/deploy-production.yml');
   const trigger = workflow.match(/^on:\s*\n([\s\S]*?)^permissions:/m)?.[1] ?? '';
   assert.match(trigger, /^\s+workflow_dispatch:/m);
   assert.doesNotMatch(trigger, /^\s+push:/m);
   assert.doesNotMatch(trigger, /^\s+pull_request:/m);
-  assert.match(workflow, /inputs\.confirm == 'deploy'/);
-  assert.match(workflow, /Run project test suite before production deployment/);
+  assert.match(workflow, /inputs\.confirm == 'release'/);
+  assert.match(workflow, /inputs\.d1_migrations_verified == true/);
+  assert.match(workflow, /Run complete test suite/);
+  assert.match(workflow, /run: npm test/);
 });
 
 test('production deployment validates required Worker secret names without printing values', async () => {
-  const workflow = await read('.github/workflows/deploy-worker.yml');
-  assert.match(workflow, /wrangler secret list --name typing-skill-zone-v2 --format json/);
+  const workflow = await read('.github/workflows/deploy-production.yml');
   for (const name of ['JWT_SECRET', 'RESEND_API_KEY', 'EMAIL_FROM']) {
-    assert.ok(workflow.includes('"' + name + '"'), 'required secret name: ' + name);
+    assert.ok(workflow.includes(name), 'required secret name: ' + name);
   }
-  assert.match(workflow, /Values were not read/);
+  assert.match(workflow, /if \[ -z "\$\{!name:-\}" \]/);
+  assert.match(workflow, /Required GitHub production environment secret is unavailable/);
+  assert.doesNotMatch(workflow, /echo .*\$\{!name/);
 });
 
 test('main CI installs locked dependencies and runs the complete test suite', async () => {
-  const workflow = await read('.github/workflows/ci.yml');
+  const workflow = await read(' .github/workflows/ci.yml'.trim());
   assert.match(workflow, /npm ci/);
   assert.match(workflow, /Run parser build and complete test suite/);
   assert.match(workflow, /run: npm test/);
@@ -64,9 +67,9 @@ test('Delhi Police HCM core qualification and input-policy regression tests rema
   assert.match(hcm, /timed input policy is fixed to paper-to-screen/);
 });
 
-test('no automated production deploy is added to pull request validation', async () => {
-  const workflow = await read('.github/workflows/deploy-worker.yml');
-  const trigger = workflow.match(/^on:\s*\n([\s\S]*?)^permissions:/m)?.[1] ?? '';
-  assert.doesNotMatch(trigger, /^\s+pull_request:/m);
-  assert.doesNotMatch(trigger, /^\s+push:/m);
+test('no alternate unguarded Worker deployment workflow exists', async () => {
+  await assert.rejects(
+    read('.github/workflows/deploy-worker.yml'),
+    { code: 'ENOENT' }
+  );
 });
