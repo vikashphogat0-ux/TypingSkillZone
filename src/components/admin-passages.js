@@ -232,7 +232,7 @@ function updateExamGuidance(){
   valid=words>=ahc.targetWords&&ahc.passageFormats.includes(format())&&(!ahc.keyboardOptions.length||String(exam?.keyboard||'').includes('Mangal Inscript'));
  } else if(delhiHcm){
   const words=metrics(examText()).words,strokes=countKeystrokes(examText());
-  lines=['Duration: 10 minutes','Minimum passage: '+delhiHcm.minimumWords+' words and '+delhiHcm.minimumKeystrokes.toLocaleString('en-IN')+' text units','Minimum speed: '+delhiHcm.minimumNetWpm+' WPM','Marks: '+delhiHcm.maximumMarks+' total; minimum '+delhiHcm.minimumMarks,'Input mode: paper-to-screen','Backspace and early retyping: enabled','Keyboard options: '+(delhiHcm.keyboardOptions.length?delhiHcm.keyboardOptions.join(' / '):'English QWERTY'),'Passage font: '+delhiHcm.fontFamilyOptions.join(' / ')+'; default '+delhiHcm.defaultFontFamily];
+  lines=['Duration: 10 minutes','Minimum passage: '+delhiHcm.minimumWords+' words and '+delhiHcm.minimumKeystrokes.toLocaleString('en-IN')+' text units','Minimum speed: '+delhiHcm.minimumNetWpm+' WPM','Marks: '+delhiHcm.maximumMarks+' total; minimum '+delhiHcm.minimumMarks,'Input mode: paper-to-screen','Backspace and early retyping: enabled','Keyboard options: '+(delhiHcm.keyboardOptions.length?delhiHcm.keyboardOptions.join(' / '):'English QWERTY'),'Passage font: '+delhiHcm.fontFamilyOptions.map(font=>passageFontLabels[font]||font).join(' / ')+'; default '+(passageFontLabels[delhiHcm.defaultFontFamily]||delhiHcm.defaultFontFamily)];
   headingText='Delhi Police HCM timed-practice requirements';
   progressText='Current examination text: '+words.toLocaleString('en-IN')+' words · '+strokes.toLocaleString('en-IN')+' text units';
   valid=!validateDelhiPoliceHcmPassage(exam,examText());
@@ -249,7 +249,7 @@ function updateExamGuidance(){
   if(speed!==null&&speed!==undefined)lines.push('Minimum speed: '+speed+' WPM');
   lines.push('Allowed formats: '+(native.passageFormats||[]).join(' / '));
   if(native.keyboardOptions?.length)lines.push('Keyboard options: '+native.keyboardOptions.join('; '));
-  if(native.fontFamilyOptions?.length)lines.push('Passage font: '+native.fontFamilyOptions.join(' / ')+'; default '+native.defaultFontFamily+(native.fontFamilyLocked?' (locked)':''));
+  if(native.fontFamilyOptions?.length)lines.push('Passage font: '+native.fontFamilyOptions.map(font=>passageFontLabels[font]||font).join(' / ')+'; default '+(passageFontLabels[native.defaultFontFamily]||native.defaultFontFamily)+(native.fontFamilyLocked?' (locked)':''));
   if(native.inputModeOptions?.length)lines.push('Input modes: '+native.inputModeOptions.join(' / '));
   if(native.backspaceRule)lines.push('Backspace: '+native.backspaceRule);
   headingText=native.name+' passage requirements';
