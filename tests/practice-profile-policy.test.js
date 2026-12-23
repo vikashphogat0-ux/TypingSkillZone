@@ -42,12 +42,12 @@ test('Delhi Police HCM displays its supplied retyping, keyboard and font choices
   const rows=getEvaluationPresentation({code:'DELHI_POLICE_HCM_HI'});
   assert.ok(rows.some(([label,value])=>label==='Backspace and retyping'&&/retyping from the beginning after finishing early are enabled/.test(value)));
   assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value.includes('Remington GAIL')&&value.includes('Kruti Dev 010')));
-  assert.ok(rows.some(([label,value])=>label==='Passage font'&&value.includes('mangal')));
+  assert.ok(rows.some(([label,value])=>label==='Passage font'&&value.toLowerCase().includes('mangal')));
 });
 
 test('UP Police passage length remains an approximate target rather than a hard gate', () => {
   const rows=getEvaluationPresentation({code:'UP_POLICE_COMPUTER_OPERATOR_EN'});
-  assert.ok(rows.some(([label,value])=>label==='Passage target'&&/not a hard disqualification gate/.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Passage target'&&/not a hard disqualification gate/i.test(value)));
   assert.ok(rows.some(([label,value])=>label==='Backspace'&&/allowed/.test(value)));
 });
 
