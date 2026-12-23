@@ -195,7 +195,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Counted errors', 'Omissions, substitutions, extra words, punctuation, capitalization, spacing/gaps and paragraph errors; one affected whole word = one mistake'],
       ['Passage formatting', 'Continuous, paragraph and tabbed formats are supported'],
       ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev 010 (selectable simulator options)' : 'English QWERTY; no specific physical layout prescribed'],
-      ['Passage font', hcmProfile.fontFamilyOptions.join(' / ') + ' · default ' + hcmProfile.defaultFontFamily + (hcmProfile.fontFamilyLocked ? ' (locked)' : ' (selectable)')],
+      ['Passage font', hcmProfile.fontFamilyOptions.map(font => ({ 'times-new-roman':'Times New Roman', arial:'Arial', 'ibm-plex-mono':'IBM Plex Mono', 'courier-new':'Courier New', mangal:'Mangal' }[font] || font)).join(' / ') + ' · default ' + ({ 'times-new-roman':'Times New Roman', arial:'Arial', 'ibm-plex-mono':'IBM Plex Mono', 'courier-new':'Courier New', mangal:'Mangal' }[hcmProfile.defaultFontFamily] || hcmProfile.defaultFontFamily) + (hcmProfile.fontFamilyLocked ? ' (locked)' : ' (selectable)')],
       ['Policy provenance', 'Official 2025 notice verifies duration, speed, passage minimums, marks slabs and one-word-per-mistake scoring; keyboard/editing controls remain simulator defaults']
     ];
   }
