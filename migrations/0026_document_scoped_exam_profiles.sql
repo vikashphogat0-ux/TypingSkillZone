@@ -3,6 +3,35 @@
 -- Delhi Police HCM, SSC CHSL/CGL, RRB NTPC and UP Police.
 -- Historical attempts/results are retained; out-of-scope exam rows are deactivated, not deleted.
 
+-- Separate AHC RO/ARO and Computer Assistant because the supplied rules list them as
+-- distinct native profiles even though their timing, speed and marks formula match.
+INSERT INTO examinations (
+  code, name, description, language, keyboard, duration_minutes, passing_wpm,
+  passing_accuracy, evaluation_mode, error_penalty, max_errors, backspace_allowed,
+  delete_allowed, arrow_keys_allowed, paste_disabled, show_errors_live,
+  passage_format, input_mode, status, display_order, profile_configuration
+) VALUES
+('AHC_RO_ARO_EN','Allahabad High Court RO/ARO English','AHC Review Officer and Assistant Review Officer English computer knowledge typing component; 20 minutes, 25 WPM and 50 marks','English','English (US)',20,25,0,'word',0,NULL,1,1,1,1,0,'continuous','screen-to-screen','active',5001,'{"ahc_typing_config":{"durationSeconds":1200,"targetWords":500,"minimumNetWpm":25,"maximumMarks":50,"minimumMarks":25,"keyboardOptions":[],"passageFormats":["normal","continuous","paragraph","tabbed"],"inputMode":"screen-to-screen"}}'),
+('AHC_COMPUTER_ASSISTANT_EN','Allahabad High Court Computer Assistant English','AHC Computer Assistant English computer knowledge typing component; 20 minutes, 25 WPM and 50 marks','English','English (US)',20,25,0,'word',0,NULL,1,1,1,1,0,'continuous','screen-to-screen','active',5002,'{"ahc_typing_config":{"durationSeconds":1200,"targetWords":500,"minimumNetWpm":25,"maximumMarks":50,"minimumMarks":25,"keyboardOptions":[],"passageFormats":["normal","continuous","paragraph","tabbed"],"inputMode":"screen-to-screen"}}')
+ON CONFLICT(code) DO UPDATE SET
+  name = excluded.name,
+  description = excluded.description,
+  language = excluded.language,
+  keyboard = excluded.keyboard,
+  duration_minutes = excluded.duration_minutes,
+  passing_wpm = excluded.passing_wpm,
+  passing_accuracy = excluded.passing_accuracy,
+  evaluation_mode = excluded.evaluation_mode,
+  backspace_allowed = excluded.backspace_allowed,
+  delete_allowed = excluded.delete_allowed,
+  arrow_keys_allowed = excluded.arrow_keys_allowed,
+  paste_disabled = excluded.paste_disabled,
+  show_errors_live = excluded.show_errors_live,
+  passage_format = excluded.passage_format,
+  input_mode = excluded.input_mode,
+  status = 'active',
+  profile_configuration = excluded.profile_configuration;
+
 INSERT INTO examinations (
   code, name, description, language, keyboard, duration_minutes, passing_wpm,
   passing_accuracy, evaluation_mode, error_penalty, max_errors, backspace_allowed,
@@ -67,11 +96,9 @@ WHERE code IN ('CAPF_DIRECT_2024_ITBP_HCM_EN','CAPF_DIRECT_2024_ITBP_HCM_HI');
 UPDATE examinations SET status = 'active'
 WHERE code IN (
   'AIIMS_CRE_LDC_UDC_JAA_SAA_EN',
-  'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL',
-  'AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI',
   'AIIMS_CRE_LDC_UDC_JAA_SAA_HI',
   'AIIMS_CRE_DEO_GRADE_A_EN',
-  'AHC_JA_PA_EN','AHC_JA_PA_HI_MANGAL','AHC_STENO_EN','AHC_STENO_HI_MANGAL','AHC_RO_ARO_CA_EN',
+  'AHC_JA_PA_EN','AHC_JA_PA_HI_MANGAL','AHC_STENO_EN','AHC_STENO_HI_MANGAL','AHC_RO_ARO_EN','AHC_COMPUTER_ASSISTANT_EN',
   'DELHI_POLICE_HCM_EN','DELHI_POLICE_HCM_HI',
   'SSC_CHSL_2026_LDC_JSA_EN','SSC_CHSL_2026_LDC_JSA_HI',
   'SSC_CHSL_2026_DEO_EN','SSC_CHSL_2026_DEO_A_EN','SSC_CGL_2026_DEST_EN',
