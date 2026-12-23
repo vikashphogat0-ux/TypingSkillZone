@@ -189,7 +189,7 @@ const nativeProfiles = {
     name: 'RRB NTPC 2024 — CBTST English', language: 'English',
     recruitmentCycle: 'CEN 05/2024 Graduate', profileVersion: 1,
     durationSeconds: 600, minimumNetWpm: 30, minimumAttemptedWords: 300,
-    minimumPassageWords: 300, passageWordTarget: 300, errorRelaxationPercentage: 5,
+    minimumPassageWords: 300, passageWordTarget: 300, requireFullPassageCompletion: true, errorRelaxationPercentage: 5,
     errorFormula: 'full_plus_half_over_two_less_exact_five_percent_of_typed_words',
     errorClassificationStatus: 'official_special_instructions_do_not_enumerate_full_half_error_categories; simulator_category_mapping_is_practice_only',
     keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
@@ -198,7 +198,7 @@ const nativeProfiles = {
     retypePolicy: 'after completing the full passage, candidate may restart from beginning within the 10-minute test',
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
-    warmupSeconds: 60, breakSeconds: 30,
+    warmupSeconds: 60, breakSeconds: 60,
     sourceUrl: 'https://www.rrbguwahati.gov.in/documents/Notice-CBTST-%20Enghin.pdf',
     sourceStatus: 'official_rrb_cen_05_2024_graduate_cbtst_instructions_verified'
   }),
@@ -207,7 +207,7 @@ const nativeProfiles = {
     name: 'RRB NTPC 2024 — CBTST Hindi', language: 'Hindi',
     recruitmentCycle: 'CEN 05/2024 Graduate', profileVersion: 1,
     durationSeconds: 600, minimumNetWpm: 25, minimumAttemptedWords: 250,
-    minimumPassageWords: 250, passageWordTarget: 250, errorRelaxationPercentage: 5,
+    minimumPassageWords: 250, passageWordTarget: 250, requireFullPassageCompletion: true, errorRelaxationPercentage: 5,
     errorFormula: 'full_plus_half_over_two_less_five_percent_of_typed_words',
     keyboardOptions: ['Kruti Dev', 'Mangal'], defaultKeyboard: null,
     keyboardPolicy: 'official notice names Krutidev or Mangal font; physical keyboard layout not specified',
@@ -216,7 +216,7 @@ const nativeProfiles = {
     retypePolicy: 'after completing the full passage, candidate may restart from beginning within the 10-minute test',
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
-    warmupSeconds: 60, breakSeconds: 30,
+    warmupSeconds: 60, breakSeconds: 60,
     sourceUrl: 'https://www.rrbguwahati.gov.in/documents/Notice-CBTST-%20Enghin.pdf',
     sourceStatus: 'official_rrb_cen_05_2024_graduate_cbtst_instructions_verified'
   })
@@ -386,6 +386,41 @@ nativeProfiles.RRB_NTPC_2025_CBTST_HI = freezeProfile({
   practiceOnly: true,
   currentCycleNote: 'This profile is specific to the 2025 NTPC recruitment cycle and must not be applied automatically to a later CEN without checking its own CBTST notice.'
 });
+// Cycle-specific NTPC 2025 profiles. The CEN 06/2025 and CEN 07/2025
+// special-instruction text is currently available through secondary copies;
+// keep these profiles practice-only until the primary RRB-hosted notices are linked.
+for (const [baseCode, cycleCode, cycleName, posts, mirrorUrl, sourceStatus] of [
+  ['RRB_NTPC_2025_CBTST_EN','RRB_NTPC_2025_CEN06_CBTST_EN','CEN 06/2025 Graduate',['Senior Clerk cum Typist','Junior Accounts Assistant cum Typist'],'https://www.sarkari.space/news/rrb-ntpc-graduate-2025-typing-instructions-and-cbtst-guidelines-released/','CEN06_2025_official_instruction_content_reproduced_in_secondary_report_primary_notice_not_located'],
+  ['RRB_NTPC_2025_CBTST_HI','RRB_NTPC_2025_CEN06_CBTST_HI','CEN 06/2025 Graduate',['Senior Clerk cum Typist','Junior Accounts Assistant cum Typist'],'https://www.sarkari.space/news/rrb-ntpc-graduate-2025-typing-instructions-and-cbtst-guidelines-released/','CEN06_2025_official_instruction_content_reproduced_in_secondary_report_primary_notice_not_located'],
+  ['RRB_NTPC_2025_CBTST_EN','RRB_NTPC_2025_CEN07_CBTST_EN','CEN 07/2025 Undergraduate',['Junior Clerk cum Typist','Accounts Clerk cum Typist'],'https://files.govtjobsalert.in/2026/11/rrb-ntpc-ug-cbtst-notice-2026-language-selection-exemption-certificate-upload-special-instructions-cen-07-2025-corrigendum-5.pdf','CEN07_2025_official_notice_text_verified_from_mirror_primary_RRB_download_not_located'],
+  ['RRB_NTPC_2025_CBTST_HI','RRB_NTPC_2025_CEN07_CBTST_HI','CEN 07/2025 Undergraduate',['Junior Clerk cum Typist','Accounts Clerk cum Typist'],'https://files.govtjobsalert.in/2026/11/rrb-ntpc-ug-cbtst-notice-2026-language-selection-exemption-certificate-upload-special-instructions-cen-07-2025-corrigendum-5.pdf','CEN07_2025_official_notice_text_verified_from_mirror_primary_RRB_download_not_located']
+]) {
+  const base = nativeProfiles[baseCode];
+  nativeProfiles[cycleCode] = freezeProfile({
+    ...base,
+    code: cycleCode,
+    name: 'RRB NTPC ' + cycleName + ' — CBTST ' + base.language,
+    recruitmentCycle: cycleName,
+    applicablePosts: posts,
+    requireFullPassageCompletion: false,
+    practiceOnly: true,
+    sourceUrl: 'https://www.rrbcdg.gov.in/',
+    specialInstructionsMirrorUrl: mirrorUrl,
+    sourceStatus,
+    currentCycleNote: 'Cycle-specific profile. Practice only until the primary RRB-hosted special-instruction notice is verified; do not apply this configuration to another CEN.'
+  });
+}
+// Keep the earlier combined codes only as inactive compatibility aliases; never select
+// them for new passage creation or qualification.
+for (const code of ['RRB_NTPC_2025_CBTST_EN','RRB_NTPC_2025_CBTST_HI']) {
+  nativeProfiles[code] = freezeProfile({
+    ...nativeProfiles[code],
+    practiceOnly: true,
+    sourceStatus: 'deprecated_combined_cycle_alias_use_CEN06_or_CEN07_profile',
+    currentCycleNote: 'Deprecated compatibility alias. Use the separate CEN 06/2025 or CEN 07/2025 profile.'
+  });
+}
+
 // Separate accommodation-specific codes make the longer official session duration explicit.
 for (const [baseCode, scribeCode, durationSeconds] of [
   ['SSC_CHSL_2026_LDC_JSA_EN', 'SSC_CHSL_2026_LDC_JSA_EN_SCRIBE', 900],
@@ -549,7 +584,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     netWPM = Number((Math.max(0, counts.typedWords - finalErrors * 10) / minutes).toFixed(2));
     accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(2)) : 0;
     speedGateMet = netWPM >= profile.minimumNetWpm;
-    minimumWordsMet = counts.typedWords >= profile.minimumAttemptedWords && counts.unattemptedWords === 0;
+    minimumWordsMet = counts.typedWords >= profile.minimumAttemptedWords && (profile.requireFullPassageCompletion !== true || counts.unattemptedWords === 0);
     qualified = minimumWordsMet && speedGateMet;
     errorCount = finalErrors;
     requiredSpeed = profile.minimumNetWpm;
