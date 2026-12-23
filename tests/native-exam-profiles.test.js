@@ -117,10 +117,10 @@ test('CAPF direct profiles are force-specific across BSF, CRPF, CISF, ITBP, SSB 
   const expected={
     BSF:['paper-to-screen','disabled',false,false],
     CRPF:['paper-to-screen','disabled',false,false],
-    CISF:['screen-to-screen','full',true,true],
-    ITBP:['screen-to-screen','word',false,false],
-    SSB:['screen-to-screen','full',true,true],
-    AR:['screen-to-screen','full',true,true]
+    CISF:['screen-to-screen','disabled',false,false],
+    ITBP:['screen-to-screen','disabled',false,false],
+    SSB:['paper-to-screen','disabled',false,false],
+    AR:['screen-to-screen','disabled',false,false]
   };
   for(const [force,[mode,backspace,del,arrows]] of Object.entries(expected)){
     const enCode=force==='AR'?'CAPF_DIRECT_2024_AR_HAV_CLERK_EN':'CAPF_DIRECT_2024_'+force+'_HCM_EN';
@@ -135,10 +135,20 @@ test('CAPF direct profiles are force-specific across BSF, CRPF, CISF, ITBP, SSB 
     assert.equal(en.deleteAllowed,del);
     assert.equal(en.arrowKeysAllowed,arrows);
     assert.equal(hi.minimumWpm,30);
-    assert.ok(hi.keyboardOptions.includes('Mangal InScript'));
-    assert.ok(hi.keyboardOptions.includes('Remington GAIL'));
-    if(force==='SSB') assert.ok(hi.keyboardOptions.includes('Kruti Dev 010'));
+    if(force==='BSF') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL']);
+    if(force==='CRPF') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL','Kruti Dev 010']);
+    if(['CISF','ITBP','SSB','AR'].includes(force)) assert.deepEqual(hi.keyboardOptions,[]);
+    assert.equal(en.passageWordTarget,350);
+    assert.equal(hi.passageWordTarget,300);
+    assert.match(en.editingControlsStatus,/not specified/);
   }
+});
+
+test('CAPF five-percent forgiveness retains its fractional allowance instead of rounding it down', () => {
+  const profile=getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN');
+  const score=evaluateNativeExamTyping({analysis:analysis({typedWords:101,fullMistakes:6,wordErrorCount:6}),typedText:'x'.repeat(505),durationSeconds:600,profile});
+  assert.equal(score.errorCount,6);
+  assert.equal(score.netWPM,9.15);
 });
 
 test('CAPF direct scoring applies the five-percent exemption and ten-word penalty', () => {
@@ -166,11 +176,15 @@ test('CAPF joint mode locks editing and applies the nodal five-percent / ten-wor
 
 test('CAPF force-specific input modes flow into the timed simulator policy', () => {
   assert.equal(getPracticeInputPolicy({code:'CAPF_DIRECT_2024_BSF_HCM_EN'}).examMode,'paper-to-screen');
-  assert.equal(getPracticeInputPolicy({code:'CAPF_DIRECT_2024_CISF_HCM_EN'}).examMode,'screen-to-screen');
-  assert.equal(getPracticeInputPolicy({code:'CAPF_DIRECT_2024_ITBP_HCM_EN'}).examMode,'screen-to-screen');
+  const cisfPolicy=getPracticeInputPolicy({code:'CAPF_DIRECT_2024_CISF_HCM_EN'});
+  assert.equal(cisfPolicy.examMode,'screen-to-screen');
+  assert.deepEqual(cisfPolicy.allowedModes,['screen-to-screen','paper-to-screen']);
+  assert.equal(cisfPolicy.userMayChoose,true);
+  const itbpPolicy=getPracticeInputPolicy({code:'CAPF_DIRECT_2024_ITBP_HCM_EN'});
+  assert.deepEqual(itbpPolicy.allowedModes,['screen-to-screen','paper-to-screen']);
   const ssbPolicy=getPracticeInputPolicy({code:'CAPF_DIRECT_2024_SSB_HCM_EN'});
-  assert.equal(ssbPolicy.examMode,'screen-to-screen');
-  assert.deepEqual(ssbPolicy.allowedModes,['screen-to-screen','paper-to-screen']);
+  assert.equal(ssbPolicy.examMode,'paper-to-screen');
+  assert.deepEqual(ssbPolicy.allowedModes,['paper-to-screen','screen-to-screen']);
   assert.equal(ssbPolicy.userMayChoose,true);
   const rows=getEvaluationPresentation({code:'CAPF_DIRECT_2024_ITBP_HCM_EN'});
   assert.ok(rows.some(([label,value])=>label==='Force preset'&&value.includes('word Backspace')));
