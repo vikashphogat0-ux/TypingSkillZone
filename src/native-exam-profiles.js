@@ -216,9 +216,9 @@ const nativeProfiles = {
     retypePolicy: 'after completing the full passage, candidate may restart from beginning within the 10-minute test',
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
-    warmupSeconds: 60, breakSeconds: 60,
-    sourceUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024-CBTST_Instructions.pdf',
-    sourceStatus: 'official_rrb_cen_05_2024_cbtst_instructions_verified'
+    warmupSeconds: 60, breakSeconds: 30,
+    sourceUrl: 'https://www.rrbguwahati.gov.in/documents/Notice-CBTST-%20Enghin.pdf',
+    sourceStatus: 'official_rrb_cen_05_2024_graduate_cbtst_instructions_verified'
   })
 };
 
@@ -378,7 +378,8 @@ nativeProfiles.RRB_NTPC_2025_CBTST_HI = freezeProfile({
   warmupSeconds: 60, breakSeconds: 300,
   sourceUrl: 'https://www.rrbcdg.gov.in/',
   specialInstructionsMirrorUrl: 'https://files.govtjobsalert.in/2026/11/rrb-ntpc-ug-cbtst-notice-2026-language-selection-exemption-certificate-upload-special-instructions-cen-07-2025-corrigendum-5.pdf',
-  sourceStatus: 'official_CEN_06_2025_and_CEN_07_2025_cycle_parameters_verified; CBTST_special_instructions_copy_mirrored_primary_download_url_not_verified',
+  sourceStatus: 'official_cycle_thresholds_verified; CBTST_special_instructions_copy_mirrored_primary_download_url_not_verified',
+  practiceOnly: true,
   currentCycleNote: 'This profile is specific to the 2025 NTPC recruitment cycle and must not be applied automatically to a later CEN without checking its own CBTST notice.'
 });
 // Separate accommodation-specific codes make the longer official session duration explicit.
