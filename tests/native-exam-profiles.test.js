@@ -231,8 +231,8 @@ test('CAPF force-specific input modes and Backspace settings match the supplied 
     const code='CAPF_DIRECT_2024_'+force+'_'+(force==='AR'?'HAV_CLERK':'HCM')+'_EN';
     const policy=getPracticeInputPolicy({code});
     assert.equal(policy.examMode,'paper-to-screen',force);
-    assert.deepEqual(policy.allowedModes,force==='CRPF'?['screen-to-screen','paper-to-screen']:['paper-to-screen'],force);
-    assert.equal(policy.userMayChoose,force==='CRPF',force);
+    assert.deepEqual(policy.allowedModes,['paper-to-screen'],force);
+    assert.equal(policy.userMayChoose,false,force);
     const profile=getNativeExamProfile(code);
     assert.equal(profile.backspaceRule,force==='SSB'?'full':'disabled',force);
   }
