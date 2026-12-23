@@ -240,7 +240,7 @@ const formatterConfigSchema = z.object({
   textAlign: z.enum(['left', 'center', 'right', 'justify']).default('left'),
   indentation: z.number().min(0).max(80).default(0),
   fontSize: z.number().min(10).max(24).default(16),
-  fontFamily: z.enum(['auto', 'ibm-plex-mono', 'arial', 'courier-new', 'noto-sans-devanagari', 'mangal']).default('auto'),
+  fontFamily: z.enum(['auto', 'times-new-roman', 'ibm-plex-mono', 'arial', 'courier-new', 'noto-sans-devanagari', 'mangal']).default('auto'),
   containerWidth: z.number().int().min(480).max(1200).default(1180)
 }).strict().default({
   paragraphSpacing: 16, paragraphSeparator: 'double', lineSpacing: 1.9, tabWidth: 8,
