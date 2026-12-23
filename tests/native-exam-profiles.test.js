@@ -115,6 +115,12 @@ test('RRB NTPC English and Hindi enforce passage minima, 5 percent relaxation an
   assert.equal(penalty.errorCount,5);
   assert.equal(penalty.netWPM,25);
   assert.equal(penalty.qualified,false);
+  const incomplete = evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:301,typedWords:300,unattemptedWords:1}),
+    typedText:'word '.repeat(300),durationSeconds:600,profile:en
+  });
+  assert.equal(incomplete.minimumWordsMet,false);
+  assert.equal(incomplete.qualified,false);
   assert.equal(hi.minimumNetWpm,25);
   assert.equal(en.warmupSeconds,60);
   assert.equal(en.breakSeconds,30);
