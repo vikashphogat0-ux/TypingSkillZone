@@ -46,6 +46,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Passage', 'Printed English passage · exactly 200 words'],
       ['Required entry', '1,000 key depressions in 15 minutes'],
       ['Entry format', 'MS Word document'],
+      ['Separate assessment', 'Basic computer functions and Word/PowerPoint/Excel formatting are separate qualifying tests; they are not included in this typing profile.'],
       ['Scoring', 'Total strokes ÷ 5 = words; one word deducted per listed mistake'],
       ['Disqualification', '25 or more mistakes'],
       ['Qualification', 'Qualifying only; no typing marks'],
