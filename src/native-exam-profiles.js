@@ -243,8 +243,8 @@ nativeProfiles.RRB_NTPC_2025_CBTST_EN = freezeProfile({
   warmupSeconds: 60, breakSeconds: 300,
   sourceUrl: 'https://www.rrbcdg.gov.in/',
   specialInstructionsMirrorUrl: 'https://files.govtjobsalert.in/2026/11/rrb-ntpc-ug-cbtst-notice-2026-language-selection-exemption-certificate-upload-special-instructions-cen-07-2025-corrigendum-5.pdf',
-  sourceStatus: 'CEN_06_2025_and_07_2025_cycle_parameters_verified; special_instruction_copy_content_verified_primary_pdf_url_not_yet_verified',
-  currentCycleNote: 'CEN 06/2026 and CEN 07/2026 dispense with pre-appointment CBTST; basic typing proficiency is assessed after joining and no post-joining speed threshold is published.'
+  sourceStatus: 'official_CEN_06_2025_and_CEN_07_2025_cycle_parameters_verified; CBTST_special_instructions_copy_mirrored_primary_download_url_not_verified',
+  currentCycleNote: 'This profile is specific to the 2025 NTPC recruitment cycle and must not be applied automatically to a later CEN without checking its own CBTST notice.'
 });
 nativeProfiles.RRB_NTPC_2025_CBTST_HI = freezeProfile({
   code: 'RRB_NTPC_2025_CBTST_HI', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
@@ -268,8 +268,8 @@ nativeProfiles.RRB_NTPC_2025_CBTST_HI = freezeProfile({
   warmupSeconds: 60, breakSeconds: 300,
   sourceUrl: 'https://www.rrbcdg.gov.in/',
   specialInstructionsMirrorUrl: 'https://files.govtjobsalert.in/2026/11/rrb-ntpc-ug-cbtst-notice-2026-language-selection-exemption-certificate-upload-special-instructions-cen-07-2025-corrigendum-5.pdf',
-  sourceStatus: 'CEN_06_2025_and_07_2025_cycle_parameters_verified; special_instruction_copy_content_verified_primary_pdf_url_not_yet_verified',
-  currentCycleNote: 'CEN 06/2026 and CEN 07/2026 dispense with pre-appointment CBTST; basic typing proficiency is assessed after joining and no post-joining speed threshold is published.'
+  sourceStatus: 'official_CEN_06_2025_and_CEN_07_2025_cycle_parameters_verified; CBTST_special_instructions_copy_mirrored_primary_download_url_not_verified',
+  currentCycleNote: 'This profile is specific to the 2025 NTPC recruitment cycle and must not be applied automatically to a later CEN without checking its own CBTST notice.'
 });
 const CAPF_FORCES = ['CRPF', 'BSF', 'CISF', 'ITBP', 'SSB'];
 for (const force of CAPF_FORCES) {
