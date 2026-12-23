@@ -825,7 +825,8 @@ async function loadTest(){
   const delhiPoliceHcmProfile=getDelhiPoliceHcmProfile(passage);
   const delhiPoliceAwotpoProfile=getDelhiPoliceAwotpoProfile(passage);
   const nativeExamProfile=getNativeExamProfile(passage);
-  if(nativeExamProfile?.fontFamilyOptions?.length){const allowedFonts=nativeExamProfile.fontFamilyOptions; if(!allowedFonts.includes(passageFormatter.fontFamily)){passageFormatter.fontFamily=nativeExamProfile.defaultFontFamily||allowedFonts[0];} applyPassageFormatter();}
+  const profileFontConfig=getDelhiPoliceHcmProfile(passage)||nativeExamProfile;
+  if(profileFontConfig?.fontFamilyOptions?.length){const allowedFonts=profileFontConfig.fontFamilyOptions; if(!allowedFonts.includes(passageFormatter.fontFamily)){passageFormatter.fontFamily=profileFontConfig.defaultFontFamily||allowedFonts[0];} applyPassageFormatter();}
   const practiceInputExam={...passage,ahc_typing_config:ahcTypingProfile?{input_mode:ahcTypingProfile.inputMode}:undefined,aiims_cre_config:aiimsCreProfile?{input_mode:aiimsCreProfile.inputMode}:undefined,delhi_police_hcm_config:delhiPoliceHcmProfile||undefined};
   inputPolicy=getPracticeInputPolicy(practiceInputExam);
   displayMode=resolvePracticeInputMode(practiceInputExam,mode==='practice'?displayMode:inputPolicy.examMode,mode);
