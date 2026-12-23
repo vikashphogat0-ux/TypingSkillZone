@@ -309,7 +309,7 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       errorAllowancePercentage: 5, excessErrorPenaltyWords: 10,
       errorClassificationStatus: 'one_whole_word_mistake_per_affected_word; half_mistakes_not_used',
       errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
-      keyboardOptions, defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
+      keyboardOptions, defaultKeyboard: hindi ? (force === 'BSF' || force === 'CRPF' ? 'Mangal InScript' : null) : 'English (US)',
       keyboardPolicy: hindi
         ? force === 'BSF'
           ? 'Mangal font with the supplied Inscript or Remington Gail layout variants.'
@@ -351,12 +351,13 @@ for (const language of ['EN', 'HI']) {
     language: hindi ? 'Hindi' : 'English', recruitmentCycle: 'CAPF Joint HCM',
     profileVersion: 1, durationSeconds: 600, minimumWpm: hindi ? 30 : 35,
     minimumKeystrokesPerHour: hindi ? 9000 : 10500,
-    targetPassageKeystrokes: hindi ? { min: 1800, max: 2200 } : { min: 2200, max: 3500 },
+    targetPassageKeystrokes: hindi ? { min: 1500, max: 1750 } : { min: 1750, max: 2000 },
     errorAllowancePercentage: 5, excessErrorPenaltyWords: 10,
     errorClassificationStatus: 'whole_word_mistakes_only; half_mistakes_disabled',
     errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
-    keyboardOptions: hindi ? ['Mangal InScript', 'Remington GAIL'] : ['English (US)'],
-    defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
+    keyboardOptions: hindi ? [] : ['English (US)'],
+    defaultKeyboard: hindi ? null : 'English (US)',
+    keyboardPolicy: hindi ? 'Mangal font; joint-specific physical keyboard layout is not stated and is not locked.' : 'English QWERTY keyboard.',
     keyboardLockedAtStart: true,
     inputMode: 'screen-to-screen',
     inputModeOptions: ['screen-to-screen', 'paper-to-screen'],
@@ -735,7 +736,8 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   } else if (['capf_ldce_typing_v1', 'capf_hcm_direct_typing_v1'].includes(profile.scoringStrategy)) {
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
     const rawErrors = counts.affectedWords;
-    const allowedErrors = counts.typedWords * profile.errorAllowancePercentage / 100;
+    const grossWords = typedKeystrokes / 5;
+    const allowedErrors = grossWords * profile.errorAllowancePercentage / 100;
     const excessErrors = Math.max(0, rawErrors - allowedErrors);
     const penalizedWords = excessErrors * profile.excessErrorPenaltyWords;
     netWPM = Number((Math.max(0, grossWPM * minutes - penalizedWords) / minutes).toFixed(2));
