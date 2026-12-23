@@ -1,9 +1,9 @@
 // Express Server for Typing Skill Zone
-// Auto-generated: 2026-12-04
+// Professional: PostgreSQL via Prisma only (no MongoDB dependency)
 
+// Initialize required modules
 require('dotenv').config();
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
@@ -13,14 +13,14 @@ const bcrypt = require('bcryptjs');
 const { PrismaClient } = require('@prisma/client');
 const { body, validationResult } = require('express-validator');
 
-// Initialize Prisma
+// Initialize Prisma Client for PostgreSQL
 const prisma = new PrismaClient();
 
 // Initialize Express app
 const app = express();
 const port = process.env.PORT || 5000;
 
-// Middleware
+// Security middleware
 app.use(helmet());
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:3000',
@@ -30,7 +30,7 @@ app.use(morgan('dev'));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
-// Rate limiting
+// Rate limiting: 100 requests per 15 minutes
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100, // limit each IP to 100 requests per window
@@ -41,6 +41,8 @@ app.use('/api/', limiter);
 // === API Routes ===
 
 // === Auth Routes ===
+
+// POST /api/auth/register - User registration with validation
 app.post('/api/auth/register', async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -74,9 +76,6 @@ app.post('/api/auth/register', async (req, res) => {
       }
     });
 
-    // Send verification email (placeholder)
-    // await sendVerificationEmail(user.email, verificationToken);
-
     // Generate JWT
     const token = jwt.sign(
       { userId: user.id, role: user.role },
@@ -101,6 +100,7 @@ app.post('/api/auth/register', async (req, res) => {
   }
 });
 
+// POST /api/auth/login - User login with credential verification
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -145,6 +145,8 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // === Protected Routes Middleware ===
+
+// JWT authentication middleware
 const authenticateToken = (req, res, next) => {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
@@ -162,7 +164,7 @@ const authenticateToken = (req, res, next) => {
   });
 };
 
-// Admin middleware
+// Admin middleware - role-based access control
 const authorize = (roles) => (req, res, next) => {
   if (!roles.includes(req.user.role)) {
     return res.status(403).json({ error: 'Insufficient permissions.' });
@@ -171,6 +173,8 @@ const authorize = (roles) => (req, res, next) => {
 };
 
 // === User Routes ===
+
+// GET /api/user/profile - Get user profile with student profile inclusion
 app.get('/api/user/profile', authenticateToken, async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
@@ -198,6 +202,7 @@ app.get('/api/user/profile', authenticateToken, async (req, res) => {
   }
 });
 
+// PUT /api/user/profile - Update user profile
 app.put('/api/user/profile', authenticateToken, async (req, res) => {
   try {
     const updates = req.body;
@@ -223,6 +228,8 @@ app.put('/api/user/profile', authenticateToken, async (req, res) => {
 });
 
 // === Exam Routes ===
+
+// GET /api/exams - Get active exams
 app.get('/api/exams', authenticateToken, authorize(['USER', 'ADMIN']), async (req, res) => {
   try {
     const exams = await prisma.examination.findMany({
@@ -240,6 +247,7 @@ app.get('/api/exams', authenticateToken, authorize(['USER', 'ADMIN']), async (re
   }
 });
 
+// GET /api/exams/:code - Get exam by code
 app.get('/api/exams/:code', authenticateToken, authorize(['USER', 'ADMIN']), async (req, res) => {
   try {
     const exam = await prisma.examination.findOne({ where: { code: req.params.code } });
@@ -259,6 +267,8 @@ app.get('/api/exams/:code', authenticateToken, authorize(['USER', 'ADMIN']), asy
 });
 
 // === Student Profile Routes ===
+
+// GET /api/student/profiles - Get student profiles
 app.get('/api/student/profiles', authenticateToken, authorize(['USER', 'ADMIN']), async (req, res) => {
   try {
     const profiles = await prisma.studentProfile.findMany({
@@ -276,6 +286,7 @@ app.get('/api/student/profiles', authenticateToken, authorize(['USER', 'ADMIN'])
   }
 });
 
+// POST /api/student/profiles - Create student profile
 app.post('/api/student/profiles', authenticateToken, authorize(['USER', 'ADMIN']), async (req, res) => {
   try {
     const { examId, language, keyboard, priority, qualification } = req.body;
@@ -304,6 +315,8 @@ app.post('/api/student/profiles', authenticateToken, authorize(['USER', 'ADMIN']
 });
 
 // === Practice Session Routes ===
+
+// POST /api/practice/sessions - Create practice session
 app.post('/api/practice/sessions', authenticateToken, authorize(['USER', 'ADMIN']), async (req, res) => {
   try {
     const { passageId, passageNumber, examProfileId } = req.body;
@@ -327,8 +340,9 @@ app.post('/api/practice/sessions', authenticateToken, authorize(['USER', 'ADMIN'
     console.error('Practice session error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
-});
+};
 
+// PATCH /api/practice/sessions/:sessionId - Update practice session
 app.patch('/api/practice/sessions/:sessionId', authenticateToken, authorize(['USER', 'ADMIN']), async (req, res) => {
   try {
     const { grossWPM, netWPM, accuracy, errors, typedText } = req.body;
@@ -357,6 +371,8 @@ app.patch('/api/practice/sessions/:sessionId', authenticateToken, authorize(['US
 });
 
 // === Results Routes ===
+
+// POST /api/results - Create result
 app.post('/api/results', authenticateToken, authorize(['USER', 'ADMIN']), async (req, res) => {
   try {
     const { examinationProfileId, examinationCode, passageId, passageNumber, grossWPM, netWPM, accuracy, errors, qualification, timeTaken, source } = req.body;
@@ -390,6 +406,8 @@ app.post('/api/results', authenticateToken, authorize(['USER', 'ADMIN']), async 
 });
 
 // === Institute Routes ===
+
+// GET /api/institutes - Get all institutes
 app.get('/api/institutes', authenticateToken, authorize(['ADMIN']), async (req, res) => {
   try {
     const institutes = await prisma.institute.findMany({
@@ -406,6 +424,7 @@ app.get('/api/institutes', authenticateToken, authorize(['ADMIN']), async (req, 
   }
 });
 
+// POST /api/institutes - Create institute
 app.post('/api/institutes', authenticateToken, authorize(['ADMIN']), async (req, res) => {
   try {
     const { name, code, adminName, adminEmail, adminPhone, email, phone, address, city, state, pincode, plan, settings } = req.body;
@@ -440,20 +459,16 @@ app.post('/api/institutes', authenticateToken, authorize(['ADMIN']), async (req,
       console.error('Institute creation error:', error);
       res.status(500).json({ error: 'Internal server error' });
     }
+  }
 });
 
 // Start Server
 const startServer = async () => {
   try {
-    // Connect to MongoDB
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/typing-skill-zone');
-
-    console.log('📡 MongoDB connected');
-
-    // Sync Prisma schema
+    // Connect to PostgreSQL via Prisma
     await prisma.$connect();
 
-    console.log('📦 Prisma connected');
+    console.log('📦 Prisma connected to PostgreSQL');
 
     app.listen(port, () => {
       console.log(`🚀 Typing Skill Zone API running on port ${port}`);
@@ -471,7 +486,5 @@ startServer();
 process.on('SIGTERM', async () => {
   console.log('🛑 Shutting down gracefully...');
   await prisma.$disconnect();
-  await mongoose.disconnect();
-  server.close();
   process.exit(0);
 });
