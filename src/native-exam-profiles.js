@@ -328,6 +328,7 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
           : 'Mangal font with Inscript and Remington GAIL options.'
         : 'English QWERTY keyboard.',
       keyboardLockedAtStart: true,
+      passageFormats: preset.passageFormats || ['paragraph', 'continuous'],
       inputMode: preset.inputMode,
       inputModeOptions: preset.inputModeOptions || [preset.inputMode],
       inputModeStatus: preset.inputModeStatus,
@@ -365,6 +366,7 @@ for (const language of ['EN', 'HI']) {
     errorAllowancePercentage: 5, excessErrorPenaltyWords: 10,
     errorClassificationStatus: 'whole_word_mistakes_only; half_mistakes_disabled',
     errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
+    passageFormats: ['continuous'],
     keyboardOptions: hindi ? ['Mangal InScript', 'Remington GAIL'] : ['English (US)'],
     defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
     keyboardPolicy: hindi ? 'Mangal font with Inscript and Remington GAIL options.' : 'English QWERTY keyboard.',
