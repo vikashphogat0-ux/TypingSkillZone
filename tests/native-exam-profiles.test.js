@@ -127,7 +127,7 @@ test('RRB NTPC CEN 06/2025 graduate and CEN 07/2025 undergraduate keep independe
 test('CAPF direct profiles preserve force-specific Backspace and the supplied paper-to-screen mode', () => {
   const expected={
     BSF:['paper-to-screen','disabled',false,false],
-    CRPF:['paper-to-screen','disabled',false,false,['paper-to-screen','screen-to-screen']],
+    CRPF:['paper-to-screen','disabled',false,false],
     CISF:['paper-to-screen','disabled',false,false],
     ITBP:['paper-to-screen','disabled',false,false],
     SSB:['paper-to-screen','full',false,false],
