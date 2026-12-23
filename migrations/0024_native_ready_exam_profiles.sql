@@ -25,4 +25,17 @@ INSERT INTO examinations (
 ('CAPF_DIRECT_2023_CRPF_HCM_EN','CRPF HC(M) Direct English','CRPF 2023 direct recruitment Head Constable Ministerial English typing test','English','English (US)',10,35,0,'word',0,NULL,1,1,1,1,0,'continuous','screen-to-screen','active',16,'{"native_exam_profile":"CAPF_DIRECT_2023_CRPF_HCM_EN","profile_version":1,"cycle":"CRPF Direct Recruitment 2023","family":"CAPF","force":"CRPF"}'),
 ('CAPF_DIRECT_2023_CRPF_HCM_HI','CRPF HC(M) Direct Hindi','CRPF 2023 direct recruitment Head Constable Ministerial Hindi typing test','Hindi','Remington GAIL',10,30,0,'word',0,NULL,1,1,1,1,0,'continuous','screen-to-screen','active',17,'{"native_exam_profile":"CAPF_DIRECT_2023_CRPF_HCM_HI","profile_version":1,"cycle":"CRPF Direct Recruitment 2023","family":"CAPF","force":"CRPF"}')
 ('SSC_CHSL_2025_DEO_EN','SSC CHSL DEO English','SSC CHSL 2025 DEO standard English data entry skill test','English','English (US)',15,0,0,'character',0,NULL,1,1,1,1,0,'continuous','paper-to-screen','active',18,'{"native_exam_profile":"SSC_CHSL_2025_DEO_EN","profile_version":1,"cycle":"CHSLE 2025","family":"SSC"}')
+('SSC_CHSL_2026_LDC_JSA_EN','SSC CHSL 2026 LDC/JSA English','SSC CHSL 2026 English typing test','English','English (US)',10,35,0,'word',0,NULL,1,1,1,1,0,'continuous','screen-to-screen','active',19,'{"native_exam_profile":"SSC_CHSL_2026_LDC_JSA_EN","profile_version":1,"cycle":"CHSLE 2026","family":"SSC","minimum_kph":10500,"scribe_duration_seconds":900}'),
+('SSC_CHSL_2026_LDC_JSA_HI','SSC CHSL 2026 LDC/JSA Hindi','SSC CHSL 2026 Hindi typing test — Mangal font only','Hindi','Mangal',10,30,0,'word',0,NULL,1,1,1,1,0,'continuous','screen-to-screen','active',20,'{"native_exam_profile":"SSC_CHSL_2026_LDC_JSA_HI","profile_version":1,"cycle":"CHSLE 2026","family":"SSC","minimum_kph":9000,"keyboard":"Mangal","scribe_duration_seconds":900}'),
+('SSC_CHSL_2026_DEO_EN','SSC CHSL 2026 DEO English','SSC CHSL 2026 DEO standard 8,000 KDPH skill test','English','English (US)',15,0,0,'character',0,NULL,1,1,1,1,0,'continuous','paper-to-screen','active',21,'{"native_exam_profile":"SSC_CHSL_2026_DEO_EN","profile_version":1,"cycle":"CHSLE 2026","family":"SSC","minimum_kph":8000,"target_passage_keystrokes":{"min":2000,"max":2200},"scribe_duration_seconds":1200}'),
+('SSC_CHSL_2026_DEO_A_EN','SSC CHSL 2026 DEO Grade A English','SSC CHSL 2026 DEO Grade A 15,000 KDPH skill test','English','English (US)',15,0,0,'character',0,NULL,1,1,1,1,0,'continuous','paper-to-screen','active',22,'{"native_exam_profile":"SSC_CHSL_2026_DEO_A_EN","profile_version":1,"cycle":"CHSLE 2026","family":"SSC","minimum_kph":15000,"target_passage_keystrokes":{"min":3700,"max":4000},"scribe_duration_seconds":1200}')
 ON CONFLICT(code) DO NOTHING;
+
+-- The 2025 SSC configurations are retained for historical practice but are not the current cycle.
+UPDATE examinations SET status = 'inactive'
+WHERE code IN (
+  'SSC_CHSL_2025_LDC_JSA_EN',
+  'SSC_CHSL_2025_LDC_JSA_HI',
+  'SSC_CHSL_2025_DEO_EN',
+  'SSC_CHSL_2025_DEO_A_EN'
+);
