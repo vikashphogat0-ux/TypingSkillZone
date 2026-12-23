@@ -4,7 +4,7 @@ import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
 import { getNativeExamProfile } from '../native-exam-profiles.js';
 import { getUpPoliceTypingProfile } from '../up-police-typing-config.js';
 
-(() => {
+const initializePractice = () => {
 'use strict';
 const $=s=>document.querySelector(s);
 const api=window.TSZStudent.api,show=window.TSZStudent.showNotice;
@@ -110,4 +110,6 @@ $('#add-profile-form').addEventListener('submit',async event=>{
  finally{button.disabled=false;}
 });
 load().catch(error=>show(error.message,'error'));
-})();
+};
+if(window.TSZStudent?.api) initializePractice();
+else window.addEventListener('tsz-student-shell-ready', initializePractice, { once: true });
