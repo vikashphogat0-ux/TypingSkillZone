@@ -1,32 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, access } from 'node:fs/promises';
 
 const workflow = await readFile(
-  new URL('../.github/workflows/deploy-worker.yml', import.meta.url),
+  new URL('../.github/workflows/deploy-production.yml', import.meta.url),
   'utf8'
 );
 
-test('production Worker deployment is not triggered by pushes or pull-request merges', () => {
+test('production Worker deployment is manual and cannot run on pushes or pull requests', () => {
   const triggerBlock = workflow.match(/^on:\s*\n([\s\S]*?)^permissions:/m)?.[1] ?? '';
   assert.match(triggerBlock, /^\s+workflow_dispatch:/m);
   assert.doesNotMatch(triggerBlock, /^\s+push:/m);
   assert.doesNotMatch(triggerBlock, /^\s+pull_request:/m);
 });
 
-test('manual production deployment requires the exact deploy confirmation', () => {
-  assert.match(workflow, /confirm:\s*\n\s+description: Type deploy to deploy the Worker to Cloudflare production/);
-  assert.match(workflow, /required: true/);
-  assert.match(workflow, /type: string/);
+test('production deployment requires explicit release confirmation and verified D1 migrations', () => {
+  assert.match(workflow, /confirm:\s*\n\s+description: Type release to deploy the production Worker/);
+  assert.match(workflow, /d1_migrations_verified:/);
+  assert.match(workflow, /default: false/);
   assert.match(
     workflow,
-    /if:\s*\$\{\{\s*github\.event_name == 'workflow_dispatch' && inputs\.confirm == 'deploy'\s*\}\}/
+    /if:\s*\$\{\{\s*github\.event_name == 'workflow_dispatch' && inputs\.confirm == 'release' && inputs\.d1_migrations_verified == true\s*\}\}/
   );
 });
 
-test('the guarded workflow retains the production test and deploy steps', () => {
-  assert.match(workflow, /Run project test suite before production deployment/);
+test('guarded workflow runs complete tests, validates production bindings and smoke-tests live API', () => {
+  assert.match(workflow, /Run complete test suite/);
   assert.match(workflow, /run: npm test/);
-  assert.match(workflow, /name: Deploy Worker/);
-  assert.match(workflow, /command: deploy/);
+  assert.match(workflow, /Validate Worker entrypoint and production bindings/);
+  assert.match(workflow, /Deploy production Worker/);
+  assert.match(workflow, /Verify production API after deployment/);
+  assert.match(workflow, /\/api\/health/);
+  assert.match(workflow, /\/api\/exams/);
+});
+
+test('no alternate unguarded Worker deployment workflow exists', async () => {
+  await assert.rejects(
+    access(new URL('../.github/workflows/deploy-worker.yml', import.meta.url)),
+    { code: 'ENOENT' }
+  );
 });
