@@ -6,17 +6,23 @@ const profile = value => Object.freeze({
   durationSeconds: 900,
   accuracyThreshold: 85,
   inputMode: 'screen-to-screen',
-  inputModeStatus: 'simulator default; the supplied UPPRPB rules do not prescribe paper/screen presentation',
+  inputModeStatus: 'UPPRPB split-screen interface; passage and input remain visible together.',
   wordHighlightingEnabled: false,
   errorHighlightingEnabled: false,
   autoScrollEnabled: false,
-  backspaceRule: 'simulator_default',
+  backspaceRule: 'full',
+  backspaceAllowed: true,
+  backspaceStatus: 'Backspace is allowed in the supplied UPPRPB typing rules.',
   deleteAllowed: false,
   arrowKeysAllowed: false,
   pasteDisabled: true,
   editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied UP Police instructions; disabled as simulator defaults. Copy/paste is disabled.',
   passageFormats: Object.freeze(['normal', 'continuous', 'paragraph', 'tabbed']),
-  keyboardOptions: Object.freeze([]),
+  minimumPassageWords: value.language === 'Hindi' ? 375 : 450,
+  keyboardOptions: Object.freeze(value.language === 'English' ? ['English (US)'] : []),
+  keyboardLockedAtStart: true,
+  languageChoiceLocked: true,
+  retypeAllowed: false,
   ...value
 });
 
@@ -134,6 +140,10 @@ export function validateUpPoliceTypingPassage(examOrCode, content, format) {
     return 'This UP Police profile does not support the selected passage format.';
   }
   const text = String(content ?? '');
+  const wordCount = text.trim() ? text.trim().split(/\\s+/u).length : 0;
+  if (wordCount < Number(selected.minimumPassageWords || 0)) {
+    return 'UP Police passage must contain at least ' + selected.minimumPassageWords + ' words for this profile.';
+  }
   if (selected.language === 'Hindi' && /[A-Za-z]/u.test(text) && !/[\u0900-\u097F]/u.test(text)) {
     return 'UP Police Hindi typing passages must contain Unicode Hindi text.';
   }
