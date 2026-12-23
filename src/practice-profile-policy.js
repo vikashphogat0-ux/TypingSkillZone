@@ -68,7 +68,7 @@ export function getEvaluationPresentation(exam = {}) {
         ['Error relaxation', '5% of typed words ignored'],
         ['Penalty', 'Each remaining mistake deducts 10 words before net speed calculation'],
         ['Hindi font choices', native.language === 'Hindi' ? 'Krutidev or Mangal' : 'Not applicable'],
-        ['Retyping', 'Official instructions permit restarting after completing the passage; in-app same-session retyping is not yet implemented']
+        ['Retyping', 'Complete the full passage once, then restart from the beginning while the same 10-minute timer continues']
       );
     } else if (native.scoringStrategy === 'capf_ldce_typing_v1') {
       rows.push(
