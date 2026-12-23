@@ -40,6 +40,16 @@ test('AIIMS CRE DEO Grade A has the supplied 2000-stroke floor without an inferr
   assert.equal(profile.language, 'English');
 });
 
+test('AIIMS profiles lock keyboard selection and mark cycle mapping provisional', () => {
+  for(const code of Object.keys(AIIMS_CRE_PROFILES)){
+    const profile=getAiimsCreProfile(code);
+    assert.equal(profile.keyboardLockedAtStart,true);
+    assert.equal(profile.deleteAllowed,false);
+    assert.equal(profile.arrowKeysAllowed,false);
+    assert.equal(profile.practiceOnly,true);
+  }
+});
+
 test('AIIMS CRE scoring applies 50 strokes per full mistake and 25 per half mistake', () => {
   const result = evaluateAiimsCreTyping({
     typedKeystrokes: 3000,
