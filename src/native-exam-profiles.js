@@ -690,7 +690,6 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     netWPM = grossWPM;
     minimumWordsMet = counts.typedWords > 0;
     speedGateMet = false;
-    errorGateMet = true;
     qualified = false;
     errorCount = attemptedFullErrors + counts.halfErrors / 2;
     requiredSpeed = null;
