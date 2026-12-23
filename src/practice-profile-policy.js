@@ -34,6 +34,54 @@ export function resolvePracticeInputMode(exam, requestedMode, attemptMode = 'exa
 
 export function getEvaluationPresentation(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
+  const native = getNativeExamProfile(exam);
+  if (native) {
+    const rows = [
+      ['Profile family', native.family],
+      ['Profile', native.name],
+      ['Recruitment cycle', native.recruitmentCycle],
+      ['Duration', (native.durationSeconds / 60) + ' minutes'],
+      ['Input mode', native.inputMode === 'paper-to-screen' ? 'Printed passage · paper-to-screen' : 'On-screen passage · screen-to-screen'],
+      ['Error display', native.errorHighlightingEnabled ? 'Enabled' : 'Hidden during timed test']
+    ];
+    if (native.scoringStrategy === 'ssc_typing_error_percentage_v1') {
+      rows.push(
+        ['Minimum speed', native.minimumNetWpm + ' WPM'],
+        ['Error allowance', 'UR ' + native.errorLimitsByCategory.UR + '%; other listed categories 10% (CHSLE 2025 FRTA)'],
+        ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2, divided by master passage words'],
+        ['Full mistakes', 'Omission, substitution, addition, spelling, repetition and incomplete word'],
+        ['Half mistakes', 'Spacing, capitalization (English), punctuation, transposition and paragraph errors'],
+        ['Hindi keyboard', native.language === 'Hindi' ? 'Mangal InScript / Remington GAIL / Kruti Dev 010 are simulator choices; SSC 2025 notice does not prescribe one layout' : 'Not applicable']
+      );
+    } else if (native.scoringStrategy === 'ssc_deo_keystroke_error_percentage_v1') {
+      rows.push(
+        ['Correct entry speed', native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct key depressions/hour'],
+        ['Test passage', 'Approximately 3,700–4,000 key depressions'],
+        ['Mistake allowance', 'UR 5%; other listed categories 7% (CHSLE 2025 FRTA)'],
+        ['Duration', '15 minutes'],
+        ['Scoring basis', 'Correctly entered key depressions, not WPM']
+      );
+    } else if (native.scoringStrategy === 'rrb_ntpc_cbtst_v1') {
+      rows.push(
+        ['Minimum speed', native.minimumNetWpm + ' net WPM'],
+        ['Minimum passage', native.minimumAttemptedWords + ' words must be typed'],
+        ['Error relaxation', '5% of typed words ignored'],
+        ['Penalty', 'Each remaining mistake deducts 10 words before net speed calculation'],
+        ['Hindi font choices', native.language === 'Hindi' ? 'Krutidev or Mangal' : 'Not applicable'],
+        ['Retyping', 'Official instructions permit restarting after completing the passage; in-app same-session retyping is not yet implemented']
+      );
+    } else if (native.scoringStrategy === 'capf_ldce_typing_v1') {
+      rows.push(
+        ['Minimum speed', native.minimumWpm + ' WPM'],
+        ['Error allowance', native.errorAllowancePercentage + '% of typed words'],
+        ['Penalty', '10 words deducted for each mistake beyond the allowance'],
+        ['Hindi keyboard/font', native.language === 'Hindi' ? 'Mangal Inscript font' : 'Not applicable'],
+        ['Qualification', 'Qualifying only; no typing marks awarded']
+      );
+    }
+    rows.push(['Source verification', native.sourceStatus], ['Official notice', native.sourceUrl]);
+    return rows;
+  }
   if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI') {
     const hindi = code.endsWith('_HI');
     const minimum = hindi ? 25 : 30;
@@ -57,7 +105,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Counted errors', 'Omissions, substitutions, extra words, punctuation, capitalization, spacing/gaps and paragraph errors; one affected whole word = one mistake'],
       ['Passage formatting', 'Continuous, paragraph and tabbed formats are supported'],
       ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev 010 (user-supplied simulator options)' : 'No specific English keyboard layout configured'],
-      ['Policy provenance', 'Verified against the user-supplied TypingSkillZone simulator specification; not an official recruitment certification']
+      ['Policy provenance', 'Verified against the official SSC/Delhi Police HCM 2025 recruitment notice; keyboard options remain simulator choices']
     ];
   }
   const ahc = exam.ahc_typing_config || exam.ahcTypingConfig;
