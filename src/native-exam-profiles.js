@@ -321,6 +321,24 @@ nativeProfiles.RRB_NTPC_2025_CBTST_HI = freezeProfile({
   sourceStatus: 'official_CEN_06_2025_and_CEN_07_2025_cycle_parameters_verified; CBTST_special_instructions_copy_mirrored_primary_download_url_not_verified',
   currentCycleNote: 'This profile is specific to the 2025 NTPC recruitment cycle and must not be applied automatically to a later CEN without checking its own CBTST notice.'
 });
+// Separate accommodation-specific codes make the longer official session duration explicit.
+for (const [baseCode, scribeCode, durationSeconds] of [
+  ['SSC_CHSL_2026_LDC_JSA_EN', 'SSC_CHSL_2026_LDC_JSA_EN_SCRIBE', 900],
+  ['SSC_CHSL_2026_LDC_JSA_HI', 'SSC_CHSL_2026_LDC_JSA_HI_SCRIBE', 900],
+  ['SSC_CHSL_2026_DEO_EN', 'SSC_CHSL_2026_DEO_EN_SCRIBE', 1200],
+  ['SSC_CHSL_2026_DEO_A_EN', 'SSC_CHSL_2026_DEO_A_EN_SCRIBE', 1200]
+]) {
+  const base = nativeProfiles[baseCode];
+  nativeProfiles[scribeCode] = freezeProfile({
+    ...base,
+    code: scribeCode,
+    name: base.name + ' — eligible scribe accommodation',
+    durationSeconds,
+    scribeAccommodation: true,
+    eligibilityRequired: true,
+    sourceStatus: base.sourceStatus + '; official_compensatory_time_profile'
+  });
+}
 const CAPF_FORCES = ['CRPF', 'BSF', 'CISF', 'ITBP', 'SSB'];
 for (const force of CAPF_FORCES) {
   for (const language of ['EN', 'HI']) {
