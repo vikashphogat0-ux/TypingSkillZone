@@ -1,5 +1,6 @@
 import { getNativeExamProfile } from './native-exam-profiles.js';
 import { getDelhiPoliceAwotpoProfile } from './delhi-police-awotpo-config.js';
+import { getDelhiPoliceHcmProfile } from './delhi-police-hcm-config.js';
 import { getUpPoliceTypingProfile } from './up-police-typing-config.js';
 import { getAiimsCreProfile } from './aiims-cre-config.js';
 import { getAhcTypingProfile } from './ahc-typing-config.js';
@@ -172,6 +173,7 @@ export function getEvaluationPresentation(exam = {}) {
   }
   if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI') {
     const hindi = code.endsWith('_HI');
+    const hcmProfile = getDelhiPoliceHcmProfile(exam);
     const minimum = hindi ? 25 : 30;
     const passageWords = hindi ? 350 : 400;
     const bands = hindi
@@ -192,7 +194,8 @@ export function getEvaluationPresentation(exam = {}) {
       ['Error display', 'Hidden during the timed test; detailed errors shown in the result'],
       ['Counted errors', 'Omissions, substitutions, extra words, punctuation, capitalization, spacing/gaps and paragraph errors; one affected whole word = one mistake'],
       ['Passage formatting', 'Continuous, paragraph and tabbed formats are supported'],
-      ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev 010 (user-supplied simulator options)' : 'No specific English keyboard layout configured'],
+      ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev 010 (selectable simulator options)' : 'English QWERTY; no specific physical layout prescribed'],
+      ['Passage font', hcmProfile.fontFamilyOptions.join(' / ') + ' · default ' + hcmProfile.defaultFontFamily + (hcmProfile.fontFamilyLocked ? ' (locked)' : ' (selectable)')],
       ['Policy provenance', 'Official 2025 notice verifies duration, speed, passage minimums, marks slabs and one-word-per-mistake scoring; keyboard/editing controls remain simulator defaults']
     ];
   }
