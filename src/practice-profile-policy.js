@@ -56,7 +56,7 @@ export function getEvaluationPresentation(exam = {}) {
         ['Hindi keyboard', native.language === 'Hindi'
           ? (native.defaultKeyboard === 'Mangal' ? 'Mangal font only (official CHSLE 2026 rule)' : 'Simulator options; CHSLE 2025 notice did not prescribe one layout')
           : 'Not applicable'],
-        ...(native.scribeDurationSeconds ? [['Scribe duration', (native.scribeDurationSeconds / 60) + ' minutes where officially eligible']] : [])
+        ...(native.scribeAccommodation ? [['Accommodation', 'Scribe-eligible candidates only; ' + (native.durationSeconds / 60) + '-minute variant']] : native.scribeDurationSeconds ? [['Scribe duration', (native.scribeDurationSeconds / 60) + ' minutes where officially eligible']] : [])
       );
     }    } else if (['ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(native.scoringStrategy)) {
       rows.push(
