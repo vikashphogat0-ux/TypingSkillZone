@@ -191,7 +191,9 @@ export function getEvaluationPresentation(exam = {}) {
       ['Policy provenance', 'Official 2025 notice verifies duration, speed, passage minimums, marks slabs and one-word-per-mistake scoring; keyboard/editing controls remain simulator defaults']
     ];
   }
-  const ahc = exam.ahc_typing_config || exam.ahcTypingConfig || getAhcTypingProfile(exam);
+  const ahcBase = getAhcTypingProfile(exam);
+  const ahcOverride = exam.ahc_typing_config || exam.ahcTypingConfig || {};
+  const ahc = ahcBase ? { ...ahcBase, ...ahcOverride } : ahcOverride;
   const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || getAiimsCreProfile(exam);
   if (ahc || code.startsWith('AHC_')) {
     const c = ahc || {};
