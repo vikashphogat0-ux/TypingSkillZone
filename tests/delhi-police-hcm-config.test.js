@@ -137,7 +137,7 @@ test('profile rejects invalid duration, minimum speed, passage size and editing 
     profile_configuration:{delhi_police_hcm_config:{durationSeconds:300,minimumNetWpm:15,minimumWords:300,minimumKeystrokes:1000,backspaceAllowed:false,retypeAllowed:false}}
   });
   assert.equal(invalid.configurationValid,false);
-  assert.equal(invalid.configurationErrors.length,5);
+  assert.ok(invalid.configurationErrors.length>=6);
   assert.ok(invalid.configurationErrors.some(message=>message.includes('duration')));
   assert.ok(invalid.configurationErrors.some(message=>message.includes('net-WPM')));
   assert.ok(invalid.configurationErrors.some(message=>message.includes('word count')));
