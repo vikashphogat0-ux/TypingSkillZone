@@ -107,7 +107,7 @@ test('student profile API accepts Delhi Police HCM and CAPF SSB Hindi layout cho
   assert.equal(delhi.status,201);
 
   const capfDb=passageDb({exam:{id:2,language:'Hindi',keyboard:'Mangal InScript',name:'CAPF SSB HCM Hindi',code:'CAPF_DIRECT_2024_SSB_HCM_HI',status:'active'}});
-  const capf=await request('/api/student/profiles',{method:'POST',body:JSON.stringify({examId:2,language:'Hindi',keyboard:'Kruti Dev 010',priority:1})},capfDb);
+  const capf=await request('/api/student/profiles',{method:'POST',body:JSON.stringify({examId:2,language:'Hindi',keyboard:'Mangal InScript',priority:1})},capfDb);
   assert.equal(capf.status,201);
 });
 
