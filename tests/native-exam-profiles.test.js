@@ -27,8 +27,8 @@ const analysis = ({
 
 test('native catalogue contains only SSC, Railway and CAPF; Delhi Police remains dedicated', () => {
   const profiles = Object.values(NATIVE_EXAM_PROFILES);
-  assert.equal(profiles.length, 44);
-  assert.deepEqual(new Set(profiles.map(profile => profile.family)), new Set(['SSC', 'RAILWAY', 'CAPF']));
+  assert.equal(profiles.length, 45);
+  assert.deepEqual(new Set(profiles.map(profile => profile.family)), new Set(['SSC', 'RAILWAY', 'CAPF', 'DELHI_POLICE']));
   assert.ok(profiles.every(profile => profile.profileVersion === 1));
   assert.ok(profiles.every(profile => profile.sourceUrl && profile.sourceStatus));
   assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').durationSeconds, 600);
@@ -310,6 +310,29 @@ test('profile presentation explains source-backed SSC, Railway and CAPF rules', 
   assert.ok(capf.some(([label,value]) => label === 'Penalty' && value.includes('10 words')));
 });
 
+test('Delhi Police AWO/TPO 2025 English word-processing test uses its 15-minute official rules', () => {
+  const profile = getNativeExamProfile('DELHI_POLICE_HC_AWOTPO_2025_EN');
+  assert.equal(profile.durationSeconds,900);
+  assert.equal(profile.minimumKeyDepressions,1000);
+  assert.equal(profile.minimumAttemptedWords,200);
+  assert.equal(profile.maximumErrorCount,24);
+  assert.equal(profile.practiceOnly,false);
+  const pass = evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:200,typedWords:200,correctCharacters:1000}),
+    typedText:'x'.repeat(1000),durationSeconds:900,profile
+  });
+  assert.equal(pass.correctKeystrokesPerHour,4000);
+  assert.equal(pass.qualified,true);
+  const fail = evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:200,typedWords:200,fullMistakes:25,correctCharacters:1000}),
+    typedText:'x'.repeat(1000),durationSeconds:900,profile
+  });
+  assert.equal(fail.errorCount,25);
+  assert.equal(fail.qualified,false);
+  const rows = getEvaluationPresentation({code:'DELHI_POLICE_HC_AWOTPO_2025_EN'});
+  assert.ok(rows.some(([label,value]) => label === 'Error ceiling' && value.includes('25 or more')));
+});
+
 test('Delhi Police HCM links the 2025 notice but keeps simulator scoring provisional', () => {
   assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').sourceStatus,'official_notice_linked_scoring_rules_not_verified');
   assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_HI').sourceStatus,'official_notice_linked_scoring_rules_not_verified');
@@ -335,4 +358,6 @@ test('native timed session policy reads exact durations from each profile', () =
   assert.equal(currentRrb.isTimed,false);
   assert.equal(currentRrb.attemptMode,'practice');
   assert.equal(capf.durationSeconds,600);
+  const awotpo = resolveTimedSessionPolicy({exam:{code:'DELHI_POLICE_HC_AWOTPO_2025_EN'},attemptMode:'exam'});
+  assert.equal(awotpo.durationSeconds,900);
 });
