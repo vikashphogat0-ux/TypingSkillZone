@@ -24,7 +24,7 @@ const SSC_DEO_A_CATEGORY_LIMITS = Object.freeze({
 
 const nativeProfiles = {
   SSC_CHSL_2026_LDC_JSA_EN: freezeProfile({
-    code: 'SSC_CHSL_2026_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    code: 'SSC_CHSL_2026_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission', keyboardLockedAtStart: true, languageChoiceLocked: true,
     name: 'SSC CHSL 2026 — LDC/JSA English', language: 'English', recruitmentCycle: 'CHSLE 2026',
     profileVersion: 1, durationSeconds: 600,
     minimumWpm: 35, minimumKeystrokesPerHour: 10500,
@@ -69,7 +69,7 @@ const nativeProfiles = {
     sourceStatus: 'official_2026_notice_and_2022_mistake_guidelines_verified'
   }),
   SSC_CHSL_2026_DEO_EN: freezeProfile({
-    code: 'SSC_CHSL_2026_DEO_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    code: 'SSC_CHSL_2026_DEO_EN', family: 'SSC', authority: 'Staff Selection Commission', keyboardLockedAtStart: true, languageChoiceLocked: true,
     name: 'SSC CHSL 2026 — DEO English Skill Test (8,000 KDPH)', language: 'English',
     recruitmentCycle: 'CHSLE 2026', profileVersion: 1, durationSeconds: 900,
     minimumKeystrokesPerHour: 8000, targetPassageKeystrokes: { min: 2000, max: 2200 },
@@ -85,7 +85,7 @@ const nativeProfiles = {
     sourceStatus: 'official_2026_notice_verified'
   }),
   SSC_CHSL_2026_DEO_A_EN: freezeProfile({
-    code: 'SSC_CHSL_2026_DEO_A_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    code: 'SSC_CHSL_2026_DEO_A_EN', family: 'SSC', authority: 'Staff Selection Commission', keyboardLockedAtStart: true, languageChoiceLocked: true,
     name: 'SSC CHSL 2026 — DEO Grade A English Skill Test (15,000 KDPH)', language: 'English',
     recruitmentCycle: 'CHSLE 2026', profileVersion: 1, durationSeconds: 900,
     minimumKeystrokesPerHour: 15000, targetPassageKeystrokes: { min: 3700, max: 4000 },
@@ -102,7 +102,7 @@ const nativeProfiles = {
   }),
 
   SSC_CGL_2026_DEST_EN: freezeProfile({
-    code: 'SSC_CGL_2026_DEST_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    code: 'SSC_CGL_2026_DEST_EN', family: 'SSC', authority: 'Staff Selection Commission', keyboardLockedAtStart: true, languageChoiceLocked: true,
     name: 'SSC CGL 2026 — DEST English (practice profile)', language: 'English',
     recruitmentCycle: 'CGLE 2026', profileVersion: 1, durationSeconds: 900,
     targetPassageKeystrokes: { min: 2000, max: 2000 }, minimumKeystrokesPerHour: 8000,
@@ -135,7 +135,7 @@ const nativeProfiles = {
     sourceStatus: 'official_2026_notice_verified; exact evaluation and qualifying standards delegated to regional instructions'
   }),
   SSC_CHSL_2025_LDC_JSA_EN: freezeProfile({
-    code: 'SSC_CHSL_2025_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    code: 'SSC_CHSL_2025_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission', keyboardLockedAtStart: true, languageChoiceLocked: true,
     name: 'SSC CHSL 2025 — LDC/JSA English', language: 'English', recruitmentCycle: 'CHSLE 2025',
     profileVersion: 1, durationSeconds: 600, minimumWpm: 35, minimumKeystrokesPerHour: 10500,
     speedBasis: 'gross_typed_words_per_minute', maximumErrorPercentage: 7,
@@ -169,7 +169,7 @@ const nativeProfiles = {
     sourceStatus: 'official_2025_notice_and_2025_frta_verified'
   }),
   SSC_CHSL_2025_DEO_EN: freezeProfile({
-    code: 'SSC_CHSL_2025_DEO_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    code: 'SSC_CHSL_2025_DEO_EN', family: 'SSC', authority: 'Staff Selection Commission', keyboardLockedAtStart: true, languageChoiceLocked: true,
     name: 'SSC CHSL 2025 — DEO English Skill Test (8,000 KDPH)', language: 'English',
     recruitmentCycle: 'CHSLE 2025', profileVersion: 1, durationSeconds: 900,
     minimumKeystrokesPerHour: 8000, targetPassageKeystrokes: { min: 2000, max: 2200 },
@@ -184,7 +184,7 @@ const nativeProfiles = {
     sourceStatus: 'official_2025_notice_verified_error_ceiling_not_independently_published'
   }),
   SSC_CHSL_2025_DEO_A_EN: freezeProfile({
-    code: 'SSC_CHSL_2025_DEO_A_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    code: 'SSC_CHSL_2025_DEO_A_EN', family: 'SSC', authority: 'Staff Selection Commission', keyboardLockedAtStart: true, languageChoiceLocked: true,
     name: 'SSC CHSL 2025 — DEO Grade A English Skill Test', language: 'English',
     recruitmentCycle: 'CHSLE 2025', profileVersion: 1, durationSeconds: 900,
     minimumKeystrokesPerHour: 15000, targetPassageKeystrokes: { min: 3700, max: 4000 },
@@ -334,6 +334,7 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       backspaceStatus: preset.backspaceStatus,
       editingControlsStatus: 'Delete and arrow-key behaviour is not specified in the supplied force rules; both are disabled as simulator defaults.',
       passageWordTarget: hindi ? 300 : 350,
+      minimumPassageWords: hindi ? 300 : 350,
       passageSizeStatus: 'Approximate passage target from the supplied rules; not a hard disqualification gate.',
       deleteAllowed: preset.deleteAllowed,
       arrowKeysAllowed: preset.arrowKeysAllowed,
@@ -375,6 +376,7 @@ for (const language of ['EN', 'HI']) {
     deleteAllowed: false, arrowKeysAllowed: false,
     editingControlsStatus: 'Delete and arrow-key behaviour is not specified; disabled as simulator defaults.',
     passageWordTarget: hindi ? 300 : 350,
+    minimumPassageWords: hindi ? 300 : 350,
     passageSizeStatus: 'Approximate common CAPF passage target; not a hard disqualification gate.',
     pasteDisabled: true, retypeAllowed: false,
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
