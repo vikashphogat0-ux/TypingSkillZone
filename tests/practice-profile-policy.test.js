@@ -24,7 +24,7 @@ test('screen-to-screen profiles lock timed interface to the configured examinati
 test('dedicated AHC evaluation display uses the actual marks formula, not generic zero penalty', () => {
   const rows = getEvaluationPresentation({ code: 'AHC_JA_PA_EN', error_penalty: 0, ahc_typing_config: { maximum_marks: 25, minimum_marks: 10, minimum_net_wpm: 30 } });
   assert.equal(rows[0][1], 'AHC word-level marks evaluation');
-  assert.match(rows[2][1], /25 ÷ actual passage word count/);
+  assert.match(rows[2][1], /25 ÷ fixed target word count \(300\)/);
   assert.match(rows[3][1], /wrong \+ omitted words/);
   assert.equal(rows[7][1], '25');
   assert.equal(rows[8][1], '10');
