@@ -11,7 +11,7 @@ on:
         required: true
         type: string
       d1_migrations_verified:
-        description: Confirm migrations 0024-0031 were separately applied and verified on the production D1 database
+        description: Confirm migrations 0022-0031 were separately applied and verified on the production D1 database
         required: true
         type: boolean
         default: false
@@ -68,7 +68,7 @@ jobs:
 
       - name: Confirm production migrations are managed separately
         run: |
-          echo "D1 migrations 0024 through 0031 were confirmed as separately applied and verified before this deployment."
+          echo "D1 migrations 0022 through 0031 were confirmed as separately applied and verified before this deployment."
           echo "This deployment uses the existing Worker deployment credential only; no D1 schema or data is modified."
 
       - name: Deploy production Worker
