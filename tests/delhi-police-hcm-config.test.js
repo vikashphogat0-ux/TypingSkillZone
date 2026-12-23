@@ -153,7 +153,7 @@ test('Hindi profile exposes the exact supplied keyboard choices without inventin
   assert.deepEqual(hindi.fontFamilyOptions,['mangal']);
   assert.equal(hindi.defaultFontFamily,'mangal');
   assert.equal(hindi.fontFamilyLocked,true);
-  assert.deepEqual(english.fontFamilyOptions,['times-new-roman','arial','auto','ibm-plex-mono','courier-new']);
+  assert.deepEqual(english.fontFamilyOptions,['times-new-roman','arial','ibm-plex-mono','courier-new']);
   assert.equal(english.defaultFontFamily,'times-new-roman');
   assert.equal(english.fontFamilyLocked,false);
   const rows = getEvaluationPresentation({code:'DELHI_POLICE_HCM_HI'});
