@@ -191,6 +191,7 @@ test('RRB NTPC English and Hindi enforce passage minima, 5 percent relaxation an
   assert.equal(hi.minimumNetWpm,25);
   assert.equal(en.warmupSeconds,60);
   assert.equal(en.breakSeconds,30);
+  assert.equal(hi.breakSeconds,30);
   const currentEn = getNativeExamProfile('RRB_NTPC_2025_CBTST_EN');
   const currentHi = getNativeExamProfile('RRB_NTPC_2025_CBTST_HI');
   assert.equal(currentEn.minimumNetWpm,30);
@@ -198,6 +199,7 @@ test('RRB NTPC English and Hindi enforce passage minima, 5 percent relaxation an
   assert.equal(currentEn.breakSeconds,300);
   assert.equal(currentEn.retypeAllowed,true);
   assert.equal(currentEn.practiceOnly,true);
+  assert.equal(currentHi.practiceOnly,true);
   assert.equal(currentEn.currentCycleNote.includes('specific to the 2025 NTPC recruitment cycle'),true);
   assert.equal(en.retypeAllowed,true);
 });
