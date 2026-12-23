@@ -31,6 +31,15 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Execute the complete fresh local D1 migration chain
+        run: npm run db:migrate:local
+
+      - name: Verify final active exam catalogue count
+        run: |
+          output="$(npx wrangler d1 execute typing-skill-zone-current --local --command "SELECT COUNT(*) AS active_profiles FROM examinations WHERE status = 'active';")"
+          printf '%s\n' "$output"
+          printf '%s' "$output" | grep -Eq 'active_profiles[^0-9]*45|45[^0-9]*active_profiles'
+
       - name: Run parser build and complete test suite
         run: npm test
 
