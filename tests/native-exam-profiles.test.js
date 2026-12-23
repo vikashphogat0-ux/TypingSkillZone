@@ -405,4 +405,7 @@ test('public and admin APIs expose only the approved individual exam profile cat
   assert.match(api, /Only approved SSC, Delhi Police, Railway and CAPF exam profiles can be created/);
   assert.match(api, /Only approved SSC, Delhi Police, Railway and CAPF exam profiles can be configured or activated/);
   assert.match(api, /profile\.exam_status === 'active' && isApprovedExamProfileCode\(profile\.exam_code\)/);
+  assert.match(api, /if \(!exam \|\| !isApprovedExamProfileCode\(exam\.code\)\) return c\.json\(\{ error: 'Active approved examination not found\.'/);
+  assert.match(api, /if \(!profile \|\| !isApprovedExamProfileCode\(profile\.exam_code\)\) return c\.json\(\{ error: 'Active approved examination profile not found\.'/);
+  assert.match(api, /if \(!currentSession \|\| !isApprovedExamProfileCode\(currentSession\.code\)\)/);
 });
