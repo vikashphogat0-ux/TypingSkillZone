@@ -234,6 +234,7 @@ function applyPassageFormatter(){
  container.style.textIndent='0';
  const fontStacks={
   auto:/hindi|devanagari/i.test(passage?.language||'')?'"Noto Sans Devanagari",Mangal,sans-serif':'"IBM Plex Mono",monospace',
+  'times-new-roman':'"Times New Roman",Times,serif',
   'ibm-plex-mono':'"IBM Plex Mono",monospace',
   arial:'Arial,sans-serif',
   'courier-new':'"Courier New",monospace',
@@ -824,6 +825,7 @@ async function loadTest(){
   const delhiPoliceHcmProfile=getDelhiPoliceHcmProfile(passage);
   const delhiPoliceAwotpoProfile=getDelhiPoliceAwotpoProfile(passage);
   const nativeExamProfile=getNativeExamProfile(passage);
+  if(nativeExamProfile?.fontFamilyOptions?.length){const allowedFonts=nativeExamProfile.fontFamilyOptions; if(!allowedFonts.includes(passageFormatter.fontFamily)){passageFormatter.fontFamily=nativeExamProfile.defaultFontFamily||allowedFonts[0];} applyPassageFormatter();}
   const practiceInputExam={...passage,ahc_typing_config:ahcTypingProfile?{input_mode:ahcTypingProfile.inputMode}:undefined,aiims_cre_config:aiimsCreProfile?{input_mode:aiimsCreProfile.inputMode}:undefined,delhi_police_hcm_config:delhiPoliceHcmProfile||undefined};
   inputPolicy=getPracticeInputPolicy(practiceInputExam);
   displayMode=resolvePracticeInputMode(practiceInputExam,mode==='practice'?displayMode:inputPolicy.examMode,mode);
