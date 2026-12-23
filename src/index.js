@@ -8,17 +8,23 @@ import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluat
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping, validateDelhiPoliceHcmPassage } from './delhi-police-hcm-config.js';
+import { getUpPoliceTypingProfile, evaluateUpPoliceTyping, validateUpPoliceTypingPassage } from './up-police-typing-config.js';
 import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping, validateDelhiPoliceAwotpoPassage } from './delhi-police-awotpo-config.js';
 import { getNativeExamProfile, evaluateNativeExamTyping, validateNativeExamPassage } from './native-exam-profiles.js';
 import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
 import { getPracticeInputPolicy } from './practice-profile-policy.js';
 import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from './timed-session-policy.js';
 
-const isApprovedExamProfileCode = code => Boolean(
-  getNativeExamProfile(String(code || '').trim().toUpperCase())
-  || getDelhiPoliceHcmProfile(String(code || '').trim().toUpperCase())
-  || getDelhiPoliceAwotpoProfile(String(code || '').trim().toUpperCase())
-);
+const isApprovedExamProfileCode = code => {
+  const normalized = String(code || '').trim().toUpperCase();
+  return Boolean(
+    getNativeExamProfile(normalized)
+    || getAiimsCreProfile(normalized)
+    || getAhcTypingProfile(normalized)
+    || getDelhiPoliceHcmProfile(normalized)
+    || getUpPoliceTypingProfile(normalized)
+  );
+};
 
 const app = new Hono();
 
@@ -385,6 +391,8 @@ function validateExamPassageRules(exam, content, format, formatterConfig) {
   }
   const ahcError = validateAhcTypingPassage(exam, content, format, formatterConfig);
   if (ahcError) return ahcError;
+  const upPoliceError = validateUpPoliceTypingPassage(exam, content, format);
+  if (upPoliceError) return upPoliceError;
   const nativeError = validateNativeExamPassage(exam, content, format);
   if (nativeError) return nativeError;
   return validateConfiguredTimedPracticePassage(exam, content, format, formatterConfig);
@@ -1788,6 +1796,7 @@ app.get('/api/exams', async (c) => {
     const config = getAiimsCreProfile(exam);
     const ahcConfig = getAhcTypingProfile(exam);
     const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
+    const upPoliceConfig = getUpPoliceTypingProfile(exam);
     const nativeExamConfig = getNativeExamProfile(exam);
     return {
       ...exam,
@@ -1808,7 +1817,8 @@ app.get('/api/exams', async (c) => {
         }
       } : {}),
       ...(ahcConfig ? { ahc_typing_config: { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode } } : {}),
-      ...(delhiPoliceHcmConfig ? { delhi_police_hcm_config: { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode } } : {})
+      ...(delhiPoliceHcmConfig ? { delhi_police_hcm_config: { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode } } : {}),
+      ...(upPoliceConfig ? { up_police_typing_config: { ...upPoliceConfig, duration_seconds: upPoliceConfig.durationSeconds, minimum_net_wpm: upPoliceConfig.minimumNetWpm, accuracy_threshold: upPoliceConfig.accuracyThreshold, target_words: upPoliceConfig.targetWords, keyboard_options: upPoliceConfig.keyboardOptions } } : {})
     };
   });
   return c.json({ success: true, exams: items });
@@ -1822,10 +1832,12 @@ app.get('/api/exams/:code', async (c) => {
   const config = getAiimsCreProfile(exam);
   const ahcConfig = getAhcTypingProfile(exam);
   const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
+  const upPoliceConfig = getUpPoliceTypingProfile(exam);
   const nativeExamConfig = getNativeExamProfile(exam);
   if (nativeExamConfig) exam.native_exam_config = nativeExamConfig;
   if (delhiPoliceHcmConfig) exam.delhi_police_hcm_config = { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode };
   if (ahcConfig) exam.ahc_typing_config = { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode };
+  if (upPoliceConfig) exam.up_police_typing_config = { ...upPoliceConfig, duration_seconds: upPoliceConfig.durationSeconds, minimum_net_wpm: upPoliceConfig.minimumNetWpm, accuracy_threshold: upPoliceConfig.accuracyThreshold, target_words: upPoliceConfig.targetWords, keyboard_options: upPoliceConfig.keyboardOptions };
   if (config) exam.aiims_cre_config = {
     ...config,
     duration_seconds: config.durationSeconds,
@@ -1875,6 +1887,7 @@ app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) =
   ).bind(data.examId).first();
   if (!exam || !isApprovedExamProfileCode(exam.code)) return c.json({ error: 'Active approved examination not found.' }, 404);
   const aiimsConfig = getAiimsCreProfile(exam);
+  const upPoliceConfig = getUpPoliceTypingProfile(exam);
   const nativeExamConfig = getNativeExamProfile(exam);
   const allowedKeyboards = nativeExamConfig?.keyboardOptions?.length
     ? nativeExamConfig.keyboardOptions
@@ -2157,6 +2170,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const transcript = String(typedText);
   const aiimsProfile = getAiimsCreProfile(record);
   const ahcProfile = getAhcTypingProfile(record);
+  const upPoliceProfile = getUpPoliceTypingProfile(record);
   const delhiPoliceHcmProfile = getDelhiPoliceHcmProfile(record);
   const delhiPoliceAwotpoProfile = getDelhiPoliceAwotpoProfile(record);
   const nativeExamProfile = getNativeExamProfile(record);
@@ -2184,6 +2198,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
         durationSeconds: aiimsProfile.durationSeconds,
         penaltyStrokesPerMistake: aiimsProfile.penaltyStrokesPerMistake
       }), record)
+    : upPoliceProfile
+    ? evaluateUpPoliceTyping({ analysis, durationSeconds: Number(record.time_taken) || upPoliceProfile.durationSeconds, profile: upPoliceProfile })
     : nativeExamProfile
     ? evaluateNativeExamTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || nativeExamProfile.durationSeconds, profile: nativeExamProfile, candidateCategory: record.candidate_category || record.category || 'UR' })
     : evaluateTyping({
