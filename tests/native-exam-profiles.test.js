@@ -155,6 +155,10 @@ test('CAPF force-specific input modes flow into the timed simulator policy', () 
   assert.equal(getPracticeInputPolicy({code:'CAPF_DIRECT_2024_BSF_HCM_EN'}).examMode,'paper-to-screen');
   assert.equal(getPracticeInputPolicy({code:'CAPF_DIRECT_2024_CISF_HCM_EN'}).examMode,'screen-to-screen');
   assert.equal(getPracticeInputPolicy({code:'CAPF_DIRECT_2024_ITBP_HCM_EN'}).examMode,'screen-to-screen');
+  const ssbPolicy=getPracticeInputPolicy({code:'CAPF_DIRECT_2024_SSB_HCM_EN'});
+  assert.equal(ssbPolicy.examMode,'screen-to-screen');
+  assert.deepEqual(ssbPolicy.allowedModes,['screen-to-screen','paper-to-screen']);
+  assert.equal(ssbPolicy.userMayChoose,true);
   const rows=getEvaluationPresentation({code:'CAPF_DIRECT_2024_ITBP_HCM_EN'});
   assert.ok(rows.some(([label,value])=>label==='Force preset'&&value.includes('word Backspace')));
 });
