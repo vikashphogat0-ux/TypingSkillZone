@@ -2010,7 +2010,14 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
         }, 409);
       }
       authoritative = deriveSavedAttemptMetrics(
-        { ...currentSession, time_taken: elapsedSeconds },
+        {
+          ...currentSession,
+          time_taken: elapsedSeconds,
+          input_metrics: JSON.stringify({
+            ...(data.inputMetrics || {}),
+            retypePasses: Number(data.inputMetrics?.retypePasses) || 0
+          })
+        },
         currentSession.reference_text,
         data.typedText
       );
@@ -2037,6 +2044,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
     deletePresses: data.inputMetrics.deletePresses,
     enterPresses: data.inputMetrics.enterPresses,
     tabPresses: data.inputMetrics.tabPresses,
+    retypePasses: Number(data.inputMetrics.retypePasses) || 0,
     displayMode: data.inputMetrics.displayMode || null,
     attemptMode: currentSession.attempt_mode
   } : {};
