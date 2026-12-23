@@ -302,7 +302,7 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
     const code = 'CAPF_DIRECT_2024_' + force + '_' + (force === 'AR' ? 'HAV_CLERK' : 'HCM') + '_' + language;
     const keyboardOptions = !hindi
       ? ['English (US)']
-      : force === 'SSB'
+      : force === 'CRPF'
         ? ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010']
         : ['Mangal InScript', 'Remington GAIL'];
     nativeProfiles[code] = freezeProfile({
@@ -321,8 +321,8 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       defaultFontFamily: hindi ? 'mangal' : 'times-new-roman',
       fontFamilyLocked: hindi || force === 'SSB',
       keyboardPolicy: hindi
-        ? force === 'SSB'
-          ? 'Mangal font with Inscript and Remington GAIL; Kruti Dev 010 is an additional SSB option.'
+        ? force === 'CRPF'
+          ? 'Mangal font with Inscript and Remington GAIL; Kruti Dev 010 is an additional CRPF option.'
           : 'Mangal font with Inscript and Remington GAIL options.'
         : 'English QWERTY keyboard.',
       passageFormats: preset.passageFormats || ['paragraph', 'continuous'],
