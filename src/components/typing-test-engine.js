@@ -838,8 +838,8 @@ async function loadTest(){
       ? upPoliceProfile.minimumNetWpm+' net WPM'
       : nativeExamProfile?.minimumNetWpm
       ? nativeExamProfile.minimumNetWpm+' net WPM'
-      : (aiimsCreProfile&&aiimsCreProfile.minimumKeystrokesPerHour
-        ? aiimsCreProfile.minimumKeystrokesPerHour.toLocaleString('en-IN')+' KDPH'
+      : (aiimsCreProfile&&aiimsCreProfile.minimumNetKeystrokesPerHour
+        ? aiimsCreProfile.minimumNetKeystrokesPerHour.toLocaleString('en-IN')+' net KDPH'
         : null),
    minAccuracy:nativeExamProfile?.minimumAccuracy??(upPoliceProfile?.accuracyThreshold??((aiimsCreProfile||ahcTypingProfile)?0:Number(passage.passing_accuracy||0))),
    backspaceRule:nativeExamProfile?.backspaceRule||'full',blockDoubleSpaces:nativeExamProfile?.blockDoubleSpaces===true,paragraphSeparatorKey:nativeExamProfile?.paragraphSeparatorKey||null,
