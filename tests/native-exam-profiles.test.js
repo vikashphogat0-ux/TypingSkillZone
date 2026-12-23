@@ -311,9 +311,12 @@ test('RRB retyping is available within one session and included in server-side s
 
 test('native timed session policy reads exact durations from each profile', () => {
   const ssc = resolveTimedSessionPolicy({exam:{code:'SSC_CHSL_2025_LDC_JSA_EN'},attemptMode:'exam'});
-  const rrb = resolveTimedSessionPolicy({exam:{code:'RRB_NTPC_2025_CBTST_HI'},attemptMode:'exam'});
+  const rrb = resolveTimedSessionPolicy({exam:{code:'RRB_NTPC_2024_CBTST_UG_HI'},attemptMode:'exam'});
+  const currentRrb = resolveTimedSessionPolicy({exam:{code:'RRB_NTPC_2025_CBTST_HI'},attemptMode:'exam'});
   const capf = resolveTimedSessionPolicy({exam:{code:'CAPF_LDCE_2024_CISF_HCM_EN'},attemptMode:'exam'});
   assert.equal(ssc.durationSeconds,600);
   assert.equal(rrb.durationSeconds,600);
+  assert.equal(currentRrb.isTimed,false);
+  assert.equal(currentRrb.attemptMode,'practice');
   assert.equal(capf.durationSeconds,600);
 });
