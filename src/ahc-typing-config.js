@@ -4,21 +4,21 @@ export const AHC_TYPING_PROFILES = Object.freeze({
     durationSeconds: 600, targetWords: 300, minimumNetWpm: 30, maximumMarks: 25, minimumMarks: 10,
     keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
-    backspaceAllowed: true, inputMode: 'screen-to-screen', shorthandComponent: null
+    backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, languageChoiceLocked: true, editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied AHC profile; disabled as simulator defaults.', inputMode: 'screen-to-screen', shorthandComponent: null
   }),
   AHC_JA_PA_HI_MANGAL: Object.freeze({
     group: 'AHC Group C', posts: ['Junior Assistant', 'Paid Apprentice'], language: 'Hindi',
     durationSeconds: 600, targetWords: 250, minimumNetWpm: 25, maximumMarks: 25, minimumMarks: 10,
     keyboardOptions: ['Mangal Inscript'], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
-    backspaceAllowed: true, inputMode: 'screen-to-screen', shorthandComponent: null
+    backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, languageChoiceLocked: true, editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied AHC profile; disabled as simulator defaults.', inputMode: 'screen-to-screen', shorthandComponent: null
   }),
   AHC_STENO_EN: Object.freeze({
     group: 'AHC Stenographer Grade III', posts: ['Stenographer Grade III'], language: 'English',
     durationSeconds: 600, targetWords: 300, minimumNetWpm: 30, maximumMarks: 25, minimumMarks: 10,
     keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
-    backspaceAllowed: true, inputMode: 'screen-to-screen',
+    backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, languageChoiceLocked: true, editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied AHC profile; disabled as simulator defaults.', inputMode: 'screen-to-screen',
     shorthandComponent: { status: 'pending', maximumMarks: 50 }
   }),
   AHC_STENO_HI_MANGAL: Object.freeze({
@@ -26,7 +26,7 @@ export const AHC_TYPING_PROFILES = Object.freeze({
     durationSeconds: 600, targetWords: 250, minimumNetWpm: 25, maximumMarks: 25, minimumMarks: 10,
     keyboardOptions: ['Mangal Inscript'], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
-    backspaceAllowed: true, inputMode: 'screen-to-screen',
+    backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, languageChoiceLocked: true, editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied AHC profile; disabled as simulator defaults.', inputMode: 'screen-to-screen',
     shorthandComponent: { status: 'pending', maximumMarks: 50 }
   }),
   AHC_RO_ARO_EN: Object.freeze({
@@ -34,14 +34,14 @@ export const AHC_TYPING_PROFILES = Object.freeze({
     durationSeconds: 1200, targetWords: 500, minimumNetWpm: 25, maximumMarks: 50, minimumMarks: 25,
     keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
-    backspaceAllowed: true, inputMode: 'screen-to-screen', shorthandComponent: null
+    backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, languageChoiceLocked: true, editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied AHC profile; disabled as simulator defaults.', inputMode: 'screen-to-screen', shorthandComponent: null
   }),
   AHC_COMPUTER_ASSISTANT_EN: Object.freeze({
     group: 'AHC High Court Cadre', posts: ['Computer Assistant'], language: 'English',
     durationSeconds: 1200, targetWords: 500, minimumNetWpm: 25, maximumMarks: 50, minimumMarks: 25,
     keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
-    backspaceAllowed: true, inputMode: 'screen-to-screen', shorthandComponent: null
+    backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, languageChoiceLocked: true, editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied AHC profile; disabled as simulator defaults.', inputMode: 'screen-to-screen', shorthandComponent: null
   })
 });
 
