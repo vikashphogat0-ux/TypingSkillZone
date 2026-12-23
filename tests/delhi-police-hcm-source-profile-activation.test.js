@@ -100,7 +100,7 @@ test('Delhi Police HCM activates user-supplied practice rules while official sco
       nativePracticeEngine: true,
       nativePracticeProfiles: [{ code: language === 'Hindi' ? 'DELHI_POLICE_HCM_HI' : 'DELHI_POLICE_HCM_EN' }],
       ar_practice_configuration: config,
-      official_rules: { status: 'official_2025_notice_scoring_verified_simulator_controls_provisional', verification_scope: 'notice_reference_only_scoring_rules_not_verified' }
+      official_rules: { status: 'official_2025_notice_scoring_verified_simulator_controls_provisional', verification_scope: 'typing_duration_speed_passage_marks_and_mistake_formula' }
     });
     assert.equal(compatibility.canActivate, true, slug);
     assert.equal(compatibility.activationMode, 'native_delhi_police_hcm');
@@ -149,12 +149,12 @@ test('Admin profile screen exposes native HCM configuration and save workflow', 
 
 test('Delhi Police HCM notice-reference migration preserves existing source data', async () => {
   const migration = await read('migrations/0025_delhi_police_hcm_notice_reference_provenance.sql');
-  assert.match(migration, /official_notice_linked_scoring_rules_not_verified/);
+  assert.match(migration, /official_2025_notice_scoring_verified_simulator_controls_provisional/);
   assert.match(migration, /official_notice_url/);
   assert.match(migration, /scoring_rules_not_verified/);
   assert.match(migration, /official_2025_scoring_verified_simulator_controls_provisional/);
   assert.match(migration, /keyboard_layout_status/);
-  assert.match(migration, /DELHI_POLICE_HCM_TYPING_SIMULATOR_POLICY_V1/);
+  assert.match(migration, /DELHI_POLICE_HCM_TYPING_OFFICIAL_2025_POLICY_V1/);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
 });
 
