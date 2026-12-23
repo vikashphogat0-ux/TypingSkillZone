@@ -24,8 +24,8 @@ const nativeProfiles = {
   SSC_CHSL_2025_LDC_JSA_EN: freezeProfile({
     code: 'SSC_CHSL_2025_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2025 — LDC/JSA English', language: 'English', recruitmentCycle: 'CHSLE 2025',
-    profileVersion: 1, durationSeconds: 600, minimumNetWpm: 35,
-    speedBasis: 'typed_words_per_minute', maximumErrorPercentage: 7,
+    profileVersion: 1, durationSeconds: 600, minimumWpm: 35,
+    speedBasis: 'gross_typed_words_per_minute', maximumErrorPercentage: 7,
     errorLimitsByCategory: SSC_CATEGORY_LIMITS, errorFormula: 'full_plus_half_over_two_divided_by_master_words',
     keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
     keyboardPolicy: 'simulator_default; notice does not prescribe physical keyboard model',
@@ -40,8 +40,8 @@ const nativeProfiles = {
   SSC_CHSL_2025_LDC_JSA_HI: freezeProfile({
     code: 'SSC_CHSL_2025_LDC_JSA_HI', family: 'SSC', authority: 'Staff Selection Commission',
     name: 'SSC CHSL 2025 — LDC/JSA Hindi', language: 'Hindi', recruitmentCycle: 'CHSLE 2025',
-    profileVersion: 1, durationSeconds: 600, minimumNetWpm: 30,
-    speedBasis: 'typed_words_per_minute', maximumErrorPercentage: 7,
+    profileVersion: 1, durationSeconds: 600, minimumWpm: 30,
+    speedBasis: 'gross_typed_words_per_minute', maximumErrorPercentage: 7,
     errorLimitsByCategory: SSC_CATEGORY_LIMITS, errorFormula: 'full_plus_half_over_two_divided_by_master_words',
     keyboardOptions: ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010'],
     defaultKeyboard: null, keyboardPolicy: 'simulator choices only; exact SSC Hindi layout/font not stated in 2025 notice',
@@ -258,7 +258,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     speedGateMet = grossWPM >= profile.minimumNetWpm;
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
-    requiredSpeed = profile.minimumNetWpm;
+    requiredSpeed = profile.minimumWpm;
   } else if (profile.scoringStrategy === 'ssc_deo_keystroke_error_percentage_v1' || profile.scoringStrategy === 'ssc_deo_keystroke_speed_v1') {
     const characterStats = analysis.characterStats || {};
     const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
