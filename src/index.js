@@ -2236,6 +2236,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     minimum_net_wpm: score.minimumNetWPM ?? null,
     minimum_wpm: score.minimumWPM ?? null,
     minimum_keystrokes_per_hour: score.minimumKeystrokesPerHour ?? null,
+    minimum_net_keystrokes_per_hour: score.minimumNetKeystrokesPerHour ?? null,
     category_used: score.categoryUsed ?? null,
     retype_passes: retypePasses,
     marks_obtained: score.marksObtained ?? null,
