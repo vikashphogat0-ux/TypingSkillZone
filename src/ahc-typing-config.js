@@ -29,9 +29,15 @@ export const AHC_TYPING_PROFILES = Object.freeze({
     backspaceAllowed: true, inputMode: 'screen-to-screen',
     shorthandComponent: { status: 'pending', maximumMarks: 50 }
   }),
-  AHC_RO_ARO_CA_EN: Object.freeze({
-    group: 'AHC High Court Cadre',
-    posts: ['Review Officer', 'Assistant Review Officer', 'Computer Assistant'], language: 'English',
+  AHC_RO_ARO_EN: Object.freeze({
+    group: 'AHC High Court Cadre', posts: ['Review Officer', 'Assistant Review Officer'], language: 'English',
+    durationSeconds: 1200, targetWords: 500, minimumNetWpm: 25, maximumMarks: 50, minimumMarks: 25,
+    keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
+    wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
+    backspaceAllowed: true, inputMode: 'screen-to-screen', shorthandComponent: null
+  }),
+  AHC_COMPUTER_ASSISTANT_EN: Object.freeze({
+    group: 'AHC High Court Cadre', posts: ['Computer Assistant'], language: 'English',
     durationSeconds: 1200, targetWords: 500, minimumNetWpm: 25, maximumMarks: 50, minimumMarks: 25,
     keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
