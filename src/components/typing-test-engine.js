@@ -67,7 +67,7 @@ if(examActionFooter&&elements.submitTest){
  retypePassageButton.hidden=true;
  examActionFooter.insertBefore(retypePassageButton,elements.submitTest);
  retypePassageButton.addEventListener('click',()=>{
-  if(state.status!=='running'||!testConfig?.nativeExamConfig?.retypeAllowed)return;
+  if(state.status!=='running'||!testConfig?.retypeAllowed)return;
   const check=analyzeTyping(passageContent,state.typedText);
   if(check.wordStats.unattemptedWords>0||check.wordStats.attemptedReferenceWords<check.wordStats.referenceWords){
    toast('Complete the full passage once before restarting it.');
@@ -487,7 +487,7 @@ function calculateResults(){
 }
 function updateStats(){
  const typedLength=units(state.typedText).length;
- if(retypePassageButton&&testConfig?.nativeExamConfig?.retypeAllowed){
+ if(retypePassageButton&&testConfig?.retypeAllowed){
   if(state.typedText!==lastRetypeCheckText){
    lastRetypeCheckText=state.typedText;
    if(state.typedText.trim()){
@@ -842,6 +842,7 @@ async function loadTest(){
         ? aiimsCreProfile.minimumNetKeystrokesPerHour.toLocaleString('en-IN')+' net KDPH'
         : null),
    minAccuracy:nativeExamProfile?.minimumAccuracy??(upPoliceProfile?.accuracyThreshold??((aiimsCreProfile||ahcTypingProfile)?0:Number(passage.passing_accuracy||0))),
+   retypeAllowed:nativeExamProfile?.retypeAllowed===true||delhiPoliceHcmProfile?.retypeAllowed===true,
    backspaceRule:nativeExamProfile?.backspaceRule||'full',blockDoubleSpaces:nativeExamProfile?.blockDoubleSpaces===true,paragraphSeparatorKey:nativeExamProfile?.paragraphSeparatorKey||null,
    maxErrors:(aiimsCreProfile||ahcTypingProfile)?null:(passage.max_errors===null?null:Number(passage.max_errors)),
    backspaceAllowed:nativeExamProfile?nativeExamProfile.backspaceRule!=='disabled':(delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?true:(aiimsCreProfile||ahcTypingProfile)?(ahcTypingProfile?.backspaceAllowed??aiimsCreProfile.backspaceAllowed)!==false:Number(passage.backspace_allowed)!==0,deleteAllowed:nativeExamProfile?nativeExamProfile.deleteAllowed:(delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?true:Number(passage.delete_allowed)===1,
