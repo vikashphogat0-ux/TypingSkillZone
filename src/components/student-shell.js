@@ -23,4 +23,5 @@ $('#student-logout')?.addEventListener('click',async()=>{
  location.assign('/login');
 });
 window.TSZStudent={api,showNotice,token};
+window.dispatchEvent(new Event('tsz-student-shell-ready'));
 })();
