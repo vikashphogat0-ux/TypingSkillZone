@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import {
   APPROVED_NATIVE_EXAM_PROFILE_CODES,
@@ -158,6 +159,27 @@ test('CAPF direct profiles preserve force-specific Backspace and the supplied pa
     assert.equal(hi.minimumPassageWords,300);
     assert.match(en.editingControlsStatus,/not specified/);
   }
+});
+
+test('CAPF joint Hindi and English keyboard/font rules match the supplied matrix', () => {
+  const hindi=getNativeExamProfile('CAPF_JOINT_HCM_HI');
+  const english=getNativeExamProfile('CAPF_JOINT_HCM_EN');
+  assert.deepEqual(hindi.keyboardOptions,['Mangal InScript','Remington GAIL']);
+  assert.equal(hindi.defaultKeyboard,'Mangal InScript');
+  assert.deepEqual(hindi.fontFamilyOptions,['mangal']);
+  assert.deepEqual(english.fontFamilyOptions,['times-new-roman','arial']);
+  assert.equal(english.defaultFontFamily,'times-new-roman');
+});
+
+test('CAPF Times New Roman and Mangal font choices are supported in admin and timed typing UI', () => {
+  const html=readFileSync(new URL('../admin-passages.html',import.meta.url),'utf8');
+  const admin=readFileSync(new URL('../src/components/admin-passages.js',import.meta.url),'utf8');
+  const engine=readFileSync(new URL('../src/components/typing-test-engine.js',import.meta.url),'utf8');
+  const api=readFileSync(new URL('../src/index.js',import.meta.url),'utf8');
+  assert.match(html,/value="times-new-roman">Times New Roman/);
+  assert.match(admin,/native\?\.family==='CAPF'/);
+  assert.match(engine,/times-new-roman/);
+  assert.match(api,/times-new-roman/);
 });
 
 test('CAPF five-percent forgiveness retains its fractional allowance instead of rounding it down', () => {
