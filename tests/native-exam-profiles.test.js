@@ -27,13 +27,25 @@ const analysis = ({
 
 test('native catalogue contains only SSC, Railway and CAPF; Delhi Police remains dedicated', () => {
   const profiles = Object.values(NATIVE_EXAM_PROFILES);
-  assert.equal(profiles.length, 40);
+  assert.equal(profiles.length, 42);
   assert.deepEqual(new Set(profiles.map(profile => profile.family)), new Set(['SSC', 'RAILWAY', 'CAPF']));
   assert.ok(profiles.every(profile => profile.profileVersion === 1));
   assert.ok(profiles.every(profile => profile.sourceUrl && profile.sourceStatus));
   assert.equal(getDelhiPoliceHcmProfile('DELHI_POLICE_HCM_EN').durationSeconds, 600);
   assert.equal(getNativeExamProfile('BHU_JUNIOR_CLERK_EN'), null);
   assert.equal(getNativeExamProfile('BIHAR_JEEVIKA_OFFICE_ASSISTANT_EN'), null);
+});
+
+test('SSC CGL 2026 DEST is practice-only until regional qualifying rules are published', () => {
+  const standard = getNativeExamProfile('SSC_CGL_2026_DEST_EN');
+  const scribe = getNativeExamProfile('SSC_CGL_2026_DEST_EN_SCRIBE');
+  assert.equal(standard.durationSeconds,900);
+  assert.equal(standard.targetPassageKeystrokes.min,2000);
+  assert.equal(standard.practiceOnly,true);
+  assert.match(standard.qualificationStatus,/pending_region_specific/);
+  assert.equal(scribe.durationSeconds,1200);
+  assert.equal(scribe.scribeAccommodation,true);
+  assert.equal(scribe.eligibilityRequired,true);
 });
 
 test('SSC CHSL scribe variants enforce separate official compensatory durations', () => {
