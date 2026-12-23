@@ -18,7 +18,6 @@ const profile = value => Object.freeze({
   pasteDisabled: true,
   editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied UP Police instructions; disabled as simulator defaults. Copy/paste is disabled.',
   passageFormats: Object.freeze(['normal', 'continuous', 'paragraph', 'tabbed']),
-  minimumPassageWords: value.language === 'Hindi' ? 375 : 450,
   keyboardOptions: Object.freeze(value.language === 'English' ? ['English (US)'] : []),
   keyboardLockedAtStart: true,
   languageChoiceLocked: true,
