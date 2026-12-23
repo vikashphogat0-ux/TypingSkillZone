@@ -5,7 +5,6 @@ import { z } from 'zod';
 import { createDb } from './db.js';
 import { authMiddleware, adminMiddleware, signJWT } from './middleware/auth.js';
 import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluator.js';
-import { registerArExamProfileRoutes } from './routes/ar-exam-profiles.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping, validateDelhiPoliceHcmPassage } from './delhi-police-hcm-config.js';
@@ -2488,7 +2487,6 @@ const pageAliases = {
   '/admin/institutes': '/admin-institutes.html',
   '/admin/exams': '/admin-exams.html',
   '/admin/exam-profiles': '/admin-exam-profiles.html',
-  '/admin/exam-profile-configuration': '/admin-ar-exam-profiles.html',
   '/admin/passages': '/admin-passages.html',
   '/admin/roles': '/admin-roles.html',
   '/admin/content': '/admin-content.html',
@@ -2517,7 +2515,6 @@ app.get('/admin/content/:section', (c) => serveStaticPage(c, '/admin-content.htm
 app.get('/faq', (c) => c.redirect('/#home-faq-title', 302));
 app.get('/about', (c) => serveStaticPage(c, '/about.html'));
 app.get('/exams/:examCode', (c) => serveStaticPage(c, '/exam-detail.html', { code: c.req.param('examCode') }));
-app.get('/exam-profiles/:slug', (c) => serveStaticPage(c, '/ar-exam-profile.html', { slug: c.req.param('slug') }));
 app.get('/test/:profileId/next', (c) => c.redirect('/passages?profileId=' + encodeURIComponent(c.req.param('profileId')), 302));
 app.get('/test/:profileId/:passageId', (c) => {
   const profileId = c.req.param('profileId');
@@ -2549,7 +2546,6 @@ app.patch('/api/institutes/:instituteId', zValidator('json', instituteUpdateSche
   const institute = await c.get('db').prepare('SELECT * FROM institutes WHERE id = ?').bind(instituteId).first();
   return c.json({ success: true, institute });
 });
-registerArExamProfileRoutes(app, { authMiddleware, adminMiddleware, zValidator, z });
 
 app.onError((error, c) => {
   console.error('Worker request failed:', error);
