@@ -9,7 +9,7 @@ test('AHC public catalogue is served through approved examination profiles', asy
   assert.match(api,/filter\(exam => isApprovedExamProfileCode\(exam\.code\)\)/);
   assert.match(api,/ahc_typing_config/);
   assert.doesNotMatch(api,/registerArExamProfileRoutes|\/api\/popular-exams/);
-  assert.equal(Object.keys(AHC_TYPING_PROFILES).length,5);
+  assert.equal(Object.keys(AHC_TYPING_PROFILES).length,6);
 });
 
 test('AHC migration reactivates only the document-listed AHC practice codes', async () => {
