@@ -27,7 +27,7 @@ const analysis = ({
 
 test('native catalogue contains only SSC, Railway and CAPF; Delhi Police remains dedicated', () => {
   const profiles = Object.values(NATIVE_EXAM_PROFILES);
-  assert.equal(profiles.length, 42);
+  assert.equal(profiles.length, 44);
   assert.deepEqual(new Set(profiles.map(profile => profile.family)), new Set(['SSC', 'RAILWAY', 'CAPF']));
   assert.ok(profiles.every(profile => profile.profileVersion === 1));
   assert.ok(profiles.every(profile => profile.sourceUrl && profile.sourceStatus));
@@ -190,15 +190,27 @@ test('RRB NTPC English and Hindi enforce passage minima, 5 percent relaxation an
   assert.equal(incomplete.qualified,false);
   assert.equal(hi.minimumNetWpm,25);
   assert.equal(en.warmupSeconds,60);
-  assert.equal(en.breakSeconds,60);
+  assert.equal(en.breakSeconds,30);
   const currentEn = getNativeExamProfile('RRB_NTPC_2025_CBTST_EN');
   const currentHi = getNativeExamProfile('RRB_NTPC_2025_CBTST_HI');
   assert.equal(currentEn.minimumNetWpm,30);
   assert.equal(currentHi.minimumNetWpm,25);
   assert.equal(currentEn.breakSeconds,300);
   assert.equal(currentEn.retypeAllowed,true);
+  assert.equal(currentEn.practiceOnly,true);
   assert.equal(currentEn.currentCycleNote.includes('specific to the 2025 NTPC recruitment cycle'),true);
   assert.equal(en.retypeAllowed,true);
+});
+
+test('RRB NTPC CEN 06/2024 undergraduate has its own official five-minute break profile', () => {
+  const en = getNativeExamProfile('RRB_NTPC_2024_CBTST_UG_EN');
+  const hi = getNativeExamProfile('RRB_NTPC_2024_CBTST_UG_HI');
+  assert.equal(en.recruitmentCycle,'CEN 06/2024 Undergraduate');
+  assert.equal(en.breakSeconds,300);
+  assert.equal(hi.breakSeconds,300);
+  assert.equal(en.minimumNetWpm,30);
+  assert.equal(hi.minimumNetWpm,25);
+  assert.match(en.sourceUrl,/Special%20Instructions%20to%20CBTST/);
 });
 
 test('CAPF LDCE uses 35/30 WPM, 10 percent allowance and ten-word excess penalty', () => {
