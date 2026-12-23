@@ -29,6 +29,9 @@ test('Delhi Police AWO/TPO 2025 profile uses the official English word-processin
   assert.equal(profile.qualificationOnly, true);
   assert.equal(profile.language, 'English');
   assert.equal(profile.sourceStatus, 'official_ssc_dphct_2025_notice_verified_paragraph_9');
+  assert.equal(profile.minimumKeystrokes,1000);
+  assert.equal(profile.minimumPassageWords,undefined);
+  assert.equal(profile.maximumErrorsExclusive,undefined);
   assert.equal(getDelhiPoliceAwotpoProfile('DELHI_POLICE_HCM_EN'), null);
 });
 
@@ -91,6 +94,8 @@ test('AWO/TPO D1 seed stores its cycle, source and qualifying-only policy', asyn
   assert.match(migration, /DELHI_POLICE_HC_AWOTPO_2025_EN/);
   assert.match(migration, /minimum_key_depressions/);
   assert.match(migration, /error_policy_status/);
+  assert.match(migration, /official_ssc_dphct_2025_notice_verified_paragraph_9/);
+  assert.doesNotMatch(migration, /exact_passage_words|maximum_errors_exclusive/);
   assert.match(migration, /Notice_of_DPHCT_2025\.pdf/);
   assert.match(migration, /"qualification":"qualifying_only"/);
 });
