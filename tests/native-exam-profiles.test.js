@@ -396,3 +396,13 @@ test('simple exam admin editor reads and saves dedicated profile rules as JSON',
   assert.match(studentProfiles, /href="\/admin\/exams">Manage examination rules/);
   assert.doesNotMatch(studentProfiles, /admin\/exam-profile-configuration/);
 });
+
+
+test('public and admin APIs expose only the approved individual exam profile catalogue', async () => {
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(api, /const isApprovedExamProfileCode = code => Boolean/);
+  assert.match(api, /filter\(exam => isApprovedExamProfileCode\(exam\.code\)\)/);
+  assert.match(api, /Only approved SSC, Delhi Police, Railway and CAPF exam profiles can be created/);
+  assert.match(api, /Only approved SSC, Delhi Police, Railway and CAPF exam profiles can be configured or activated/);
+  assert.match(api, /profile\.exam_status === 'active' && isApprovedExamProfileCode\(profile\.exam_code\)/);
+});
