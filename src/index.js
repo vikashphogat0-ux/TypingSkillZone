@@ -1866,8 +1866,9 @@ app.post('/api/student/profiles/ensure', zValidator('json', z.object({ examId: z
   let profile = await db.prepare("SELECT * FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, examId).first();
   if (!profile) {
     const aiimsConfig = getAiimsCreProfile(exam);
+    const upPoliceConfig = getUpPoliceTypingProfile(exam);
     const nativeExamConfig = getNativeExamProfile(exam);
-    const defaultKeyboard = nativeExamConfig?.defaultKeyboard || aiimsConfig?.keyboardOptions?.[0]?.replace(/ \(branch-permitted only\)$/i, '') || exam.keyboard;
+    const defaultKeyboard = nativeExamConfig?.defaultKeyboard || aiimsConfig?.keyboardOptions?.[0]?.replace(/ \(branch-permitted only\)$/i, '') || upPoliceConfig?.defaultKeyboard || upPoliceConfig?.keyboardOptions?.[0] || exam.keyboard;
     if (defaultKeyboard.toLowerCase() === 'kruti dev 010') {
       return c.json({ error: 'Kruti Dev 010 requires explicit branch-permission confirmation. Add this profile through the keyboard selection form.' }, 409);
     }
