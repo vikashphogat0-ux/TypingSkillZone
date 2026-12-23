@@ -1890,21 +1890,34 @@ app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) =
   ).bind(data.examId).first();
   if (!exam || !isApprovedExamProfileCode(exam.code)) return c.json({ error: 'Active approved examination not found.' }, 404);
   const aiimsConfig = getAiimsCreProfile(exam);
+  const ahcConfig = getAhcTypingProfile(exam);
+  const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
   const upPoliceConfig = getUpPoliceTypingProfile(exam);
   const nativeExamConfig = getNativeExamProfile(exam);
-  const allowedKeyboards = nativeExamConfig?.keyboardOptions?.length
-    ? nativeExamConfig.keyboardOptions
-    : aiimsConfig?.keyboardOptions?.length
-      ? aiimsConfig.keyboardOptions.map(option => String(option).replace(/ \(branch-permitted only\)$/i, ''))
-      : upPoliceConfig?.keyboardOptions?.length ? upPoliceConfig.keyboardOptions
-        : [String(exam.keyboard)];
-  const keyboardAllowed = allowedKeyboards.some(option => option.toLowerCase() === data.keyboard.toLowerCase());
-  const requiresKrutiBranchPermission = data.keyboard.toLowerCase() === 'kruti dev 010';
+  const keyboardSource = [
+    nativeExamConfig?.keyboardOptions,
+    aiimsConfig?.keyboardOptions,
+    ahcConfig?.keyboardOptions,
+    delhiPoliceHcmConfig?.keyboardOptions,
+    upPoliceConfig?.keyboardOptions
+  ].find(options => Array.isArray(options) && options.length) || [String(exam.keyboard)];
+  const allowedKeyboardOptions = keyboardSource.map(option => {
+    const source = String(option);
+    const suffix = ' (branch-permitted only)';
+    const branchPermittedOnly = source.toLowerCase().endsWith(suffix);
+    return {
+      value: branchPermittedOnly ? source.slice(0, -suffix.length) : source,
+      branchPermittedOnly
+    };
+  });
+  const selectedKeyboardOption = allowedKeyboardOptions.find(option => option.value.toLowerCase() === data.keyboard.toLowerCase());
+  const keyboardAllowed = Boolean(selectedKeyboardOption);
+  const requiresKrutiBranchPermission = selectedKeyboardOption?.branchPermittedOnly === true;
   if (String(exam.language).toLowerCase() !== data.language.toLowerCase() || !keyboardAllowed) {
     return c.json({ error: 'Language and keyboard must match an available examination configuration.' }, 400);
   }
   if (requiresKrutiBranchPermission && data.krutiDevBranchPermitted !== true) {
-    return c.json({ error: 'Kruti Dev 010 may be selected only when your AIIMS branch permits it. Confirm branch permission to continue.' }, 400);
+    return c.json({ error: 'This keyboard layout may be selected only when the relevant exam branch or authority permits it. Confirm permission to continue.' }, 400);
   }
   const existing = await db.prepare("SELECT id FROM student_profiles WHERE user_id = ? AND exam_id = ? AND status = 'active'").bind(userId, data.examId).first();
   if (existing) return c.json({ error: 'An active profile for this examination already exists.' }, 409);
