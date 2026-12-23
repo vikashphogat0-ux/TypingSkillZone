@@ -119,7 +119,7 @@ const nativeProfiles = {
     scoringStrategy: 'ssc_cgl_dest_practice_only_v1', practiceOnly: true, scribeAccommodation: true,
     eligibilityRequired: true,
     qualificationStatus: 'practice_only_pending_region_specific_DEST_evaluation_instructions',
-    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/Notice_of_adv_cgl_2026.pdf',
+    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf',
     sourceStatus: 'official_2026_notice_verified; exact evaluation and qualifying standards delegated to regional instructions'
   }),
   SSC_CHSL_2025_LDC_JSA_EN: freezeProfile({
