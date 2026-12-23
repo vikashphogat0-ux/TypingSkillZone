@@ -670,6 +670,17 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
     requiredSpeed = profile.minimumWpm;
+  } else if (profile.scoringStrategy === 'ssc_cgl_dest_practice_only_v1') {
+    const attemptedFullErrors = Math.max(0, counts.fullErrors - counts.unattemptedWords);
+    errorPercentageValue = errorPercentage(attemptedFullErrors, counts.halfErrors, counts.typedWords || 1);
+    accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
+    netWPM = grossWPM;
+    minimumWordsMet = counts.typedWords > 0;
+    speedGateMet = false;
+    errorGateMet = true;
+    qualified = false;
+    errorCount = attemptedFullErrors + counts.halfErrors / 2;
+    requiredSpeed = null;
   } else if (profile.scoringStrategy === 'ssc_deo_keystroke_error_percentage_v1' || profile.scoringStrategy === 'ssc_deo_keystroke_speed_v1') {
     const characterStats = analysis.characterStats || {};
     const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
