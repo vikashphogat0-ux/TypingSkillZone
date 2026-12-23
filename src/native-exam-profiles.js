@@ -1,139 +1,143 @@
 /**
- * Dedicated, versioned TypingSkillZone profiles for the first ready batch.
- * Official requirements and simulator-only behaviour are kept separate.
- * Recruitment-cycle details must be revised through a new profile version.
+ * Native typing profiles limited to the four currently approved families:
+ * SSC, Delhi Police (dedicated module), RRB/Railway, and CAPF.
+ * Each profile is cycle-scoped. Simulator behaviour is labelled separately
+ * from official recruitment rules.
  */
 const freezeProfile = value => Object.freeze({
   inputMode: 'screen-to-screen',
+  passageFormats: Object.freeze(['paragraph', 'continuous']),
   ...value,
-  keyboardOptions: Object.freeze([...(value.keyboardOptions || [])]),
-  passageFormats: Object.freeze([...(value.passageFormats || [])])
+  keyboardOptions: Object.freeze([...(value.keyboardOptions || [])])
 });
 
-export const NATIVE_EXAM_PROFILES = Object.freeze({
-  BHU_JUNIOR_CLERK_EN: freezeProfile({
-    code: 'BHU_JUNIOR_CLERK_EN', authority: 'Banaras Hindu University',
-    name: 'BHU Junior Clerk — English', language: 'English', recruitmentCycle: '2026 re-test',
-    profileVersion: 1, durationSeconds: 900, mockDurationSeconds: 300, preTestFlow: [{ stage: 'Mock 1', durationSeconds: 300 }, { stage: 'Break', durationSeconds: 300 }, { stage: 'Mock 2', durationSeconds: 300 }, { stage: 'Actual test', durationSeconds: 900 }], passageWordTarget: 600, minimumPassageWords: 450,
-    minimumAttemptedWords: 450, minimumNetWpm: 30, minimumAccuracy: 85,
-    keyboardOptions: ['QWERTY'], defaultKeyboard: 'QWERTY',
-    passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
-    deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'bhu_correct_words_net_wpm_v1', practiceOnly: false,
-    sourceUrl: 'https://bhu.ac.in/Images/files/Revised_SSI_Junior%20Clerk%20Typing%20Re-Test_28th%20Sep%202026.pdf',
-    sourceStatus: 'official_cycle_notice_verified'
-  }),
-  BHU_JUNIOR_CLERK_HI: freezeProfile({
-    code: 'BHU_JUNIOR_CLERK_HI', authority: 'Banaras Hindu University',
-    name: 'BHU Junior Clerk — Hindi', language: 'Hindi', recruitmentCycle: '2026 re-test',
-    profileVersion: 1, durationSeconds: 900, mockDurationSeconds: 300, preTestFlow: [{ stage: 'Mock 1', durationSeconds: 300 }, { stage: 'Break', durationSeconds: 300 }, { stage: 'Mock 2', durationSeconds: 300 }, { stage: 'Actual test', durationSeconds: 900 }], passageWordTarget: 500, minimumPassageWords: 375,
-    minimumAttemptedWords: 375, minimumNetWpm: 25, minimumAccuracy: 85,
-    keyboardOptions: ['Mangal InScript', 'Remington GAIL'],
-    defaultKeyboard: 'Mangal InScript', keyboardLockedAtStart: true,
-    passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
-    deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'bhu_correct_words_net_wpm_v1', practiceOnly: false,
-    sourceUrl: 'https://bhu.ac.in/Images/files/Revised_SSI_Junior%20Clerk%20Typing%20Re-Test_28th%20Sep%202026.pdf',
-    sourceStatus: 'official_cycle_notice_verified'
-  }),
-  BIHAR_JEEVIKA_OFFICE_ASSISTANT_EN: freezeProfile({
-    code: 'BIHAR_JEEVIKA_OFFICE_ASSISTANT_EN', authority: 'Bihar Rural Livelihoods Promotion Society',
-    name: 'Bihar Jeevika Office Assistant — English', language: 'English', recruitmentCycle: '2025 advertisement',
-    profileVersion: 1, durationSeconds: 300, mockDurationSeconds: 120, passageWordTarget: 200, minimumPassageWords: null,
-    minimumAttemptedWords: 200, minimumNetWpm: null, minimumAccuracy: 98.5,
-    keyboardOptions: ['QWERTY'], defaultKeyboard: 'QWERTY',
-    passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full', paragraphSeparatorKey: 'Tab', blockDoubleSpaces: true,
-    deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    maximumMarks: 5, halfMistakeWeight: 0.5,
-    scoringStrategy: 'brlps_word_match_half_mistake_v1', practiceOnly: false,
-    sourceUrl: 'https://www.brlps.in/UplodFiles/Career/Detailed%20Advertisement%202025%20-%20Final%20ONLY%20BPIU%20Level.pdf',
-    sourceStatus: 'official_advertisement_verified', scoringStatus: 'simulator_half_mistake_policy'
-  }),
-  BIHAR_JEEVIKA_OFFICE_ASSISTANT_HI: freezeProfile({
-    code: 'BIHAR_JEEVIKA_OFFICE_ASSISTANT_HI', authority: 'Bihar Rural Livelihoods Promotion Society',
-    name: 'Bihar Jeevika Office Assistant — Hindi', language: 'Hindi', recruitmentCycle: '2025 advertisement',
-    profileVersion: 1, durationSeconds: 300, mockDurationSeconds: 120, passageWordTarget: 150, minimumPassageWords: null,
-    minimumAttemptedWords: 150, minimumNetWpm: null, minimumAccuracy: 98.5,
-    keyboardOptions: ['Mangal Unicode', 'Mangal InScript', 'Remington GAIL'],
-    defaultKeyboard: 'Mangal Unicode', keyboardLockedAtStart: true,
-    passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full', paragraphSeparatorKey: 'Tab', blockDoubleSpaces: true,
-    deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    maximumMarks: 5, halfMistakeWeight: 0.5,
-    scoringStrategy: 'brlps_word_match_half_mistake_v1', practiceOnly: false,
-    sourceUrl: 'https://www.brlps.in/UplodFiles/Career/Detailed%20Advertisement%202025%20-%20Final%20ONLY%20BPIU%20Level.pdf',
-    sourceStatus: 'official_advertisement_verified', scoringStatus: 'simulator_half_mistake_policy'
-  }),
-  BPSSC_STENO_ASI_EN: freezeProfile({
-    code: 'BPSSC_STENO_ASI_EN', authority: 'Bihar Police Subordinate Services Commission',
-    name: 'BPSSC Steno ASI — English', language: 'English', recruitmentCycle: 'Advertisement 01/2024',
-    profileVersion: 1, durationSeconds: 600, passageWordTarget: 300, minimumPassageWords: 300,
-    minimumAttemptedWords: 300, minimumNetWpm: null, minimumWpm: 30, maximumErrorPercentage: 10,
-    keyboardOptions: ['QWERTY'], defaultKeyboard: 'QWERTY',
-    passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
-    deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'bpssc_asi_qualifying_word_error_v1', practiceOnly: false,
-    sourceUrl: 'https://bpssc.bihar.gov.in/Advts/Advt.%20No.-01-2024-Steno%20ASI.pdf',
-    sourceStatus: 'official_speed_and_error_ceilings_verified_error_weighting_unconfirmed', errorWeightingStatus: 'full_word_errors_only_provisional'
-  }),
-  BPSSC_STENO_ASI_HI: freezeProfile({
-    code: 'BPSSC_STENO_ASI_HI', authority: 'Bihar Police Subordinate Services Commission',
-    name: 'BPSSC Steno ASI — Hindi', language: 'Hindi', recruitmentCycle: 'Advertisement 01/2024',
-    profileVersion: 1, durationSeconds: 600, passageWordTarget: 300, minimumPassageWords: 300,
-    minimumAttemptedWords: 300, minimumNetWpm: null, minimumWpm: 30, maximumErrorPercentage: 5,
-    keyboardOptions: ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010'],
-    defaultKeyboard: 'Mangal InScript', keyboardLockedAtStart: true,
-    passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
-    deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'bpssc_asi_qualifying_word_error_v1', practiceOnly: false,
-    sourceUrl: 'https://bpssc.bihar.gov.in/Advts/Advt.%20No.-01-2024-Steno%20ASI.pdf',
-    sourceStatus: 'official_speed_and_error_ceilings_verified_error_weighting_unconfirmed', errorWeightingStatus: 'full_word_errors_only_provisional'
-  }),
-  JKSSB_JUNIOR_ASSISTANT_EN: freezeProfile({
-    code: 'JKSSB_JUNIOR_ASSISTANT_EN', authority: 'Jammu and Kashmir Services Selection Board',
-    name: 'JKSSB Junior Assistant — English', language: 'English', recruitmentCycle: '2026 notice',
-    profileVersion: 1, durationSeconds: 600, passageWordTarget: null, minimumPassageWords: null,
-    minimumAttemptedWords: 1, minimumNetWpm: 35, minimumAccuracy: 90,
-    keyboardOptions: ['QWERTY'], defaultKeyboard: 'QWERTY',
-    passageFormats: ['paragraph', 'continuous'], backspaceRule: 'word',
-    deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'jkssb_ja_net_speed_accuracy_v1', marksScaling: null,
-    practiceOnly: false, sourceUrl: 'https://jkssb.nic.in/',
-    sourceStatus: 'official_speed_accuracy_verified_interface_is_simulator_policy'
-  }),
-  MPSC_GROUP_C_CERT_EN: freezeProfile({
-    code: 'MPSC_GROUP_C_CERT_EN', authority: 'Maharashtra Public Service Commission',
-    name: 'MPSC Group C — English Certificate Practice', language: 'English',
-    recruitmentCycle: 'Certificate preparation only', profileVersion: 1,
-    durationSeconds: 600, passageWordTarget: null, minimumPassageWords: null,
-    minimumAttemptedWords: 1, minimumNetWpm: 40, minimumAccuracy: null,
-    keyboardOptions: ['QWERTY'], defaultKeyboard: 'QWERTY', keyboardPolicy: 'simulator_default_not_official', durationPolicy: 'practice_default_not_official',
-    passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
-    deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'certificate_practice_only_v1', practiceOnly: true,
-    sourceStatus: 'mpsc_typing_test_cancelled_certificate_practice_only'
-  }),
-  MPSC_GROUP_C_CERT_MR: freezeProfile({
-    code: 'MPSC_GROUP_C_CERT_MR', authority: 'Maharashtra Public Service Commission',
-    name: 'MPSC Group C — Marathi Certificate Practice', language: 'Marathi',
-    recruitmentCycle: 'Certificate preparation only', profileVersion: 1,
-    durationSeconds: 600, passageWordTarget: null, minimumPassageWords: null,
-    minimumAttemptedWords: 1, minimumNetWpm: 30, minimumAccuracy: null,
-    keyboardOptions: ['Marathi Unicode'], defaultKeyboard: 'Marathi Unicode', keyboardPolicy: 'simulator_default_not_official', durationPolicy: 'practice_default_not_official',
-    passageFormats: ['paragraph', 'continuous'], backspaceRule: 'full',
-    deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'certificate_practice_only_v1', practiceOnly: true,
-    sourceStatus: 'mpsc_typing_test_cancelled_certificate_practice_only'
-  })
+const SSC_CATEGORY_LIMITS = Object.freeze({
+  UR: 7, EWS: 10, OBC: 10, SC: 10, ST: 10, ESM: 10,
+  OH: 10, HH: 10, VH: 10, 'PWD-OTHERS': 10
 });
+const SSC_DEO_A_CATEGORY_LIMITS = Object.freeze({
+  UR: 5, EWS: 7, OBC: 7, SC: 7, ST: 7, ESM: 7,
+  OH: 7, HH: 7, VH: 7, 'PWD-OTHERS': 7
+});
+
+const nativeProfiles = {
+  SSC_CHSL_2025_LDC_JSA_EN: freezeProfile({
+    code: 'SSC_CHSL_2025_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    name: 'SSC CHSL 2025 — LDC/JSA English', language: 'English', recruitmentCycle: 'CHSLE 2025',
+    profileVersion: 1, durationSeconds: 600, minimumNetWpm: 35,
+    speedBasis: 'typed_words_per_minute', maximumErrorPercentage: 7,
+    errorLimitsByCategory: SSC_CATEGORY_LIMITS, errorFormula: 'full_plus_half_over_two_divided_by_master_words',
+    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+    keyboardPolicy: 'simulator_default; notice does not prescribe physical keyboard model',
+    inputMode: 'screen-to-screen', backspaceRule: 'full', deleteAllowed: true,
+    arrowKeysAllowed: true, pasteDisabled: true, retypeAllowed: false,
+    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'ssc_typing_error_percentage_v1', practiceOnly: false,
+    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2025.pdf',
+    sourceResultUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=HP3uOLH9Wkjv%2BHQvgSUtiYCLBmBRMSJlqqygex3niKzKw95xpT30oEOEK9uH%2Bzrazk7SnbG5xSPNx7y%2BZZZAK4S6at0FGvg%2BHKOLQ1SkfTysbz6f9DQAgEBTTjc0DL6LQOoGXSbFJvF3i4IIW9XQ5w%3D%3D&token=1a4b1ec934259313b0a2c637344984ccc08c0e1f65436a1e80b9fcf88855c9d1',
+    sourceStatus: 'official_2025_notice_and_2025_frta_verified'
+  }),
+  SSC_CHSL_2025_LDC_JSA_HI: freezeProfile({
+    code: 'SSC_CHSL_2025_LDC_JSA_HI', family: 'SSC', authority: 'Staff Selection Commission',
+    name: 'SSC CHSL 2025 — LDC/JSA Hindi', language: 'Hindi', recruitmentCycle: 'CHSLE 2025',
+    profileVersion: 1, durationSeconds: 600, minimumNetWpm: 30,
+    speedBasis: 'typed_words_per_minute', maximumErrorPercentage: 7,
+    errorLimitsByCategory: SSC_CATEGORY_LIMITS, errorFormula: 'full_plus_half_over_two_divided_by_master_words',
+    keyboardOptions: ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010'],
+    defaultKeyboard: null, keyboardPolicy: 'simulator choices only; exact SSC Hindi layout/font not stated in 2025 notice',
+    keyboardLockedAtStart: true, inputMode: 'screen-to-screen', backspaceRule: 'full',
+    deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true, retypeAllowed: false,
+    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'ssc_typing_error_percentage_v1', practiceOnly: false,
+    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2025.pdf',
+    sourceResultUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=HP3uOLH9Wkjv%2BHQvgSUtiYCLBmBRMSJlqqygex3niKzKw95xpT30oEOEK9uH%2Bzrazk7SnbG5xSPNx7y%2BZZZAK4S6at0FGvg%2BHKOLQ1SkfTysbz6f9DQAgEBTTjc0DL6LQOoGXSbFJvF3i4IIW9XQ5w%3D%3D&token=1a4b1ec934259313b0a2c637344984ccc08c0e1f65436a1e80b9fcf88855c9d1',
+    sourceStatus: 'official_2025_notice_and_2025_frta_verified'
+  }),
+  SSC_CHSL_2025_DEO_A_EN: freezeProfile({
+    code: 'SSC_CHSL_2025_DEO_A_EN', family: 'SSC', authority: 'Staff Selection Commission',
+    name: 'SSC CHSL 2025 — DEO Grade A English Skill Test', language: 'English',
+    recruitmentCycle: 'CHSLE 2025', profileVersion: 1, durationSeconds: 900,
+    minimumKeystrokesPerHour: 15000, targetPassageKeystrokes: { min: 3700, max: 4000 },
+    maximumErrorPercentage: 5, errorLimitsByCategory: SSC_DEO_A_CATEGORY_LIMITS,
+    errorFormula: 'full_plus_half_over_two_divided_by_master_words',
+    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+    inputMode: 'paper-to-screen', backspaceRule: 'full', deleteAllowed: true,
+    arrowKeysAllowed: true, pasteDisabled: true, retypeAllowed: false,
+    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'ssc_deo_keystroke_error_percentage_v1', practiceOnly: false,
+    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2025.pdf',
+    sourceResultUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=HP3uOLH9Wkjv%2BHQvgSUtiYCLBmBRMSJlqqygex3niKzKw95xpT30oEOEK9uH%2Bzrazk7SnbG5xSPNx7y%2BZZZAK4S6at0FGvg%2BHKOLQ1SkfTysbz6f9DQAgEBTTjc0DL6LQOoGXSbFJvF3i4IIW9XQ5w%3D%3D&token=1a4b1ec934259313b0a2c637344984ccc08c0e1f65436a1e80b9fcf88855c9d1',
+    sourceStatus: 'official_2025_notice_and_2025_frta_verified'
+  }),
+  RRB_NTPC_2024_CBTST_EN: freezeProfile({
+    code: 'RRB_NTPC_2024_CBTST_EN', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
+    name: 'RRB NTPC 2024 — CBTST English', language: 'English',
+    recruitmentCycle: 'CEN 05/2024 and CEN 06/2024', profileVersion: 1,
+    durationSeconds: 600, minimumNetWpm: 30, minimumAttemptedWords: 300,
+    minimumPassageWords: 300, passageWordTarget: 300, errorRelaxationPercentage: 5,
+    errorFormula: 'full_plus_half_over_two_less_five_percent_of_typed_words',
+    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+    inputMode: 'screen-to-screen', backspaceRule: 'disabled', deleteAllowed: false,
+    arrowKeysAllowed: false, pasteDisabled: true, retypeAllowed: true,
+    retypePolicy: 'after completing the full passage, candidate may restart from beginning within the 10-minute test',
+    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
+    warmupSeconds: 60, breakSeconds: 30,
+    sourceUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024-CBTST_Instructions.pdf',
+    sourceStatus: 'official_rrb_cen_05_2024_cbtst_instructions_verified'
+  }),
+  RRB_NTPC_2024_CBTST_HI: freezeProfile({
+    code: 'RRB_NTPC_2024_CBTST_HI', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
+    name: 'RRB NTPC 2024 — CBTST Hindi', language: 'Hindi',
+    recruitmentCycle: 'CEN 05/2024 and CEN 06/2024', profileVersion: 1,
+    durationSeconds: 600, minimumNetWpm: 25, minimumAttemptedWords: 250,
+    minimumPassageWords: 250, passageWordTarget: 250, errorRelaxationPercentage: 5,
+    errorFormula: 'full_plus_half_over_two_less_five_percent_of_typed_words',
+    keyboardOptions: ['Kruti Dev', 'Mangal'], defaultKeyboard: null,
+    keyboardPolicy: 'official notice names Krutidev or Mangal font; physical keyboard layout not specified',
+    keyboardLockedAtStart: true, inputMode: 'screen-to-screen', backspaceRule: 'disabled',
+    deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, retypeAllowed: true,
+    retypePolicy: 'after completing the full passage, candidate may restart from beginning within the 10-minute test',
+    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'rrb_ntpc_cbtst_v1', practiceOnly: false,
+    warmupSeconds: 60, breakSeconds: 30,
+    sourceUrl: 'https://www.rrbcdg.gov.in/uploads/2024/05-NTPCG/052024-CBTST_Instructions.pdf',
+    sourceStatus: 'official_rrb_cen_05_2024_cbtst_instructions_verified'
+  })
+};
+
+const CAPF_FORCES = ['CRPF', 'BSF', 'CISF', 'ITBP', 'SSB'];
+for (const force of CAPF_FORCES) {
+  for (const language of ['EN', 'HI']) {
+    const hindi = language === 'HI';
+    const code = 'CAPF_LDCE_2024_' + force + '_HCM_' + language;
+    nativeProfiles[code] = freezeProfile({
+      code, family: 'CAPF', authority: 'Ministry of Home Affairs / BSF nodal force',
+      force, post: 'Head Constable (Ministerial / Combatant Ministerial)',
+      name: 'CAPF LDCE 2024 — ' + force + ' HC(M) ' + (hindi ? 'Hindi' : 'English'),
+      language: hindi ? 'Hindi' : 'English', recruitmentCycle: 'CAPF and Assam Rifles LDCE 2024',
+      profileVersion: 1, durationSeconds: 600, minimumWpm: hindi ? 30 : 35,
+      speedBasis: 'typed_words_per_minute', errorAllowancePercentage: 10,
+      excessErrorPenaltyWords: 10, errorFormula: 'one_word_error; ten_percent_allowance; ten_words_deducted_per_excess_error',
+      keyboardOptions: hindi ? ['Mangal InScript'] : ['English (US)'],
+      defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
+      keyboardPolicy: hindi ? 'Mangal Inscript font specified by common LDCE notice' : 'English layout not further specified',
+      keyboardLockedAtStart: true, inputMode: 'screen-to-screen',
+      backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
+      retypeAllowed: false, errorHighlightingEnabled: false,
+      wordHighlightingEnabled: false, autoScrollEnabled: false,
+      scoringStrategy: 'capf_ldce_typing_v1', practiceOnly: false,
+      sourceUrl: 'https://www.itbpolice.nic.in/Home/DownloadNotification/83',
+      sourceStatus: force === 'SSB'
+        ? 'common_official_rules_verified_but_zero_ssb_hcm_vacancies_in_2024_ldce'
+        : 'common_official_rules_verified_cycle_specific'
+    });
+  }
+}
+
+export const NATIVE_EXAM_PROFILES = Object.freeze(Object.fromEntries(
+  Object.entries(nativeProfiles).map(([code, profile]) => [code, Object.freeze(profile)])
+));
 
 export function getNativeExamProfile(examOrCode) {
   const exam = examOrCode && typeof examOrCode === 'object' ? examOrCode : null;
@@ -141,21 +145,30 @@ export function getNativeExamProfile(examOrCode) {
   return NATIVE_EXAM_PROFILES[code] || null;
 }
 
-function rowsOf(analysis) {
-  return Array.isArray(analysis?.rows) ? analysis.rows : [];
+function countsOf(analysis) {
+  const rows = Array.isArray(analysis?.rows) ? analysis.rows : [];
+  const stats = analysis?.wordStats || {};
+  const summary = analysis?.summary || {};
+  const spelling = Math.max(0, Number(stats.spellingErrors) || 0);
+  const full = Math.max(0, Number(summary.fullMistakes) || rows.filter(row => ['wrong', 'missing', 'extra'].includes(row.status)).length);
+  const half = Math.max(0, Number(summary.halfMistakes) || rows.filter(row => row.status === 'partial').length);
+  return {
+    referenceWords: Math.max(0, Number(stats.referenceWords) || 0),
+    typedWords: Math.max(0, Number(stats.typedWords) || 0),
+    unattemptedWords: Math.max(0, Number(stats.unattemptedWords) || 0),
+    fullErrors: full + spelling + Math.max(0, Number(stats.unattemptedWords) || 0),
+    halfErrors: Math.max(0, half - spelling),
+    affectedWords: Math.max(0, Number(summary.wordErrorCount) || rows.filter(row => row.status !== 'correct').length)
+  };
 }
 
-function wordCounts(analysis) {
-  const rows = rowsOf(analysis);
-  const referenceWords = Math.max(0, Number(analysis?.wordStats?.referenceWords) || 0);
-  const typedWords = Math.max(0, Number(analysis?.wordStats?.typedWords) || 0);
-  const unattemptedWords = Math.max(0, Number(analysis?.wordStats?.unattemptedWords) || 0);
-  const correctWords = rows.filter(row => row.status === 'correct' && !row.spacingError).length;
-  const halfErrorTypes = new Set(['capitalization', 'punctuation', 'case-and-punctuation']);
-  const isHalfMistake = row => Boolean(row.spacingError) || (row.status === 'partial' && halfErrorTypes.has(row.errorType));
-  const fullErrors = rows.filter(row => ['wrong', 'missing', 'extra'].includes(row.status) || (row.status === 'partial' && !isHalfMistake(row))).length;
-  const halfErrors = rows.filter(isHalfMistake).length;
-  return { referenceWords, typedWords, unattemptedWords, correctWords, fullErrors, halfErrors };
+function errorPercentage(fullErrors, halfErrors, denominator) {
+  return Number(((fullErrors + halfErrors / 2) / Math.max(1, denominator) * 100).toFixed(2));
+}
+
+function categoryLimit(profile, category) {
+  const key = String(category || 'UR').trim().toUpperCase().replace(/_/g, '-');
+  return Number(profile.errorLimitsByCategory?.[key] ?? profile.maximumErrorPercentage);
 }
 
 export function validateNativeExamPassage(examOrCode, content, format) {
@@ -167,98 +180,99 @@ export function validateNativeExamPassage(examOrCode, content, format) {
     return profile.name + ' supports only ' + profile.passageFormats.join(' or ') + ' passage formatting.';
   }
   if (profile.minimumPassageWords && words < profile.minimumPassageWords) {
-    return profile.name + ' requires a passage of at least ' + profile.minimumPassageWords + ' words; this passage has ' + words + '.';
+    return profile.name + ' requires at least ' + profile.minimumPassageWords + ' passage words; received ' + words + '.';
   }
   return null;
 }
 
-export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds, profile }) {
+export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds, profile, candidateCategory = 'UR' }) {
   if (!profile || !analysis) throw new TypeError('Native examination scoring requires a profile and typing analysis.');
   const duration = Number(durationSeconds || profile.durationSeconds);
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('Native examination duration must be positive.');
   const minutes = duration / 60;
-  const { referenceWords, typedWords, unattemptedWords, correctWords, fullErrors, halfErrors } = wordCounts(analysis);
-  const denominator = Math.max(1, referenceWords || typedWords);
-  let grossWPM = Number((typedWords / minutes).toFixed(2));
-  const unattemptedPenalty = profile.scoringStrategy === 'brlps_word_match_half_mistake_v1' ? unattemptedWords : 0;
-  const fullMistakes = fullErrors + unattemptedPenalty;
-  const halfMistakes = halfErrors;
-  const weightedErrors = fullErrors + (profile.halfMistakeWeight ?? 0) * halfErrors + unattemptedPenalty;
-  let netWPM = Number((Math.max(0, typedWords - weightedErrors) / minutes).toFixed(2));
-  let accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(1)) : 0;
-  let errorPercentage = Number((weightedErrors / denominator * 100).toFixed(2));
-  let marksObtained = null;
-  let maximumMarks = profile.maximumMarks ?? null;
-  let minimumMarks = profile.meritScoring?.minimumMarks ?? null;
+  const counts = countsOf(analysis);
+  const typedChars = Array.from(String(typedText ?? '')).length;
+  const grossWPM = Number((counts.typedWords / minutes).toFixed(2));
+  const category = String(candidateCategory || 'UR').toUpperCase();
+  let netWPM = grossWPM;
+  let accuracy = 0;
+  let errorPercentageValue = 0;
+  let errorCount = counts.affectedWords;
+  let speedGateMet = false;
+  let errorGateMet = true;
+  let minimumWordsMet = counts.typedWords >= (profile.minimumAttemptedWords || 1);
   let qualified = false;
-  let minimumWordsMet = typedWords >= (profile.minimumAttemptedWords || 1);
-  let speedGateMet = profile.minimumWpm != null ? grossWPM >= profile.minimumWpm : profile.minimumNetWpm == null || netWPM >= profile.minimumNetWpm;
-  let accuracyGateMet = profile.minimumAccuracy == null || accuracy >= profile.minimumAccuracy;
-  let errorGateMet = profile.maximumErrorPercentage == null || errorPercentage <= profile.maximumErrorPercentage;
+  let correctKeystrokesPerHour = null;
+  let requiredSpeed = profile.minimumWpm ?? profile.minimumNetWpm ?? null;
 
-  if (profile.scoringStrategy === 'bhu_correct_words_net_wpm_v1') {
-    netWPM = Number((correctWords / minutes).toFixed(2));
-    accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(1)) : 0;
-    speedGateMet = netWPM >= profile.minimumNetWpm;
-    accuracyGateMet = accuracy >= profile.minimumAccuracy;
-    qualified = minimumWordsMet && speedGateMet && accuracyGateMet;
-  } else if (profile.scoringStrategy === 'brlps_word_match_half_mistake_v1') {
-    netWPM = Number((Math.max(0, typedWords - weightedErrors) / minutes).toFixed(2));
-    accuracy = Number((Math.max(0, denominator - weightedErrors) / denominator * 100).toFixed(1));
-    errorPercentage = Number((weightedErrors / denominator * 100).toFixed(2));
-    marksObtained = Number((Math.max(0, (maximumMarks || 0) * (1 - weightedErrors / denominator))).toFixed(2));
-    accuracyGateMet = accuracy >= profile.minimumAccuracy;
-    qualified = minimumWordsMet && accuracyGateMet;
-  } else if (profile.scoringStrategy === 'bpssc_asi_qualifying_word_error_v1') {
-    const attemptedDenominator = Math.max(1, typedWords);
-    errorPercentage = Number((fullErrors / attemptedDenominator * 100).toFixed(2));
-    accuracy = Number((100 - errorPercentage).toFixed(1));
-    netWPM = Number((Math.max(0, typedWords - fullErrors) / minutes).toFixed(2));
-    speedGateMet = grossWPM >= profile.minimumWpm;
-    errorGateMet = errorPercentage <= profile.maximumErrorPercentage;
+  if (profile.scoringStrategy === 'ssc_typing_error_percentage_v1') {
+    errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
+    const limit = categoryLimit(profile, category);
+    errorGateMet = errorPercentageValue <= limit;
+    speedGateMet = grossWPM >= profile.minimumNetWpm;
+    accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
-    if (profile.meritScoring?.formula === 'proportional_accuracy') {
-      maximumMarks = Number(profile.meritScoring.maximumMarks) || 25;
-      minimumMarks = Number(profile.meritScoring.minimumMarks) || 10;
-      marksObtained = Number((maximumMarks * accuracy / 100).toFixed(2));
-      qualified = qualified && marksObtained >= minimumMarks;
-    }
-  } else if (profile.scoringStrategy === 'jkssb_ja_net_speed_accuracy_v1') {
-    const keystrokes = Array.from(String(typedText ?? '')).length;
-    grossWPM = Number((keystrokes / 5 / minutes).toFixed(2));
-    accuracy = typedWords > 0 ? Number((correctWords / typedWords * 100).toFixed(1)) : 0;
-    netWPM = Number((grossWPM * accuracy / 100).toFixed(2));
+    requiredSpeed = profile.minimumNetWpm;
+  } else if (profile.scoringStrategy === 'ssc_deo_keystroke_error_percentage_v1') {
+    const characterStats = analysis.characterStats || {};
+    const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
+    correctKeystrokesPerHour = Number((correctCharacters / minutes * 60).toFixed(2));
+    errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
+    const limit = categoryLimit(profile, category);
+    errorGateMet = errorPercentageValue <= limit;
+    speedGateMet = correctKeystrokesPerHour >= profile.minimumKeystrokesPerHour;
+    accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
+    netWPM = Number((correctKeystrokesPerHour / 300).toFixed(2));
+    qualified = speedGateMet && errorGateMet;
+    requiredSpeed = profile.minimumKeystrokesPerHour;
+  } else if (profile.scoringStrategy === 'rrb_ntpc_cbtst_v1') {
+    errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.typedWords || counts.referenceWords);
+    const ignoredErrors = Math.floor((counts.typedWords || 0) * profile.errorRelaxationPercentage / 100);
+    const finalErrors = Math.max(0, counts.fullErrors + counts.halfErrors / 2 - ignoredErrors);
+    netWPM = Number((Math.max(0, counts.typedWords - finalErrors * 10) / minutes).toFixed(2));
+    accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(2)) : 0;
     speedGateMet = netWPM >= profile.minimumNetWpm;
-    accuracyGateMet = accuracy >= profile.minimumAccuracy;
-    qualified = minimumWordsMet && speedGateMet && accuracyGateMet;
-    if (profile.marksScaling?.type === 'proportional_net_wpm') {
-      maximumMarks = Number(profile.marksScaling.maximumMarks) || 20;
-      marksObtained = Number(Math.min(maximumMarks, netWPM / (Number(profile.marksScaling.referenceWpm) || 75) * maximumMarks).toFixed(2));
-    }
-  } else if (profile.practiceOnly) {
-    netWPM = Number((correctWords / minutes).toFixed(2));
-    accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(1)) : 0;
-    speedGateMet = netWPM >= profile.minimumNetWpm;
-    qualified = null;
+    minimumWordsMet = counts.typedWords >= profile.minimumAttemptedWords;
+    qualified = minimumWordsMet && speedGateMet;
+    errorCount = finalErrors;
+    requiredSpeed = profile.minimumNetWpm;
+  } else if (profile.scoringStrategy === 'capf_ldce_typing_v1') {
+    const rawErrors = counts.affectedWords + counts.unattemptedWords;
+    const allowedErrors = Math.floor(counts.typedWords * profile.errorAllowancePercentage / 100);
+    const excessErrors = Math.max(0, rawErrors - allowedErrors);
+    const penalizedWords = excessErrors * profile.excessErrorPenaltyWords;
+    netWPM = Number((Math.max(0, counts.typedWords - penalizedWords) / minutes).toFixed(2));
+    errorPercentageValue = Number((rawErrors / Math.max(1, counts.typedWords) * 100).toFixed(2));
+    accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
+    speedGateMet = netWPM >= profile.minimumWpm;
+    qualified = speedGateMet;
+    errorCount = rawErrors;
+    requiredSpeed = profile.minimumWpm;
   }
 
   return {
-    grossWPM,
-    keystrokes: Array.from(String(typedText ?? '')).length,
-    netWPM, accuracy, errorCount: weightedErrors,
-    fullMistakes, halfMistakes, totalMistakes: fullErrors + unattemptedPenalty + halfErrors * (profile.halfMistakeWeight ?? 0),
-    weightedErrors, errorPercentage, marksObtained, maximumMarks,
-    minimumNetWPM: profile.minimumNetWpm, minimumWPM: profile.minimumWpm ?? null, minimumMarks,
-    correctWords, typedWords, unattemptedWords, referenceWords, minimumWordsMet,
-    speedGateMet, accuracyGateMet, errorGateMet,
-    qualified, practiceOnly: profile.practiceOnly === true,
+    grossWPM, netWPM, accuracy, errorCount,
+    fullMistakes: counts.fullErrors, halfMistakes: counts.halfErrors,
+    totalMistakes: counts.fullErrors + counts.halfErrors / 2,
+    weightedErrors: counts.fullErrors + counts.halfErrors / 2,
+    errorPercentage: errorPercentageValue,
+    maximumErrorPercentage: profile.errorLimitsByCategory ? categoryLimit(profile, category) : profile.maximumErrorPercentage ?? null,
+    minimumNetWPM: profile.minimumNetWpm ?? null,
+    minimumWPM: profile.minimumWpm ?? null,
+    minimumKeystrokesPerHour: profile.minimumKeystrokesPerHour ?? null,
+    correctKeystrokesPerHour, typedKeystrokes: typedChars,
+    correctWords: Number(analysis.wordStats?.exactWords) || 0,
+    typedWords: counts.typedWords, unattemptedWords: counts.unattemptedWords,
+    referenceWords: counts.referenceWords, minimumWordsMet,
+    speedGateMet, errorGateMet, qualified,
+    categoryUsed: category, practiceOnly: false,
     scoringStrategy: profile.scoringStrategy, elapsed: duration,
     requirements: {
-      attemptedWords: { required: profile.minimumAttemptedWords || 1, achieved: typedWords, met: minimumWordsMet },
-      ...(profile.minimumWpm == null ? {} : { wpm: { required: profile.minimumWpm, achieved: grossWPM, met: speedGateMet } }),
+      ...(profile.minimumWpm == null ? {} : { wpm: { required: profile.minimumWpm, achieved: netWPM, met: speedGateMet } }),
       ...(profile.minimumNetWpm == null ? {} : { netWPM: { required: profile.minimumNetWpm, achieved: netWPM, met: speedGateMet } }),
-      ...(profile.minimumAccuracy == null ? {} : { accuracy: { required: profile.minimumAccuracy, achieved: accuracy, met: accuracyGateMet } }),
-      ...(profile.maximumErrorPercentage == null ? {} : { errorPercentage: { required: profile.maximumErrorPercentage, achieved: errorPercentage, met: errorGateMet } })
+      ...(profile.minimumKeystrokesPerHour == null ? {} : { correctKeystrokesPerHour: { required: profile.minimumKeystrokesPerHour, achieved: correctKeystrokesPerHour, met: speedGateMet } }),
+      ...(profile.minimumAttemptedWords == null ? {} : { attemptedWords: { required: profile.minimumAttemptedWords, achieved: counts.typedWords, met: minimumWordsMet } }),
+      ...(profile.maximumErrorPercentage == null && !profile.errorLimitsByCategory ? {} : { errorPercentage: { required: profile.errorLimitsByCategory ? categoryLimit(profile, category) : profile.maximumErrorPercentage, achieved: errorPercentageValue, met: errorGateMet } })
     }
   };
 }
