@@ -374,3 +374,13 @@ test('native timed session policy reads exact durations from each profile', () =
   assert.equal(currentRrb.attemptMode,'practice');
   assert.equal(capf.durationSeconds,600);
 });
+
+
+test('AR Typing Platform profile catalogue is retired from the public and admin application', async () => {
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  const auth = await readFile(new URL('../src/middleware/auth.js', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../migrations/0024_native_ready_exam_profiles.sql', import.meta.url), 'utf8');
+  assert.doesNotMatch(api, /registerArExamProfileRoutes|\/exam-profiles\/:slug|admin\/exam-profile-configuration/);
+  assert.doesNotMatch(auth, /api\/admin\/ar-exam-profiles/);
+  assert.match(migration, /UPDATE exam_popular_groups SET is_active = 0 WHERE source_platform = 'AR Typing Platform'/);
+});
