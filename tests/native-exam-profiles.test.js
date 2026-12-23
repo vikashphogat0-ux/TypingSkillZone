@@ -175,8 +175,8 @@ test('CAPF direct scoring applies the five-percent exemption and ten-word penalt
   assert.equal(score.errorCount,24);
   assert.equal(score.netWPM,36);
   assert.equal(score.qualified,true);
-  assert.match(validateNativeExamPassage(profile,'word '.repeat(349),'normal'),/at least 350 passage words/);
-  assert.equal(validateNativeExamPassage(profile,'word '.repeat(350),'normal'),null);
+  assert.match(validateNativeExamPassage(profile,'word '.repeat(349),profile.passageFormats[0]),/at least 350 passage words/);
+  assert.equal(validateNativeExamPassage(profile,'word '.repeat(350),profile.passageFormats[0]),null);
 });
 
 test('CAPF joint mode locks editing and applies the nodal five-percent / ten-word rule', () => {
