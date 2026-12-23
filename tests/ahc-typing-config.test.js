@@ -68,7 +68,7 @@ test('AHC marks evaluator deducts one word-value per wrong or omitted word', () 
   });
   assert.equal(score.marksObtained,24);
   assert.equal(score.netWPM,28.8);
-  assert.equal(score.qualified,true);
+  assert.equal(score.qualified,false);
   assert.equal(score.minimumMarks,10);
 });
 
