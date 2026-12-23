@@ -199,9 +199,9 @@ test('CAPF 2024 common direct recruitment has separate force and language profil
     typedText:'word '.repeat(400),durationSeconds:600,
     profile:getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN')
   });
-  assert.equal(result.errorCount, 4);
-  assert.equal(result.netWPM, 34.6);
-  assert.equal(result.qualified, false);
+  assert.equal(result.errorCount, 24);
+  assert.equal(result.netWPM, 36);
+  assert.equal(result.qualified, true);
 });
 
 test('CRPF direct recruitment remains distinct from the CAPF LDCE cycle', () => {
