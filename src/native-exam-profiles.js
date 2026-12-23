@@ -89,7 +89,8 @@ const nativeProfiles = {
     recruitmentCycle: 'CEN 05/2024 and CEN 06/2024', profileVersion: 1,
     durationSeconds: 600, minimumNetWpm: 30, minimumAttemptedWords: 300,
     minimumPassageWords: 300, passageWordTarget: 300, errorRelaxationPercentage: 5,
-    errorFormula: 'full_plus_half_over_two_less_five_percent_of_typed_words',
+    errorFormula: 'full_plus_half_over_two_less_exact_five_percent_of_typed_words',
+    errorClassificationStatus: 'official_special_instructions_do_not_enumerate_full_half_error_categories; simulator_category_mapping_is_practice_only',
     keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
     inputMode: 'screen-to-screen', backspaceRule: 'disabled', deleteAllowed: false,
     arrowKeysAllowed: false, pasteDisabled: true, retypeAllowed: true,
@@ -272,12 +273,12 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     requiredSpeed = profile.minimumKeystrokesPerHour;
   } else if (profile.scoringStrategy === 'rrb_ntpc_cbtst_v1') {
     errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.typedWords || counts.referenceWords);
-    const ignoredErrors = Math.floor((counts.typedWords || 0) * profile.errorRelaxationPercentage / 100);
+    const ignoredErrors = (counts.typedWords || 0) * profile.errorRelaxationPercentage / 100;
     const finalErrors = Math.max(0, counts.fullErrors + counts.halfErrors / 2 - ignoredErrors);
     netWPM = Number((Math.max(0, counts.typedWords - finalErrors * 10) / minutes).toFixed(2));
     accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(2)) : 0;
     speedGateMet = netWPM >= profile.minimumNetWpm;
-    minimumWordsMet = counts.typedWords >= profile.minimumAttemptedWords;
+    minimumWordsMet = counts.typedWords >= profile.minimumAttemptedWords && counts.unattemptedWords === 0;
     qualified = minimumWordsMet && speedGateMet;
     errorCount = finalErrors;
     requiredSpeed = profile.minimumNetWpm;
