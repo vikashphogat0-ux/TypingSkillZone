@@ -106,6 +106,37 @@ const nativeProfiles = {
   })
 };
 
+  CAPF_DIRECT_2023_CRPF_HCM_EN: freezeProfile({
+    code: 'CAPF_DIRECT_2023_CRPF_HCM_EN', family: 'CAPF', authority: 'Central Reserve Police Force',
+    force: 'CRPF', post: 'Head Constable (Ministerial)',
+    name: 'CRPF Direct Recruitment 2023 — HC(M) English', language: 'English',
+    recruitmentCycle: 'CRPF HC(M)/ASI(Steno) Direct Recruitment 2023', profileVersion: 1,
+    durationSeconds: 600, minimumWpm: 35, errorAllowancePercentage: 5,
+    excessErrorPenaltyWords: 10, errorFormula: 'one_word_error; five_percent_allowance; ten_words_deducted_per_excess_error',
+    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
+    inputMode: 'screen-to-screen', backspaceRule: 'full', deleteAllowed: true,
+    arrowKeysAllowed: true, pasteDisabled: true, retypeAllowed: false,
+    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
+    scoringStrategy: 'capf_ldce_typing_v1', practiceOnly: false,
+    sourceUrl: 'https://rect.crpf.gov.in/Upload/Recruitment/182052023-191.pdf',
+    sourceStatus: 'official_direct_recruitment_notice_verified_cycle_specific'
+  }),
+  CAPF_DIRECT_2023_CRPF_HCM_HI: freezeProfile({
+    code: 'CAPF_DIRECT_2023_CRPF_HCM_HI', family: 'CAPF', authority: 'Central Reserve Police Force',
+    force: 'CRPF', post: 'Head Constable (Ministerial)',
+    name: 'CRPF Direct Recruitment 2023 — HC(M) Hindi', language: 'Hindi',
+    recruitmentCycle: 'CRPF HC(M)/ASI(Steno) Direct Recruitment 2023', profileVersion: 1,
+    durationSeconds: 600, minimumWpm: 30, errorAllowancePercentage: 5,
+    excessErrorPenaltyWords: 10, errorFormula: 'one_word_error; five_percent_allowance; ten_words_deducted_per_excess_error',
+    keyboardOptions: ['Remington GAIL'], defaultKeyboard: 'Remington GAIL',
+    keyboardPolicy: 'Remington Gail key layout with Mangal font required by CRPF notice',
+    keyboardLockedAtStart: true, inputMode: 'screen-to-screen',
+    backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
+    retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false,
+    autoScrollEnabled: false, scoringStrategy: 'capf_ldce_typing_v1', practiceOnly: false,
+    sourceUrl: 'https://rect.crpf.gov.in/Upload/Recruitment/182052023-191.pdf',
+    sourceStatus: 'official_direct_recruitment_notice_verified_cycle_specific'
+  }),
 const CAPF_FORCES = ['CRPF', 'BSF', 'CISF', 'ITBP', 'SSB'];
 for (const force of CAPF_FORCES) {
   for (const language of ['EN', 'HI']) {
