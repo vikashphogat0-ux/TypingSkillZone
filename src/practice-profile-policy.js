@@ -10,6 +10,9 @@ export function getPracticeInputPolicy(exam = {}) {
   const native = getNativeExamProfile(exam);
   const awotpo = getDelhiPoliceAwotpoProfile(exam);
   const upPolice = getUpPoliceTypingProfile(exam);
+  if (upPolice) {
+    return { examMode: upPolice.inputMode, allowedModes: [upPolice.inputMode], userMayChoose: false };
+  }
   if (native) {
     const examMode = native.inputMode || 'screen-to-screen';
     const allowedModes = Array.isArray(native.inputModeOptions) && native.inputModeOptions.length
@@ -22,9 +25,6 @@ export function getPracticeInputPolicy(exam = {}) {
   }
   if (awotpo) {
     return { examMode: 'screen-to-screen', allowedModes: ['screen-to-screen'], userMayChoose: false };
-  }
-  if (upPolice) {
-    return { examMode: upPolice.inputMode, allowedModes: [upPolice.inputMode], userMayChoose: false };
   }
   const ahc = exam.ahc_typing_config || exam.ahcTypingConfig || {};
   const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || {};
