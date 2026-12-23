@@ -27,7 +27,7 @@ const analysis = ({
 
 test('native catalogue contains only SSC, Railway and CAPF; Delhi Police remains dedicated', () => {
   const profiles = Object.values(NATIVE_EXAM_PROFILES);
-  assert.equal(profiles.length, 15);
+  assert.equal(profiles.length, 17);
   assert.deepEqual(new Set(profiles.map(profile => profile.family)), new Set(['SSC', 'RAILWAY', 'CAPF']));
   assert.ok(profiles.every(profile => profile.profileVersion === 1));
   assert.ok(profiles.every(profile => profile.sourceUrl && profile.sourceStatus));
@@ -128,6 +128,17 @@ test('CAPF LDCE uses 35/30 WPM, 10 percent allowance and ten-word excess penalty
   assert.equal(hi.minimumWpm,30);
   assert.deepEqual(hi.keyboardOptions,['Mangal InScript']);
   assert.equal(getNativeExamProfile('CAPF_LDCE_2024_SSB_HCM_EN').sourceStatus.includes('zero_ssb'),true);
+});
+
+test('CRPF direct recruitment remains distinct from the CAPF LDCE cycle', () => {
+  const directEn = getNativeExamProfile('CAPF_DIRECT_2023_CRPF_HCM_EN');
+  const directHi = getNativeExamProfile('CAPF_DIRECT_2023_CRPF_HCM_HI');
+  const ldceEn = getNativeExamProfile('CAPF_LDCE_2024_CRPF_HCM_EN');
+  assert.equal(directEn.errorAllowancePercentage,5);
+  assert.equal(directHi.errorAllowancePercentage,5);
+  assert.equal(directHi.defaultKeyboard,'Remington GAIL');
+  assert.equal(ldceEn.errorAllowancePercentage,10);
+  assert.notEqual(directEn.sourceUrl,ldceEn.sourceUrl);
 });
 
 test('all active native codes are seeded by the additive D1 migration', async () => {
