@@ -1,7 +1,8 @@
 /**
  * Delhi Police Head Constable AWO/TPO 2025 English word-processing profile.
- * Source: SSC Notice of DPHCT 2025, paragraph 24, pages 22–23.
- * Keyboard/editing behavior not specified by the notice remains simulator-only.
+ * Source: SSC Notice of DPHCT 2025, paragraph 9, page 9.
+ * The notice specifies English word processing at 1,000 key depressions in 15 minutes.
+ * Passage length, error thresholds, source-display mode and editing controls are not specified.
  */
 import { countKeystrokes } from './typing-evaluator.js';
 
@@ -12,14 +13,13 @@ export const DELHI_POLICE_AWOTPO_PROFILE = Object.freeze({
   recruitmentCycle: 'Delhi Police HC AWO/TPO Examination 2025',
   language: 'English',
   durationSeconds: 900,
-  minimumPassageWords: 200,
-  maximumPassageWords: 200,
   minimumKeystrokes: 1000,
-  maximumErrorsExclusive: 25,
+  passageLengthStatus: 'Not specified by the official 2025 notice.',
+  errorPolicyStatus: 'No separate error ceiling or error-deduction formula is specified by the official 2025 notice; errors are diagnostic only.',
   scoringStrategy: 'delhi_police_awotpo_word_processing_2025_v1',
   qualificationOnly: true,
-  inputMode: 'paper-to-screen',
-  inputModeStatus: 'Official notice specifies a printed 200-word English passage entered in MS Word.',
+  inputMode: 'screen-to-screen',
+  inputModeStatus: 'The official notice does not specify how the passage is displayed; screen-to-screen is a simulator default.',
   keyboardOptions: ['English (US)'],
   keyboardPolicy: 'Physical keyboard layout is not prescribed by the 2025 notice; English (US) is a simulator default.',
   inputRestrictionsStatus: 'Backspace, Delete, arrow-key, paste and retyping rules are not specified by the 2025 notice; configured behavior is simulator-only.',
@@ -28,8 +28,8 @@ export const DELHI_POLICE_AWOTPO_PROFILE = Object.freeze({
   errorHighlightingEnabled: false,
   errorHighlightingStatus: 'Live error display is not specified by the 2025 notice; hidden during the simulator test.',
   sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_DPHCT_2025.pdf',
-  sourceStatus: 'official_ssc_dphct_2025_notice_verified_paragraph_24',
-  sourceReference: 'Paragraph 24, pages 22–23'
+  sourceStatus: 'official_ssc_dphct_2025_notice_verified_paragraph_9',
+  sourceReference: 'Paragraph 9, page 9'
 });
 
 export function getDelhiPoliceAwotpoProfile(examOrCode) {
@@ -43,8 +43,9 @@ export function getDelhiPoliceAwotpoProfile(examOrCode) {
 
 export function validateDelhiPoliceAwotpoPassage(examOrCode, passage) {
   if (!getDelhiPoliceAwotpoProfile(examOrCode)) return null;
-  const words = String(passage ?? '').trim().split(/\s+/u).filter(Boolean).length;
-  if (words !== 200) return 'Delhi Police HC AWO/TPO 2025 requires an English passage containing exactly 200 words.';
+  const text = String(passage ?? '').trim();
+  if (!text) return 'Delhi Police HC AWO/TPO word-processing practice requires a non-empty English passage.';
+  if (/[\u0900-\u097F]/u.test(text)) return 'Delhi Police HC AWO/TPO 2025 word processing is English-only.';
   return null;
 }
 
@@ -54,24 +55,23 @@ export function evaluateDelhiPoliceAwotpoTyping({ analysis, typedText, durationS
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('Delhi Police AWO/TPO duration must be positive.');
   const keystrokes = countKeystrokes(String(typedText ?? ''));
   const errors = Math.max(0, Number(analysis.summary?.wordErrorCount) || 0);
-  const grossWords = keystrokes / 5;
-  const netWords = Math.max(0, grossWords - errors);
   const minutes = duration / 60;
+  const grossWords = keystrokes / 5;
   const grossWPM = Number((grossWords / minutes).toFixed(2));
-  const netWPM = Number((netWords / minutes).toFixed(2));
   const keystrokeGateMet = keystrokes >= profile.minimumKeystrokes;
-  const errorGateMet = errors < profile.maximumErrorsExclusive;
-  const qualified = keystrokeGateMet && errorGateMet;
+  const qualified = keystrokeGateMet;
   return {
     grossWPM,
-    netWPM,
-    accuracy: Number(Math.max(0, 100 - errors / profile.maximumPassageWords * 100).toFixed(2)),
+    netWPM: grossWPM,
+    accuracy: Number.isFinite(Number(analysis.summary?.accuracy)) ? Number(analysis.summary.accuracy) : null,
     errorCount: errors,
     typedKeystrokes: keystrokes,
     minimumKeystrokes: profile.minimumKeystrokes,
     minimumKeystrokesMet: keystrokeGateMet,
-    maximumErrors: profile.maximumErrorsExclusive - 1,
-    errorGateMet,
+    maximumErrors: null,
+    errorGateMet: null,
+    errorPolicyStatus: profile.errorPolicyStatus,
+    qualificationStatus: 'Qualifying only; official notice specifies the 1,000-key-depression threshold but no separate error cutoff.',
     qualified,
     qualificationOnly: true,
     practiceOnly: false,
