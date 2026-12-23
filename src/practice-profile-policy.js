@@ -86,7 +86,8 @@ export function getEvaluationPresentation(exam = {}) {
         ['Passage', 'Printed English passage of about 200 words'],
         ['Error ceiling', 'Fewer than 25 word mistakes; 25 or more disqualifies'],
         ['Qualification', 'Qualifying only; no typing marks awarded'],
-        ['Editing controls', native.inputRestrictionsStatus]
+        ['Editing controls', native.inputRestrictionsStatus],
+        ['Scope', native.scopeNote]
       );
     } else if (native.scoringStrategy === 'capf_ldce_typing_v1') {
       rows.push(
