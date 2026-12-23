@@ -44,7 +44,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Input mode', native.inputModeStatus || (native.inputMode === 'paper-to-screen' ? 'Printed matter supplied; notice permits on-screen display too' : 'Simulator default; official notice does not prescribe display mode')],
       ['Error display', native.errorHighlightingEnabled ? 'Enabled' : 'Hidden during timed test']
     ];
-    if (native.practiceOnly) rows.push(['Qualification', 'Practice only; official qualification is not assessed until the regional DEST evaluation instructions are available.']);
+    if (native.practiceOnly) rows.push(['Qualification', native.qualificationStatus || 'Practice only; official qualification is not assessed.']);
     if (['ssc_typing_error_percentage_v1', 'ssc_chsl_2026_typing_v1'].includes(native.scoringStrategy)) {
       rows.push(
         ['Minimum speed', native.minimumWpm + ' WPM / ' + native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct KDPH'],
@@ -84,6 +84,7 @@ export function getEvaluationPresentation(exam = {}) {
       rows.push(
         ['Minimum speed', native.minimumWpm + ' WPM'],
         ['Error allowance', native.errorAllowancePercentage + '% of typed words'],
+        ['Mistake classification', native.errorClassificationStatus || 'Whole-word error calculation; confirm the cycle-specific notice'],
         ['Penalty', '10 words deducted for each mistake beyond the allowance'],
         ['Hindi keyboard/font', native.language === 'Hindi' ? 'Mangal Inscript font' : 'Not applicable'],
         ['Qualification', native.qualificationStatus || 'Qualifying only; no typing marks awarded'],
