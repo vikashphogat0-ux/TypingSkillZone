@@ -198,7 +198,7 @@ export function getEvaluationPresentation(exam = {}) {
     const max = Number(c.maximum_marks ?? c.maximumMarks ?? 25);
     const min = Number(c.minimum_marks ?? c.minimumMarks ?? 10);
     const speed = Number(c.minimum_net_wpm ?? c.minimumNetWpm ?? 30);
-    const targetWords = Number(c.target_words ?? c.targetWords ?? 0);
+    const targetWords = Number(c.target_words ?? c.targetWords ?? getAhcTypingProfile(exam)?.targetWords ?? 0);
     return [
       ['Evaluation', 'AHC word-level marks evaluation'],
       ['Scoring unit', 'Each wrong or omitted reference word counts once'],
