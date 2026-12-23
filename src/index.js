@@ -10,7 +10,7 @@ import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, count
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping, validateDelhiPoliceHcmPassage } from './delhi-police-hcm-config.js';
 import { getUpPoliceTypingProfile, evaluateUpPoliceTyping, validateUpPoliceTypingPassage } from './up-police-typing-config.js';
 import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping, validateDelhiPoliceAwotpoPassage } from './delhi-police-awotpo-config.js';
-import { getNativeExamProfile, evaluateNativeExamTyping, validateNativeExamPassage } from './native-exam-profiles.js';
+import { getNativeExamProfile, isApprovedNativeExamProfileCode, evaluateNativeExamTyping, validateNativeExamPassage } from './native-exam-profiles.js';
 import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
 import { getPracticeInputPolicy } from './practice-profile-policy.js';
 import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from './timed-session-policy.js';
@@ -18,7 +18,7 @@ import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from './tim
 const isApprovedExamProfileCode = code => {
   const normalized = String(code || '').trim().toUpperCase();
   return Boolean(
-    getNativeExamProfile(normalized)
+    isApprovedNativeExamProfileCode(normalized)
     || getAiimsCreProfile(normalized)
     || getAhcTypingProfile(normalized)
     || getDelhiPoliceHcmProfile(normalized)
