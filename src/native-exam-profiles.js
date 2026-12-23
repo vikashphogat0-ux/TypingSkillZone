@@ -1,10 +1,10 @@
 import { countKeystrokes } from './typing-evaluator.js';
 
 /**
- * Native typing profiles limited to the four currently approved families:
- * SSC, Delhi Police (dedicated module), RRB/Railway, and CAPF.
- * Each profile is cycle-scoped. Simulator behaviour is labelled separately
- * from official recruitment rules.
+ * Native typing profiles defined in this module. Public availability is
+ * controlled by the explicit allowlist below; other approved exam families
+ * may be defined in dedicated modules. Each profile is cycle-scoped, and
+ * simulator behaviour is labelled separately from official recruitment rules.
  */
 const freezeProfile = value => Object.freeze({
   inputMode: 'screen-to-screen',
