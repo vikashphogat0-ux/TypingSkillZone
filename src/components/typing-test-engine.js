@@ -129,7 +129,7 @@ function setModalConfig(){
  const values=[
   formatTime(testConfig.duration),testConfig.language,
   testConfig.delhiPoliceAwotpo?'Simulator default: allowed (official editing rule not specified)':testConfig.backspaceAllowed?'Allowed':'Not allowed',
-  testConfig.delhiPoliceAwotpo?'Whole-word · 1 word deducted per mistake; 25+ disqualifies':testConfig.delhiPoliceHcm?'Whole-word · 1 WPM deducted per affected word':testConfig.aiimsCre?'Full + half mistake scoring':(testConfig.evaluationMode==='word'?'Whole-word':'Character-level'),
+  testConfig.delhiPoliceAwotpo?'No official error cutoff; errors are diagnostic only':testConfig.delhiPoliceHcm?'Whole-word · 1 WPM deducted per affected word':testConfig.aiimsCre?'Full + half mistake scoring':(testConfig.evaluationMode==='word'?'Whole-word':'Character-level'),
   testConfig.speedRequirementLabel || (testConfig.aiimsCre&&testConfig.requiredNetWPM===0?'No WPM threshold':testConfig.requiredNetWPM+' WPM'),
   testConfig.delhiPoliceAwotpo?'Qualifying only · no typing marks':testConfig.delhiPoliceHcm?'25 marks · minimum 10':testConfig.aiimsCre?'Formula-based':testConfig.nativeExam
    ? (testConfig.nativeExamConfig.errorRelaxationPercentage!=null?testConfig.nativeExamConfig.errorRelaxationPercentage+'% mistakes ignored'
