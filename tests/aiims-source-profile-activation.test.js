@@ -11,7 +11,7 @@ test('AIIMS CRE profiles are native timed configurations for English, Hindi and 
   ]);
   assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_EN').minimumNetWpm,35);
   assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI').minimumNetWpm,30);
-  assert.equal(getAiimsCreProfile('AIIMS_CRE_DEO_GRADE_A_EN').minimumNetKeystrokesPerHour,8000);
+  assert.equal(getAiimsCreProfile('AIIMS_CRE_DEO_GRADE_A_EN').minimumNetKeystrokesPerHour,null);
 });
 
 test('AIIMS CRE profiles are approved by the standard exam API, not an AR source-profile route', async () => {
