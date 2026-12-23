@@ -115,7 +115,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Counted errors', 'Omissions, substitutions, extra words, punctuation, capitalization, spacing/gaps and paragraph errors; one affected whole word = one mistake'],
       ['Passage formatting', 'Continuous, paragraph and tabbed formats are supported'],
       ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev 010 (user-supplied simulator options)' : 'No specific English keyboard layout configured'],
-      ['Policy provenance', 'Verified against the official SSC/Delhi Police HCM 2025 recruitment notice; keyboard options remain simulator choices']
+      ['Policy provenance', 'Official 2025 notice linked; scoring slabs, passage gates and editing rules remain provisional pending clause-by-clause verification']
     ];
   }
   const ahc = exam.ahc_typing_config || exam.ahcTypingConfig;
