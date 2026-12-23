@@ -140,12 +140,12 @@ export function getEvaluationPresentation(exam = {}) {
       ['Marks', 'Out of 25; minimum 10 marks to qualify'],
       ['English / Hindi marks slabs', bands],
       ['Passage requirement', passageWords + ' words and ' + (hindi ? '1,750' : '2,000') + ' keystrokes minimum'],
-      ['Backspace and retyping', 'Backspace enabled; candidate may correct or retype from the beginning within the 10-minute limit'],
+      ['Backspace and retyping', 'Simulator defaults only; the 2025 notice does not prescribe these controls'],
       ['Error display', 'Hidden during the timed test; detailed errors shown in the result'],
       ['Counted errors', 'Omissions, substitutions, extra words, punctuation, capitalization, spacing/gaps and paragraph errors; one affected whole word = one mistake'],
       ['Passage formatting', 'Continuous, paragraph and tabbed formats are supported'],
       ['Keyboard options', hindi ? 'Mangal Inscript, Remington GAIL or Kruti Dev 010 (user-supplied simulator options)' : 'No specific English keyboard layout configured'],
-      ['Policy provenance', 'Official 2025 notice linked; scoring slabs, passage gates and editing rules remain provisional pending clause-by-clause verification']
+      ['Policy provenance', 'Official 2025 notice verifies duration, speed, passage minimums, marks slabs and one-word-per-mistake scoring; keyboard/editing controls remain simulator defaults']
     ];
   }
   const ahc = exam.ahc_typing_config || exam.ahcTypingConfig;
