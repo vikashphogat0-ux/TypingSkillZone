@@ -158,7 +158,7 @@ test('Hindi profile exposes the exact supplied keyboard choices without inventin
   assert.equal(english.fontFamilyLocked,false);
   const rows = getEvaluationPresentation({code:'DELHI_POLICE_HCM_HI'});
   assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value.includes('Mangal Inscript')&&value.includes('Kruti Dev 010')));
-  assert.ok(rows.some(([label,value])=>label==='Passage font'&&value.includes('mangal')));
+  assert.ok(rows.some(([label,value])=>label==='Passage font'&&value.toLowerCase().includes('mangal')));
 });
 
 test('capitalization, punctuation, spelling, omissions, insertions and spacing count as whole-word mistakes', () => {
