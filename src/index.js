@@ -1136,7 +1136,7 @@ app.get('/api/admin/exams', authMiddleware, adminMiddleware, async (c) => {
 
 app.post('/api/admin/exams', authMiddleware, adminMiddleware, zValidator('json', examinationSchema), async (c) => {
   const data = c.req.valid('json');
-  if (!isApprovedExamProfileCode(data.code)) return c.json({ error: 'Only approved SSC, Delhi Police, Railway and CAPF exam profiles can be created.' }, 400);
+  if (!isApprovedExamProfileCode(data.code)) return c.json({ error: 'Only document-approved exam profiles can be created.' }, 400);
   const existing = await c.get('db').prepare('SELECT id FROM examinations WHERE code = ?').bind(data.code).first();
   if (existing) return c.json({ error: 'An examination with this code already exists.' }, 409);
   const result = await c.get('db').prepare('INSERT INTO examinations (code, name, description, language, keyboard, duration_minutes, passing_wpm, passing_accuracy, evaluation_mode, error_penalty, max_errors, backspace_allowed, delete_allowed, arrow_keys_allowed, paste_disabled, show_errors_live, passage_format, input_mode, status, display_order, profile_configuration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(data.code, data.name, data.description || '', data.language, data.keyboard, data.durationMinutes, data.passingWpm, data.passingAccuracy, data.evaluationMode, data.errorPenalty, data.maxErrors ?? null, data.backspaceAllowed ? 1 : 0, data.deleteAllowed ? 1 : 0, data.arrowKeysAllowed ? 1 : 0, data.pasteDisabled ? 1 : 0, data.showErrorsLive ? 1 : 0, data.passageFormat, data.inputMode, data.status, data.displayOrder, JSON.stringify(data.profileConfiguration || {})).run();
@@ -1150,7 +1150,7 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
   const data = c.req.valid('json');
   const currentExam = await c.get('db').prepare('SELECT code FROM examinations WHERE id = ?').bind(examId).first();
   if (!currentExam) return c.json({ error: 'Examination not found.' }, 404);
-  if (!isApprovedExamProfileCode(data.code || currentExam.code)) return c.json({ error: 'Only approved SSC, Delhi Police, Railway and CAPF exam profiles can be configured or activated.' }, 400);
+  if (!isApprovedExamProfileCode(data.code || currentExam.code)) return c.json({ error: 'Only document-approved exam profiles can be configured or activated.' }, 400);
   if (data.profileConfiguration !== undefined) {
     const current = await c.get('db').prepare('SELECT code, language FROM examinations WHERE id = ?').bind(examId).first();
     if (!current) return c.json({ error: 'Examination not found.' }, 404);
