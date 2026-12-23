@@ -17,7 +17,7 @@ SET
   official_rules = json_patch(
     COALESCE(official_rules, '{}'),
     json_object(
-      'status', 'official_notice_linked_scoring_rules_not_verified',
+      'status', 'official_2025_notice_scoring_verified_simulator_controls_provisional',
       'verification_scope', 'typing_duration_speed_passage_marks_and_mistake_formula',
       'official_notice_url', 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_DPHCM_2025.pdf',
       'keyboard_layout_status', 'not_prescribed_by_2025_notice'
