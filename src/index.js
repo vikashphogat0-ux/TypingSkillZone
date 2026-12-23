@@ -9,6 +9,7 @@ import { registerArExamProfileRoutes } from './routes/ar-exam-profiles.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping, validateDelhiPoliceHcmPassage } from './delhi-police-hcm-config.js';
+import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping, validateDelhiPoliceAwotpoPassage } from './delhi-police-awotpo-config.js';
 import { getNativeExamProfile, evaluateNativeExamTyping, validateNativeExamPassage } from './native-exam-profiles.js';
 import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
 import { getPracticeInputPolicy } from './practice-profile-policy.js';
@@ -369,6 +370,8 @@ function timestampAfterSeconds(seconds) {
 function validateExamPassageRules(exam, content, format, formatterConfig) {
   const delhiPoliceHcmError = validateDelhiPoliceHcmPassage(exam, content);
   if (delhiPoliceHcmError) return delhiPoliceHcmError;
+  const awotpoError = validateDelhiPoliceAwotpoPassage(exam, content);
+  if (awotpoError) return awotpoError;
   const profile = getAiimsCreProfile(exam);
   if (profile) {
     if (!profile.passageFormats.includes(format)) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
@@ -2146,6 +2149,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const aiimsProfile = getAiimsCreProfile(record);
   const ahcProfile = getAhcTypingProfile(record);
   const delhiPoliceHcmProfile = getDelhiPoliceHcmProfile(record);
+  const delhiPoliceAwotpoProfile = getDelhiPoliceAwotpoProfile(record);
   const nativeExamProfile = getNativeExamProfile(record);
   let savedInputMetrics = {};
   try {
@@ -2158,7 +2162,9 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     : 0;
   const scoringSource = retypePasses ? Array(retypePasses + 1).fill(source).join(' ') : source;
   const analysis = analyzeTyping(scoringSource, transcript);
-  const score = delhiPoliceHcmProfile
+  const score = delhiPoliceAwotpoProfile
+    ? evaluateDelhiPoliceAwotpoTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || delhiPoliceAwotpoProfile.durationSeconds, profile: delhiPoliceAwotpoProfile })
+    : delhiPoliceHcmProfile
     ? evaluateDelhiPoliceHcmTyping({ analysis, typedText: transcript, durationSeconds: delhiPoliceHcmProfile.durationSeconds, profile: delhiPoliceHcmProfile })
     : ahcProfile
     ? evaluateAhcTyping({ analysis, durationSeconds: Number(record.time_taken) || ahcProfile.durationSeconds, profile: ahcProfile })
@@ -2239,7 +2245,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       errors: score.errorCount,
       durationSeconds: score.elapsed,
       language: record.passage_language || record.exam_language || '—',
-      evaluationMode: delhiPoliceHcmProfile ? 'Delhi Police HCM one-word/one-WPM scoring' : ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : nativeExamProfile ? nativeExamProfile.scoringStrategy : (record.evaluation_mode || 'character'),
+      evaluationMode: delhiPoliceAwotpoProfile ? 'Delhi Police AWO/TPO 2025 English word-processing qualifying test' : delhiPoliceHcmProfile ? 'Delhi Police HCM one-word/one-WPM scoring' : ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : nativeExamProfile ? nativeExamProfile.scoringStrategy : (record.evaluation_mode || 'character'),
       errorPenalty: aiimsProfile ? 50 : Number(record.error_penalty ?? 1),
       fullMistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
       halfMistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
