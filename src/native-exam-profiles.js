@@ -227,31 +227,33 @@ nativeProfiles.CAPF_DIRECT_2023_CRPF_HCM_EN = freezeProfile({
   force: 'CRPF', post: 'Head Constable (Ministerial)',
   name: 'CRPF Direct Recruitment 2023 — HC(M) English', language: 'English',
   recruitmentCycle: 'CRPF HC(M)/ASI(Steno) Direct Recruitment 2023', profileVersion: 1,
-  durationSeconds: 600, minimumWpm: 35, errorAllowancePercentage: 5,
+  durationSeconds: null, minimumWpm: 35, errorAllowancePercentage: 5,
   excessErrorPenaltyWords: 10, errorFormula: 'one_word_error; five_percent_allowance; ten_words_deducted_per_excess_error',
   keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
   inputMode: 'screen-to-screen', backspaceRule: 'full', deleteAllowed: true,
   arrowKeysAllowed: true, pasteDisabled: true, retypeAllowed: false,
   errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-  scoringStrategy: 'capf_ldce_typing_v1', practiceOnly: false,
+  scoringStrategy: 'capf_ldce_typing_v1', practiceOnly: true,
+  qualificationStatus: 'timed_duration_not_verified_historical_profile_not_eligible_for_official_qualification',
   sourceUrl: 'https://rect.crpf.gov.in/Upload/Recruitment/182052023-191.pdf',
-  sourceStatus: 'official_direct_recruitment_notice_verified_cycle_specific'
+  sourceStatus: 'official_speed_and_error_rules_partially_verified_duration_not_verified'
 });
 nativeProfiles.CAPF_DIRECT_2023_CRPF_HCM_HI = freezeProfile({
   code: 'CAPF_DIRECT_2023_CRPF_HCM_HI', family: 'CAPF', authority: 'Central Reserve Police Force',
   force: 'CRPF', post: 'Head Constable (Ministerial)',
   name: 'CRPF Direct Recruitment 2023 — HC(M) Hindi', language: 'Hindi',
   recruitmentCycle: 'CRPF HC(M)/ASI(Steno) Direct Recruitment 2023', profileVersion: 1,
-  durationSeconds: 600, minimumWpm: 30, errorAllowancePercentage: 5,
+  durationSeconds: null, minimumWpm: 30, errorAllowancePercentage: 5,
   excessErrorPenaltyWords: 10, errorFormula: 'one_word_error; five_percent_allowance; ten_words_deducted_per_excess_error',
   keyboardOptions: ['Remington GAIL'], defaultKeyboard: 'Remington GAIL',
   keyboardPolicy: 'Remington Gail key layout with Mangal font required by CRPF notice',
   keyboardLockedAtStart: true, inputMode: 'screen-to-screen',
   backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
   retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false,
-  autoScrollEnabled: false, scoringStrategy: 'capf_ldce_typing_v1', practiceOnly: false,
+  autoScrollEnabled: false, scoringStrategy: 'capf_ldce_typing_v1', practiceOnly: true,
+  qualificationStatus: 'timed_duration_not_verified_historical_profile_not_eligible_for_official_qualification',
   sourceUrl: 'https://rect.crpf.gov.in/Upload/Recruitment/182052023-191.pdf',
-  sourceStatus: 'official_direct_recruitment_notice_verified_cycle_specific'
+  sourceStatus: 'official_speed_and_error_rules_partially_verified_duration_not_verified'
 });
 // Current common direct-recruitment cycle: BSF is the nodal force for CAPFs and Assam Rifles.
 const CAPF_DIRECT_2024_FORCES = [
@@ -280,6 +282,7 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       keyboardPolicy: hindi ? 'Official 2024 notice requires Mangal font; no physical key layout prescribed' : 'English keyboard supplied by recruitment centre',
       keyboardLockedAtStart: true, inputMode: 'screen-to-screen',
       inputModeStatus: 'simulator_default; BSF decides official skill-test procedure',
+      inputRestrictionsStatus: 'official_editing_and_navigation_controls_not_verified; configured values are simulator defaults only',
       backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
       retypeAllowed: false, errorHighlightingEnabled: false, wordHighlightingEnabled: false,
       autoScrollEnabled: false, scoringStrategy: 'capf_ldce_typing_v1', practiceOnly: false,
@@ -417,6 +420,7 @@ for (const force of CAPF_FORCES) {
       defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
       keyboardPolicy: hindi ? 'Mangal Inscript font specified by common LDCE notice' : 'English layout not further specified',
       keyboardLockedAtStart: true, inputMode: 'screen-to-screen', inputModeStatus: 'simulator_default_not_prescribed_in_capf_notice',
+      inputRestrictionsStatus: 'official_editing_and_navigation_controls_not_verified; configured values are simulator defaults only',
       backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, pasteDisabled: true,
       retypeAllowed: false, errorHighlightingEnabled: false,
       wordHighlightingEnabled: false, autoScrollEnabled: false,
