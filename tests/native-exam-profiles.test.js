@@ -36,6 +36,11 @@ test('native catalogue contains only SSC, Railway and CAPF; Delhi Police remains
   assert.equal(getNativeExamProfile('BIHAR_JEEVIKA_OFFICE_ASSISTANT_EN'), null);
 });
 
+test('SSC CGL 2026 DEST presentation clearly prevents an official qualification claim', () => {
+  const rows = getEvaluationPresentation({code:'SSC_CGL_2026_DEST_EN'});
+  assert.ok(rows.some(([label,value]) => label === 'Qualification' && value.includes('Practice only')));
+});
+
 test('SSC CGL 2026 DEST is practice-only until regional qualifying rules are published', () => {
   const standard = getNativeExamProfile('SSC_CGL_2026_DEST_EN');
   const scribe = getNativeExamProfile('SSC_CGL_2026_DEST_EN_SCRIBE');
