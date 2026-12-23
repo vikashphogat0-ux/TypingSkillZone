@@ -14,7 +14,8 @@ test('AHC catalogue contains only the five supplied typing variants', () => {
   assert.deepEqual(Object.keys(AHC_TYPING_PROFILES).sort(), [
     'AHC_JA_PA_EN',
     'AHC_JA_PA_HI_MANGAL',
-    'AHC_RO_ARO_CA_EN',
+    'AHC_COMPUTER_ASSISTANT_EN',
+    'AHC_RO_ARO_EN',
     'AHC_STENO_EN',
     'AHC_STENO_HI_MANGAL'
   ]);
@@ -34,14 +35,19 @@ test('AHC Group C English and Hindi preserve their separate durations, speeds an
   assert.deepEqual(hi.keyboardOptions,['Mangal Inscript']);
 });
 
-test('AHC RO/ARO and Computer Assistant use the 20-minute 50-mark English configuration', () => {
-  const profile=getAhcTypingProfile('AHC_RO_ARO_CA_EN');
-  assert.equal(profile.durationSeconds,1200);
-  assert.equal(profile.targetWords,500);
-  assert.equal(profile.minimumNetWpm,25);
-  assert.equal(profile.maximumMarks,50);
-  assert.equal(profile.minimumMarks,25);
-  assert.deepEqual(profile.posts,['Review Officer','Assistant Review Officer','Computer Assistant']);
+test('AHC RO/ARO and Computer Assistant have separate 20-minute 50-mark English profiles', () => {
+  const ro=getAhcTypingProfile('AHC_RO_ARO_EN');
+  const ca=getAhcTypingProfile('AHC_COMPUTER_ASSISTANT_EN');
+  for(const profile of [ro,ca]){
+    assert.equal(profile.durationSeconds,1200);
+    assert.equal(profile.targetWords,500);
+    assert.equal(profile.minimumNetWpm,25);
+    assert.equal(profile.maximumMarks,50);
+    assert.equal(profile.minimumMarks,25);
+  }
+  assert.deepEqual(ro.posts,['Review Officer','Assistant Review Officer']);
+  assert.deepEqual(ca.posts,['Computer Assistant']);
+  assert.equal(getAhcTypingProfile('AHC_RO_ARO_CA_EN'),null);
 });
 
 test('AHC Stenographer typing is split into English and Hindi sections; shorthand remains separate', () => {
