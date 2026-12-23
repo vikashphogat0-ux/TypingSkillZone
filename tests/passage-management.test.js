@@ -6,6 +6,7 @@ import { signJWT } from '../src/middleware/auth.js';
 const secret = 'test-secret-that-is-long-enough-for-hmac-256';
 
 function passageDb(options = {}) {
+  const genericExam = { id: 2, language: 'English', keyboard: 'English (US)', name: 'General Typing Practice', code: 'GENERIC' };
   const state = { statements: [], inserts: [], numberConflicts: new Set(), user: options.user || { id: 7, role: 'ADMIN', status: 'active' } };
   return {
     state,
@@ -24,7 +25,7 @@ function passageDb(options = {}) {
           }
           if (sql.includes('FROM user_sessions WHERE token_id = ?')) return { id: 99 };
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) return state.user;
-          if (sql.includes('SELECT id, language, name, code, profile_configuration FROM examinations') || sql.includes('SELECT id, language, name, code FROM examinations') || sql.includes('SELECT id, language FROM examinations') || sql.includes('SELECT id, language, keyboard, code, profile_configuration FROM examinations') || sql.includes('SELECT id, language, keyboard FROM examinations')) return options.exam ?? { id: 2, language: 'English', keyboard: 'English (US)', name: 'General Typing Practice', code: 'GENERIC' };
+          if (sql.includes('SELECT id, language, name, code, profile_configuration FROM examinations') || sql.includes('SELECT id, language, name, code FROM examinations') || sql.includes('SELECT id, language FROM examinations') || sql.includes('SELECT id, language, keyboard, code, profile_configuration FROM examinations') || sql.includes('SELECT id, language, keyboard FROM examinations')) return options.exam ?? { id: 2, language: 'English', keyboard: 'English (US)', name: 'UP Police Computer Operator', code: 'UP_POLICE_COMPUTER_OPERATOR_EN' };
           if (sql.includes('SELECT id FROM examinations WHERE id = ?')) return { id: this.values[0] };
           if (sql.includes('SELECT id FROM institutes WHERE id = ?')) return { id: this.values[0] };
           if (sql.includes('SELECT MAX(passage_number) AS last_number')) return options.lastNumber ?? { last_number: 0 };
@@ -110,7 +111,7 @@ test('student cannot create a duplicate active exam profile', async () => {
 });
 
 test('admin passage creation stores a word count and default publication fields', async () => {
-  const db = passageDb();
+  const db = passageDb({ exam: genericExam });
   const response = await request('/api/admin/passages', {
     method: 'POST',
     body: JSON.stringify({
@@ -220,7 +221,7 @@ test('Admin with an accidental roles.write grant still cannot promote another us
 
 
 test('bulk passage import stores immutable source text separately from formatted examination text', async () => {
-  const db = passageDb();
+  const db = passageDb({ exam: genericExam });
   const original = 'Original source has its own paragraph boundary.\n\nSecond source paragraph stays unchanged.';
   const formatted = 'Original source has its own paragraph boundary. Second source paragraph stays unchanged.';
   const response = await request('/api/admin/passages/import', {
@@ -308,7 +309,7 @@ test('direct passage access allows a student matching an active assignment', asy
 });
 
 test('bulk passage import skips already occupied passage numbers', async () => {
-  const db = passageDb({ occupiedNumbers: [1] });
+  const db = passageDb({ exam: genericExam, occupiedNumbers: [1] });
   const response = await request('/api/admin/passages/import', {
     method: 'POST',
     body: JSON.stringify({
@@ -366,7 +367,7 @@ test('institute membership uses a targetless conflict handler for nullable batch
 });
 
 test('partial multi-file import reports file indexes even when source filenames repeat', async () => {
-  const db = passageDb({ failPassageNumbers: [2] });
+  const db = passageDb({ exam: genericExam, failPassageNumbers: [2] });
   const content = 'This passage includes enough text to satisfy the validation length requirement.';
   const response = await request('/api/admin/passages/import', {
     method: 'POST',
