@@ -22,7 +22,27 @@ const MAX_SOURCE_FILES=20,MAX_PASSAGE_CANDIDATES=100,IMPORT_BATCH_SIZE=10;
 let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1;
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
-function applyProfileFontRule(){const exam=currentExam(),ahc=getAhcTypingProfile(exam),delhiHcm=getDelhiPoliceHcmProfile(exam),native=getNativeExamProfile(exam),select=$('#format-font-family');if(!select)return;let allowed=null,defaultFont='auto',locked=false;if(ahc){allowed=ahc.language==='Hindi'?['mangal']:['auto'];defaultFont=ahc.language==='Hindi'?'mangal':'auto';locked=ahc.language==='Hindi';}else if(delhiHcm){allowed=delhiHcm.fontFamilyOptions||['auto'];defaultFont=delhiHcm.defaultFontFamily||allowed[0];locked=delhiHcm.fontFamilyLocked===true;}else if(native?.family==='CAPF'){allowed=native.fontFamilyOptions||['times-new-roman'];defaultFont=native.defaultFontFamily||allowed[0];locked=native.fontFamilyLocked===true;}else{select.disabled=false;if(['mangal','times-new-roman'].includes(select.value))select.value='auto';return;}const existing=currentItem()?.config?.fontFamily||select.value;const fontFamily=allowed.includes(existing)?existing:defaultFont;select.value=fontFamily;select.disabled=locked;queue.forEach(item=>{if(item&&!item.error){const current=item.config?.fontFamily;item.config={...(item.config||defaults),fontFamily:allowed.includes(current)?current:fontFamily};}});if(currentItem()&&!currentItem().error)currentItem().config={...(currentItem().config||defaults),fontFamily};}
+function applyProfileFontRule(){
+ const exam=currentExam(),aiims=getAiimsCreProfile(exam),ahc=getAhcTypingProfile(exam),delhiHcm=getDelhiPoliceHcmProfile(exam),upPolice=getUpPoliceTypingProfile(exam),native=getNativeExamProfile(exam),select=$('#format-font-family');
+ const allowedFormats=native?.passageFormats||aiims?.passageFormats||ahc?.passageFormats||delhiHcm?.passageFormats||upPolice?.passageFormats;
+ const formatInputs=[...document.querySelectorAll('input[name="passage-format"]')];
+ if(allowedFormats?.length){
+  if(!allowedFormats.includes(format()))radio(allowedFormats[0]);
+  formatInputs.forEach(input=>{input.disabled=!allowedFormats.includes(input.value);});
+ }else formatInputs.forEach(input=>{input.disabled=false;});
+ if(!select)return;
+ let allowed=null,defaultFont='auto',locked=false;
+ if(ahc){allowed=ahc.language==='Hindi'?['mangal']:['auto'];defaultFont=ahc.language==='Hindi'?'mangal':'auto';locked=ahc.language==='Hindi';}
+ else if(aiims?.language==='Hindi'){allowed=['mangal'];defaultFont='mangal';locked=true;}
+ else if(delhiHcm){allowed=delhiHcm.fontFamilyOptions||['auto'];defaultFont=delhiHcm.defaultFontFamily||allowed[0];locked=delhiHcm.fontFamilyLocked===true;}
+ else if(native?.family==='CAPF'){allowed=native.fontFamilyOptions||['times-new-roman'];defaultFont=native.defaultFontFamily||allowed[0];locked=native.fontFamilyLocked===true;}
+ else{select.disabled=false;if(['mangal','times-new-roman'].includes(select.value))select.value='auto';return;}
+ const existing=currentItem()?.config?.fontFamily||select.value;
+ const fontFamily=allowed.includes(existing)?existing:defaultFont;
+ select.value=fontFamily;select.disabled=locked;
+ queue.forEach(item=>{if(item&&!item.error){const current=item.config?.fontFamily;item.config={...(item.config||defaults),fontFamily:allowed.includes(current)?current:fontFamily};}});
+ if(currentItem()&&!currentItem().error)currentItem().config={...(currentItem().config||defaults),fontFamily};
+}
 const textSource=()=>$('#passage-source-content').value||'';
 const examText=()=>$('#passage-content').value||'';
 const format=()=>document.querySelector('input[name="passage-format"]:checked')?.value||'continuous';
