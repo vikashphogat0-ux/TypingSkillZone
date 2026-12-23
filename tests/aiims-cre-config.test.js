@@ -85,6 +85,12 @@ test('AIIMS CRE DEO qualification enforces both the hard stroke floor and net 80
   assert.equal(belowNetGate.qualified, false);
 });
 
+test('AIIMS CRE DEO presentation exposes its net 8000 KDPH gate', () => {
+  const rows=getEvaluationPresentation({code:'AIIMS_CRE_DEO_GRADE_A_EN'});
+  assert.ok(rows.some(([label,value])=>label==='Minimum net speed'&&value==='8,000 net KDPH'));
+  assert.ok(rows.some(([label,value])=>label==='Qualification'&&value.includes('net KDPH gate')));
+});
+
 test('AIIMS CRE evaluator accepts editable whole-minute durations and rejects invalid durations', () => {
   const tenMinute = evaluateAiimsCreTyping({ typedKeystrokes: 2500, analysis: analysis(0, 0), durationSeconds: 600 });
   assert.equal(tenMinute.grossWPM, 50);
