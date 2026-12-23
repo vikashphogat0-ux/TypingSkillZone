@@ -74,6 +74,7 @@ test('AWO/TPO input mode is fixed paper-to-screen and timed for 15 minutes', () 
   assert.equal(timed.durationSeconds, 900);
   const rows = getEvaluationPresentation(exam);
   assert.ok(rows.some(([label,value]) => label === 'Required entry' && value.includes('1,000')));
+  assert.ok(rows.some(([label,value]) => label === 'Error ceiling' && value.includes('25 or more')));
   assert.ok(rows.some(([label,value]) => label === 'Input restrictions' && value.includes('not specified')));
 });
 
