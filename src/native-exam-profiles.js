@@ -191,19 +191,6 @@ const nativeProfiles = {
   })
 };
 
-for (const [baseCode, code, durationSeconds] of [
-  ['SSC_CHSL_2026_LDC_JSA_EN','SSC_CHSL_2026_LDC_JSA_EN_SCRIBE',900],
-  ['SSC_CHSL_2026_LDC_JSA_HI','SSC_CHSL_2026_LDC_JSA_HI_SCRIBE',900],
-  ['SSC_CHSL_2026_DEO_EN','SSC_CHSL_2026_DEO_EN_SCRIBE',1200],
-  ['SSC_CHSL_2026_DEO_A_EN','SSC_CHSL_2026_DEO_A_EN_SCRIBE',1200]
-]) {
-  const base = nativeProfiles[baseCode];
-  nativeProfiles[code] = freezeProfile({
-    ...base, code, name: base.name + ' — Scribe Accommodation',
-    durationSeconds, scribeDurationSeconds: null,
-    scribeAccommodation: true, eligibilityRequired: true
-  });
-}
 nativeProfiles.CAPF_DIRECT_2023_CRPF_HCM_EN = freezeProfile({
   code: 'CAPF_DIRECT_2023_CRPF_HCM_EN', family: 'CAPF', authority: 'Central Reserve Police Force',
   force: 'CRPF', post: 'Head Constable (Ministerial)',
