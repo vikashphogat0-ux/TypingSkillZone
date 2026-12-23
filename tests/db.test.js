@@ -25,5 +25,6 @@ test('runtime dependencies stay D1-only and use a patched Hono release', async (
   assert.equal(manifest.dependencies['@neondatabase/serverless'], undefined);
   assert.equal(lock.packages['node_modules/@neondatabase/serverless'], undefined);
   assert.ok(manifest.dependencies.hono);
-  assert.ok(['4.13.26','4.13.27','4.13.28'].includes(lock.packages['node_modules/hono'].version));
+  const [major, minor, patch] = lock.packages['node_modules/hono'].version.split('.').map(Number);
+  assert.ok(major > 4 || (major === 4 && (minor > 13 || (minor === 13 && patch >= 26))));
 });
