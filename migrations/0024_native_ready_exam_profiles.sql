@@ -1,6 +1,7 @@
 -- Scoped exam-profile seed: SSC CHSL/CGL, Delhi Police AWO/TPO, RRB NTPC and CAPF HC(M).
 -- Delhi Police HCM already has a dedicated configuration and is not duplicated.
--- This is additive only; no existing records are deleted or modified.
+-- Adds cycle-specific catalogue records and deactivates historical/unavailable profile rows.
+-- Existing passages, attempts, transcripts and saved results are not deleted or rewritten.
 INSERT INTO examinations (
   code, name, description, language, keyboard, duration_minutes, passing_wpm,
   passing_accuracy, evaluation_mode, error_penalty, max_errors, backspace_allowed,
