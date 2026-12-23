@@ -130,6 +130,7 @@ const sessionUpdateSchema = z.object({
     deletePresses: z.number().int().min(0).max(200000),
     enterPresses: z.number().int().min(0).max(200000),
     tabPresses: z.number().int().min(0).max(200000),
+    retypePasses: z.number().int().min(0).max(10).optional(),
     displayMode: z.enum(['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted']).optional()
   }).strict().optional(),
   status: z.enum(['active', 'completed', 'abandoned']).optional()
@@ -2134,11 +2135,21 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   }
   const source = String(referenceText);
   const transcript = String(typedText);
-  const analysis = analyzeTyping(source, transcript);
   const aiimsProfile = getAiimsCreProfile(record);
   const ahcProfile = getAhcTypingProfile(record);
   const delhiPoliceHcmProfile = getDelhiPoliceHcmProfile(record);
   const nativeExamProfile = getNativeExamProfile(record);
+  let savedInputMetrics = {};
+  try {
+    savedInputMetrics = record.input_metrics && typeof record.input_metrics === 'string'
+      ? JSON.parse(record.input_metrics)
+      : (record.input_metrics && typeof record.input_metrics === 'object' ? record.input_metrics : {});
+  } catch { savedInputMetrics = {}; }
+  const retypePasses = nativeExamProfile?.retypeAllowed
+    ? Math.min(10, Math.max(0, Number(savedInputMetrics.retypePasses) || 0))
+    : 0;
+  const scoringSource = retypePasses ? Array(retypePasses + 1).fill(source).join(' ') : source;
+  const analysis = analyzeTyping(scoringSource, transcript);
   const score = delhiPoliceHcmProfile
     ? evaluateDelhiPoliceHcmTyping({ analysis, typedText: transcript, durationSeconds: delhiPoliceHcmProfile.durationSeconds, profile: delhiPoliceHcmProfile })
     : ahcProfile
@@ -2183,6 +2194,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     minimum_wpm: score.minimumWPM ?? null,
     minimum_keystrokes_per_hour: score.minimumKeystrokesPerHour ?? null,
     category_used: score.categoryUsed ?? null,
+    retype_passes: retypePasses,
     marks_obtained: score.marksObtained ?? null,
     maximum_marks: score.maximumMarks ?? null,
     minimum_marks: score.minimumMarks ?? null,
