@@ -115,7 +115,8 @@ export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) 
   const minutes = duration / 60;
   const grossWPM = Number((typedWords / minutes).toFixed(2));
   const netWPM = Number((correctWords / minutes).toFixed(2));
-  const deduction = errorCount * (profile.maximumMarks / referenceWords);
+  const marksDenominator = Math.max(1, Number(profile.targetWords) || referenceWords);
+  const deduction = errorCount * (profile.maximumMarks / marksDenominator);
   const marksObtained = Math.max(0, Math.min(profile.maximumMarks, profile.maximumMarks - deduction));
   const marksDisplay = Number(marksObtained.toFixed(2));
   const accuracy = Number((marksObtained / profile.maximumMarks * 100).toFixed(1));
@@ -127,8 +128,12 @@ export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) 
     marksObtainedExact: marksObtained, maximumMarks: profile.maximumMarks,
     minimumMarks: profile.minimumMarks, minimumNetWPM: profile.minimumNetWpm,
     marksPerWordNumerator: profile.maximumMarks,
-    marksPerWordDenominator: referenceWords,
+    marksPerWordDenominator: marksDenominator,
     elapsed: duration, qualified: speedGateMet && marksGateMet,
+    practiceOnly: profile.shorthandComponent?.status === 'pending',
+    qualificationStatus: profile.shorthandComponent?.status === 'pending'
+      ? 'Typing component only; the separate shorthand component is pending.'
+      : 'AHC typing component evaluation.',
     speedGateMet, marksGateMet,
     requirements: {
       netWPM: { required: profile.minimumNetWpm, achieved: netWPM, met: speedGateMet },
