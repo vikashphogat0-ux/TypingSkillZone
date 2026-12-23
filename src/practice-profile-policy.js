@@ -202,8 +202,8 @@ export function getEvaluationPresentation(exam = {}) {
     return [
       ['Evaluation', 'AHC word-level marks evaluation'],
       ['Scoring unit', 'Each wrong or omitted reference word counts once'],
-      ['Marks deduction', max + ' ÷ actual passage word count for each wrong or omitted word'],
-      ['Marks formula', 'Marks = max(0, ' + max + ' − (wrong + omitted words) × (' + max + ' ÷ actual passage words))'],
+      ['Marks deduction', max + ' ÷ fixed target word count (' + targetWords + ') for each wrong or omitted word'],
+      ['Marks formula', 'Marks = max(0, ' + max + ' − (wrong + omitted words) × (' + max + ' ÷ ' + targetWords + '))'],
       ['Extra words', 'No marks deduction'],
       ['Net speed', 'Correct reference words ÷ elapsed minutes'],
       ['Passage target', targetWords ? targetWords + ' words minimum' : 'Use the configured passage word-count gate'],
