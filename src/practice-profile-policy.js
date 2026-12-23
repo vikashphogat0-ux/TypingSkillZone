@@ -9,8 +9,11 @@ export function getPracticeInputPolicy(exam = {}) {
     const examMode = native.inputMode || 'screen-to-screen';
     return { examMode, allowedModes: [examMode], userMayChoose: false };
   }
-  if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI' || awotpo) {
+  if (code === 'DELHI_POLICE_HCM_EN' || code === 'DELHI_POLICE_HCM_HI') {
     return { examMode: 'paper-to-screen', allowedModes: ['paper-to-screen'], userMayChoose: false };
+  }
+  if (awotpo) {
+    return { examMode: 'screen-to-screen', allowedModes: ['screen-to-screen'], userMayChoose: false };
   }
   const ahc = exam.ahc_typing_config || exam.ahcTypingConfig || {};
   const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || {};
@@ -43,14 +46,15 @@ export function getEvaluationPresentation(exam = {}) {
       ['Profile', awotpo.name],
       ['Recruitment cycle', awotpo.recruitmentCycle],
       ['Duration', '15 minutes'],
-      ['Passage', 'Printed English passage · exactly 200 words'],
+      ['Passage', 'Length and presentation method are not specified in the central 2025 notice.'],
       ['Required entry', '1,000 key depressions in 15 minutes'],
-      ['Entry format', 'MS Word is the required format; the browser editor simulates typing and is not a full Microsoft Word application'],
-      ['Separate assessment', 'Basic computer functions and Word/PowerPoint/Excel formatting are separate qualifying tests; they are not included in this typing profile.'],
-      ['Scoring', 'Total strokes ÷ 5 = words; one word deducted per listed mistake'],
-      ['Error ceiling', '25 or more mistakes causes disqualification'],
+      ['Entry format', 'MS Word is the required format; the browser editor simulates word processing and is not a full Microsoft Word application.'],
+      ['Separate assessment', 'Basic computer functions are a separate qualifying test; they are not included in this typing profile.'],
+      ['Scoring', 'The notice specifies the 1,000-key-depression threshold; it does not specify a word-count conversion or net-speed deduction formula.'],
+      ['Error ceiling', 'No separate error ceiling or deduction formula is specified in the central notice.'],
       ['Qualification', 'Qualifying only; no typing marks'],
-      ['Mistake types', 'Omission, substitution, punctuation addition, incorrect capitalization, word gaps, excess spaces and missing paragraphs'],
+      ['Input mode', awotpo.inputModeStatus],
+      ['Error policy', awotpo.errorPolicyStatus],
       ['Input restrictions', awotpo.inputRestrictionsStatus],
       ['Keyboard', awotpo.keyboardPolicy],
       ['Source', awotpo.sourceStatus + ' · ' + awotpo.sourceReference],
