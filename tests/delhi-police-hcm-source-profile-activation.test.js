@@ -152,7 +152,7 @@ test('official Delhi Police HCM verification migration preserves existing source
   assert.match(migration, /official_notice_linked_scoring_rules_not_verified/);
   assert.match(migration, /official_notice_url/);
   assert.match(migration, /scoring_rules_not_verified/);
-  assert.match(migration, /provisional_user_supplied_simulator_rules/);
+  assert.match(migration, /reference_linked_scoring_policy_provisional/);
   assert.match(migration, /keyboard_layout_status/);
   assert.match(migration, /DELHI_POLICE_HCM_TYPING_SIMULATOR_POLICY_V1/);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
