@@ -226,6 +226,17 @@ test('RRB NTPC CEN 06/2024 undergraduate has its own official five-minute break 
   assert.match(en.sourceUrl,/Special%20Instructions%20to%20CBTST/);
 });
 
+test('RRB CEN 06/2024 evaluates the minimum word count without requiring the entire passage', () => {
+  const profile = getNativeExamProfile('RRB_NTPC_2024_CBTST_UG_EN');
+  const result = evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:350,typedWords:300,unattemptedWords:50}),
+    typedText:'word '.repeat(300),durationSeconds:600,profile
+  });
+  assert.equal(profile.requireFullPassageCompletion,undefined);
+  assert.equal(result.minimumWordsMet,true);
+  assert.equal(result.qualified,true);
+});
+
 test('CAPF LDCE uses 35/30 WPM, 10 percent allowance and ten-word excess penalty', () => {
   const en = getNativeExamProfile('CAPF_LDCE_2024_CRPF_HCM_EN');
   const hi = getNativeExamProfile('CAPF_LDCE_2024_BSF_HCM_HI');
