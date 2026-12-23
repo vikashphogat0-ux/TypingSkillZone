@@ -146,9 +146,12 @@ test('CAPF direct profiles preserve force-specific Backspace and the supplied pa
     assert.equal(en.deleteAllowed,del);
     assert.equal(en.arrowKeysAllowed,arrows);
     assert.equal(hi.minimumWpm,30);
-    if(force==='BSF') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL']);
-    if(force==='CRPF') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL','Kruti Dev 010']);
-    if(['CISF','ITBP','SSB','AR'].includes(force)) assert.deepEqual(hi.keyboardOptions,[]);
+    if(force==='SSB') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL','Kruti Dev 010']);
+    else assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL']);
+    assert.equal(hi.defaultKeyboard,'Mangal InScript');
+    assert.deepEqual(hi.fontFamilyOptions,['mangal']);
+    assert.equal(en.defaultFontFamily,'times-new-roman');
+    assert.deepEqual(en.fontFamilyOptions,force==='SSB'?['times-new-roman']:['times-new-roman','arial']);
     assert.equal(en.passageWordTarget,350);
     assert.equal(hi.passageWordTarget,300);
     assert.equal(en.minimumPassageWords,350);
@@ -192,25 +195,15 @@ test('CAPF joint mode locks editing and applies the nodal five-percent / ten-wor
 });
 
 test('CAPF force-specific input modes and Backspace settings match the supplied rules', () => {
-  const expected={
-    BSF:['paper-to-screen',['paper-to-screen'],false],
-    CRPF:['paper-to-screen',['paper-to-screen','screen-to-screen'],true],
-    CISF:['screen-to-screen',['screen-to-screen','paper-to-screen'],true],
-    ITBP:['screen-to-screen',['screen-to-screen','paper-to-screen'],true],
-    SSB:['paper-to-screen',['paper-to-screen','screen-to-screen'],true],
-    AR:['screen-to-screen',['screen-to-screen','paper-to-screen'],true]
-  };
-  for (const [force,[defaultMode,modes,userMayChoose]] of Object.entries(expected)) {
+  for (const force of ['BSF','CRPF','CISF','ITBP','SSB','AR']) {
     const code='CAPF_DIRECT_2024_'+force+'_'+(force==='AR'?'HAV_CLERK':'HCM')+'_EN';
     const policy=getPracticeInputPolicy({code});
-    assert.equal(policy.examMode,defaultMode,force);
-    assert.deepEqual(policy.allowedModes,modes,force);
-    assert.equal(policy.userMayChoose,userMayChoose,force);
+    assert.equal(policy.examMode,'paper-to-screen',force);
+    assert.deepEqual(policy.allowedModes,['paper-to-screen'],force);
+    assert.equal(policy.userMayChoose,false,force);
+    const profile=getNativeExamProfile(code);
+    assert.equal(profile.backspaceRule,force==='SSB'?'full':'disabled',force);
   }
-  const itbpRows=getEvaluationPresentation({code:'CAPF_DIRECT_2024_ITBP_HCM_EN'});
-  assert.ok(itbpRows.some(([label,value])=>label==='Force preset'&&value.includes('disabled Backspace')));
-  const ssbRows=getEvaluationPresentation({code:'CAPF_DIRECT_2024_SSB_HCM_EN'});
-  assert.ok(ssbRows.some(([label,value])=>label==='Force preset'&&value.includes('disabled Backspace')));
 });
 
 test('SSB timed setup exposes the permitted alternate interface instead of silently locking it away', async () => {
