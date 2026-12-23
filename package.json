@@ -10,7 +10,7 @@
     "postinstall": "node scripts/patch-word-extractor-browser.mjs",
     "build:passage-parser": "node scripts/build-passage-parser.mjs",
     "db:local": "wrangler d1 execute typing-skill-zone-current --local --file=./schema.sql",
-    "db:migrate:local": "wrangler d1 migrations apply typing-skill-zone-current --local",
+    "db:migrate:local": "npm run db:local && wrangler d1 execute typing-skill-zone-current --local --file=./migrations/0024_native_ready_exam_profiles.sql && wrangler d1 execute typing-skill-zone-current --local --file=./migrations/0025_delhi_police_hcm_notice_reference_provenance.sql && wrangler d1 execute typing-skill-zone-current --local --file=./migrations/0026_document_scoped_exam_profiles.sql",
     "pretest": "npm run build:passage-parser",
     "predeploy": "npm run build:passage-parser"
   },
