@@ -127,7 +127,7 @@ test('RRB NTPC CEN 06/2025 graduate and CEN 07/2025 undergraduate keep independe
 test('CAPF direct profiles preserve force-specific Backspace and the supplied paper-to-screen mode', () => {
   const expected={
     BSF:['paper-to-screen','disabled',false,false],
-    CRPF:['paper-to-screen','disabled',false,false,['screen-to-screen','paper-to-screen']],
+    CRPF:['paper-to-screen','disabled',false,false],
     CISF:['paper-to-screen','disabled',false,false],
     ITBP:['paper-to-screen','disabled',false,false],
     SSB:['paper-to-screen','full',false,false],
@@ -148,7 +148,7 @@ test('CAPF direct profiles preserve force-specific Backspace and the supplied pa
     assert.equal(en.deleteAllowed,del);
     assert.equal(en.arrowKeysAllowed,arrows);
     assert.equal(hi.minimumWpm,30);
-    if(force==='CRPF') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL','Kruti Dev 010']);
+    if(force==='SSB') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL','Kruti Dev 010']);
     else assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL']);
     assert.equal(hi.defaultKeyboard,'Mangal InScript');
     assert.deepEqual(hi.fontFamilyOptions,['mangal']);
@@ -230,7 +230,7 @@ test('CAPF force-specific input modes and Backspace settings match the supplied 
     const code=force==='AR'?'CAPF_DIRECT_2024_AR_HAV_CLERK_EN':'CAPF_DIRECT_2024_'+force+'_HCM_EN';
     const profile=getNativeExamProfile(code);
     const policy=getPracticeInputPolicy({code});
-    assert.deepEqual(policy.allowedModes,force==='CRPF'?['screen-to-screen','paper-to-screen']:['paper-to-screen'],force);
+    assert.deepEqual(policy.allowedModes,['paper-to-screen'],force);
     assert.equal(policy.userMayChoose,false,force);
     assert.equal(profile.inputMode,'paper-to-screen',force);
   }
