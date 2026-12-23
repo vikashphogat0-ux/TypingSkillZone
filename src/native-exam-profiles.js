@@ -278,12 +278,12 @@ const CAPF_DIRECT_2024_FORCES = [
 ];
 
 const CAPF_FORCE_PRESETS = Object.freeze({
-  BSF: { inputMode: 'paper-to-screen', backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 2200, max: 3500 }, HI: { min: 1800, max: 2200 } } },
-  CRPF: { inputMode: 'paper-to-screen', backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 2200, max: 3500 }, HI: { min: 1800, max: 2200 } } },
-  CISF: { inputMode: 'screen-to-screen', backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } },
-  ITBP: { inputMode: 'screen-to-screen', backspaceRule: 'word', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } },
-  SSB: { inputMode: 'screen-to-screen', inputModeOptions: ['screen-to-screen', 'paper-to-screen'], backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } },
-  AR: { inputMode: 'screen-to-screen', backspaceRule: 'full', deleteAllowed: true, arrowKeysAllowed: true, passageKeystrokes: { EN: { min: 2000, max: 2500 }, HI: { min: 2000, max: 2500 } } }
+  BSF: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Simulator paper-to-screen default; the supplied common notice does not prescribe the exact display method.', backspaceRule: 'disabled', backspaceStatus: 'Backspace disabled per the user-confirmed BSF setup.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
+  CRPF: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen', 'screen-to-screen'], inputModeStatus: 'Supplied rules describe paper-to-screen or blind split-screen practice.', backspaceRule: 'disabled', backspaceStatus: 'Backspace disabled in the supplied standard CRPF typing rules.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
+  CISF: { inputMode: 'screen-to-screen', inputModeOptions: ['screen-to-screen', 'paper-to-screen'], inputModeStatus: 'Both screen-to-screen and paper-to-screen training are described in the supplied rules.', backspaceRule: 'disabled', backspaceStatus: 'Usually disabled or restricted in strict mode; confirm the sitting instructions. Disabled is the simulator default.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
+  ITBP: { inputMode: 'screen-to-screen', inputModeOptions: ['screen-to-screen', 'paper-to-screen'], inputModeStatus: 'Supplied rules describe blind split-screen or paper-to-screen practice.', backspaceRule: 'disabled', backspaceStatus: 'Usually disabled or restricted in exam mode; confirm the admit-card instructions. Disabled is the simulator default.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
+  SSB: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen', 'screen-to-screen'], inputModeStatus: 'Both paper-to-screen and screen-to-screen practice are described in the supplied rules.', backspaceRule: 'disabled', backspaceStatus: 'Call-letter/centre dependent; disabled is a simulator default, not an official universal restriction.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
+  AR: { inputMode: 'screen-to-screen', inputModeOptions: ['screen-to-screen', 'paper-to-screen'], inputModeStatus: 'Assam Rifles-specific presentation method is not stated; these are simulator practice choices.', backspaceRule: 'disabled', backspaceStatus: 'Assam Rifles-specific Backspace rule is not stated; disabled is a conservative simulator default.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } }
 });
 
 for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
@@ -293,9 +293,11 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
     const code = 'CAPF_DIRECT_2024_' + force + '_' + (force === 'AR' ? 'HAV_CLERK' : 'HCM') + '_' + language;
     const keyboardOptions = !hindi
       ? ['English (US)']
-      : force === 'SSB'
-        ? ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010']
-        : ['Mangal InScript', 'Remington GAIL'];
+      : force === 'BSF'
+        ? ['Mangal InScript', 'Remington GAIL']
+        : force === 'CRPF'
+          ? ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010']
+          : [];
     nativeProfiles[code] = freezeProfile({
       code, family: 'CAPF', authority: 'Border Security Force (nodal force) / ' + force,
       force, post, name: 'CAPF Direct Recruitment 2024 — ' + force + ' ' + post + ' ' + (hindi ? 'Hindi' : 'English'),
@@ -309,13 +311,21 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
       keyboardOptions, defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
       keyboardPolicy: hindi
-        ? 'User-supplied standalone-force practice presets: Mangal InScript and Remington GAIL; SSB also lists Kruti Dev 010. Common 2024 BSF notice specifies Mangal font; confirm standalone force instructions before using alternatives.'
+        ? force === 'BSF'
+          ? 'Mangal font with the supplied Inscript or Remington Gail layout variants.'
+          : force === 'CRPF'
+            ? 'Mangal font with Inscript/Remington Gail, or Kruti Dev 010 (Remington) as listed in the supplied CRPF rules.'
+            : 'Mangal font; this force-specific source does not establish a physical keyboard layout. No layout is locked by this profile.'
         : 'English QWERTY keyboard.',
       keyboardLockedAtStart: true,
       inputMode: preset.inputMode,
       inputModeOptions: preset.inputModeOptions || [preset.inputMode],
-      inputModeStatus: 'Force-specific simulator preset from the supplied rules; the common 2024 notice delegates the official method to BSF.',
+      inputModeStatus: preset.inputModeStatus,
       backspaceRule: preset.backspaceRule,
+      backspaceStatus: preset.backspaceStatus,
+      editingControlsStatus: 'Delete and arrow-key behaviour is not specified in the supplied force rules; both are disabled as simulator defaults.',
+      passageWordTarget: hindi ? 300 : 350,
+      passageSizeStatus: 'Approximate passage target from the supplied rules; not a hard disqualification gate.',
       deleteAllowed: preset.deleteAllowed,
       arrowKeysAllowed: preset.arrowKeysAllowed,
       currentWordLockOnSpace: preset.backspaceRule === 'word',
@@ -324,7 +334,7 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       scoringStrategy: 'capf_hcm_direct_typing_v1', practiceOnly: false,
       sourceUrl: 'https://rectt.bsf.gov.in/',
       sourceDocumentMirrorUrl: 'https://sarkaripower.com/wp-content/uploads/2024/06/CAPF-HC-Ministerial-and-ASI-Steno-Notification-2024.pdf',
-      sourceStatus: 'common_2024_skill_test_speed_duration_and_error_rules_verified; force_specific_editing_and_input_modes_are_user_supplied_simulator_presets',
+      sourceStatus: 'common_2024_skill_test_speed_duration_and_error_rules_verified; force-specific controls and keyboard details are separately labelled where the supplied source is incomplete',
       qualificationStatus: 'qualifying_only_no_skill_test_marks'
     });
   }
@@ -349,14 +359,19 @@ for (const language of ['EN', 'HI']) {
     defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
     keyboardLockedAtStart: true,
     inputMode: 'screen-to-screen',
-    inputModeStatus: 'Joint-mode input presentation is not specified in the supplied rules; screen-to-screen is a simulator default.',
-    backspaceRule: 'disabled', deleteAllowed: false, arrowKeysAllowed: false,
+    inputModeOptions: ['screen-to-screen', 'paper-to-screen'],
+    inputModeStatus: 'Joint-mode input presentation is not specified; screen-to-screen is the simulator default and both modes remain available for practice.',
+    backspaceRule: 'disabled', backspaceStatus: 'Joint-specific Backspace mapping is not separately specified; disabled is the simulator default.',
+    deleteAllowed: false, arrowKeysAllowed: false,
+    editingControlsStatus: 'Delete and arrow-key behaviour is not specified; disabled as simulator defaults.',
+    passageWordTarget: hindi ? 300 : 350,
+    passageSizeStatus: 'Approximate common CAPF passage target; not a hard disqualification gate.',
     pasteDisabled: true, retypeAllowed: false,
     errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
     scoringStrategy: 'capf_hcm_direct_typing_v1', practiceOnly: false,
     sourceUrl: 'https://rectt.bsf.gov.in/',
     sourceDocumentMirrorUrl: 'https://sarkaripower.com/wp-content/uploads/2024/06/CAPF-HC-Ministerial-and-ASI-Steno-Notification-2024.pdf',
-    sourceStatus: 'common_2024_speed_duration_and_5_percent_10_word_penalty_rules_verified; joint_mode_lock_and_keyboard_presets_from_user_supplied_rules',
+    sourceStatus: 'common_2024_speed_duration_and_5_percent_10_word_penalty_rules_verified; joint-specific input and editing controls are not separately specified',
     qualificationStatus: 'qualifying_only_no_skill_test_marks'
   });
 }
@@ -720,7 +735,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   } else if (['capf_ldce_typing_v1', 'capf_hcm_direct_typing_v1'].includes(profile.scoringStrategy)) {
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
     const rawErrors = counts.affectedWords;
-    const allowedErrors = Math.floor(counts.typedWords * profile.errorAllowancePercentage / 100);
+    const allowedErrors = counts.typedWords * profile.errorAllowancePercentage / 100;
     const excessErrors = Math.max(0, rawErrors - allowedErrors);
     const penalizedWords = excessErrors * profile.excessErrorPenaltyWords;
     netWPM = Number((Math.max(0, grossWPM * minutes - penalizedWords) / minutes).toFixed(2));
