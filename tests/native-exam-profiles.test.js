@@ -113,14 +113,14 @@ test('RRB NTPC CEN 06/2025 graduate and CEN 07/2025 undergraduate keep independe
   assert.equal(score.qualified,true);
 });
 
-test('CAPF direct profiles are force-specific across BSF, CRPF, CISF, ITBP, SSB and Assam Rifles', () => {
+test('CAPF direct profiles preserve each force Backspace rule and common paper-to-screen mode', () => {
   const expected={
     BSF:['paper-to-screen','disabled',false,false],
     CRPF:['paper-to-screen','disabled',false,false],
-    CISF:['screen-to-screen','disabled',false,false],
-    ITBP:['screen-to-screen','disabled',false,false],
-    SSB:['paper-to-screen','disabled',false,false],
-    AR:['screen-to-screen','disabled',false,false]
+    CISF:['paper-to-screen','disabled',false,false],
+    ITBP:['paper-to-screen','disabled',false,false],
+    SSB:['paper-to-screen','full',false,false],
+    AR:['paper-to-screen','disabled',false,false]
   };
   for(const [force,[mode,backspace,del,arrows]] of Object.entries(expected)){
     const enCode=force==='AR'?'CAPF_DIRECT_2024_AR_HAV_CLERK_EN':'CAPF_DIRECT_2024_'+force+'_HCM_EN';
