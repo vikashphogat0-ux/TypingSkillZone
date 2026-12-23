@@ -16,16 +16,16 @@ test('production deploy is manual and requires release confirmation plus verifie
   assert.match(workflow, /run: npm test/);
 });
 
-test('production deployment validates required Worker secret names without printing values', async () => {
+test('production deployment validates required Cloudflare secret bindings without copying values into GitHub', async () => {
   const workflow = await read('.github/workflows/deploy-production.yml');
+  const config = await read('wrangler.toml');
   for (const name of ['JWT_SECRET', 'RESEND_API_KEY', 'EMAIL_FROM']) {
-    assert.ok(workflow.includes(name), 'required secret name: ' + name);
+    assert.ok(config.includes(name), 'required Cloudflare secret binding: ' + name);
   }
-  assert.match(workflow, /if \[ -z "\$\{!name:-\}" \]/);
-  assert.match(workflow, /Required GitHub production environment secret is unavailable/);
-  assert.doesNotMatch(workflow, /echo .*\$\{!name/);
+  assert.match(config, /required = \\["JWT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"\\]/);
+  assert.match(workflow, /Wrangler preserves existing remote Worker secrets/);
+  assert.doesNotMatch(workflow, /secrets\\.JWT_SECRET|secrets\\.RESEND_API_KEY|secrets\\.EMAIL_FROM|--secrets-file/);
 });
-
 test('main CI installs locked dependencies and runs the complete test suite', async () => {
   const workflow = await read(' .github/workflows/ci.yml'.trim());
   assert.match(workflow, /npm ci/);
