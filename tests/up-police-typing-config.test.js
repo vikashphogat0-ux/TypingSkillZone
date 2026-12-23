@@ -39,6 +39,10 @@ test('UP Police profiles retain 15-minute duration, 85 percent accuracy and appr
   assert.equal(en.accuracyThreshold,85);
   assert.equal(en.targetWords,500);
   assert.equal(hi.targetWords,400);
+  assert.equal(en.deleteAllowed,false);
+  assert.equal(en.arrowKeysAllowed,false);
+  assert.equal(en.pasteDisabled,true);
+  assert.match(en.editingControlsStatus,/not specified/);
 });
 
 test('UP Police scoring requires both correct-word speed and 85 percent accuracy', () => {
