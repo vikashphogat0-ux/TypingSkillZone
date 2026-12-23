@@ -5,6 +5,7 @@ import {
   APPROVED_NATIVE_EXAM_PROFILE_CODES,
   NATIVE_EXAM_PROFILES,
   getNativeExamProfile,
+  isApprovedNativeExamProfileCode,
   evaluateNativeExamTyping
 } from '../src/native-exam-profiles.js';
 import { getPracticeInputPolicy, getEvaluationPresentation } from '../src/practice-profile-policy.js';
@@ -26,8 +27,10 @@ test('native catalogue contains only the 27 SSC, RRB NTPC and CAPF profiles in t
   assert.equal(Object.keys(NATIVE_EXAM_PROFILES).filter(code=>code.startsWith('RRB_')).length,4);
   assert.equal(Object.keys(NATIVE_EXAM_PROFILES).filter(code=>code.startsWith('CAPF_')).length,14);
   for(const code of ['RRB_NTPC_2024_CBTST_EN','CAPF_DIRECT_2023_CRPF_HCM_EN','CAPF_LDCE_2024_CRPF_HCM_EN','SSC_CHSL_2026_LDC_JSA_EN_SCRIBE','DELHI_POLICE_HC_AWOTPO_2025_EN']){
-    assert.equal(getNativeExamProfile(code),null,code+' must not be exposed');
+    assert.equal(isApprovedNativeExamProfileCode(code),false,code+' must not be active');
+    assert.equal(Object.hasOwn(NATIVE_EXAM_PROFILES,code),false,code+' must not be in the public registry');
   }
+  assert.ok(getNativeExamProfile('CAPF_LDCE_2024_CRPF_HCM_EN'),'historical result scoring lookup must remain available');
 });
 
 test('SSC CHSL LDC/JSA English and Hindi have separate ten-minute speed and category gates', () => {
