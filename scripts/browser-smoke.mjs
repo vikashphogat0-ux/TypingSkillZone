@@ -242,6 +242,38 @@ try {
   if (adminErrors.length) failures.push(`admin.html: authenticated workflow JavaScript errors: ${adminErrors.join(' | ')}`);
   await adminDashboard.close();
 
+  // A privileged account must not remain in the student workspace.
+  const privilegedStudent = await browser.newPage();
+  await privilegedStudent.addInitScript(() => {
+    if (!sessionStorage.getItem('__browserSmokePrivilegedStudentSeeded')) {
+      localStorage.setItem('tsz_auth_token', 'browser-smoke-privileged-student-token');
+      sessionStorage.setItem('__browserSmokePrivilegedStudentSeeded', 'true');
+    }
+  });
+  await privilegedStudent.route('**/api/user/profile', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ user: { id: 3, name: 'Smoke Admin User', role: 'ADMIN' } })
+  }));
+  await privilegedStudent.goto(`${baseURL}/dashboard.html`, { waitUntil: 'load' });
+  await privilegedStudent.waitForURL(url => url.pathname === '/admin/login', { timeout: 5000 });
+  await privilegedStudent.close();
+
+  // A signed-in user without an administrator role must be denied the admin workspace.
+  const deniedAdmin = await browser.newPage();
+  await deniedAdmin.addInitScript(() => {
+    if (!sessionStorage.getItem('__browserSmokeDeniedAdminSeeded')) {
+      localStorage.setItem('tsz_admin_auth_token', 'browser-smoke-non-admin-token');
+      sessionStorage.setItem('__browserSmokeDeniedAdminSeeded', 'true');
+    }
+  });
+  await deniedAdmin.route('**/api/admin/me', route => route.fulfill({
+    status: 403, contentType: 'application/json',
+    body: JSON.stringify({ error: 'Administrator access required' })
+  }));
+  await deniedAdmin.goto(`${baseURL}/admin.html`, { waitUntil: 'load' });
+  await deniedAdmin.waitForURL(url => url.pathname === '/admin/login', { timeout: 5000 });
+  await deniedAdmin.close();
+
   // Administrator session expiry must use the dedicated admin login route and clear only its token.
   const expiredAdmin = await browser.newPage();
   await expiredAdmin.addInitScript(() => {
