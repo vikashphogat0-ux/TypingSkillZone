@@ -11,5 +11,5 @@ test('registration OTP handler distributes mobile autofill and pasted codes acro
   assert.match(helper[0], /syncOTPSubmitState\\(\\)/);
   assert.match(page, /applyOTPValue\\(e\\.target\\.value, index\\)/);
   assert.match(page, /applyOTPValue\\(e\\.clipboardData\\.getData\\('text'\\), 0\\)/);
-  assert.match(page, /every\\(input => \\/\\^\\\\d\\$\\/\\.test\\(input\\.value\\)\\)/);
+  assert.ok(page.includes("every(input => /^\\\\d$/.test(input.value))"));
 });
