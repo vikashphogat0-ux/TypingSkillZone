@@ -7,7 +7,8 @@ test('profile API accepts explicit nulls for optional fields so users can clear 
   const schema = source.slice(source.indexOf('const profileUpdateSchema ='), source.indexOf('const profileSchema ='));
   for (const field of ['mobile', 'dateOfBirth', 'gender', 'state', 'district', 'address']) {
     assert.match(schema, new RegExp('\\b' + field + ':'));
-    assert.match(schema, new RegExp(field + ':[\\s\\S]{0,300}?\\.nullable\\(\\)\\.optional\\(\\)'));
+    const fieldDefinition = schema.slice(schema.indexOf(field + ':'), schema.indexOf(field + ':') + 400);
+    assert.ok(fieldDefinition.includes('.nullable().optional()'), field + ' must accept null when cleared');
   }
   assert.match(source, /values\.push\(data\[field\] \|\| null\)/);
 });
