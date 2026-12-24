@@ -68,7 +68,8 @@ try {
       if (!response || response.status() >= 400) {
         failures.push(`${filename}: navigation returned ${response?.status() ?? 'no response'}`);
       }
-      await page.waitForTimeout(250);\n      const title = await page.title();
+      await page.waitForTimeout(250);
+      const title = await page.title();
       if (!title.trim()) failures.push(`${filename}: missing document title`);
       if (pageErrors.length) failures.push(`${filename}: JavaScript errors: ${pageErrors.join(' | ')}`);
       if (resourceErrors.length) failures.push(`${filename}: local asset errors: ${resourceErrors.join(' | ')}`);
