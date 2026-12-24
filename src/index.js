@@ -842,6 +842,10 @@ app.post('/api/auth/login', zValidator('json', loginSchema), async (c) => {
   if (!user || !(await verifyPassword(password, user.password))) {
     return c.json({ error: 'Invalid credentials.' }, 401);
   }
+  const adminRoles = new Set(['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER']);
+  if (adminRoles.has(String(user.role || 'USER').toUpperCase())) {
+    return c.json({ error: 'Administrator account detected. Please sign in at /admin/login.' }, 403);
+  }
   if (String(user.status || '').toLowerCase() !== 'active') {
     return c.json({ error: 'Please verify your email before signing in.' }, 403);
   }
@@ -849,6 +853,33 @@ app.post('/api/auth/login', zValidator('json', loginSchema), async (c) => {
   await db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?")
     .bind(user.id).run();
 
+  const token = await issueAuthSession(db, c, user, rememberMe);
+  return c.json({
+    success: true,
+    user: { id: user.id, name: user.name, email: user.email, role: user.role, status: user.status },
+    token,
+    expiresIn: rememberMe ? 2592000 : 86400
+  });
+});
+
+app.post('/api/admin/auth/login', zValidator('json', loginSchema), async (c) => {
+  if (!c.env.JWT_SECRET || c.env.JWT_SECRET.length < 32) {
+    return c.json({ error: 'Authentication service is not configured.' }, 503);
+  }
+  const db = c.get('db');
+  const { email, password, rememberMe } = c.req.valid('json');
+  const user = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+  if (!user || !(await verifyPassword(password, user.password))) {
+    return c.json({ error: 'Invalid administrator credentials.' }, 401);
+  }
+  const adminRoles = new Set(['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER']);
+  if (!adminRoles.has(String(user.role || 'USER').toUpperCase())) {
+    return c.json({ error: 'This sign-in is restricted to administrator accounts. Use the regular sign-in page.' }, 403);
+  }
+  if (String(user.status || '').toLowerCase() !== 'active') {
+    return c.json({ error: 'Administrator account is inactive. Contact the system owner.' }, 403);
+  }
+  await db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(user.id).run();
   const token = await issueAuthSession(db, c, user, rememberMe);
   return c.json({
     success: true,
@@ -2522,6 +2553,7 @@ async function serveStaticPage(c, path, query = {}) {
 
 const pageAliases = {
   '/login': '/login.html',
+  '/admin/login': '/login.html',
   '/register': '/register.html',
   '/forgot-password': '/forgot-password.html',
   '/reset-password': '/reset-password.html',

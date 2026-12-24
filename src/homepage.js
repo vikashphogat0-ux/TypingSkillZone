@@ -33,21 +33,47 @@
     if (event.key === 'Escape') closeMenu();
   });
 
-  const isAuthenticated = (() => {
+  const session = (() => {
     try {
-      return localStorage.getItem('tsz_authenticated') === 'true' &&
-        Boolean(localStorage.getItem('tsz_auth_token'));
+      if (localStorage.getItem('tsz_authenticated') !== 'true') return null;
+      const token = localStorage.getItem('tsz_auth_token');
+      return token ? { token } : null;
     } catch {
-      return false;
+      return null;
     }
   })();
 
-  document.querySelectorAll('[data-guest]').forEach((element) => {
-    element.hidden = isAuthenticated;
-  });
-  document.querySelectorAll('[data-member]').forEach((element) => {
-    element.hidden = !isAuthenticated;
-  });
+  const setVisibility = (selector, visible) => {
+    document.querySelectorAll(selector).forEach((element) => {
+      element.hidden = !visible;
+    });
+  };
+
+  setVisibility('[data-guest]', !session);
+  setVisibility('[data-member]', Boolean(session));
+  setVisibility('[data-admin]', false);
+
+  // A locally stored role is never trusted. The server validates the live
+  // session and current database role before the admin entry point is shown.
+  if (session) {
+    fetch('/api/admin/me', {
+      headers: { Authorization: 'Bearer ' + session.token, Accept: 'application/json' },
+      cache: 'no-store'
+    }).then(async (response) => {
+      if (!response.ok) return null;
+      const data = await response.json();
+      return data?.success && data?.user ? data.user : null;
+    }).then((user) => {
+      if (!user) return;
+      setVisibility('[data-admin]', true);
+      setVisibility('[data-member]', false);
+      document.querySelectorAll('[data-admin-name]').forEach((element) => {
+        element.textContent = user.name || 'Administrator';
+      });
+    }).catch(() => {
+      // Keep ordinary member navigation available; admin APIs remain protected.
+    });
+  }
 
   const year = document.getElementById('home-year');
   if (year) year.textContent = String(new Date().getFullYear());

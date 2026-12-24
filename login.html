@@ -26,8 +26,8 @@
             </svg>
             <span>Typing Skill Zone</span>
           </a>
-          <h1 class="auth-title">Welcome back</h1>
-          <p class="auth-subtitle">Sign in to continue your typing practice</p>
+          <h1 class="auth-title" id="login-title">Welcome back</h1>
+          <p class="auth-subtitle" id="login-subtitle">Sign in to continue your typing practice</p>
         </div>
 
         <!-- Login Form -->
@@ -66,8 +66,9 @@
         </form>
 
         <!-- Register Link -->
-        <p class="auth-footer">
+        <p class="auth-footer" id="login-footer">
           Don't have an account? <a href="/register">Create one</a>
+          <span class="auth-separator"> · </span><a href="/admin/login">Administrator sign in</a>
         </p>
       </div>
     </div>
@@ -90,6 +91,17 @@
 
     const loginForm = document.getElementById('login-form');
     const submitBtn = document.getElementById('login-submit');
+    const isAdminLogin = window.location.pathname.replace(/\/$/, '') === '/admin/login';
+    const loginTitle = document.getElementById('login-title');
+    const loginSubtitle = document.getElementById('login-subtitle');
+    const loginFooter = document.getElementById('login-footer');
+    if (isAdminLogin) {
+      document.title = 'Administrator Sign In - TypingSkillZone';
+      if (loginTitle) loginTitle.textContent = 'Administrator sign in';
+      if (loginSubtitle) loginSubtitle.textContent = 'Secure access to the administration workspace';
+      if (loginFooter) loginFooter.innerHTML = 'Not an administrator? <a href="/login">Go to user sign in</a>';
+      submitBtn.textContent = 'Sign in to admin';
+    }
 
     // Validation rules
     const validators = {
@@ -201,7 +213,7 @@
       const data = Object.fromEntries(formData.entries());
 
       try {
-        const result = await apiRequest('/api/auth/login', {
+        const result = await apiRequest(isAdminLogin ? '/api/admin/auth/login' : '/api/auth/login', {
           email: data.email,
           password: data.password,
           rememberMe: document.getElementById('remember').checked
