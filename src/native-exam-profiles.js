@@ -17,10 +17,6 @@ const SSC_CATEGORY_LIMITS = Object.freeze({
   UR: 7, EWS: 10, OBC: 10, SC: 10, ST: 10, ESM: 10,
   OH: 10, HH: 10, VH: 10, 'PWD-OTHERS': 10
 });
-const SSC_DEO_A_CATEGORY_LIMITS = Object.freeze({
-  UR: 7, EWS: 10, OBC: 10, SC: 10, ST: 10, ESM: 10,
-  OH: 10, HH: 10, VH: 10, 'PWD-OTHERS': 10
-});
 
 const nativeProfiles = {
   SSC_CHSL_2026_LDC_JSA_EN: freezeProfile({
@@ -133,72 +129,6 @@ const nativeProfiles = {
     qualificationStatus: 'practice_only_pending_region_specific_DEST_evaluation_instructions',
     sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf',
     sourceStatus: 'official_2026_notice_verified; exact evaluation and qualifying standards delegated to regional instructions'
-  }),
-  SSC_CHSL_2025_LDC_JSA_EN: freezeProfile({
-    code: 'SSC_CHSL_2025_LDC_JSA_EN', family: 'SSC', authority: 'Staff Selection Commission', keyboardLockedAtStart: true, languageChoiceLocked: true,
-    name: 'SSC CHSL 2025 — LDC/JSA English', language: 'English', recruitmentCycle: 'CHSLE 2025',
-    profileVersion: 1, durationSeconds: 600, minimumWpm: 35, minimumKeystrokesPerHour: 10500,
-    speedBasis: 'gross_typed_words_per_minute', maximumErrorPercentage: 7,
-    errorLimitsByCategory: SSC_CATEGORY_LIMITS, errorFormula: 'full_plus_half_over_two_divided_by_master_words',
-    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
-    keyboardPolicy: 'simulator_default; notice does not prescribe physical keyboard model',
-    inputMode: 'screen-to-screen', inputModeStatus: 'simulator_default_not_prescribed_in_ssc_notice', backspaceRule: 'full', deleteAllowed: false,
-    arrowKeysAllowed: false, pasteDisabled: true,
-    editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied SSC profile; disabled as simulator defaults.', retypeAllowed: false,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'ssc_typing_error_percentage_v1', practiceOnly: false,
-    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2025.pdf',
-    sourceResultUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=HP3uOLH9Wkjv%2BHQvgSUtiYCLBmBRMSJlqqygex3niKzKw95xpT30oEOEK9uH%2Bzrazk7SnbG5xSPNx7y%2BZZZAK4S6at0FGvg%2BHKOLQ1SkfTysbz6f9DQAgEBTTjc0DL6LQOoGXSbFJvF3i4IIW9XQ5w%3D%3D&token=1a4b1ec934259313b0a2c637344984ccc08c0e1f65436a1e80b9fcf88855c9d1',
-    sourceStatus: 'official_2025_notice_and_2025_frta_verified'
-  }),
-  SSC_CHSL_2025_LDC_JSA_HI: freezeProfile({
-    code: 'SSC_CHSL_2025_LDC_JSA_HI', family: 'SSC', authority: 'Staff Selection Commission',
-    name: 'SSC CHSL 2025 — LDC/JSA Hindi', language: 'Hindi', recruitmentCycle: 'CHSLE 2025',
-    profileVersion: 1, durationSeconds: 600, minimumWpm: 30, minimumKeystrokesPerHour: 9000,
-    speedBasis: 'gross_typed_words_per_minute', maximumErrorPercentage: 7,
-    errorLimitsByCategory: SSC_CATEGORY_LIMITS, errorFormula: 'full_plus_half_over_two_divided_by_master_words',
-    keyboardOptions: ['Mangal InScript', 'Remington GAIL', 'Kruti Dev 010'],
-    defaultKeyboard: null, keyboardPolicy: 'simulator choices only; exact SSC Hindi layout/font not stated in 2025 notice',
-    keyboardLockedAtStart: true, inputMode: 'screen-to-screen', inputModeStatus: 'simulator_default_not_prescribed_in_crpf_notice', backspaceRule: 'full',
-    deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true,
-    editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied SSC profile; disabled as simulator defaults.', retypeAllowed: false,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'ssc_typing_error_percentage_v1', practiceOnly: false,
-    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2025.pdf',
-    sourceResultUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=HP3uOLH9Wkjv%2BHQvgSUtiYCLBmBRMSJlqqygex3niKzKw95xpT30oEOEK9uH%2Bzrazk7SnbG5xSPNx7y%2BZZZAK4S6at0FGvg%2BHKOLQ1SkfTysbz6f9DQAgEBTTjc0DL6LQOoGXSbFJvF3i4IIW9XQ5w%3D%3D&token=1a4b1ec934259313b0a2c637344984ccc08c0e1f65436a1e80b9fcf88855c9d1',
-    sourceStatus: 'official_2025_notice_and_2025_frta_verified'
-  }),
-  SSC_CHSL_2025_DEO_EN: freezeProfile({
-    code: 'SSC_CHSL_2025_DEO_EN', family: 'SSC', authority: 'Staff Selection Commission', keyboardLockedAtStart: true, languageChoiceLocked: true,
-    name: 'SSC CHSL 2025 — DEO English Skill Test (8,000 KDPH)', language: 'English',
-    recruitmentCycle: 'CHSLE 2025', profileVersion: 1, durationSeconds: 900,
-    minimumKeystrokesPerHour: 8000, targetPassageKeystrokes: { min: 2000, max: 2200 },
-    errorFormula: 'correct_key_depressions_per_hour; no separate category error ceiling asserted',
-    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
-    inputMode: 'paper-to-screen', inputModeStatus: 'printed_matter_supplied_and_may_also_be_displayed_on_screen', backspaceRule: 'full', deleteAllowed: false,
-    arrowKeysAllowed: false, pasteDisabled: true,
-    editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied SSC profile; disabled as simulator defaults.', retypeAllowed: false,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'ssc_deo_keystroke_speed_v1', practiceOnly: false,
-    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2025.pdf',
-    sourceStatus: 'official_2025_notice_verified_error_ceiling_not_independently_published'
-  }),
-  SSC_CHSL_2025_DEO_A_EN: freezeProfile({
-    code: 'SSC_CHSL_2025_DEO_A_EN', family: 'SSC', authority: 'Staff Selection Commission', keyboardLockedAtStart: true, languageChoiceLocked: true,
-    name: 'SSC CHSL 2025 — DEO Grade A English Skill Test', language: 'English',
-    recruitmentCycle: 'CHSLE 2025', profileVersion: 1, durationSeconds: 900,
-    minimumKeystrokesPerHour: 15000, targetPassageKeystrokes: { min: 3700, max: 4000 },
-    maximumErrorPercentage: 5, errorLimitsByCategory: SSC_DEO_A_CATEGORY_LIMITS,
-    errorFormula: 'full_plus_half_over_two_divided_by_master_words',
-    keyboardOptions: ['English (US)'], defaultKeyboard: 'English (US)',
-    inputMode: 'paper-to-screen', backspaceRule: 'full', deleteAllowed: false,
-    arrowKeysAllowed: false, pasteDisabled: true,
-    editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied SSC profile; disabled as simulator defaults.', retypeAllowed: false,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'ssc_deo_keystroke_error_percentage_v1', practiceOnly: false,
-    sourceUrl: 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2025.pdf',
-    sourceResultUrl: 'https://sscsr.gov.in/indexes/pdf_view?file=HP3uOLH9Wkjv%2BHQvgSUtiYCLBmBRMSJlqqygex3niKzKw95xpT30oEOEK9uH%2Bzrazk7SnbG5xSPNx7y%2BZZZAK4S6at0FGvg%2BHKOLQ1SkfTysbz6f9DQAgEBTTjc0DL6LQOoGXSbFJvF3i4IIW9XQ5w%3D%3D&token=1a4b1ec934259313b0a2c637344984ccc08c0e1f65436a1e80b9fcf88855c9d1',
-    sourceStatus: 'official_2025_notice_and_2025_frta_verified'
   }),
   RRB_NTPC_2024_CBTST_EN: freezeProfile({
     code: 'RRB_NTPC_2024_CBTST_EN', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
@@ -576,10 +506,6 @@ export const APPROVED_NATIVE_EXAM_PROFILE_CODES = Object.freeze([
   'SSC_CHSL_2026_DEO_EN',
   'SSC_CHSL_2026_DEO_A_EN',
   'SSC_CGL_2026_DEST_EN',
-  'SSC_CHSL_2025_LDC_JSA_EN',
-  'SSC_CHSL_2025_LDC_JSA_HI',
-  'SSC_CHSL_2025_DEO_EN',
-  'SSC_CHSL_2025_DEO_A_EN',
   'RRB_NTPC_2025_CEN06_CBTST_EN',
   'RRB_NTPC_2025_CEN06_CBTST_HI',
   'RRB_NTPC_2025_CEN07_CBTST_EN',

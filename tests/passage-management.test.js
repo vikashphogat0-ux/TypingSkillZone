@@ -92,7 +92,7 @@ async function request(path, options = {}, db = passageDb(), userId = 7) {
 }
 
 test('student profile creation rejects a language or keyboard that differs from the exam', async () => {
-  const db = passageDb({ exam: { id: 2, language: 'English', keyboard: 'English (US)', name: 'SSC CHSL 2025', code: 'SSC_CHSL_2025_LDC_JSA_EN', status: 'active' } });
+  const db = passageDb({ exam: { id: 2, language: 'English', keyboard: 'English (US)', name: 'SSC CHSL 2026', code: 'SSC_CHSL_2026_LDC_JSA_EN', status: 'active' } });
   const response = await request('/api/student/profiles', {
     method: 'POST',
     body: JSON.stringify({ examId: 2, language: 'Hindi', keyboard: 'Remington', priority: 2 })
@@ -120,7 +120,7 @@ test('branch-permitted Kruti Dev requires explicit permission only for flagged p
 });
 
 test('student cannot create a duplicate active exam profile', async () => {
-  const db = passageDb({ existingProfile: { id: 12 }, exam: { id: 2, language: 'English', keyboard: 'English (US)', name: 'SSC CHSL 2025', code: 'SSC_CHSL_2025_LDC_JSA_EN', status: 'active' } });
+  const db = passageDb({ existingProfile: { id: 12 }, exam: { id: 2, language: 'English', keyboard: 'English (US)', name: 'SSC CHSL 2026', code: 'SSC_CHSL_2026_LDC_JSA_EN', status: 'active' } });
   const response = await request('/api/student/profiles', {
     method: 'POST',
     body: JSON.stringify({ examId: 2, language: 'English', keyboard: 'English (US)', priority: 2 })

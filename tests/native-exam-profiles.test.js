@@ -22,10 +22,10 @@ function analysis({referenceWords=400,typedWords=400,fullMistakes=0,halfMistakes
   };
 }
 
-test('native catalogue contains only the 27 SSC, RRB NTPC and CAPF profiles in the supplied rules document', () => {
-  assert.equal(Object.keys(NATIVE_EXAM_PROFILES).length,27);
+test('native catalogue contains only the 23 SSC, RRB NTPC and CAPF profiles in the supplied rules document', () => {
+  assert.equal(Object.keys(NATIVE_EXAM_PROFILES).length,23);
   assert.deepEqual(Object.keys(NATIVE_EXAM_PROFILES),APPROVED_NATIVE_EXAM_PROFILE_CODES);
-  assert.equal(Object.keys(NATIVE_EXAM_PROFILES).filter(code=>code.startsWith('SSC_')).length,9);
+  assert.equal(Object.keys(NATIVE_EXAM_PROFILES).filter(code=>code.startsWith('SSC_')).length,5);
   assert.equal(Object.keys(NATIVE_EXAM_PROFILES).filter(code=>code.startsWith('RRB_')).length,4);
   assert.equal(Object.keys(NATIVE_EXAM_PROFILES).filter(code=>code.startsWith('CAPF_')).length,14);
   for(const code of ['RRB_NTPC_2024_CBTST_EN','CAPF_DIRECT_2023_CRPF_HCM_EN','CAPF_LDCE_2024_CRPF_HCM_EN','SSC_CHSL_2026_LDC_JSA_EN_SCRIBE','DELHI_POLICE_HC_AWOTPO_2025_EN']){
@@ -33,11 +33,12 @@ test('native catalogue contains only the 27 SSC, RRB NTPC and CAPF profiles in t
     assert.equal(Object.hasOwn(NATIVE_EXAM_PROFILES,code),false,code+' must not be in the public registry');
   }
   assert.ok(getNativeExamProfile('CAPF_DIRECT_2023_CRPF_HCM_EN'),'historical result scoring lookup must remain available');
+  for(const code of ['SSC_CHSL_2025_LDC_JSA_EN','SSC_CHSL_2025_LDC_JSA_HI','SSC_CHSL_2025_DEO_EN','SSC_CHSL_2025_DEO_A_EN']) assert.equal(getNativeExamProfile(code),null,code+' must be removed from the runtime registry');
 });
 
 test('SSC CHSL LDC/JSA English and Hindi have separate ten-minute speed and category gates', () => {
-  const en=getNativeExamProfile('SSC_CHSL_2025_LDC_JSA_EN');
-  const hi=getNativeExamProfile('SSC_CHSL_2025_LDC_JSA_HI');
+  const en=getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
+  const hi=getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_HI');
   assert.equal(en.durationSeconds,600);
   assert.equal(en.minimumWpm,35);
   assert.equal(en.minimumKeystrokesPerHour,10500);
@@ -56,7 +57,7 @@ test('SSC CHSL LDC/JSA English and Hindi have separate ten-minute speed and cate
 });
 
 test('all active SSC profiles disable unspecified Delete and arrow navigation by simulator default', () => {
-  for(const code of ['SSC_CHSL_2026_LDC_JSA_EN','SSC_CHSL_2026_LDC_JSA_HI','SSC_CHSL_2026_DEO_EN','SSC_CHSL_2026_DEO_A_EN','SSC_CGL_2026_DEST_EN','SSC_CHSL_2025_LDC_JSA_EN','SSC_CHSL_2025_LDC_JSA_HI','SSC_CHSL_2025_DEO_EN','SSC_CHSL_2025_DEO_A_EN']){
+  for(const code of ['SSC_CHSL_2026_LDC_JSA_EN','SSC_CHSL_2026_LDC_JSA_HI','SSC_CHSL_2026_DEO_EN','SSC_CHSL_2026_DEO_A_EN','SSC_CGL_2026_DEST_EN']){
     const profile=getNativeExamProfile(code);
     assert.equal(profile.deleteAllowed,false,code);
     assert.equal(profile.arrowKeysAllowed,false,code);
@@ -73,14 +74,14 @@ test('SSC CHSL 2026 uses the supplied CHSL error formula but remains practice-la
 });
 
 test('SSC DEO variants use 8000 and 15000 KDPH with the 15-minute session', () => {
-  const standard=getNativeExamProfile('SSC_CHSL_2025_DEO_EN');
-  const gradeA=getNativeExamProfile('SSC_CHSL_2025_DEO_A_EN');
+  const standard=getNativeExamProfile('SSC_CHSL_2026_DEO_EN');
+  const gradeA=getNativeExamProfile('SSC_CHSL_2026_DEO_A_EN');
   assert.equal(standard.durationSeconds,900);
   assert.equal(standard.minimumKeystrokesPerHour,8000);
   assert.equal(gradeA.durationSeconds,900);
   assert.equal(gradeA.minimumKeystrokesPerHour,15000);
-  assert.equal(gradeA.errorLimitsByCategory.UR,7);
-  assert.equal(gradeA.errorLimitsByCategory.OBC,10);
+  assert.equal(gradeA.maximumErrorPercentage,undefined);
+  assert.equal(gradeA.practiceOnly,false);
 });
 
 test('SSC CGL DEST diagnostic uses total typed words as its error denominator and does not invent a qualification gate', () => {
@@ -247,7 +248,7 @@ test('SSB timed setup exposes the permitted alternate interface instead of silen
 });
 
 test('timed session policy uses the configured durations and practice-only cycle restrictions', () => {
-  const ssc=resolveTimedSessionPolicy({exam:{code:'SSC_CHSL_2025_LDC_JSA_EN'},attemptMode:'exam'});
+  const ssc=resolveTimedSessionPolicy({exam:{code:'SSC_CHSL_2026_LDC_JSA_EN'},attemptMode:'exam'});
   const rrb=resolveTimedSessionPolicy({exam:{code:'RRB_NTPC_2025_CEN07_CBTST_HI'},attemptMode:'exam'});
   const capf=resolveTimedSessionPolicy({exam:{code:'CAPF_DIRECT_2024_BSF_HCM_EN'},attemptMode:'exam'});
   assert.equal(ssc.durationSeconds,600);
@@ -273,3 +274,11 @@ test('public and admin API allowlist includes AIIMS, AHC, UP Police and Delhi Po
   assert.doesNotMatch(api,/getDelhiPoliceAwotpoProfile\(normalized\)/);
   assert.match(api,/filter\(exam => isApprovedExamProfileCode\(exam\.code\)\)/);
 });
+test('catalogue cleanup removes only obsolete CHSL rows and isolates police configuration', async () => {
+  const migration = await readFile(new URL('../migrations/0032_remove_duplicate_ssc_chsl_profiles_and_isolate_police_config.sql', import.meta.url), 'utf8');
+  for (const code of ['SSC_CHSL_2025_LDC_JSA_EN','SSC_CHSL_2025_LDC_JSA_HI','SSC_CHSL_2025_DEO_EN','SSC_CHSL_2025_DEO_A_EN']) assert.ok(migration.includes(code));
+  assert.match(migration, /DELETE FROM examinations/);
+  assert.match(migration, /json_remove/);
+  assert.doesNotMatch(migration, /DELETE FROM (passages|results|practice_sessions|student_profiles)/i);
+});
+test('catalogue cleanup migration is narrowly scoped and removes cross-profile police config', async () => { const migration = await readFile(new URL('../migrations/0032_remove_duplicate_ssc_chsl_profiles_and_isolate_police_config.sql', import.meta.url), 'utf8'); for (const code of ['SSC_CHSL_2025_LDC_JSA_EN','SSC_CHSL_2025_LDC_JSA_HI','SSC_CHSL_2025_DEO_EN','SSC_CHSL_2025_DEO_A_EN']) assert.ok(migration.includes(code)); assert.match(migration, /json_remove/); assert.doesNotMatch(migration, /DELETE FROM (passages|results|practice_sessions|student_profiles)/i); });
