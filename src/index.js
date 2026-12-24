@@ -702,7 +702,7 @@ app.post('/api/auth/register', zValidator('json', registerSchema), async (c) => 
   return c.json({
     success: true,
     verificationRequired: true,
-    message: 'Check your email for a verification link. The link expires in 24 hours.'
+    message: 'Check your email for the 6-digit verification code. The code expires in 24 hours and can be used only once.'
   }, 201);
 });
 
