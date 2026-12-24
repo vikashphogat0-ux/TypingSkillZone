@@ -34,6 +34,14 @@ test('guarded workflow runs complete tests, validates production bindings and sm
   assert.match(workflow, /\/api\/exams/);
 });
 
+test('production deploy preserves existing Cloudflare secrets instead of requiring GitHub copies', async () => {
+  const config = await readFile(new URL('../wrangler.toml', import.meta.url), 'utf8');
+  assert.match(config, /\[secrets\][\s\S]*required = \["JWT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"\]/);
+  assert.match(workflow, /Wrangler preserves existing remote Worker secrets/);
+  assert.match(workflow, /npm run deploy/);
+  assert.doesNotMatch(workflow, /secrets\.JWT_SECRET|secrets\.RESEND_API_KEY|secrets\.EMAIL_FROM|--secrets-file/);
+});
+
 test('no alternate unguarded Worker deployment workflow exists', async () => {
   await assert.rejects(
     access(new URL('../.github/workflows/deploy-worker.yml', import.meta.url)),

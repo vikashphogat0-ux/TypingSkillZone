@@ -19,8 +19,9 @@ run_worker_first = ["/api/*"]
 FRONTEND_URL = "https://typingskillzone.in"
 
 [secrets]
-# These would be set in the Cloudflare dashboard, not in code
-# required = ["JWT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"]
+# Values remain managed as encrypted Cloudflare Worker secrets.
+# Required names are validated on deploy; values are never stored in this repository.
+required = ["JWT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"]
 
 [observability]
 enabled = true
