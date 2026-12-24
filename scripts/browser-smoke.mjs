@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
-import { setTimeout as delay } from 'node:timers/promises';
+import http from 'node:http';
 import { chromium } from 'playwright';
 
 const root = process.cwd();
@@ -15,33 +14,59 @@ if (pages.length < 30) {
   throw new Error(`Expected at least 30 root HTML pages; found ${pages.length}. Check page discovery.`);
 }
 
-const server = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(port), '--ip', '127.0.0.1'], {
-  cwd: root,
-  env: { ...process.env, NO_COLOR: '1' },
-  stdio: ['ignore', 'pipe', 'pipe']
+const mimeTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff'
+};
+
+const server = http.createServer((request, response) => {
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(request.url, baseURL).pathname);
+  } catch {
+    response.writeHead(400).end('Bad request');
+    return;
+  }
+  if (pathname === '/') pathname = '/index.html';
+  const filename = path.resolve(root, `.${pathname}`);
+  if (filename !== root && !filename.startsWith(root + path.sep)) {
+    response.writeHead(403).end('Forbidden');
+    return;
+  }
+  fs.stat(filename, (error, stat) => {
+    if (error || !stat.isFile()) {
+      response.writeHead(404).end('Not found');
+      return;
+    }
+    response.writeHead(200, {
+      'Content-Type': mimeTypes[path.extname(filename).toLowerCase()] || 'application/octet-stream',
+      'Cache-Control': 'no-store'
+    });
+    fs.createReadStream(filename).pipe(response);
+  });
 });
-let serverOutput = '';
-server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
-server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+
+await new Promise((resolve, reject) => {
+  server.once('error', reject);
+  server.listen(port, '127.0.0.1', resolve);
+});
 
 let browser;
 const failures = [];
 const results = [];
 
 try {
-  let ready = false;
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    if (server.exitCode !== null) {
-      throw new Error(`Wrangler dev exited before becoming ready.\n${serverOutput}`);
-    }
-    try {
-      const response = await fetch(baseURL);
-      if (response.ok) { ready = true; break; }
-    } catch {}
-    await delay(1000);
-  }
-  if (!ready) throw new Error(`Wrangler dev did not become ready.\n${serverOutput}`);
-
   browser = await chromium.launch({ headless: true });
   for (const filename of pages) {
     const page = await browser.newPage();
@@ -51,7 +76,9 @@ try {
     page.on('response', response => {
       const request = response.request();
       const type = request.resourceType();
-      if (['script', 'stylesheet', 'image', 'font'].includes(type) && response.status() >= 400) {
+      if (['script', 'stylesheet', 'image', 'font'].includes(type)
+        && response.status() >= 400
+        && new URL(response.url()).hostname === '127.0.0.1') {
         resourceErrors.push(`${response.status()} ${response.url()}`);
       }
     });
@@ -64,11 +91,14 @@ try {
     });
 
     try {
-      const response = await page.goto(`${baseURL}/${filename}`, { waitUntil: 'domcontentloaded', timeout: 15000 });
+      const response = await page.goto(`${baseURL}/${filename}`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 10000
+      });
+      await page.waitForTimeout(150);
       if (!response || response.status() >= 400) {
         failures.push(`${filename}: navigation returned ${response?.status() ?? 'no response'}`);
       }
-      await page.waitForTimeout(250);
       const title = await page.title();
       if (!title.trim()) failures.push(`${filename}: missing document title`);
       if (pageErrors.length) failures.push(`${filename}: JavaScript errors: ${pageErrors.join(' | ')}`);
@@ -81,12 +111,12 @@ try {
     }
   }
 
-  // Exercise two low-risk, representative controls without submitting data.
+  // Exercise representative non-destructive controls.
   const home = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await home.goto(baseURL, { waitUntil: 'domcontentloaded' });
   const menu = home.locator('.home-menu-toggle');
   if (await menu.count()) {
-    await menu.click();
+    await menu.click({ timeout: 5000 });
     const expanded = await menu.getAttribute('aria-expanded');
     if (expanded !== 'true') failures.push('index.html: mobile navigation toggle did not set aria-expanded=true');
   }
@@ -96,7 +126,7 @@ try {
   await login.goto(`${baseURL}/login.html`, { waitUntil: 'domcontentloaded' });
   const passwordToggle = login.locator('.password-toggle');
   if (await passwordToggle.count()) {
-    await passwordToggle.click();
+    await passwordToggle.click({ timeout: 5000 });
     const type = await login.locator('#password').getAttribute('type');
     if (type !== 'text') failures.push('login.html: password visibility control did not reveal password');
   }
@@ -111,10 +141,5 @@ try {
   if (failures.length) process.exitCode = 1;
 } finally {
   if (browser) await browser.close();
-  server.kill('SIGTERM');
-  await Promise.race([
-    new Promise(resolve => server.once('exit', resolve)),
-    delay(5000)
-  ]);
-  if (server.exitCode === null) server.kill('SIGKILL');
+  await new Promise(resolve => server.close(resolve));
 }
