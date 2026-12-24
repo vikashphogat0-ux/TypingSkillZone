@@ -379,3 +379,9 @@ test('every active profile including Delhi Police HCM offers timed tests and A4 
   assert.match(libraryController, /Download A4 PDF/);
   assert.match(testEngine, /let mode=requestedMock\?'mock':'exam'/);
 });
+
+
+test('passage library controller is loaded as an ES module because it imports shared policy', () => {
+  assert.match(libraryPage, /<script type="module" src="\/src\/components\/passages\.js/);
+  assert.match(libraryController, /^import \\{ getPracticeInputPolicy \\}/);
+});
