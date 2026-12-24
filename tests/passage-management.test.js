@@ -76,6 +76,7 @@ function passageDb(options = {}) {
 }
 
 async function request(path, options = {}, db = passageDb(), userId = 7) {
+  if ((path.startsWith('/api/student/') || path.startsWith('/api/practice/') || path.startsWith('/api/user/') || path.startsWith('/api/results')) && db.state.user.role === 'ADMIN') db.state.user.role = 'USER';
   const token = await signJWT({ userId, jti: 'passage-test-session-012345678901234567890123' }, secret);
   return app.request(path, {
     ...options,

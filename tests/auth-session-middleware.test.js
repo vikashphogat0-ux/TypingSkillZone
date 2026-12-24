@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
-import { authMiddleware, signJWT } from '../src/middleware/auth.js';
+import { authMiddleware, studentMiddleware, signJWT } from '../src/middleware/auth.js';
 
 const JWT_SECRET = 'stage7-test-secret-that-is-at-least-32-characters';
 const TOKEN_ID = 'stage7-session-token-id-000000000000000000000000000000000000';
