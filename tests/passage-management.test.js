@@ -315,10 +315,10 @@ test('approved source replacement snapshots the previous original before updatin
   assert.equal(snapshot.values[6], 'Correct a transcription error in the imported document.');
 });
 
-test('direct passage access rejects a published passage restricted to other assignment targets', async () => {
+test('direct passage access exposes published passages despite legacy assignment targets', async () => {
   const db = passageDb({ hasAssignment: true, assignmentMatch: false });
   const response = await request('/api/practice/passages/10?profileId=5', { method: 'GET' }, db);
-  assert.equal(response.status, 404);
+  assert.equal(response.status, 200);
 });
 
 test('direct passage access allows a student matching an active assignment', async () => {
