@@ -274,7 +274,7 @@ test('API validation errors are surfaced as useful text instead of object coerci
   assert.match(testEngine, /function apiErrorMessage\(data,status\)/);
   assert.match(testEngine, /Array\.isArray\(raw\.issues\)/);
   assert.match(testEngine, /issue\.message/);
-  assert.match(testEngine, /throw new Error\(apiErrorMessage\(data,response\.status\)\)/);
+  assert.match(testEngine, /const error=new Error\(apiErrorMessage\(data,response\.status\)\);error\.status=response\.status;throw error;/);
 });
 
 test('result analytics clearly separates attempted words from unattempted passage tail', () => {
