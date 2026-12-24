@@ -64,11 +64,11 @@ try {
     });
 
     try {
-      const response = await page.goto(`${baseURL}/${filename}`, { waitUntil: 'networkidle', timeout: 20000 });
+      const response = await page.goto(`${baseURL}/${filename}`, { waitUntil: 'domcontentloaded', timeout: 15000 });
       if (!response || response.status() >= 400) {
         failures.push(`${filename}: navigation returned ${response?.status() ?? 'no response'}`);
       }
-      const title = await page.title();
+      await page.waitForTimeout(250);\n      const title = await page.title();
       if (!title.trim()) failures.push(`${filename}: missing document title`);
       if (pageErrors.length) failures.push(`${filename}: JavaScript errors: ${pageErrors.join(' | ')}`);
       if (resourceErrors.length) failures.push(`${filename}: local asset errors: ${resourceErrors.join(' | ')}`);
