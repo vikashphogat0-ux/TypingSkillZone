@@ -197,7 +197,12 @@ try {
 
   // Student session expiry must clear the session and return to the login page.
   const expiredStudent = await browser.newPage();
-  await expiredStudent.addInitScript(() => localStorage.setItem('tsz_auth_token', 'expired-student-token'));
+  await expiredStudent.addInitScript(() => {
+    if (!sessionStorage.getItem('__browserSmokeStudentSeeded')) {
+      localStorage.setItem('tsz_auth_token', 'expired-student-token');
+      sessionStorage.setItem('__browserSmokeStudentSeeded', 'true');
+    }
+  });
   await expiredStudent.route('**/api/user/profile', route => route.fulfill({
     status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Session expired' })
   }));
@@ -240,8 +245,11 @@ try {
   // Administrator session expiry must use the dedicated admin login route and clear only its token.
   const expiredAdmin = await browser.newPage();
   await expiredAdmin.addInitScript(() => {
-    localStorage.setItem('tsz_admin_auth_token', 'expired-admin-token');
-    localStorage.setItem('tsz_auth_token', 'unrelated-student-token');
+    if (!sessionStorage.getItem('__browserSmokeAdminSeeded')) {
+      localStorage.setItem('tsz_admin_auth_token', 'expired-admin-token');
+      localStorage.setItem('tsz_auth_token', 'unrelated-student-token');
+      sessionStorage.setItem('__browserSmokeAdminSeeded', 'true');
+    }
   });
   await expiredAdmin.route('**/api/admin/me', route => route.fulfill({
     status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Session expired' })
@@ -252,8 +260,8 @@ try {
     admin: localStorage.getItem('tsz_admin_auth_token'),
     student: localStorage.getItem('tsz_auth_token')
   }));
-  if (adminSessionState.admin !== null) failures.push('admin.html: expired administrator token was not cleared');
-  if (adminSessionState.student !== 'unrelated-student-token') failures.push('admin.html: administrator expiry incorrectly cleared the student session');
+  if (adminSessionState.admin !== null) failures.push('admin.html: expired administrator token was not cleared (' + JSON.stringify(adminSessionState) + ')');
+  if (adminSessionState.student !== 'unrelated-student-token') failures.push('admin.html: administrator expiry incorrectly cleared the student session (' + JSON.stringify(adminSessionState) + ')');
   await expiredAdmin.close();
 
   // Exercise representative non-destructive controls.
