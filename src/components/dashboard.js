@@ -65,16 +65,26 @@
   async function loadDashboard() {
     try {
       showNotice('Loading your account and practice history…');
+      const profileResponse = await apiGet('/api/user/profile');
+      const user = profileResponse.user || {};
+      const privilegedRoles = new Set([
+        'ADMIN', 'SUPER_ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER',
+        'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER'
+      ]);
+      if (privilegedRoles.has(String(user.role || '').toUpperCase())) {
+        location.replace('/admin');
+        return;
+      }
+
+      // Verify the account role before requesting student-only data.
       const responses = await Promise.all([
-        apiGet('/api/user/profile'),
         apiGet('/api/student/profiles'),
         apiGet('/api/results?limit=100'),
         apiGet('/api/exams')
       ]);
-      const user = responses[0].user || {};
-      const profiles = responses[1].profiles || [];
-      const results = [...(responses[2].results || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-      const exams = responses[3].exams || [];
+      const profiles = responses[0].profiles || [];
+      const results = [...(responses[1].results || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      const exams = responses[2].exams || [];
       const examById = new Map(exams.map(exam => [number(exam.id), exam]));
       const examByCode = new Map(exams.map(exam => [String(exam.code).toUpperCase(), exam]));
       const speeds = results.map(result => number(result.net_wpm)).filter(value => value > 0);
