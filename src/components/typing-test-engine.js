@@ -849,7 +849,7 @@ async function loadTest(){
    errorPenalty:Number(passage.error_penalty??1)
   };
   // All student passage launches use the profile's timed-test policy.
-  displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');
+  displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode);
   setModalConfig();applyTypingMode();applyDisplayMode(displayMode);state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
   $('result-save-status').textContent='';$('retry-result-save').hidden=true;
   hideStartModal();await startTest({automatic:true});
