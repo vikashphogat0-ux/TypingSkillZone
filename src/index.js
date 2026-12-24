@@ -953,14 +953,16 @@ app.post('/api/auth/reset-password', zValidator('json', resetPasswordSchema), as
     return c.json({ error: 'This password reset link is invalid or has expired.' }, 400);
   }
 
-  const consumed = await db.prepare(
-    "UPDATE password_resets SET used_at = datetime('now') WHERE id = ? AND used_at IS NULL AND expires_at > datetime('now')"
-  ).bind(reset.reset_id).run();
-  if (consumed.meta?.changes !== 1) {
+  const passwordHash = await hashPassword(password);
+  // Atomically claim this reset and invalidate every other outstanding reset link
+  // for the same account. Only the request holding a still-valid token can claim.
+  const claimed = await db.prepare(
+    "UPDATE password_resets SET used_at = datetime('now') WHERE user_id = ? AND used_at IS NULL AND EXISTS (SELECT 1 FROM password_resets AS requested WHERE requested.id = ? AND requested.user_id = ? AND requested.token_hash = ? AND requested.used_at IS NULL AND requested.expires_at > datetime('now'))"
+  ).bind(reset.user_id, reset.reset_id, reset.user_id, tokenHash).run();
+  if (Number(claimed.meta?.changes || 0) < 1) {
     return c.json({ error: 'This password reset link is invalid or has expired.' }, 400);
   }
 
-  const passwordHash = await hashPassword(password);
   const updated = await db.prepare(
     "UPDATE users SET password = ?, updated_at = datetime('now') WHERE id = ? AND email = ? AND status = 'active'"
   ).bind(passwordHash, reset.user_id, email).run();
