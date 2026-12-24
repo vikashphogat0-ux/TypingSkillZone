@@ -673,7 +673,7 @@
         showStep(3);
         document.getElementById('dob').max = new Date().toISOString().split('T')[0];
       } catch (error) {
-        showError('otp', 'Invalid code. Please try again.');
+        showError('otp', error.message || 'Unable to verify your email. Please try again.');
         otpInputs.forEach(inp => inp.value = '');
         otpInputs[0].focus();
       } finally {
