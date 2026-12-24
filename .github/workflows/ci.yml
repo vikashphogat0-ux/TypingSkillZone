@@ -40,6 +40,9 @@ jobs:
           printf '%s\n' "$output"
           printf '%s' "$output" | grep -q 'PASS'
 
+      - name: Audit every website page and its local assets
+        run: npm run audit:site
+
       - name: Run parser build and complete test suite
         run: npm test
 
