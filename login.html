@@ -297,7 +297,8 @@
 
     // Password toggles
     document.addEventListener('click', (event) => {
-      const btn = event.target.closest('.password-toggle');
+      const clickTarget = event.target instanceof Element ? event.target : event.target?.parentElement;
+      const btn = clickTarget?.closest?.('.password-toggle');
       if (!btn) return;
 
       const input = document.getElementById(btn.dataset.target);
