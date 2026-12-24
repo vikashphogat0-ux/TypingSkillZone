@@ -18,3 +18,8 @@ test('profile form sends null for cleared optional fields instead of dropping th
   assert.match(source, /if \(payload\[key\] === ''\) payload\[key\] = null/);
   assert.doesNotMatch(source, /Object\.keys\(payload\)\.forEach\(key=>\{if\(payload\[key\]===''\)delete payload\[key\];\}\)/);
 });
+
+test('profile name input respects the API 100-character maximum', async () => {
+  const page = await readFile(new URL('../profile.html', import.meta.url), 'utf8');
+  assert.match(page, /id="account-name"[^>]*maxlength="100"/);
+});
