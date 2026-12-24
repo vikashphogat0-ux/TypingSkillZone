@@ -81,7 +81,7 @@ try {
   }
 
   // Exercise two low-risk, representative controls without submitting data.
-  const home = await browser.newPage();
+  const home = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await home.goto(baseURL, { waitUntil: 'domcontentloaded' });
   const menu = home.locator('.home-menu-toggle');
   if (await menu.count()) {
