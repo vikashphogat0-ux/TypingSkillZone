@@ -9,7 +9,7 @@ const client = fs.readFileSync(new URL('../src/components/admin-diagnostics.js',
 test('diagnostics API is protected by authentication and admin permission middleware', () => {
   assert.match(worker, /app\.get\('\/api\/admin\/diagnostics',\s*authMiddleware,\s*adminMiddleware/);
   assert.match(worker, /if \(path\.startsWith\('\/api\/admin\/dashboard'\)\) return 'exams\.read';/);
-  assert.match(worker, /if \(path\.startsWith\('\/api\/admin\/audit-logs'\)\) return 'audit\.read';/);
+  assert.match(worker, /path\.startsWith\('\/api\/admin\/diagnostics'\)\) return 'audit\.read';/);
 });
 
 test('diagnostics endpoint checks D1 connectivity, required tables and active practice content', () => {
