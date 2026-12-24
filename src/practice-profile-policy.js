@@ -32,19 +32,14 @@ export function getPracticeInputPolicy(exam = {}) {
   const examMode = configured === 'paper-to-screen' ? 'paper-to-screen' : 'screen-to-screen';
   return {
     examMode,
-    // Timed attempts use the single interface configured for the examination.
-    // Alternative interfaces remain available only in free practice.
+    // Every attempt uses only the interface configured for the examination.
     allowedModes: [examMode],
     userMayChoose: false
   };
 }
 
-export function resolvePracticeInputMode(exam, requestedMode, attemptMode = 'exam') {
+export function resolvePracticeInputMode(exam, requestedMode) {
   const policy = getPracticeInputPolicy(exam);
-  if (attemptMode === 'practice') {
-    return ['paper-to-screen', 'screen-to-screen', 'highlighted', 'unhighlighted'].includes(requestedMode)
-      ? requestedMode : policy.examMode;
-  }
   return policy.allowedModes.includes(requestedMode) ? requestedMode : policy.examMode;
 }
 

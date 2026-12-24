@@ -51,11 +51,12 @@ test('Escape cannot pause a new typing session before its first keystroke', () =
   assert.match(testEngine, /timer starts with your first character/i);
 });
 
-test('free practice counts upward and can be ended manually without the exam duration cap', () => {
-  assert.match(testEngine, /if\(mode==='practice'\)\{\s*elements\.timerValue\.textContent=formatTime\(state\.elapsedTime\)/);
+test('all student attempts use a countdown and cannot enter free-practice mode', () => {
+  assert.match(testEngine, /const remaining=Math\.max\(0,testConfig\.duration-state\.elapsedTime\)/);
+  assert.match(testEngine, /state\.elapsedTime=Math\.min\(testConfig\.duration,state\.elapsedTime\)/);
   assert.match(testEngine, /function requestSubmitTest\(\)/);
   assert.match(testEngine, /elements\.submitTest\.addEventListener\('click',requestSubmitTest\)/);
-  assert.match(testEngine, /if\(mode!=='practice'\)state\.elapsedTime=Math\.min\(testConfig\.duration,state\.elapsedTime\)/);
+  assert.doesNotMatch(testEngine, /mode\s*===\s*['"]practice|mode\s*!==\s*['"]practice|Start free practice|Free practice is ready/);
 });
 
 test('passage PDF generator writes one A4 page and downloads a PDF file', () => {
@@ -185,12 +186,12 @@ test('typing mode modal fits short laptop viewports and keeps its Start action r
   assert.match(testPage, /id="confirm-start"/);
 });
 
-test('Submit Test remains available during an active timed, mock or free-practice attempt', () => {
+test('Submit Test remains available during an active timed or mock attempt', () => {
   assert.match(testPage, /id="submit-test-btn" hidden/);
   assert.match(testEngine, /submitTest:\$\('submit-test-btn'\)/);
   assert.match(testEngine, /elements\.submitTest\.hidden=false/);
   assert.match(testEngine, /elements\.submitTest\.hidden=true/);
-  assert.match(testEngine, /mode==='practice'\?'Finish Practice':'Submit Test'/);
+  assert.match(testEngine, /elements\.submitTest\.textContent='Submit Test'/);
   assert.match(testEngine, /function requestSubmitTest\(\)/);
   assert.match(testEngine, /if\(!\['running','paused'\]\.includes\(state\.status\)\)return/);
   assert.match(testEngine, /finishTest\(\);/);

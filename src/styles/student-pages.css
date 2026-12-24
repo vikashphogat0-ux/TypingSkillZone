@@ -252,7 +252,7 @@
 .student-button-secondary { color:#020923; background:#EAF1FF; border-color:#D7E4FC; }
 
 
-/* Passage library action row: timed exam, free practice and printable A4 copy. */
+/* Passage library action row: timed test and printable A4 copy. */
 .passage-card-actions { align-items:center; }
 .passage-card-actions .btn { white-space:nowrap; }
 .passage-card-actions button:disabled { opacity:.65; cursor:wait; }

@@ -149,29 +149,25 @@ function setModalConfig(){
  }
 }
 
-function applyTypingMode(value){
- const selected=value==='practice'?'practice':'exam';
- mode=selected==='practice'?'practice':(requestedMock?'mock':'exam');
- const practice=selected==='practice';
- const radio=document.querySelector('input[name="typing-mode"][value="'+selected+'"]');
- if(radio)radio.checked=true;
- if(elements.timerLabel)elements.timerLabel.textContent=practice?'Elapsed time':'Time remaining';
- elements.timerValue.textContent=formatTime(practice?0:testConfig.duration);
+function applyTypingMode(){
+ mode=requestedMock?'mock':'exam';
+ if(elements.timerLabel)elements.timerLabel.textContent='Time remaining';
+ elements.timerValue.textContent=formatTime(testConfig.duration);
  const values=document.querySelectorAll('.config-list dd');
- if(values[0])values[0].textContent=practice?'No time limit':formatTime(testConfig.duration);
- if(values[4])values[4].textContent=practice?'Practice target · '+(testConfig.speedRequirementLabel||testConfig.requiredNetWPM+' WPM'):(testConfig.speedRequirementLabel||testConfig.requiredNetWPM+' WPM');
- elements.confirmStart.textContent=practice?'Start free practice':('Start '+(displayMode==='paper-to-screen'?'Paper-to-Screen':'Screen-to-Screen')+' timed practice');
- $('start-modal-title').textContent=practice?'Choose practice settings':(inputPolicy.userMayChoose?'Choose permitted typing interface':'Confirm examination pattern');
+ if(values[0])values[0].textContent=formatTime(testConfig.duration);
+ if(values[4])values[4].textContent=testConfig.speedRequirementLabel||testConfig.requiredNetWPM+' WPM';
+ elements.confirmStart.textContent='Start '+(displayMode==='paper-to-screen'?'Paper-to-Screen':'Screen-to-Screen')+' timed practice';
+ $('start-modal-title').textContent=inputPolicy.userMayChoose?'Choose permitted typing interface':'Confirm examination pattern';
  const modeDescription=$('typing-mode-description');
  if(modeDescription)modeDescription.textContent='Timed exam uses the examination duration and qualification rules. The countdown begins with your first keystroke.';
- if(elements.submitTest)elements.submitTest.textContent=practice?'Finish Practice':'Submit Test';
+ if(elements.submitTest)elements.submitTest.textContent='Submit Test';
  applyDisplayMode(displayMode);
 }
 function applyDisplayMode(value){
- displayMode=resolvePracticeInputMode(passage||{input_mode:inputPolicy.examMode},value,mode);
+ displayMode=resolvePracticeInputMode(passage||{input_mode:inputPolicy.examMode},value);
  const picker=$('.display-mode-picker');
- if(picker){picker.hidden=mode!=='practice'&&!inputPolicy.userMayChoose;picker.setAttribute('aria-hidden',String(picker.hidden));}
- document.querySelectorAll('input[name="display-mode"]').forEach(radio=>{const allowed=mode==='practice'||inputPolicy.allowedModes.includes(radio.value);radio.closest('label').hidden=!allowed;radio.disabled=!allowed;});
+ if(picker){picker.hidden=!inputPolicy.userMayChoose;picker.setAttribute('aria-hidden',String(picker.hidden));}
+ document.querySelectorAll('input[name="display-mode"]').forEach(radio=>{const allowed=inputPolicy.allowedModes.includes(radio.value);radio.closest('label').hidden=!allowed;radio.disabled=!allowed;});
  const radio=document.querySelector('input[name="display-mode"][value="'+displayMode+'"]');
  if(radio)radio.checked=true;
  elements.layout.dataset.displayMode=displayMode;
@@ -199,7 +195,7 @@ function applyDisplayMode(value){
  const description=$('display-mode-description');
  if(description)description.textContent=descriptions[displayMode];
  const confirm=$('confirm-start');
- if(confirm&&mode!=='practice')confirm.textContent='Start '+({ 'screen-to-screen':'Screen-to-Screen','highlighted':'Highlighted','paper-to-screen':'Paper-to-Screen',unhighlighted:'Unhighlighted' }[displayMode]||'selected interface');
+ if(confirm)confirm.textContent='Start '+({ 'screen-to-screen':'Screen-to-Screen','highlighted':'Highlighted','paper-to-screen':'Paper-to-Screen',unhighlighted:'Unhighlighted' }[displayMode]||'selected interface');
  renderPassage();
 }
 function renderPassageSheetInfo(){
@@ -529,15 +525,10 @@ async function startTimer(){
  state.startTime=Date.now()-state.elapsedTime*1000;
  state.timerInterval=setInterval(()=>{
   state.elapsedTime=Math.floor((Date.now()-state.startTime)/1000);
-  if(mode==='practice'){
-   elements.timerValue.textContent=formatTime(state.elapsedTime);
-   elements.timerValue.className='timer-value';
-  }else{
-   const remaining=Math.max(0,testConfig.duration-state.elapsedTime);
-   elements.timerValue.textContent=formatTime(remaining);
-   elements.timerValue.className='timer-value'+(remaining<=60?' danger':remaining<=180?' warning':'');
-   if(remaining<=0){updateStats();finishTest();return;}
-  }
+  const remaining=Math.max(0,testConfig.duration-state.elapsedTime);
+  elements.timerValue.textContent=formatTime(remaining);
+  elements.timerValue.className='timer-value'+(remaining<=60?' danger':remaining<=180?' warning':'');
+  if(remaining<=0){updateStats();finishTest();return;}
   updateStats();
  },250);
 }
@@ -608,7 +599,7 @@ async function startTest({automatic=false}={}){
  if(state.status!=='ready')return;
  elements.confirmStart.disabled=true;
  try{
-  if(mode!=='practice'&&testConfig.warmupSeconds+testConfig.breakSeconds>0){
+  if(testConfig.warmupSeconds+testConfig.breakSeconds>0){
    const completed=await runRrbPreTestSequence(testConfig.nativeExamConfig);
    if(!completed)return;
   }
@@ -617,9 +608,9 @@ async function startTest({automatic=false}={}){
   state.sessionSaved=false;state.resultSaved=false;state.status='running';
   hideStartModal();elements.typingInput.readOnly=false;elements.typingInput.placeholder='';
   elements.inputWrapper.classList.add('active');elements.header.classList.add('running');
-  if(elements.submitTest){elements.submitTest.hidden=false;elements.submitTest.textContent=mode==='practice'?'Finish Practice':'Submit Test';}
+  if(elements.submitTest){elements.submitTest.hidden=false;elements.submitTest.textContent='Submit Test';}
   elements.typingInput.focus({preventScroll:true});renderTyped();
-  toast(mode==='practice'?'Free practice is ready. Click the typing box and begin.':'Timed exam is ready. Click the typing box and begin; the timer starts with your first character.');
+  toast('Timed exam is ready. Click the typing box and begin; the timer starts with your first character.');
  }catch(error){if(automatic)showStartModal();toast(error.message||'Could not start the typing session.');}
  finally{elements.confirmStart.disabled=false;}
 }
@@ -627,7 +618,7 @@ function pauseTest(){
  if(state.status!=='running'||!state.startTime)return;
  state.status='paused';pauseTimer();
  elements.pauseOverlay.hidden=false;elements.pauseOverlay.setAttribute('aria-hidden','false');
- $('pause-timer').textContent=(mode==='practice'?'Elapsed: ':'Time remaining: ')+formatTime(mode==='practice'?state.elapsedTime:Math.max(0,testConfig.duration-state.elapsedTime));
+ $('pause-timer').textContent='Time remaining: '+formatTime(Math.max(0,testConfig.duration-state.elapsedTime));
  document.body.style.overflow='hidden';
 }
 function resumeTest(){
@@ -658,7 +649,7 @@ async function finishTest(){
  if(state.serverStartPromise){try{await state.serverStartPromise;}catch{return;}}
  if(!state.startTime){toast('Start typing before submitting this session.');return;}
  else if(state.status!=='paused')state.elapsedTime=Math.max(1,Math.floor((Date.now()-state.startTime)/1000));
- if(mode!=='practice')state.elapsedTime=Math.min(testConfig.duration,state.elapsedTime);
+ state.elapsedTime=Math.min(testConfig.duration,state.elapsedTime);
  state.status='finished';state.endTime=Date.now();pauseTimer();
  if(elements.submitTest)elements.submitTest.hidden=true;
  const result=calculateResults();
@@ -828,7 +819,7 @@ async function loadTest(){
   if(profileFontConfig?.fontFamilyOptions?.length){const allowedFonts=profileFontConfig.fontFamilyOptions; if(!allowedFonts.includes(passageFormatter.fontFamily)){passageFormatter.fontFamily=profileFontConfig.defaultFontFamily||allowedFonts[0];} applyPassageFormatter();}
   const practiceInputExam={...passage,ahc_typing_config:ahcTypingProfile?{input_mode:ahcTypingProfile.inputMode}:undefined,aiims_cre_config:aiimsCreProfile?{input_mode:aiimsCreProfile.inputMode}:undefined,delhi_police_hcm_config:delhiPoliceHcmProfile||undefined};
   inputPolicy=getPracticeInputPolicy(practiceInputExam);
-  displayMode=resolvePracticeInputMode(practiceInputExam,mode==='practice'?displayMode:inputPolicy.examMode,mode);
+  displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode);
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
    examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,keyboardLayout:delhiPoliceAwotpoProfile?'English (US) · simulator default (not prescribed by notice)':(passage.profile_keyboard||passage.exam_keyboard||''),
@@ -859,14 +850,12 @@ async function loadTest(){
   };
   // All student passage launches use the profile's timed-test policy.
   displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');
-  setModalConfig();applyTypingMode(mode==='practice'?'practice':'exam');applyDisplayMode(displayMode);state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
+  setModalConfig();applyTypingMode();applyDisplayMode(displayMode);state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
   $('result-save-status').textContent='';$('retry-result-save').hidden=true;
-  if(mode==='practice')showStartModal();
-  else{hideStartModal();await startTest({automatic:true});}
+  hideStartModal();await startTest({automatic:true});
  }catch(error){showSplash('Unable to load this typing test',error.message||'The passage could not be loaded for this examination profile.');}
 }
 elements.confirmStart.addEventListener('click',()=>startTest());
-document.querySelectorAll('input[name="typing-mode"]').forEach(input=>input.addEventListener('change',()=>applyTypingMode(input.value)));
 document.querySelectorAll('input[name="display-mode"]').forEach(input=>input.addEventListener('change',()=>applyDisplayMode(input.value)));
 async function downloadReferenceSheet(button){
  if(!passage||!testConfig)return;
@@ -880,10 +869,8 @@ if(elements.downloadPaper)elements.downloadPaper.addEventListener('click',()=>do
 if(elements.downloadPaperActive)elements.downloadPaperActive.addEventListener('click',()=>downloadReferenceSheet(elements.downloadPaperActive));
 function requestSubmitTest(){
  if(!['running','paused'].includes(state.status))return;
- const message=mode==='practice'
-  ?'Finish this practice session and view your typing analysis?'
-  :'Submit this typing test now? Your current text will be evaluated.';
- if(mode!=='practice'&&!confirm(message))return;
+ const message='Submit this typing test now? Your current text will be evaluated.';
+ if(!confirm(message))return;
  finishTest();
 }
 if(elements.submitTest)elements.submitTest.addEventListener('click',requestSubmitTest);

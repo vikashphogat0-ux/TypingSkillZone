@@ -9,13 +9,14 @@ test('all student passage launches are timed-only by default on every profile', 
   assert.match(library, /Start timed test/);
   assert.doesNotMatch(library, /Free practice|mode=practice/);
   assert.match(engine, /let mode=requestedMock\?'mock':'exam'/);
-  assert.doesNotMatch(engine, /params\.get\('mode'\)==='practice'/);
+  assert.doesNotMatch(engine, /mode\s*===\s*['"]practice|mode\s*!==\s*['"]practice|Start free practice|Free practice is ready/);
   assert.match(api, /Every published passage for this examination is visible to every student/);
 });
 
-test('free practice attempts are always diagnostic and can never record an exam qualification', async () => {
+test('new student sessions accept timed exam or mock modes only', async () => {
   const api = await read('src/index.js');
-  assert.match(api, /if \(record\.attempt_mode === 'practice'\) \{\s*score\.practiceOnly = true;\s*score\.qualified = false;/);
+  assert.match(api, /attemptMode: z\.enum\(\['exam', 'mock'\]\)\.default\('exam'\)/);
+  assert.match(api, /const attemptMode = data\.attemptMode === 'mock' \? 'mock' : 'exam'/);
   assert.match(api, /qualification: score\.practiceOnly \? 'Practice Only'/);
 });
 

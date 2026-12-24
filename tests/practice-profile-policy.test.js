@@ -100,12 +100,14 @@ test('server validates display-mode metadata inside the practice-session update 
   assert.doesNotMatch(api.slice(profileUpdate, route), /inputMetrics/);
 });
 
-test('switching between free practice and timed exam reapplies the profile mode restrictions', async () => {
+test('timed attempts expose no free-practice mode and enforce profile interface restrictions', async () => {
   const fs = await import('node:fs/promises');
   const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
-  const applyTypingMode = engine.match(/function applyTypingMode\(value\)\{([\s\S]*?)\n\}/)?.[1] || '';
+  const applyTypingMode = engine.match(/function applyTypingMode\(\)\{([\s\S]*?)\n\}/)?.[1] || '';
+  assert.match(applyTypingMode, /mode=requestedMock\?'mock':'exam'/);
   assert.match(applyTypingMode, /applyDisplayMode\(displayMode\)/);
-  assert.match(engine, /picker.hidden=mode!=='practice'&&!inputPolicy.userMayChoose/);
+  assert.match(engine, /picker.hidden=!inputPolicy.userMayChoose/);
+  assert.match(engine, /inputPolicy\.allowedModes\.includes\(radio\.value\)/);
+  assert.doesNotMatch(engine, /mode\s*===\s*['"]practice|mode\s*!==\s*['"]practice|Start free practice|Free practice is ready/);
   assert.match(engine, /await startTest\(\{automatic:true\}\)/);
-  assert.match(engine, /mode==='practice'\?displayMode:inputPolicy\.examMode/);
 });
