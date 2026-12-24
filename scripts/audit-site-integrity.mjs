@@ -56,6 +56,9 @@ export function auditSite(directory = root) {
     const duplicateIds = [];
     const resourceCounts = { scripts: 0, stylesheets: 0, images: 0, links: 0 };
     const title = source.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, ' ').trim() || '';
+    const malformedMetaDescriptions = [...source.matchAll(/<meta\b(?=[^>]*\bname=["']description["'])[^>]*>/gi)]
+      .filter(match => !/\bcontent\s*=\s*(["'])[^"']*\1/i.test(match[0]))
+      .map(match => match[0]);
 
     for (const match of source.matchAll(/<([a-z][\w-]*)\b[^>]*>/gi)) {
       const tagName = match[1].toLowerCase();
@@ -97,6 +100,7 @@ export function auditSite(directory = root) {
     report.push({
       page,
       title,
+      malformedMetaDescriptions,
       ...resourceCounts,
       duplicateIds,
       missingResources,
