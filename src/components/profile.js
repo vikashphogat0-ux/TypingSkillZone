@@ -85,7 +85,10 @@ $('#account-form').addEventListener('submit',async event=>{
   district:$('#account-district').value.trim(),
   address:$('#account-address').value.trim()
  };
- Object.keys(payload).forEach(key=>{if(payload[key]==='')delete payload[key];});
+ // Empty optional profile fields are explicit clears, not omitted updates.
+ for (const key of ['mobile','dateOfBirth','gender','state','district','address']) {
+  if (payload[key] === '') payload[key] = null;
+ }
  try{
   const data=await api('/api/user/profile',{method:'PUT',body:JSON.stringify(payload)});
   render(data.user||{});msg('Profile details updated successfully.',true);

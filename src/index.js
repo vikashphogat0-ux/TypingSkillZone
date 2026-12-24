@@ -105,15 +105,15 @@ const verifyEmailSchema = z.object({
 
 const profileUpdateSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
-  mobile: z.string().trim().regex(/^\+?[0-9 ()-]{8,20}$/).transform((value) => value.replace(/[ ()-]/g, '')).optional(),
+  mobile: z.string().trim().regex(/^\+?[0-9 ()-]{8,20}$/).transform((value) => value.replace(/[ ()-]/g, '')).nullable().optional(),
   dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
     const date = new Date(value + 'T00:00:00Z');
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-  }, { message: 'Date of birth must be a valid calendar date.' }).optional(),
-  gender: z.enum(['male', 'female', 'other', 'prefer-not']).optional(),
-  state: z.string().trim().max(100).optional(),
-  district: z.string().trim().max(100).optional(),
-  address: z.string().trim().max(500).optional()
+  }, { message: 'Date of birth must be a valid calendar date.' }).nullable().optional(),
+  gender: z.enum(['male', 'female', 'other', 'prefer-not']).nullable().optional(),
+  state: z.string().trim().max(100).nullable().optional(),
+  district: z.string().trim().max(100).nullable().optional(),
+  address: z.string().trim().max(500).nullable().optional()
 }).strict().refine((data) => Object.keys(data).length > 0, {
   message: 'At least one profile field must be supplied.'
 });
