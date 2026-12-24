@@ -131,7 +131,7 @@ const practiceSessionSchema = z.object({
   passageId: z.number().int().positive(),
   passageNumber: z.number().int().positive(),
   examProfileId: z.number().int().positive(),
-  attemptMode: z.enum(['exam', 'mock', 'practice']).default('exam')
+  attemptMode: z.enum(['exam', 'mock']).default('exam')
 }).strict();
 
 const sessionUpdateSchema = z.object({
@@ -1969,12 +1969,9 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   if (!passage || Number(passage.passage_number) !== data.passageNumber) {
     return c.json({ error: 'Published passage does not belong to the selected examination profile.' }, 404);
   }
-  const allowed = await isPassageAvailableToStudent(db, data.passageId, profile, userId);
-  if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
-  const passageValidationError = validateTimedPracticePassage(profile, passage);
-  if (passageValidationError) return c.json({ error: passageValidationError }, 409);
+  // Any published passage belonging to this active examination is eligible.
   const nativeExamConfig = getNativeExamProfile(profile);
-  const attemptMode = data.attemptMode;
+  const attemptMode = data.attemptMode === 'mock' ? 'mock' : 'exam';
 
   const inserted = await db.prepare(
     "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, attempt_mode, typing_started_at, status) VALUES (?, ?, ?, ?, datetime('now'), ?, NULL, 'active')"
@@ -2415,11 +2412,6 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   if (!passage || Number(passage.passage_number) !== data.passageNumber) {
     return c.json({ error: 'Passage does not belong to the selected examination profile.' }, 404);
   }
-  const allowed = await isPassageAvailableToStudent(db, data.passageId, {
-    id: profile.id, exam_id: profile.exam_id, plan: profile.plan || 'free'
-  }, userId);
-  if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
-
   const session = await db.prepare(
     "SELECT ps.id, ps.student_id, ps.exam_profile_id, ps.passage_id, ps.passage_number, ps.status, ps.attempt_mode, ps.typing_started_at, ps.ended_at, ps.typed_text, ps.input_metrics, ps.gross_wpm, ps.net_wpm, ps.accuracy, ps.total_errors, e.code, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, p.content AS reference_text, p.language AS passage_language FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id JOIN passages p ON p.id = ps.passage_id WHERE ps.id = ? AND ps.student_id = ? AND ps.exam_profile_id = ? AND ps.passage_id = ? AND ps.passage_number = ? AND ps.status = 'completed' AND p.status = 'published' AND p.exam_id = sp.exam_id"
   ).bind(data.sessionId, userId, data.examinationProfileId, data.passageId, data.passageNumber).first();
