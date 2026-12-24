@@ -17,3 +17,12 @@ test('every audited page has a document title', () => {
   const missingTitles = report.pages.filter(page => !page.title).map(page => page.page);
   assert.deepEqual(missingTitles, [], 'every page must have a meaningful browser title');
 });
+
+test('all page meta descriptions use valid quoted HTML attributes', () => {
+  const report = auditSite();
+  const malformed = report.pages.flatMap(page => page.malformedMetaDescriptions.map(tag => ({
+    page: page.page,
+    tag
+  })));
+  assert.deepEqual(malformed, [], 'malformed meta descriptions can swallow subsequent head elements such as the document title');
+});
