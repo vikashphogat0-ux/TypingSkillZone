@@ -322,7 +322,7 @@
       fullName: (value) => {
         if (!value.trim()) return 'Full name is required';
         if (value.trim().length < 2) return 'Name must be at least 2 characters';
-        if (!/^[a-zA-Z\s\-\.]+$/.test(value.trim())) return 'Name contains invalid characters';
+        if (!/^[\p{L}\p{M}\s.'’-]+$/u.test(value.trim())) return 'Name contains invalid characters';
         return null;
       },
       email: (value) => {
