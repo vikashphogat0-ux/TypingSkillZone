@@ -113,7 +113,7 @@ function apiErrorMessage(data,status){
 async function api(url,options={}){
  const response=await fetch(url,{...options,headers:{Authorization:'Bearer '+token,Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
  const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(apiErrorMessage(data,response.status));
+ if(!response.ok){const error=new Error(apiErrorMessage(data,response.status));error.status=response.status;throw error;}
  return data;
 }
 const segmenter=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
@@ -799,8 +799,14 @@ function handleInput(event){
 }
 async function loadTest(){
  if(!token){location.replace('/login?redirect='+encodeURIComponent(location.pathname+location.search));return;}
- if(!Number.isSafeInteger(profileId)||profileId<=0||!Number.isSafeInteger(passageId)||passageId<=0){showSplash('Passage not selected','Open a passage from your examination profile to start a test.');return;}
  try{
+  // The full-screen test page does not load student-shell.js, so enforce
+  // the same server-verified role boundary before fetching student data.
+  const profileData=await api('/api/user/profile');
+  const role=String(profileData.user?.role||'').toUpperCase();
+  const privilegedRoles=new Set(['ADMIN','SUPER_ADMIN','EXAM_MANAGER','PASSAGE_MANAGER','RESULT_MANAGER','STUDENT_SUPPORT','INSTITUTE_MANAGER']);
+  if(privilegedRoles.has(role)){location.replace('/admin');return;}
+  if(!Number.isSafeInteger(profileId)||profileId<=0||!Number.isSafeInteger(passageId)||passageId<=0){showSplash('Passage not selected','Open a passage from your examination profile to start a test.');return;}
   const data=await api('/api/practice/passages/'+passageId+'?profileId='+profileId);
   passage=data.passage;passageContent=passage.content;
   resetLiveWordAligner();
@@ -853,7 +859,14 @@ async function loadTest(){
   setModalConfig();applyTypingMode();applyDisplayMode(displayMode);state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
   $('result-save-status').textContent='';$('retry-result-save').hidden=true;
   hideStartModal();await startTest({automatic:true});
- }catch(error){showSplash('Unable to load this typing test',error.message||'The passage could not be loaded for this examination profile.');}
+ }catch(error){
+  if(error.status===401||error.status===403){
+   ['tsz_authenticated','tsz_auth_token','tsz_user_name','tsz_user_email'].forEach(key=>{try{localStorage.removeItem(key);}catch{}});
+   location.replace('/login?redirect='+encodeURIComponent(location.pathname+location.search));
+   return;
+  }
+  showSplash('Unable to load this typing test',error.message||'The passage could not be loaded for this examination profile.');
+ }
 }
 elements.confirmStart.addEventListener('click',()=>startTest());
 document.querySelectorAll('input[name="display-mode"]').forEach(input=>input.addEventListener('change',()=>applyDisplayMode(input.value)));

@@ -260,6 +260,19 @@ try {
   if (privilegedStudentUrl.pathname !== '/admin/login') failures.push('dashboard.html: privileged student was not redirected to administrator sign-in (' + privilegedStudentUrl.pathname + privilegedStudentUrl.search + ')');
   await privilegedStudent.close();
 
+  // The full-screen test entry point must enforce the same student role boundary.
+  const privilegedTest = await browser.newPage();
+  await privilegedTest.addInitScript(() => localStorage.setItem('tsz_auth_token', 'browser-smoke-privileged-test-token'));
+  await privilegedTest.route('**/api/user/profile', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ user: { id: 4, name: 'Smoke Test Admin', role: 'EXAM_MANAGER' } })
+  }));
+  await privilegedTest.goto(`${baseURL}/test.html`, { waitUntil: 'load' });
+  await privilegedTest.waitForTimeout(750);
+  const privilegedTestUrl = new URL(privilegedTest.url());
+  if (privilegedTestUrl.pathname !== '/admin/login') failures.push('test.html: privileged account was not redirected away from the typing test (' + privilegedTestUrl.pathname + privilegedTestUrl.search + ')');
+  await privilegedTest.close();
+
   // A signed-in user without an administrator role must be denied the admin workspace.
   const deniedAdmin = await browser.newPage();
   await deniedAdmin.addInitScript(() => {
