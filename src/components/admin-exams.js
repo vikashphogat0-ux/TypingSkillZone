@@ -32,6 +32,12 @@ function render(){
   const values=[exam.language,exam.keyboard,String(exam.duration_minutes)+' min',String(exam.passing_wpm)+' WPM',String(exam.passing_accuracy)+'%',exam.status];
   row.append(name,...values.map(value=>{const cell=document.createElement('td');cell.textContent=String(value??'—');return cell;}));
   const action=document.createElement('td'),actions=document.createElement('div');actions.className='action-row';
+  const view=document.createElement('details');view.className='admin-profile-rules';
+  const summary=document.createElement('summary');summary.textContent='View rules';
+  let storedConfiguration=exam.profile_configuration||{};
+  if(typeof storedConfiguration==='string'){try{storedConfiguration=JSON.parse(storedConfiguration);}catch{storedConfiguration={};}}
+  const stored=document.createElement('pre');stored.textContent='Stored configuration\n'+JSON.stringify(storedConfiguration,null,2)+'\n\nResolved runtime configuration\n'+JSON.stringify(exam.resolved_configuration||{},null,2);
+  view.append(summary,stored);
   const edit=document.createElement('button');edit.type='button';edit.className='btn btn-outline btn-sm';edit.textContent='Edit';edit.addEventListener('click',()=>editExam(exam));
   const toggle=document.createElement('button');toggle.type='button';toggle.className='btn btn-secondary btn-sm';toggle.textContent=exam.status==='active'?'Deactivate':'Activate';
   toggle.addEventListener('click',async()=>{
@@ -39,7 +45,7 @@ function render(){
    try{await api('/api/admin/exams/'+exam.id,{method:'PATCH',body:JSON.stringify({status:exam.status==='active'?'inactive':'active'})});setMessage('Examination status updated.',true);await load();}
    catch(error){setMessage(error.message);toggle.disabled=false;}
   });
-  actions.append(edit,toggle);action.append(actions);row.append(action);body.append(row);
+  actions.append(edit,toggle);action.append(view,actions);row.append(action);body.append(row);
  }
 }
 function editExam(exam){
@@ -64,6 +70,10 @@ function editExam(exam){
  $('#exam-arrows').checked=Number(exam.arrow_keys_allowed)===1;
  $('#exam-paste').checked=Number(exam.paste_disabled)!==0;
  $('#exam-live-errors').checked=Number(exam.show_errors_live)!==0;
+ let profileConfiguration = exam.profile_configuration || {};
+ if (typeof profileConfiguration === 'string') { try { profileConfiguration = JSON.parse(profileConfiguration); } catch { profileConfiguration = {}; } }
+ $('#exam-profile-configuration').value=JSON.stringify(profileConfiguration, null, 2);
+ $('#exam-resolved-configuration').textContent=JSON.stringify(exam.resolved_configuration || {}, null, 2);
  $('#exam-form-title').textContent='Edit examination';
  $('#exam-save').textContent='Save changes';
  $('#exam-cancel').hidden=false;
@@ -81,6 +91,8 @@ function resetForm(){
  $('#exam-arrows').checked=false;
  $('#exam-paste').checked=true;
  $('#exam-live-errors').checked=true;
+ $('#exam-profile-configuration').value='{}';
+ $('#exam-resolved-configuration').textContent='Select an existing exam to inspect its resolved configuration.';
  $('#exam-error-penalty').value='1';
  $('#exam-duration').value='10';
  $('#exam-speed').value='30';
@@ -100,6 +112,11 @@ $('#exams-refresh').addEventListener('click',load);
 $('#exam-cancel').addEventListener('click',resetForm);
 $('#exam-form').addEventListener('submit',async event=>{
  event.preventDefault();
+ let profileConfiguration;
+ try {
+  profileConfiguration=JSON.parse($('#exam-profile-configuration').value||'{}');
+  if(!profileConfiguration||typeof profileConfiguration!=='object'||Array.isArray(profileConfiguration))throw new Error('Profile configuration must be a JSON object.');
+ } catch(error) { setMessage('Invalid profile configuration JSON: '+error.message); return; }
  const button=$('#exam-save'),id=$('#exam-id').value;
  button.disabled=true;setMessage('');
  const maxErrorsValue=$('#exam-max-errors').value.trim();
@@ -113,7 +130,8 @@ $('#exam-form').addEventListener('submit',async event=>{
   displayOrder:Number($('#exam-order').value||0),status:$('#exam-status').value,
   backspaceAllowed:$('#exam-backspace').checked,deleteAllowed:$('#exam-delete').checked,
   arrowKeysAllowed:$('#exam-arrows').checked,pasteDisabled:$('#exam-paste').checked,
-  showErrorsLive:$('#exam-live-errors').checked
+  showErrorsLive:$('#exam-live-errors').checked,
+  profileConfiguration
  };
  try{
   await api(id?'/api/admin/exams/'+id:'/api/admin/exams',{method:id?'PATCH':'POST',body:JSON.stringify(payload)});

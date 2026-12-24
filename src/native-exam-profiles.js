@@ -543,7 +543,32 @@ export function isApprovedNativeExamProfileCode(examOrCode) {
 export function getNativeExamProfile(examOrCode) {
   const exam = examOrCode && typeof examOrCode === 'object' ? examOrCode : null;
   const code = String(exam ? (exam.code ?? exam.exam_code ?? '') : (examOrCode ?? '')).trim().toUpperCase();
-  return nativeProfiles[code] || null;
+  const base = nativeProfiles[code];
+  if (!base) return null;
+  let stored = exam?.profile_configuration ?? exam?.exam_profile_configuration ?? {};
+  if (typeof stored === 'string') {
+    try { stored = JSON.parse(stored); } catch { stored = {}; }
+  }
+  const override = stored && typeof stored === 'object' && !Array.isArray(stored)
+    && stored.native_exam_config && typeof stored.native_exam_config === 'object' && !Array.isArray(stored.native_exam_config)
+    ? stored.native_exam_config : {};
+  // Identity and provenance remain code-owned; operational rule fields may be
+  // overridden from the administrator-managed D1 profile configuration.
+  return Object.freeze({
+    ...base,
+    ...override,
+    code: base.code,
+    family: base.family,
+    authority: base.authority,
+    language: base.language,
+    recruitmentCycle: base.recruitmentCycle,
+    profileVersion: base.profileVersion,
+    scoringStrategy: base.scoringStrategy,
+    errorFormula: base.errorFormula,
+    sourceUrl: base.sourceUrl,
+    sourceStatus: base.sourceStatus,
+    keyboardOptions: Object.freeze([...(Array.isArray(override.keyboardOptions) ? override.keyboardOptions : base.keyboardOptions || [])])
+  });
 }
 
 function countsOf(analysis) {

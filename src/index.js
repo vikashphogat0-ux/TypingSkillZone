@@ -1131,7 +1131,21 @@ app.get('/api/admin/exam-profiles', authMiddleware, adminMiddleware, async (c) =
 
 app.get('/api/admin/exams', authMiddleware, adminMiddleware, async (c) => {
   const exams = await c.get('db').prepare('SELECT * FROM examinations ORDER BY display_order, name').all();
-  return c.json({ success: true, exams: (exams.results || []).filter(exam => isApprovedExamProfileCode(exam.code)) });
+  const items = (exams.results || []).filter(exam => isApprovedExamProfileCode(exam.code)).map(exam => {
+    const resolved = {};
+    const native = getNativeExamProfile(exam);
+    const aiims = getAiimsCreProfile(exam);
+    const ahc = getAhcTypingProfile(exam);
+    const delhiHcm = getDelhiPoliceHcmProfile(exam);
+    const upPolice = getUpPoliceTypingProfile(exam);
+    if (native) resolved.native_exam_config = native;
+    if (aiims) resolved.aiims_cre_config = aiims;
+    if (ahc) resolved.ahc_typing_config = ahc;
+    if (delhiHcm) resolved.delhi_police_hcm_config = delhiHcm;
+    if (upPolice) resolved.up_police_typing_config = upPolice;
+    return { ...exam, resolved_configuration: resolved };
+  });
+  return c.json({ success: true, exams: items });
 });
 
 app.post('/api/admin/exams', authMiddleware, adminMiddleware, zValidator('json', examinationSchema), async (c) => {

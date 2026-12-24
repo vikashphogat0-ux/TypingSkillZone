@@ -1789,6 +1789,10 @@ body:not(.home-page) .site-footer .site-brand__name span { color:#AFC8FF; }
 .analysis-report-empty { color:#8492A5; font:italic 12px "IBM Plex Sans",sans-serif; }
 .result-detail-panel .analysis-stat-grid { margin:16px 0; }
 .result-detail-panel .analysis-report-summary { margin-bottom:16px; }
+.admin-profile-rules { min-width:180px; max-width:440px; }
+.admin-profile-rules summary { cursor:pointer; color:var(--color-primary,#2457A6); font-size:12px; font-weight:600; }
+.admin-profile-rules pre,.admin-config-preview { max-width:min(76vw,760px); max-height:420px; overflow:auto; padding:12px; border:1px solid var(--border-color,#D9E0EA); border-radius:6px; background:var(--surface-muted,#F5F7FA); color:var(--text-primary,#263247); font:12px/1.5 ui-monospace,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+#exam-profile-configuration { width:100%; min-height:260px; font:12px/1.5 ui-monospace,Consolas,monospace; tab-size:2; }
 @media(max-width:1100px) {
   .result-history-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }

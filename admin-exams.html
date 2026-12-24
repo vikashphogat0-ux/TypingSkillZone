@@ -26,7 +26,7 @@
 <div class="admin-sidebar-overlay" id="admin-sidebar-overlay" aria-hidden="true"></div>
 <main class="admin-main" role="main"><header class="admin-topbar"><div class="topbar-left"><button class="admin-mobile-menu-btn" id="admin-mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><h1>Examinations</h1></div></header>
 <div class="admin-content">
-<section class="page-intro"><p class="site-info-eyebrow">EXAMINATION CONFIGURATION</p><h2>Examination profiles</h2><p>Manage the active examination settings used by the student catalogue. These are the exam-level fields currently stored in D1; they do not replace the full exam rulebook or detailed scoring mechanics.</p></section>
+<section class="page-intro"><p class="site-info-eyebrow">EXAMINATION CONFIGURATION</p><h2>Examination profiles</h2><p>Manage every approved exam profile and inspect its stored and resolved runtime rules. Profile-specific settings are persisted in D1 and consumed by the typing engine, passage validation and result evaluation.</p></section>
 <div class="admin-stats-grid"><article class="admin-mini-stat"><span>Total configurations</span><strong id="exams-total">—</strong></article><article class="admin-mini-stat"><span>Active</span><strong id="exams-active">—</strong></article><article class="admin-mini-stat"><span>Inactive</span><strong id="exams-inactive">—</strong></article><article class="admin-mini-stat"><span>Languages</span><strong id="exams-languages">—</strong></article></div>
 <details class="data-panel admin-create-panel"><summary class="data-panel__header"><strong id="exam-form-title">Add examination</strong><span class="summary-hint">Create or update stored configuration</span></summary><div class="data-panel__body">
 <form id="exam-form"><input type="hidden" id="exam-id"><div class="admin-form-grid">
@@ -45,6 +45,8 @@
 <div class="form-field"><label for="exam-input-mode">Input mode</label><select id="exam-input-mode"><option value="paper-to-screen">Paper-to-screen</option><option value="screen-to-screen">Screen-to-screen</option></select></div>
 <div class="form-field"><label for="exam-order">Display order</label><input id="exam-order" type="number" min="0" max="10000" value="0"></div>
 <div class="form-field"><label for="exam-status">Status</label><select id="exam-status"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+<div class="form-field form-field--full"><label for="exam-profile-configuration">Profile-specific configuration (JSON)</label><textarea id="exam-profile-configuration" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='{"native_exam_config":{}}'></textarea><small>Advanced rules for this exact exam profile. Existing family-specific keys (AIIMS, AHC, Delhi Police HCM, UP Police) are retained here. Native profiles use the native_exam_config object for editable operational overrides. Keep source/provenance fields unchanged.</small></div>
+<div class="form-field form-field--full"><label>Resolved runtime configuration</label><pre id="exam-resolved-configuration" class="admin-config-preview">Select an exam to inspect its resolved configuration.</pre></div>
 <div class="form-field form-field--full"><span class="form-field-label">Keyboard and live-test controls</span><div class="admin-checkbox-grid">
 <label><input type="checkbox" id="exam-backspace" checked> Backspace allowed</label>
 <label><input type="checkbox" id="exam-delete"> Delete allowed</label>

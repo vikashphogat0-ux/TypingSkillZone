@@ -36,6 +36,22 @@ test('native catalogue contains only the 23 SSC, RRB NTPC and CAPF profiles in t
   for(const code of ['SSC_CHSL_2025_LDC_JSA_EN','SSC_CHSL_2025_LDC_JSA_HI','SSC_CHSL_2025_DEO_EN','SSC_CHSL_2025_DEO_A_EN']) assert.equal(getNativeExamProfile(code),null,code+' must be removed from the runtime registry');
 });
 
+test('native profile operational overrides are read from stored D1 configuration without changing identity or provenance', () => {
+  const configured = getNativeExamProfile({
+    code: 'SSC_CHSL_2026_LDC_JSA_EN',
+    profile_configuration: JSON.stringify({ native_exam_config: { durationSeconds: 720, minimumWpm: 38, keyboardOptions: ['English (US)', 'Dvorak'], practiceOnly: true, family: 'OTHER', scoringStrategy: 'unregistered_algorithm', sourceStatus: 'forged', sourceUrl: 'https://invalid.example' } })
+  });
+  assert.equal(configured.durationSeconds, 720);
+  assert.equal(configured.minimumWpm, 38);
+  assert.deepEqual(configured.keyboardOptions, ['English (US)', 'Dvorak']);
+  assert.equal(configured.practiceOnly, true);
+  assert.equal(configured.code, 'SSC_CHSL_2026_LDC_JSA_EN');
+  assert.equal(configured.family, 'SSC');
+  assert.equal(configured.scoringStrategy, 'ssc_typing_error_percentage_v1');
+  assert.equal(configured.sourceStatus, 'official_2026_notice_and_2022_mistake_guidelines_verified');
+  assert.notEqual(configured.sourceUrl, 'https://invalid.example');
+});
+
 test('SSC CHSL LDC/JSA English and Hindi have separate ten-minute speed and category gates', () => {
   const en=getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
   const hi=getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_HI');
@@ -274,6 +290,19 @@ test('public and admin API allowlist includes AIIMS, AHC, UP Police and Delhi Po
   assert.doesNotMatch(api,/getDelhiPoliceAwotpoProfile\(normalized\)/);
   assert.match(api,/filter\(exam => isApprovedExamProfileCode\(exam\.code\)\)/);
 });
+test('admin examination workspace exposes stored and resolved configuration for every approved profile', async () => {
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  const page = await readFile(new URL('../admin-exams.html', import.meta.url), 'utf8');
+  const component = await readFile(new URL('../src/components/admin-exams.js', import.meta.url), 'utf8');
+  assert.match(api, /app\.get\('\/api\/admin\/exams'[\s\S]*?resolved_configuration/);
+  assert.match(api, /filter\(exam => isApprovedExamProfileCode\(exam\.code\)\)/);
+  assert.match(component, /exam\.profile_configuration/);
+  assert.match(component, /exam\.resolved_configuration/);
+  assert.match(component, /profileConfiguration/);
+  assert.match(page, /id="exam-profile-configuration"/);
+  assert.match(page, /id="exam-resolved-configuration"/);
+});
+
 test('catalogue cleanup removes only obsolete CHSL rows and isolates police configuration', async () => {
   const migration = await readFile(new URL('../migrations/0032_remove_duplicate_ssc_chsl_profiles_and_isolate_police_config.sql', import.meta.url), 'utf8');
   for (const code of ['SSC_CHSL_2025_LDC_JSA_EN','SSC_CHSL_2025_LDC_JSA_HI','SSC_CHSL_2025_DEO_EN','SSC_CHSL_2025_DEO_A_EN']) assert.ok(migration.includes(code));
