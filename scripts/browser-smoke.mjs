@@ -39,6 +39,9 @@ const server = http.createServer((request, response) => {
     return;
   }
   if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/login' || pathname === '/admin/login') pathname = '/login.html';
+  if (pathname === '/admin') pathname = '/admin.html';
+  if (pathname === '/admin/diagnostics') pathname = '/admin-diagnostics.html';
   const filename = path.resolve(root, `.${pathname}`);
   if (filename !== root && !filename.startsWith(root + path.sep)) {
     response.writeHead(403).end('Forbidden');
@@ -155,6 +158,103 @@ try {
       await page.close();
     }
   }
+
+
+  // Exercise authenticated student dashboard data rendering with isolated API fixtures.
+  const studentDashboard = await browser.newPage();
+  await studentDashboard.addInitScript(() => localStorage.setItem('tsz_auth_token', 'browser-smoke-student-token'));
+  await studentDashboard.route('**/api/user/profile', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ user: { id: 2, name: 'Smoke Student', plan: 'free', profileCompletion: 75 } })
+  }));
+  await studentDashboard.route('**/api/student/profiles', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ profiles: [{ id: 31, exam_id: 41, language: 'English', progress: 20 }] })
+  }));
+  await studentDashboard.route('**/api/results?limit=100', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, created_at: new Date().toISOString() }] })
+  }));
+  await studentDashboard.route('**/api/exams', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ exams: [{ id: 41, code: 'SMOKE', name: 'Browser Smoke Examination', language: 'English' }] })
+  }));
+  const studentErrors = [];
+  studentDashboard.on('pageerror', error => studentErrors.push(error.message));
+  await studentDashboard.goto(`${baseURL}/dashboard.html`, { waitUntil: 'load' });
+  await studentDashboard.waitForFunction(() => document.querySelector('#stats-grid .stat-card .stat-value')?.textContent === '1', null, { timeout: 5000 });
+  const studentState = await studentDashboard.evaluate(() => ({
+    welcome: document.querySelector('#welcome-name')?.textContent,
+    profile: document.querySelector('#profiles-grid')?.textContent,
+    activity: document.querySelector('#activity-list')?.textContent,
+    stats: document.querySelector('#stats-grid')?.textContent
+  }));
+  if (studentState.welcome !== 'Smoke') failures.push(`dashboard.html: authenticated student greeting mismatch (${studentState.welcome})`);
+  if (!studentState.profile?.includes('Browser Smoke Examination')) failures.push('dashboard.html: authenticated examination profile did not render');
+  if (!studentState.activity?.includes('42 WPM')) failures.push('dashboard.html: recent activity did not render mocked result');
+  if (studentErrors.length) failures.push(`dashboard.html: authenticated workflow JavaScript errors: ${studentErrors.join(' | ')}`);
+  await studentDashboard.close();
+
+  // Student session expiry must clear the session and return to the login page.
+  const expiredStudent = await browser.newPage();
+  await expiredStudent.addInitScript(() => localStorage.setItem('tsz_auth_token', 'expired-student-token'));
+  await expiredStudent.route('**/api/user/profile', route => route.fulfill({
+    status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Session expired' })
+  }));
+  await expiredStudent.goto(`${baseURL}/dashboard.html`, { waitUntil: 'load' });
+  await expiredStudent.waitForURL(url => url.pathname === '/login', { timeout: 5000 });
+  const studentTokenAfterExpiry = await expiredStudent.evaluate(() => localStorage.getItem('tsz_auth_token'));
+  if (studentTokenAfterExpiry !== null) failures.push('dashboard.html: expired student token was not cleared');
+  await expiredStudent.close();
+
+  // Administrator guard and dashboard must verify role and render live dashboard data.
+  const adminDashboard = await browser.newPage();
+  await adminDashboard.addInitScript(() => localStorage.setItem('tsz_admin_auth_token', 'browser-smoke-admin-token'));
+  await adminDashboard.route('**/api/admin/me', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ user: { id: 1, name: 'Smoke Administrator', role: 'SUPER_ADMIN' } })
+  }));
+  await adminDashboard.route('**/api/admin/dashboard', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({
+      counts: { users: 12, active_users: 10, pending_users: 2, institutes: 3, active_examinations: 41, published_passages: 20, passages: 24, results: 8 },
+      recentResults: [], activity: []
+    })
+  }));
+  const adminErrors = [];
+  adminDashboard.on('pageerror', error => adminErrors.push(error.message));
+  await adminDashboard.goto(`${baseURL}/admin.html`, { waitUntil: 'load' });
+  await adminDashboard.waitForFunction(() => document.body.dataset.adminVerified === 'true', null, { timeout: 5000 });
+  await adminDashboard.waitForFunction(() => document.querySelector('#admin-count-exams')?.textContent === '41', null, { timeout: 5000 });
+  const adminState = await adminDashboard.evaluate(() => ({
+    verified: document.body.dataset.adminVerified,
+    name: document.querySelector('#admin-name')?.textContent,
+    passages: document.querySelector('#admin-count-passages')?.textContent,
+    exams: document.querySelector('#admin-count-exams')?.textContent
+  }));
+  if (adminState.name !== 'Smoke Administrator') failures.push(`admin.html: verified administrator identity not rendered (${adminState.name})`);
+  if (adminState.passages !== '20' || adminState.exams !== '41') failures.push('admin.html: dashboard counts did not render mocked values');
+  if (adminErrors.length) failures.push(`admin.html: authenticated workflow JavaScript errors: ${adminErrors.join(' | ')}`);
+  await adminDashboard.close();
+
+  // Administrator session expiry must use the dedicated admin login route and clear only its token.
+  const expiredAdmin = await browser.newPage();
+  await expiredAdmin.addInitScript(() => {
+    localStorage.setItem('tsz_admin_auth_token', 'expired-admin-token');
+    localStorage.setItem('tsz_auth_token', 'unrelated-student-token');
+  });
+  await expiredAdmin.route('**/api/admin/me', route => route.fulfill({
+    status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Session expired' })
+  }));
+  await expiredAdmin.goto(`${baseURL}/admin.html`, { waitUntil: 'load' });
+  await expiredAdmin.waitForURL(url => url.pathname === '/admin/login', { timeout: 5000 });
+  const adminSessionState = await expiredAdmin.evaluate(() => ({
+    admin: localStorage.getItem('tsz_admin_auth_token'),
+    student: localStorage.getItem('tsz_auth_token')
+  }));
+  if (adminSessionState.admin !== null) failures.push('admin.html: expired administrator token was not cleared');
+  if (adminSessionState.student !== 'unrelated-student-token') failures.push('admin.html: administrator expiry incorrectly cleared the student session');
+  await expiredAdmin.close();
 
   // Exercise representative non-destructive controls.
   const home = await browser.newPage({ viewport: { width: 390, height: 844 } });
