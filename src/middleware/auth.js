@@ -173,7 +173,7 @@ export function requiredPermission(method, path) {
   }
   if (path.startsWith('/api/institutes')) return verb === 'GET' ? 'institutes.read' : 'institutes.write';
   if (path.startsWith('/api/admin/roles')) return verb === 'GET' ? 'roles.read' : 'roles.write';
-  if (path.startsWith('/api/admin/audit-logs')) return 'audit.read';
+  if (path.startsWith('/api/admin/audit-logs') || path.startsWith('/api/admin/diagnostics')) return 'audit.read';
   if (path.startsWith('/api/admin/results')) return verb === 'GET' ? 'results.read' : 'results.manage';
   if (path.startsWith('/api/admin/subscriptions')) return verb === 'GET' ? 'subscriptions.read' : 'subscriptions.write';
   if (path.startsWith('/api/admin/payments')) return 'payments.read';
