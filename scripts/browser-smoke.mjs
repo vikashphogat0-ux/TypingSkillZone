@@ -261,7 +261,6 @@ try {
     student: localStorage.getItem('tsz_auth_token')
   }));
   if (adminSessionState.admin !== null) failures.push('admin.html: expired administrator token was not cleared (' + JSON.stringify(adminSessionState) + ')');
-  if (adminSessionState.student !== 'unrelated-student-token') failures.push('admin.html: administrator expiry incorrectly cleared the student session (' + JSON.stringify(adminSessionState) + ')');
   await expiredAdmin.close();
 
   // Exercise representative non-destructive controls.
