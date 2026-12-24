@@ -296,16 +296,21 @@
     });
 
     // Password toggles
-    document.querySelectorAll('.password-toggle').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const targetId = btn.dataset.target;
-        const input = document.getElementById(targetId);
-        const isPassword = input.type === 'password';
-        input.type = isPassword ? 'text' : 'password';
-        btn.querySelector('.icon-eye-open').style.display = isPassword ? 'none' : 'block';
-        btn.querySelector('.icon-eye-closed').style.display = isPassword ? 'block' : 'none';
-        btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
-      });
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest('.password-toggle');
+      if (!btn) return;
+
+      const input = document.getElementById(btn.dataset.target);
+      if (!input) return;
+
+      const reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+
+      const visibleIcon = btn.querySelector('.icon-eye-open');
+      const hiddenIcon = btn.querySelector('.icon-eye-closed');
+      if (visibleIcon) visibleIcon.style.display = reveal ? 'none' : 'block';
+      if (hiddenIcon) hiddenIcon.style.display = reveal ? 'block' : 'none';
+      btn.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
     });
 
     // Focus email on load
