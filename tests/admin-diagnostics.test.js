@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const worker = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+const auth = fs.readFileSync(new URL('../src/middleware/auth.js', import.meta.url), 'utf8');
 const page = fs.readFileSync(new URL('../admin-diagnostics.html', import.meta.url), 'utf8');
 const client = fs.readFileSync(new URL('../src/components/admin-diagnostics.js', import.meta.url), 'utf8');
 
 test('diagnostics API is protected by authentication and admin permission middleware', () => {
   assert.match(worker, /app\.get\('\/api\/admin\/diagnostics',\s*authMiddleware,\s*adminMiddleware/);
-  assert.match(worker, /if \(path\.startsWith\('\/api\/admin\/dashboard'\)\) return 'exams\.read';/);
-  assert.match(worker, /path\.startsWith\('\/api\/admin\/diagnostics'\)\) return 'audit\.read';/);
+  assert.match(auth, /path\.startsWith\('\/api\/admin\/dashboard'\)\) return 'exams\.read';/);
+  assert.match(auth, /path\.startsWith\('\/api\/admin\/diagnostics'\)\) return 'audit\.read';/);
 });
 
 test('diagnostics endpoint checks D1 connectivity, required tables and active practice content', () => {
