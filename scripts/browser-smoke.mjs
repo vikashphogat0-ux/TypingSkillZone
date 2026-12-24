@@ -90,6 +90,20 @@ try {
       contentType: 'application/json',
       body: JSON.stringify({ counts: {}, recentResults: [], activity: [] })
     }));
+    if (filename === 'passages.html') {
+      await page.route('**/api/exams/SMOKE', route => route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ exam: { id: 999, code: 'SMOKE', name: 'Browser Smoke Exam', language: 'English', duration_minutes: 10 } })
+      }));
+      await page.route('**/api/student/profiles/ensure', route => route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ profile: { id: 999, exam_id: 999, language: 'English', duration_minutes: 10 } })
+      }));
+      await page.route('**/api/practice/passages?profileId=999', route => route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ passages: [], availability: { publishedPassages: 0 } })
+      }));
+    }
     const pageErrors = [];
     const resourceErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
@@ -111,7 +125,8 @@ try {
     });
 
     try {
-      const response = await page.goto(`${baseURL}/${filename}`, {
+      const targetURL = filename === 'passages.html' ? `${baseURL}/passages.html?examCode=SMOKE` : `${baseURL}/${filename}`;
+      const response = await page.goto(targetURL, {
         waitUntil: 'load',
         timeout: 10000
       });
