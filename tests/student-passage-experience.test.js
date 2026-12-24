@@ -265,7 +265,7 @@ test('typing workspace displays the actual textarea transcript without a transpa
 
 test('result API accepts display mode and attempt mode metadata sent with saved sessions', () => {
   assert.match(indexSource, /displayMode: z\.enum\(\['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted'\]\)\.optional\(\)/);
-  assert.match(indexSource, /attemptMode: z\.enum\(\['exam', 'mock', 'practice'\]\)\.default\('exam'\)/);
+  assert.match(indexSource, /attemptMode: z\.enum\(\['exam', 'mock'\]\)\.default\('exam'\)/);
   assert.match(testEngine, /inputMetrics:\{textInputEvents:state\.inputMetrics\.textInputEvents,backspacePresses:state\.inputMetrics\.backspacePresses,deletePresses:state\.inputMetrics\.deletePresses,enterPresses:state\.inputMetrics\.enterPresses,tabPresses:state\.inputMetrics\.tabPresses,retypePasses:state\.inputMetrics\.retypePasses,displayMode\}/);
 });
 
