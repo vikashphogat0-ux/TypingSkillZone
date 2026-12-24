@@ -23,14 +23,12 @@ test('student passage discovery and timed-session creation share the same eligib
   assert.match(api, /formatter_config, difficulty, word_count, status, display_order/);
   assert.match(api, /draftPassages:/);
   assert.match(api, /restrictedPassages:/);
-  assert.match(api, /validateTimedPracticePassage\(profile, passage\)/);
-  assert.match(api, /validateTimedPracticePassage\(result, result\)/);
-  assert.match(api, /rejectionReasons/);
+  assert.doesNotMatch(api, /isPassageAvailableToStudent\(db, data\.passageId/);
+  assert.match(api, /Any published passage belonging to this active examination is eligible/);
 });
 
 test('passage library shows specific reasons when published passages are not eligible', async () => {
   const page = await read('src/components/passages.js');
   assert.match(page, /draft passage\(s\) need publication/);
-  assert.match(page, /published passage\(s\) are restricted by assignment rules/);
-  assert.match(page, /rejectionReasons/);
+  assert.doesNotMatch(page, /published passage\(s\) are restricted by assignment rules|rejectionReasons/);
 });
