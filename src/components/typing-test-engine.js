@@ -162,9 +162,8 @@ function applyTypingMode(value){
  if(values[4])values[4].textContent=practice?'Practice target · '+(testConfig.speedRequirementLabel||testConfig.requiredNetWPM+' WPM'):(testConfig.speedRequirementLabel||testConfig.requiredNetWPM+' WPM');
  elements.confirmStart.textContent=practice?'Start free practice':('Start '+(displayMode==='paper-to-screen'?'Paper-to-Screen':'Screen-to-Screen')+' timed practice');
  $('start-modal-title').textContent=practice?'Choose practice settings':(inputPolicy.userMayChoose?'Choose permitted typing interface':'Confirm examination pattern');
- $('typing-mode-description').textContent=practice
-  ? 'Free practice has no countdown. Your elapsed time is recorded, and you finish when you are ready.'
-  : 'Timed exam uses the examination duration and qualification rules. The countdown begins with your first keystroke.';
+ const modeDescription=$('typing-mode-description');
+ if(modeDescription)modeDescription.textContent='Timed exam uses the examination duration and qualification rules. The countdown begins with your first keystroke.';
  if(elements.submitTest)elements.submitTest.textContent=practice?'Finish Practice':'Submit Test';
  applyDisplayMode(displayMode);
 }
