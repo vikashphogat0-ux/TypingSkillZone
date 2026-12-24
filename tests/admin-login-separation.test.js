@@ -28,18 +28,40 @@ test('admin sign-in rejects non-admin roles before issuing a session', () => {
   assert.match(adminLogin, /restricted to administrator accounts/);
 });
 
-test('homepage exposes the admin dashboard only after server-side role verification', () => {
+test('public homepage only displays normal-user session state', () => {
   const homepage = read('src/homepage.js');
   const html = read('index.html');
-  assert.match(homepage, /fetch\('\/api\/admin\/me'/);
-  assert.match(homepage, /setVisibility\('\[data-admin\]', true\)/);
-  assert.match(html, /href="\/admin" data-admin hidden/);
+  assert.match(homepage, /tsz_authenticated/);
+  assert.doesNotMatch(homepage, /api\/admin\/me|data-admin/);
+  assert.doesNotMatch(html, /data-admin|Admin logged in/);
 });
 
 test('admin page guard uses the dedicated admin sign-in path and preserves ordinary user sessions on 403', () => {
   const guard = read('src/components/admin-guard.js');
   assert.match(guard, /'\/admin\/login\?redirect='/);
+  assert.match(guard, /tsz_admin_auth_token/);
+  assert.doesNotMatch(guard, /getItem\('tsz_auth_token'\)/);
   assert.match(guard, /if \(response\.status === 401\)/);
   assert.match(guard, /if \(!response\.ok\) throw new Error/);
   assert.ok(guard.indexOf('if (response.status === 401)') < guard.indexOf('if (!response.ok)'));
+});
+
+test('admin and user login sessions use separate storage keys', () => {
+  const login = read('login.html');
+  const adminFiles = [
+    'src/components/admin-guard.js',
+    'src/components/admin-nav.js',
+    'src/components/admin-dashboard.js',
+    'src/components/admin-exams.js',
+    'src/components/admin-passages.js'
+  ];
+  assert.match(login, /isAdminLogin \? 'tsz_admin_' : 'tsz_'/);
+  for (const path of adminFiles) {
+    const source = read(path);
+    assert.match(source, /tsz_admin_auth_token/);
+    assert.doesNotMatch(source, /getItem\('tsz_auth_token'\)/);
+  }
+  const nav = read('src/components/admin-nav.js');
+  assert.match(nav, /tsz_admin_auth_token/);
+  assert.match(nav, /assign\('\/admin\/login'\)/);
 });

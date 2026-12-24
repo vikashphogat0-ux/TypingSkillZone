@@ -9,7 +9,7 @@ import { getUpPoliceTypingProfile, validateUpPoliceTypingPassage } from '../up-p
 (() => {
 'use strict';
 const $=s=>document.querySelector(s);
-const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
+const token=(()=>{try{return localStorage.getItem('tsz_admin_auth_token');}catch{return null;}})();
 const months=['','January','February','March','April','May','June','July','August','September','October','November','December'];
 const names={normal:'Normal English',continuous:'Continuous',paragraph:'Para format',tabbed:'Tab & Para',linebreak:'Enter / line break',custom:'Custom'};
 const defaults={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180};

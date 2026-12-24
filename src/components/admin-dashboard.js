@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const $=s=>document.querySelector(s);
-const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
+const token=(()=>{try{return localStorage.getItem('tsz_admin_auth_token');}catch{return null;}})();
 const message=$('#admin-dashboard-message');
 const setMessage=(text,ok=false)=>{message.textContent=text;message.classList.toggle('success',Boolean(ok));};
 const api=async(url)=>{const r=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Unable to load dashboard data.');return d;};

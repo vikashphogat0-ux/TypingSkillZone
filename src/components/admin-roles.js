@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
+const token=(()=>{try{return localStorage.getItem('tsz_admin_auth_token');}catch{return null;}})();
 const grid=document.getElementById('role-cards');
 const message=document.getElementById('roles-message');
 const panel=document.getElementById('role-assignment-panel');

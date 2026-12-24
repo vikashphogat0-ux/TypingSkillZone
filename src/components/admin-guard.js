@@ -1,12 +1,12 @@
 (() => {
   'use strict';
   const token = (() => {
-    try { return localStorage.getItem('tsz_auth_token'); } catch { return null; }
+    try { return localStorage.getItem('tsz_admin_auth_token'); } catch { return null; }
   })();
   const requestedPath = location.pathname + location.search;
   const loginUrl = '/admin/login?redirect=' + encodeURIComponent(requestedPath);
   const clearSession = () => {
-    ['tsz_authenticated', 'tsz_auth_token', 'tsz_user_name', 'tsz_user_email'].forEach(key => {
+    ['tsz_admin_authenticated', 'tsz_admin_auth_token', 'tsz_admin_user_name', 'tsz_admin_user_email'].forEach(key => {
       try { localStorage.removeItem(key); } catch {}
     });
   };

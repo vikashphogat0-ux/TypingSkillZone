@@ -219,10 +219,11 @@
           rememberMe: document.getElementById('remember').checked
         });
 
-        localStorage.setItem('tsz_authenticated', 'true');
-        localStorage.setItem('tsz_auth_token', result.token);
-        localStorage.setItem('tsz_user_name', result.user.name);
-        localStorage.setItem('tsz_user_email', result.user.email);
+        const sessionPrefix = isAdminLogin ? 'tsz_admin_' : 'tsz_';
+        localStorage.setItem(sessionPrefix + 'authenticated', 'true');
+        localStorage.setItem(sessionPrefix + 'auth_token', result.token);
+        localStorage.setItem(sessionPrefix + 'user_name', result.user.name);
+        localStorage.setItem(sessionPrefix + 'user_email', result.user.email);
 
         // Send privileged accounts to the administration workspace by default.
         // Only honour same-origin return paths that match the signed-in user's area.

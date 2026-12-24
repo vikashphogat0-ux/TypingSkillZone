@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const $=selector=>document.querySelector(selector);
-const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
+const token=(()=>{try{return localStorage.getItem('tsz_admin_auth_token');}catch{return null;}})();
 let records=[];
 const message=$('#exam-message');
 const setMessage=(text,success=false)=>{message.textContent=text;message.classList.toggle('success',success);};

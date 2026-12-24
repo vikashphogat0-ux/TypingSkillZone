@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const $=s=>document.querySelector(s);
-const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
+const token=(()=>{try{return localStorage.getItem('tsz_admin_auth_token');}catch{return null;}})();
 let records=[];
 const message=text=>{$('#profile-count').textContent=text;};
 const api=async()=>{const r=await fetch('/api/admin/exam-profiles',{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Unable to load student examination profiles.');return d;};

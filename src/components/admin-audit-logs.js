@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const token=(()=>{try{return localStorage.getItem('tsz_auth_token');}catch{return null;}})();
+const token=(()=>{try{return localStorage.getItem('tsz_admin_auth_token');}catch{return null;}})();
 const body=document.getElementById('audit-table-body');
 const summary=document.getElementById('audit-summary');
 const message=document.getElementById('audit-message');
