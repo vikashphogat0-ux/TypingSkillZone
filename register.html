@@ -604,7 +604,10 @@
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(result.error || result.message || 'Request failed. Please try again.');
+        const error = new Error(result.error || result.message || 'Request failed. Please try again.');
+        error.status = response.status;
+        error.data = result;
+        throw error;
       }
       return result;
     }
@@ -673,8 +676,13 @@
         showStep(3);
         document.getElementById('dob').max = new Date().toISOString().split('T')[0];
       } catch (error) {
-        showError('otp', error.message || 'Unable to verify your email. Please try again.');
+        const message = error.message || 'Unable to verify your email. Please try again.';
+        const attemptsExhausted = error.status === 429 || error.data?.attemptsRemaining === 0;
+        showError('otp', attemptsExhausted
+          ? message + ' Request a new code when the resend cooldown ends.'
+          : message);
         otpInputs.forEach(inp => inp.value = '');
+        syncOTPSubmitState();
         otpInputs[0].focus();
       } finally {
         submitBtn.classList.remove('btn-loading');
@@ -690,6 +698,7 @@
 
       try {
         await apiRequest('/api/auth/resend-verification', { email: pendingEmail });
+        clearError('otp');
         startResendTimer();
       } catch (error) {
         showError('otp', error.message || 'Unable to resend the verification code. Please try again.');
