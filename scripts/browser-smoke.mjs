@@ -93,7 +93,7 @@ try {
 
     try {
       const response = await page.goto(`${baseURL}/${filename}`, {
-        waitUntil: 'domcontentloaded',
+        waitUntil: 'load',
         timeout: 10000
       });
       await page.waitForTimeout(150);
@@ -124,12 +124,14 @@ try {
   await home.close();
 
   const login = await browser.newPage();
-  await login.goto(`${baseURL}/login.html`, { waitUntil: 'domcontentloaded' });
+  login.on('pageerror', error => failures.push(`login.html: JavaScript error during control test: ${error.message}`));
+  await login.goto(`${baseURL}/login.html`, { waitUntil: 'load' });
   const passwordToggle = login.locator('.password-toggle');
   if (await passwordToggle.count()) {
     await passwordToggle.click({ timeout: 5000 });
-    const type = await login.locator('#password').evaluate(input => input.type);
-    if (type !== 'text') failures.push('login.html: password visibility control did not reveal password');
+    await login.waitForTimeout(100);
+    const state = await login.locator('#password').evaluate(input => ({ type: input.type, label: input.closest('.input-wrapper')?.querySelector('.password-toggle')?.getAttribute('aria-label') }));
+    if (state.type !== 'text') failures.push(`login.html: password visibility control did not reveal password (type=${state.type}, label=${state.label})`);
   }
   await login.close();
 
