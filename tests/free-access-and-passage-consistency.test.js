@@ -57,3 +57,11 @@ test('public pricing and subscription pages clearly announce free access and no 
   assert.match(subscription, /All features are currently free/);
   assert.match(subscription, /Paid subscriptions and premium restrictions are not active/);
 });
+
+
+test('Passage Studio profile guidance derives readiness from the shared validator and configured durations', async () => {
+  const admin = await read('src/components/admin-passages.js');
+  assert.match(admin, /valid=Boolean\(exam\)&&!validateExamPassageRules\(exam,examText\(\),format\(\),currentItem\(\)\?\.formatterConfig\|\|defaults\)/);
+  assert.match(admin, /aiims\.durationSeconds\/60/);
+  assert.match(admin, /upPolice\.durationSeconds\/60/);
+});

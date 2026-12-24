@@ -240,7 +240,7 @@ function updateExamGuidance(){
  let lines=[],headingText='',valid=false,progressText='';
  if(aiims){
   const strokes=countKeystrokes(examText());
-  lines=['Duration: 15 minutes','Minimum examination-text keystrokes: '+aiims.minimumKeystrokes.toLocaleString('en-IN'),aiims.minimumNetWpm===null?'Net WPM gate: Not specified for this profile':'Minimum net speed: '+aiims.minimumNetWpm+' WPM','Allowed passage formats: '+aiims.passageFormats.join(' / '),aiims.keyboardOptions.length?'Keyboard options: '+aiims.keyboardOptions.join('; '):'Language: '+aiims.language];
+  lines=['Duration: '+(aiims.durationSeconds/60)+' minutes','Minimum examination-text keystrokes: '+aiims.minimumKeystrokes.toLocaleString('en-IN'),aiims.minimumNetWpm===null?'Net WPM gate: Not specified for this profile':'Minimum net speed: '+aiims.minimumNetWpm+' WPM','Allowed passage formats: '+aiims.passageFormats.join(' / '),aiims.keyboardOptions.length?'Keyboard options: '+aiims.keyboardOptions.join('; '):'Language: '+aiims.language];
   headingText='AIIMS CRE timed-practice requirements';
   progressText='Current examination text: '+strokes.toLocaleString('en-IN')+' / '+aiims.minimumKeystrokes.toLocaleString('en-IN')+' keystrokes';
   valid=strokes>=aiims.minimumKeystrokes&&aiims.passageFormats.includes(format());
@@ -259,7 +259,7 @@ function updateExamGuidance(){
   valid=!validateDelhiPoliceHcmPassage(exam,examText());
  } else if(upPolice){
   const words=metrics(examText()).words;
-  lines=['Duration: 15 minutes','Approximate passage target: '+upPolice.targetWords+' words (not a hard gate)','Minimum net speed: '+upPolice.minimumNetWpm+' WPM','Accuracy threshold: '+upPolice.accuracyThreshold+'%','Allowed formats: '+upPolice.passageFormats.join(' / '),upPolice.keyboardOptions.length?'Keyboard options: '+upPolice.keyboardOptions.join('; '):'English keyboard: QWERTY','Interface: '+upPolice.inputModeStatus,'Backspace: '+upPolice.backspaceStatus];
+  lines=['Duration: '+(upPolice.durationSeconds/60)+' minutes','Approximate passage target: '+upPolice.targetWords+' words (not a hard gate)','Minimum net speed: '+upPolice.minimumNetWpm+' WPM','Accuracy threshold: '+upPolice.accuracyThreshold+'%','Allowed formats: '+upPolice.passageFormats.join(' / '),upPolice.keyboardOptions.length?'Keyboard options: '+upPolice.keyboardOptions.join('; '):'English keyboard: QWERTY','Interface: '+upPolice.inputModeStatus,'Backspace: '+upPolice.backspaceStatus];
   headingText='UP Police timed-practice requirements';
   progressText='Current examination text: '+words.toLocaleString('en-IN')+' words';
   valid=!validateUpPoliceTypingPassage(exam,examText(),format());
@@ -277,6 +277,7 @@ function updateExamGuidance(){
   progressText='Current examination text: '+words.toLocaleString('en-IN')+' words';
   valid=!validateNativeExamPassage(exam,examText(),format());
  }
+ valid=Boolean(exam)&&!validateExamPassageRules(exam,examText(),format(),currentItem()?.formatterConfig||defaults);
  const heading=document.createElement('strong');heading.textContent=headingText;
  const detail=document.createElement('span');detail.textContent=lines.join(' · ');
  const progress=document.createElement('small');progress.textContent=progressText;
