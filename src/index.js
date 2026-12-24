@@ -1723,7 +1723,6 @@ app.get('/api/practice/passages', async (c) => {
   const profile = await c.get('db').prepare("SELECT sp.id AS profile_id, sp.exam_id, sp.plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, sp.progress, e.code AS exam_code, e.name AS exam_name, e.language AS exam_language, e.keyboard AS exam_keyboard, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format, e.input_mode, e.profile_configuration FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'").bind(profileId, userId).first();
   if (!profile) return c.json({ error: 'Active examination profile not found.' }, 404);
   const rows = await c.get('db').prepare("SELECT id, exam_id, passage_number, title, content, language, format, formatter_config, difficulty, word_count, status, display_order, month, year, character_count, estimated_duration_seconds FROM passages WHERE exam_id = ? ORDER BY display_order, passage_number LIMIT 500").bind(profile.exam_id).all();
-  const profileAccess = { id: profile.profile_id, exam_id: profile.exam_id, plan: profile.plan || 'free' };
   const aiimsConfig = getAiimsCreProfile(profile);
   const ahcConfig = getAhcTypingProfile(profile);
   const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(profile);
@@ -1741,7 +1740,6 @@ app.get('/api/practice/passages', async (c) => {
     eligiblePassages: 0,
     rejectionReasons: []
   };
-  const rejectionCounts = new Map();
   if (ahcConfig) profile.ahc_typing_config = { duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, word_highlighting_enabled: ahcConfig.wordHighlightingEnabled, error_highlighting_enabled: ahcConfig.errorHighlightingEnabled, auto_scroll_enabled: ahcConfig.autoScrollEnabled, backspace_allowed: ahcConfig.backspaceAllowed, input_mode: ahcConfig.inputMode };
   if (nativeExamConfig) profile.native_exam_config = nativeExamConfig;
   if (delhiPoliceHcmConfig) profile.delhi_police_hcm_config = { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode };
@@ -1761,16 +1759,8 @@ app.get('/api/practice/passages', async (c) => {
   const visible = [];
   for (const passage of allPassages) {
     if (passage.status !== 'published') continue;
-    if (!(await isPassageAvailableToStudent(c.get('db'), passage.id, profileAccess, userId))) {
-      availability.restrictedPassages += 1;
-      continue;
-    }
-    const validationError = validateTimedPracticePassage(profile, passage);
-    if (validationError) {
-      availability.incompatiblePassages += 1;
-      rejectionCounts.set(validationError, (rejectionCounts.get(validationError) || 0) + 1);
-      continue;
-    }
+    // Every published passage for this examination is visible to every student.
+    // Timed-test evaluation still applies the selected profile's official rules.
     const keystrokeCount = countKeystrokes(passage.content || '');
     const passageWordCount = countPassageWords(passage.content || '');
     const { content, ...summary } = passage;
@@ -1796,7 +1786,6 @@ app.get('/api/practice/passages', async (c) => {
     });
   }
   availability.eligiblePassages = visible.length;
-  availability.rejectionReasons = [...rejectionCounts.entries()].map(([message, count]) => ({ message, count }));
   return c.json({ success: true, profile, passages: visible, availability });
 });
 
@@ -1806,10 +1795,8 @@ app.get('/api/practice/passages/:passageId', async (c) => {
   if (!Number.isSafeInteger(passageId) || passageId <= 0 || !Number.isSafeInteger(profileId) || profileId <= 0) return c.json({ error: 'Invalid passage or examination profile.' }, 400);
   const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, p.formatter_config, p.character_count, p.paragraph_count, sp.id AS profile_id, sp.plan AS profile_plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, e.code AS exam_code, e.language AS exam_language, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode, e.profile_configuration FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
   if (!result) return c.json({ error: 'Passage not found for the selected examination profile.' }, 404);
-  const allowed = await isPassageAvailableToStudent(c.get('db'), passageId, { id: result.profile_id, exam_id: result.exam_id, plan: result.profile_plan || 'free' }, c.get('user').userId);
-  if (!allowed) return c.json({ error: 'This passage has not been assigned to your account.' }, 404);
-  const passageValidationError = validateTimedPracticePassage(result, result);
-  if (passageValidationError) return c.json({ error: passageValidationError }, 409);
+  // Published passages remain accessible regardless of legacy assignment or
+  // passage-validation metadata; the timed evaluator enforces profile rules.
   const nativeExamConfig = getNativeExamProfile(result);
   if (nativeExamConfig) result.native_exam_config = nativeExamConfig;
   return c.json({ success: true, passage: result });
