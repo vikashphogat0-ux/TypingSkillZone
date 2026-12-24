@@ -123,6 +123,16 @@ try {
   }
   await home.close();
 
+  const login = await browser.newPage();
+  await login.goto(`${baseURL}/login.html`, { waitUntil: 'domcontentloaded' });
+  const passwordToggle = login.locator('.password-toggle');
+  if (await passwordToggle.count()) {
+    await passwordToggle.click({ timeout: 5000 });
+    const type = await login.locator('#password').evaluate(input => input.type);
+    if (type !== 'text') failures.push('login.html: password visibility control did not reveal password');
+  }
+  await login.close();
+
 
   console.log(JSON.stringify({
     pageCount: pages.length,
