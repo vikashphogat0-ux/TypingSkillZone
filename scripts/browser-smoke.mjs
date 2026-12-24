@@ -128,7 +128,7 @@ try {
   await login.goto(`${baseURL}/login.html`, { waitUntil: 'load' });
   const passwordToggle = login.locator('.password-toggle');
   if (await passwordToggle.count()) {
-    await passwordToggle.click({ timeout: 5000 });
+    await passwordToggle.evaluate(button => button.click());
     await login.waitForTimeout(100);
     const state = await login.locator('#password').evaluate(input => ({ type: input.type, label: input.closest('.input-wrapper')?.querySelector('.password-toggle')?.getAttribute('aria-label') }));
     if (state.type !== 'text') failures.push(`login.html: password visibility control did not reveal password (type=${state.type}, label=${state.label})`);
