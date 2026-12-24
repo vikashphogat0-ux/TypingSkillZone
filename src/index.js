@@ -270,7 +270,12 @@ const passageSchema = z.object({
   status: z.enum(['draft', 'published', 'scheduled', 'archived']).default('draft'),
   scheduledAt: z.string().datetime({ offset: true }).optional(),
   displayOrder: z.number().int().min(0).max(100000).default(0)
-}).strict();
+}).strict().refine(
+  (data) => data.status === 'scheduled'
+    ? Boolean(data.scheduledAt && Date.parse(data.scheduledAt) > Date.now())
+    : !data.scheduledAt,
+  { message: 'Scheduled passages require a future publication date and time.' }
+);
 
 const passageUpdateSchema = z.object({
   passageNumber: z.number().int().positive().max(100000).optional(),
@@ -291,10 +296,18 @@ const passageUpdateSchema = z.object({
   formatterConfig: formatterConfigSchema.optional(),
   difficulty: z.enum(['easy', 'standard', 'hard']).optional(),
   estimatedDurationSeconds: z.number().int().min(1).max(86400).nullable().optional(),
+  scheduledAt: z.string().datetime({ offset: true }).nullable().optional(),
   displayOrder: z.number().int().min(0).max(100000).optional()
 }).strict().refine(
   (data) => Object.keys(data).some((key) => !['replaceSource', 'sourceChangeReason'].includes(key)),
   { message: 'At least one passage field must be supplied.' }
+).refine(
+  (data) => {
+    if (data.status === 'scheduled') return typeof data.scheduledAt === 'string' && Date.parse(data.scheduledAt) > Date.now();
+    if (typeof data.scheduledAt === 'string') return data.status === undefined && Date.parse(data.scheduledAt) > Date.now();
+    return true;
+  },
+  { message: 'Scheduled passages require a future publication date and time; clear the schedule or choose a future time.' }
 );
 
 const passageImportSchema = z.object({

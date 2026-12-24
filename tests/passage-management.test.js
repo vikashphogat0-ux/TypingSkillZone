@@ -485,3 +485,60 @@ test('admin next-number lookup advances from the maximum saved passage number', 
   const payload = await response.json();
   assert.equal(payload.nextNumber, 9);
 });
+test('admin passage creation rejects scheduled status without a future publication time', async () => {
+  const db = passageDb({ exam: genericExam });
+  const response = await request('/api/admin/passages', {
+    method: 'POST',
+    body: JSON.stringify({
+      examId: 2, passageNumber: 1, title: 'Scheduled passage',
+      content: 'This passage contains enough text for a meaningful typing practice session.',
+      language: 'English', format: 'continuous', difficulty: 'standard', status: 'scheduled'
+    })
+  }, db);
+  assert.equal(response.status, 400);
+  assert.equal(db.state.inserts.some(entry => entry.sql.includes('INSERT INTO passages')), false);
+});
+
+test('admin passage update rejects scheduled status without a future publication time', async () => {
+  const db = passageDb({ currentPassage: {
+    id: 10, language: 'English', exam_language: 'English',
+    content: 'This existing passage contains enough text for a meaningful typing practice session.',
+    format: 'continuous', status: 'draft'
+  } });
+  const response = await request('/api/admin/passages/10', {
+    method: 'PATCH', body: JSON.stringify({ status: 'scheduled' })
+  }, db);
+  assert.equal(response.status, 400);
+  assert.equal(db.state.statements.some(entry => entry.sql.startsWith('UPDATE passages SET')), false);
+});
+
+test('admin passage update accepts a future schedule and stores its UTC timestamp', async () => {
+  const db = passageDb({ currentPassage: {
+    id: 10, language: 'English', exam_language: 'English',
+    content: 'This existing passage contains enough text for a meaningful typing practice session.',
+    format: 'continuous', status: 'draft'
+  } });
+  const scheduledAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const response = await request('/api/admin/passages/10', {
+    method: 'PATCH', body: JSON.stringify({ scheduledAt })
+  }, db);
+  assert.equal(response.status, 200);
+  const update = db.state.statements.find(entry => entry.sql.startsWith('UPDATE passages SET'));
+  assert.ok(update);
+  assert.match(update.sql, /scheduled_at = \?/);
+  assert.match(update.sql, /status = 'scheduled'/);
+  assert.ok(update.values.includes(scheduledAt.slice(0, 19).replace('T', ' ')));
+});
+
+test('admin passage update rejects a past publication timestamp', async () => {
+  const db = passageDb({ currentPassage: {
+    id: 10, language: 'English', exam_language: 'English',
+    content: 'This existing passage contains enough text for a meaningful typing practice session.',
+    format: 'continuous', status: 'draft'
+  } });
+  const response = await request('/api/admin/passages/10', {
+    method: 'PATCH', body: JSON.stringify({ scheduledAt: new Date(Date.now() - 60 * 1000).toISOString() })
+  }, db);
+  assert.equal(response.status, 400);
+  assert.equal(db.state.statements.some(entry => entry.sql.startsWith('UPDATE passages SET')), false);
+});
