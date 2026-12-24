@@ -1224,6 +1224,54 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
   return c.json({ success: true, exam });
 });
 
+app.get('/api/admin/diagnostics', authMiddleware, adminMiddleware, async (c) => {
+  const db = c.get('db');
+  const checks = [];
+  const check = (name, status, detail) => checks.push({ name, status, detail });
+  try {
+    const result = await db.prepare('SELECT 1 AS ok').first();
+    check('Cloudflare D1 connection', Number(result?.ok) === 1 ? 'ok' : 'failed',
+      Number(result?.ok) === 1 ? 'Database query completed successfully.' : 'Database health query returned an unexpected value.');
+  } catch {
+    check('Cloudflare D1 connection', 'failed', 'Database health query failed.');
+  }
+  const requiredTables = ['users', 'examinations', 'passages', 'student_profiles', 'practice_sessions', 'results', 'admin_audit_logs'];
+  try {
+    const tableRows = await db.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users','examinations','passages','student_profiles','practice_sessions','results','admin_audit_logs')"
+    ).all();
+    const available = new Set((tableRows.results || []).map(row => row.name));
+    for (const table of requiredTables) {
+      check('Database table: ' + table, available.has(table) ? 'ok' : 'failed',
+        available.has(table) ? 'Required application table is present.' : 'Required application table is missing.');
+    }
+  } catch {
+    check('Database schema inspection', 'failed', 'Unable to inspect the application schema.');
+  }
+  try {
+    const counts = await db.prepare(
+      "SELECT (SELECT COUNT(*) FROM examinations WHERE status = 'active') AS active_examinations, (SELECT COUNT(*) FROM passages WHERE status = 'published') AS published_passages, (SELECT COUNT(*) FROM passages WHERE status = 'draft') AS draft_passages, (SELECT COUNT(*) FROM passages WHERE status = 'scheduled') AS scheduled_passages"
+    ).first();
+    check('Active examination catalogue', Number(counts?.active_examinations) > 0 ? 'ok' : 'warning',
+      Number(counts?.active_examinations || 0) + ' active examination profile(s).');
+    check('Published passage availability', Number(counts?.published_passages) > 0 ? 'ok' : 'warning',
+      Number(counts?.published_passages || 0) + ' published passage(s) available.');
+    check('Draft and scheduled passages', 'info',
+      Number(counts?.draft_passages || 0) + ' draft; ' + Number(counts?.scheduled_passages || 0) + ' scheduled.');
+  } catch {
+    check('Application data summary', 'failed', 'Unable to read examination and passage summary.');
+  }
+  const failed = checks.filter(item => item.status === 'failed').length;
+  const warnings = checks.filter(item => item.status === 'warning').length;
+  return c.json({
+    success: failed === 0,
+    status: failed ? 'degraded' : warnings ? 'attention' : 'healthy',
+    checkedAt: new Date().toISOString(),
+    checks,
+    summary: { total: checks.length, passed: checks.filter(item => item.status === 'ok').length, warnings, failed }
+  });
+});
+
 app.get('/api/admin/dashboard', authMiddleware, adminMiddleware, async (c) => {
   const db = c.get('db');
   const counts = await db.prepare("SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM users WHERE status = 'active') AS active_users, (SELECT COUNT(*) FROM users WHERE status = 'pending') AS pending_users, (SELECT COUNT(*) FROM examinations) AS examinations, (SELECT COUNT(*) FROM examinations WHERE status = 'active') AS active_examinations, (SELECT COUNT(*) FROM institutes) AS institutes, (SELECT COUNT(*) FROM passages) AS passages, (SELECT COUNT(*) FROM passages WHERE status = 'published') AS published_passages, (SELECT COUNT(*) FROM results) AS results").first();
@@ -2558,6 +2606,7 @@ const pageAliases = {
   '/admin/roles': '/admin-roles.html',
   '/admin/content': '/admin-content.html',
   '/admin/audit-logs': '/admin-audit-logs.html',
+  '/admin/diagnostics': '/admin-diagnostics.html',
   '/privacy': '/privacy.html',
   '/terms': '/terms.html',
   '/contact': '/contact.html',
