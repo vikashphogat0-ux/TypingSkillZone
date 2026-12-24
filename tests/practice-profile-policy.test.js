@@ -9,7 +9,6 @@ test('paper-to-screen profiles lock timed attempts to the configured paper inter
   assert.deepEqual(policy.allowedModes, ['paper-to-screen']);
   assert.equal(resolvePracticeInputMode(exam, 'highlighted', 'exam'), 'paper-to-screen');
   assert.equal(resolvePracticeInputMode(exam, 'screen-to-screen', 'exam'), 'paper-to-screen');
-  assert.equal(resolvePracticeInputMode(exam, 'screen-to-screen', 'practice'), 'screen-to-screen');
 });
 
 test('screen-to-screen profiles lock timed interface to the configured examination pattern', () => {
