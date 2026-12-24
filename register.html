@@ -525,11 +525,11 @@
     // Keep the six boxes in sync for typing, paste, and mobile OTP autofill.
     function syncOTPSubmitState() {
       document.getElementById('verify-submit').disabled =
-        !Array.from(otpInputs).every(input => /^\\d$/.test(input.value));
+        !Array.from(otpInputs).every(input => /^\d$/.test(input.value));
     }
 
     function applyOTPValue(rawValue, startIndex = 0) {
-      const digits = String(rawValue || '').replace(/\\D/g, '').slice(0, 6);
+      const digits = String(rawValue || '').replace(/\D/g, '').slice(0, 6);
       if (digits.length > 1) {
         otpInputs.forEach(input => { input.value = ''; });
         digits.split('').forEach((digit, offset) => {

@@ -10,4 +10,5 @@ test('registration OTP handler distributes mobile autofill and pasted codes acro
   assert.ok(page.includes('applyOTPValue(e.target.value, index)'));
   assert.ok(page.includes("applyOTPValue(e.clipboardData.getData('text'), 0)"));
   assert.ok(page.includes('every(input => /^\\d$/.test(input.value))'));
+  assert.ok(page.includes(".replace(/\\D/g, '')"));
 });
