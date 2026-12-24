@@ -31,7 +31,8 @@ function renderPassages(payload){
  items.forEach(passage=>{
   const card=document.createElement('article');card.className='student-card';card.id='passage-'+passage.id;
   const top=document.createElement('div');top.className='student-card-top';
-  const title=document.createElement('h3');title.textContent=passage.title;
+  const title=document.createElement('h3');
+  title.textContent=String(exam.name||exam.code||'Examination').trim()+' - Passage '+String(passage.passage_number).padStart(2,'0');
   const badge=document.createElement('span');badge.className='student-status';badge.textContent='Passage '+passage.passage_number;
   top.append(title,badge);
   const desc=document.createElement('p');desc.textContent=[passage.language,formatLabels[passage.format]||passage.format,passage.difficulty].filter(Boolean).join(' · ');

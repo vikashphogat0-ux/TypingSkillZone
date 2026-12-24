@@ -576,7 +576,7 @@ function renderLibrary(){
  if(!list.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=9;td.className='empty-row';td.textContent='No passages match the current filters.';tr.append(td);tbody.append(tr);return;}
  list.forEach(p=>{
   const tr=document.createElement('tr'),check=document.createElement('td'),box=document.createElement('input');box.type='checkbox';box.className='passage-select';box.value=p.id;box.checked=selected.has(Number(p.id));box.setAttribute('aria-label','Select '+p.title);box.addEventListener('change',updateBulk);check.append(box);
-  const title=document.createElement('td'),wrap=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');wrap.className='passage-title-cell';strong.textContent='#'+p.passage_number+' · '+p.title;small.textContent='ID '+p.id+' · '+(p.source_filename||'Manual');wrap.append(strong,small);title.append(wrap);
+  const title=document.createElement('td'),wrap=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');wrap.className='passage-title-cell';strong.textContent=(p.exam_name||p.exam_code||'Examination')+' - Passage '+String(p.passage_number).padStart(2,'0');small.textContent='ID '+p.id+' · '+(p.source_filename||'Manual');wrap.append(strong,small);title.append(wrap);
   const exam=document.createElement('td');exam.textContent=(p.exam_name||'')+' ('+(p.exam_code||'')+')';
   const period=document.createElement('td');period.className='passage-period';period.textContent=(p.month?months[Number(p.month)]:'—')+' '+(p.year||'');
   const words=document.createElement('td');words.textContent=String(p.word_count||0);

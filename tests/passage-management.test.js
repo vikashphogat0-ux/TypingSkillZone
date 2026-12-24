@@ -433,6 +433,18 @@ test('automatic import titles are generated from the selected exam and allocated
   assert.equal(insert.values[2], 'Delhi Police HCM - Passage 01');
 });
 
+test('manual source headings cannot replace the canonical examination and passage title', async () => {
+  const db = passageDb({ exam: { id: 2, language: 'English', name: 'AIIMS CRE - LDC / UDC / JAA / SAA (English)', code: 'AIIMS_CRE_LDC' } });
+  const content = 'A complete passage body with more than forty characters is retained for typing practice.';
+  const response = await request('/api/admin/passages/import', {
+    method: 'POST',
+    body: JSON.stringify({ examId: 2, language: 'English', files: [{ title: 'Passage 2', titleMode: 'manual', originalContent: content, content, sourceFilename: 'passage-2.txt', sourceFormat: 'txt' }] })
+  }, db);
+  assert.equal(response.status, 201);
+  const insert = db.state.inserts.find(entry => entry.sql.includes('INSERT INTO passages'));
+  assert.equal(insert.values[2], 'AIIMS CRE - LDC / UDC / JAA / SAA (English) - Passage 01');
+});
+
 test('passage import retries a unique-number collision that occurs during the insert', async () => {
   const db = passageDb({ uniqueCollisionNumbers: [1], exam: { id: 2, language: 'English', name: 'SSC CGL', code: 'SSC_CGL' } });
   const content = 'A complete passage body with more than forty characters is retained for typing practice.';

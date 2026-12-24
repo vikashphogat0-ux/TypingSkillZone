@@ -1368,9 +1368,9 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
           candidateNumber += 1;
           continue;
         }
-        const generatedTitle = file.titleMode === 'auto'
-          ? (String(exam.name || exam.code || 'Examination').trim() + ' - Passage ' + String(candidateNumber).padStart(2, '0'))
-          : file.title;
+        // Canonical title for every passage uploaded under the selected examination profile.
+        const generatedTitle = String(exam.name || exam.code || 'Examination').trim() +
+          ' - Passage ' + String(candidateNumber).padStart(2, '0');
         try {
           passage = await insertPassage(db, {
             examId: data.examId,
