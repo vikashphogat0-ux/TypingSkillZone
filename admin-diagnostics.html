@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TypingSkillZone administrator system diagnostics.">
+<title>System diagnostics | TypingSkillZone Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles/global.css"><link rel="stylesheet" href="/src/styles/site-system.css">
+<style>
+.diag-intro{margin:6px 0 22px}.diag-intro h2{margin:7px 0;color:#102344;font:600 34px 'IBM Plex Sans Condensed',sans-serif}.diag-intro p:last-child{max-width:850px;color:#687a91;font-size:14px;line-height:1.7}
+.diag-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.diag-stat,.diag-panel{background:#fff;border:1px solid #e1e8f2;border-radius:13px;padding:18px}
+.diag-stat span{display:block;color:#687a91;font-size:12px}.diag-stat strong{display:block;margin-top:6px;color:#102344;font-size:27px}
+.diag-panel{margin:14px 0}.diag-panel h3{margin:0 0 5px;font:600 21px 'IBM Plex Sans Condensed',sans-serif;color:#102344}.diag-panel>p{font-size:12px;color:#687a91}
+.diag-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.diag-check{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid #edf1f6}
+.diag-check strong{display:block;color:#172b47;font-size:13px}.diag-check small{display:block;margin-top:3px;color:#687a91;font-size:12px;line-height:1.5}
+.diag-state{flex:0 0 auto;padding:4px 9px;border-radius:99px;font-size:10px;font-weight:700;text-transform:uppercase;background:#edf4ff;color:#2458a8}
+.diag-state[data-status="failed"]{background:#fff0ef;color:#b42318}.diag-state[data-status="warning"]{background:#fff7e8;color:#935c00}.diag-state[data-status="ok"]{background:#eaf8ef;color:#187344}
+.diag-event{padding:10px 0;border-top:1px solid #edf1f6;font-size:12px;color:#52647e;overflow-wrap:anywhere}.diag-event strong{color:#172b47}
+.diag-empty{padding:16px 0;color:#687a91;font-size:13px}
+@media(max-width:650px){.diag-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.diag-intro h2{font-size:29px}}
+</style>
+</head>
+<body><div class="admin-layout">
+<aside class="admin-sidebar" id="admin-sidebar" role="navigation" aria-label="Admin navigation">
+<div class="admin-sidebar-header"><a href="/admin" class="admin-sidebar-logo"><span>TypingSkillZone <span class="admin-badge">Admin</span></span></a><button class="admin-sidebar-toggle" id="admin-sidebar-toggle" type="button" aria-label="Collapse sidebar">‹</button></div>
+<nav class="admin-sidebar-nav" aria-label="Admin navigation"><ul class="nav-list" role="list">
+<li class="nav-section"><span class="nav-section-title">Overview</span><ul class="nav-sublist"><li><a href="/admin" class="nav-link"><span class="admin-nav-icon">▦</span><span>Dashboard</span></a></li></ul></li>
+<li class="nav-section"><span class="nav-section-title">Management</span><ul class="nav-sublist"><li><a href="/admin/students" class="nav-link"><span class="admin-nav-icon">♙</span><span>Students</span></a></li><li><a href="/admin/institutes" class="nav-link"><span class="admin-nav-icon">▤</span><span>Institutes</span></a></li><li><a href="/admin/exams" class="nav-link"><span class="admin-nav-icon">▧</span><span>Examinations</span></a></li><li><a href="/admin/exam-profiles" class="nav-link"><span class="admin-nav-icon">⚙</span><span>Exam profiles</span></a></li></ul></li>
+<li class="nav-section"><span class="nav-section-title">Practice content</span><ul class="nav-sublist"><li><a href="/admin/passages" class="nav-link"><span class="admin-nav-icon">▤</span><span>Passage studio</span></a></li></ul></li>
+<li class="nav-section"><span class="nav-section-title">System</span><ul class="nav-sublist"><li><a href="/admin/roles" class="nav-link"><span class="admin-nav-icon">◈</span><span>Roles & permissions</span></a></li><li><a href="/admin/content" class="nav-link"><span class="admin-nav-icon">▱</span><span>Website content</span></a></li><li><a href="/admin/audit-logs" class="nav-link"><span class="admin-nav-icon">☷</span><span>Audit logs</span></a></li><li><a href="/admin/diagnostics" class="nav-link active" aria-current="page"><span class="admin-nav-icon">⌁</span><span>System diagnostics</span></a></li></ul></li>
+</ul></nav>
+<div class="admin-sidebar-footer"><div class="admin-user-info"><div class="avatar avatar-sm" id="admin-avatar">A</div><div class="user-details"><p class="user-name" id="admin-name">Administrator</p><p class="user-role">Admin</p></div></div><a href="/" class="btn btn-ghost btn-sm btn-block" target="_blank" rel="noopener">View site</a><button class="btn btn-ghost btn-sm btn-block" id="admin-logout" type="button">Sign out</button></div>
+</aside><div class="admin-sidebar-overlay" id="admin-sidebar-overlay" aria-hidden="true"></div>
+<main class="admin-main"><header class="admin-topbar"><div class="topbar-left"><button class="admin-mobile-menu-btn" id="admin-mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><h1>System diagnostics</h1></div><div class="topbar-right"><button class="btn btn-secondary btn-sm" id="diag-refresh" type="button">Run checks again</button></div></header>
+<div class="admin-content">
+<section class="diag-intro"><p class="site-info-eyebrow">PLATFORM HEALTH</p><h2>System diagnostics</h2><p>Read-only checks for the Cloudflare Worker database connection, required application tables and examination/passages availability. Browser errors shown here are captured locally in this page session only.</p></section>
+<p id="diag-message" class="form-message" role="status" aria-live="polite">Checking system health…</p>
+<div class="diag-summary">
+<article class="diag-stat"><span>Overall status</span><strong id="diag-status">Checking</strong></article>
+<article class="diag-stat"><span>Checks passed</span><strong id="diag-passed">—</strong></article>
+<article class="diag-stat"><span>Warnings</span><strong id="diag-warnings">—</strong></article>
+<article class="diag-stat"><span>Failures</span><strong id="diag-failed">—</strong></article>
+</div>
+<section class="diag-panel"><div class="diag-toolbar"><div><h3>Server and database checks</h3><p id="diag-checked-at">Waiting for diagnostics response…</p></div></div><div id="diag-checks"><div class="diag-empty">Running read-only checks…</div></div></section>
+<section class="diag-panel"><div class="diag-toolbar"><div><h3>Browser errors and failed requests</h3><p>Only errors observed on this diagnostics page during the current visit. No credentials, request bodies or student data are collected.</p></div><button class="btn btn-outline btn-sm" id="diag-clear" type="button">Clear local events</button></div><div id="diag-events"><div class="diag-empty">No browser errors recorded in this page session.</div></div></section>
+<div class="system-callout"><strong>Scope:</strong> These checks do not replace full browser acceptance tests. A green result means the checks listed above passed, not that every student/admin workflow has been exercised.</div>
+</div></main></div>
+<script src="/src/components/admin-guard.js" defer></script><script src="/src/components/admin-nav.js" defer></script><script src="/src/components/admin-diagnostics.js" defer></script>
+</body></html>
