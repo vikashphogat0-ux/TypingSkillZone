@@ -255,7 +255,9 @@ try {
     body: JSON.stringify({ user: { id: 3, name: 'Smoke Admin User', role: 'ADMIN' } })
   }));
   await privilegedStudent.goto(`${baseURL}/dashboard.html`, { waitUntil: 'load' });
-  await privilegedStudent.waitForURL(url => url.pathname === '/admin/login', { timeout: 5000 });
+  await privilegedStudent.waitForTimeout(750);
+  const privilegedStudentUrl = new URL(privilegedStudent.url());
+  if (privilegedStudentUrl.pathname !== '/admin/login') failures.push('dashboard.html: privileged student was not redirected to administrator sign-in (' + privilegedStudentUrl.pathname + privilegedStudentUrl.search + ')');
   await privilegedStudent.close();
 
   // A signed-in user without an administrator role must be denied the admin workspace.
@@ -271,7 +273,9 @@ try {
     body: JSON.stringify({ error: 'Administrator access required' })
   }));
   await deniedAdmin.goto(`${baseURL}/admin.html`, { waitUntil: 'load' });
-  await deniedAdmin.waitForURL(url => url.pathname === '/admin/login', { timeout: 5000 });
+  await deniedAdmin.waitForTimeout(750);
+  const deniedAdminUrl = new URL(deniedAdmin.url());
+  if (deniedAdminUrl.pathname !== '/admin/login') failures.push('admin.html: non-admin role was not redirected to administrator sign-in (' + deniedAdminUrl.pathname + deniedAdminUrl.search + ')');
   await deniedAdmin.close();
 
   // Administrator session expiry must use the dedicated admin login route and clear only its token.
