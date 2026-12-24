@@ -25,26 +25,24 @@ const [resultDetailPage, resultDetailController] = await Promise.all([
   readFile(new URL('../src/components/result-detail.js', import.meta.url), 'utf8')
 ]);
 
-test('each published passage offers timed exam, free practice and a separate A4 PDF download', () => {
+test('each published passage offers a timed test and a separate A4 PDF download only', () => {
   assert.match(libraryController, /Start timed test/);
-  assert.match(libraryController, /Free practice/);
+  assert.doesNotMatch(libraryController, /Free practice|mode=practice/);
   assert.match(libraryController, /Download A4 PDF/);
   assert.match(libraryController, /\/api\/practice\/passages\//);
   assert.match(libraryController, /downloadPassageA4Pdf/);
   assert.match(libraryController, /mode=exam/);
-  assert.match(libraryController, /mode=practice/);
   assert.match(studentStyles, /passage-card-actions/);
 });
 
-test('the typing launch dialog exposes both exam and free practice choices', () => {
-  assert.match(testPage, /name="typing-mode" value="exam"/);
-  assert.match(testPage, /name="typing-mode" value="practice"/);
+test('typing launch screen uses timed-test mode without a free-practice selector', () => {
+  assert.match(testPage, /Timed test/);
+  assert.doesNotMatch(testPage, /name="typing-mode"|Free practice/);
   assert.match(testPage, /id="submit-test-btn"/);
   assert.match(testPage, /id="typing-live-status"/);
   assert.match(testPage, /id="timer-label"/);
-  assert.match(testEngine, /applyTypingMode/);
-  assert.match(testEngine, /No time limit/);
-  assert.match(testEngine, /Elapsed time/);
+  assert.match(testEngine, /let mode=requestedMock\?'mock':'exam'/);
+  assert.match(testEngine, /Timed exam uses the examination duration/);
 });
 
 test('Escape cannot pause a new typing session before its first keystroke', () => {
@@ -155,11 +153,11 @@ test('result details are scoped to the current student and the exact completed p
   assert.match(indexSource, /WHERE ps\.id = \? AND ps\.student_id = \? AND ps\.exam_profile_id = \? AND ps\.passage_id = \? AND ps\.passage_number = \? AND ps\.status = 'completed'/);
 });
 
-test('simulator timing and display selections survive the route-to-static-page handoff', () => {
+test('timed passage and mock routes preserve display selections through the static-page handoff', () => {
   assert.match(indexSource, /const query = Object\.fromEntries\(url\.searchParams\.entries\(\)\)/);
   assert.match(indexSource, /serveStaticPage\(c, '\/test\.html', \{ \.\.\.query, profileId, passageId \}\)/);
   assert.match(libraryController, /mode=exam/);
-  assert.match(libraryController, /mode=practice/);
+  assert.doesNotMatch(libraryController, /mode=practice/);
   assert.match(mockController, /mode=mock/);
   assert.match(testPage, /name="display-mode" value="screen-to-screen"/);
   assert.match(testPage, /name="display-mode" value="highlighted"/);
@@ -319,7 +317,7 @@ test('typing analysis data migration is additive and preserves historic results'
 });
 
 
-test('interface and timing controls remain available only for free practice while timed attempts auto-start', () => {
+test('timed attempts use the configured interface policy and no timing-mode selector', () => {
   const modePosition = testPage.indexOf('id="display-mode-heading"');
   const configPosition = testPage.indexOf('class="test-config-summary"');
   assert.ok(modePosition > 0 && configPosition > 0 && modePosition < configPosition);
@@ -328,10 +326,10 @@ test('interface and timing controls remain available only for free practice whil
   assert.match(engineScripts[0], /type="module"/);
   assert.doesNotMatch(engineScripts[0], /\bdefer\b/);
   assert.match(testPage, /Choose Your Typing Interface/);
-  assert.match(testPage, /Choose test timing/);
-  assert.match(testEngine, /if\(mode==='practice'\)showStartModal\(\)/);
+  assert.match(testPage, /Timed test/);
+  assert.doesNotMatch(testPage, /Choose test timing|name="typing-mode"/);
+  assert.match(testEngine, /let mode=requestedMock\?'mock':'exam'/);
   assert.match(testEngine, /await startTest\(\{automatic:true\}\)/);
-  assert.match(testEngine, /mode==='practice'\?displayMode:inputPolicy\.examMode/);
 });
 
 test('changing the visual mode updates the active panel visibility and selected-mode start action', () => {
@@ -374,12 +372,10 @@ test('the selected typing layout is presentation-only and preserves the exam res
 });
 
 
-test('every active profile including Delhi Police HCM offers free practice beside timed tests and A4 PDF', () => {
-  assert.match(libraryController, /actions\.append\(practice\)/);
-  assert.doesNotMatch(libraryController, /isDelhiPoliceHcm/);
+test('every active profile including Delhi Police HCM offers timed tests and A4 PDF only', () => {
+  assert.doesNotMatch(libraryController, /isDelhiPoliceHcm|Free practice|mode=practice/);
   assert.match(libraryController, /actions\.prepend\(start\);actions\.append\(download\)/);
   assert.match(libraryController, /Start timed test/);
-  assert.match(libraryController, /Free practice/);
   assert.match(libraryController, /Download A4 PDF/);
-  assert.match(testEngine, /Free practice is available on every active profile/);
+  assert.match(testEngine, /let mode=requestedMock\?'mock':'exam'/);
 });
