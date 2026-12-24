@@ -120,7 +120,7 @@ try {
         failures.push(`${filename}: navigation returned ${response?.status() ?? 'no response'}`);
       }
       const title = await page.title();
-      if (!title.trim()) missingTitles.push(filename);
+      if (!title.trim()) { missingTitles.push(filename); failures.push(`${filename}: browser document title is empty after page load`); }
       if (pageErrors.length) failures.push(`${filename}: JavaScript errors: ${pageErrors.join(' | ')}`);
       if (resourceErrors.length) failures.push(`${filename}: local asset errors: ${resourceErrors.join(' | ')}`);
       results.push({ page: filename, status: response?.status() ?? null, title });
