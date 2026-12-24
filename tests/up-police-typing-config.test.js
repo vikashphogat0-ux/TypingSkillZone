@@ -93,3 +93,5 @@ test('UP Police profile registry, API, test engine and D1 migration are connecte
   assert.match(policy,/getUpPoliceTypingProfile/);
   for(const code of Object.keys(UP_POLICE_TYPING_PROFILES)) assert.ok(migration.includes(code),code);
 });
+
+test('UP Police administrator overrides cannot replace profile identity or source provenance',()=>{const base=UP_POLICE_TYPING_PROFILES.UP_POLICE_COMPUTER_OPERATOR_EN;const p=getUpPoliceTypingProfile({code:base.code,profile_configuration:{up_police_typing_config:{code:'FAKE',group:'Fake',posts:['Fake'],language:'Hindi',durationSeconds:1,accuracyThreshold:0,minimumNetWpm:0,targetWords:1,sourceStatus:'fabricated'}}});for(const k of ['code','group','posts','language','sourceStatus'])assert.deepEqual(p[k],base[k]);assert.equal(p.durationSeconds,1);assert.equal(p.accuracyThreshold,0);assert.equal(p.minimumNetWpm,0);assert.equal(p.targetWords,1);});

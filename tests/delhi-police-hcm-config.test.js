@@ -186,3 +186,5 @@ test('Delhi Police HCM retyping configuration is wired to the timed simulator co
   assert.match(engine, /retypeAllowed:nativeExamProfile\?\.retypeAllowed===true\|\|delhiPoliceHcmProfile\?\.retypeAllowed===true/);
   assert.match(engine, /testConfig\?\.retypeAllowed/);
 });
+
+test('Delhi Police HCM administrator overrides cannot replace official scoring policy or provenance',()=>{const p=getDelhiPoliceHcmProfile({code:'DELHI_POLICE_HCM_EN',profile_configuration:{delhi_police_hcm_config:{code:'FAKE',language:'Hindi',durationSeconds:1,minimumNetWpm:0,minimumWords:1,minimumKeystrokes:1,maximumMarks:999,minimumMarks:0,evaluationMode:'character',errorPenaltyWpm:0,scoringStrategy:'fake',scoringPolicyId:'fake',sourceUrl:'https://invalid.example',sourceStatus:'fake',scoringStatus:'fake'}}});const b=DELHI_POLICE_HCM_PROFILES.DELHI_POLICE_HCM_EN;for(const k of ['code','language','scoringStrategy','scoringPolicyId','sourceUrl','sourceStatus','scoringStatus'])assert.deepEqual(p[k],b[k]);assert.equal(p.durationSeconds,1);assert.equal(p.minimumNetWpm,0);assert.equal(p.minimumWords,1);assert.equal(p.minimumKeystrokes,1);assert.equal(p.configurationValid,false);});

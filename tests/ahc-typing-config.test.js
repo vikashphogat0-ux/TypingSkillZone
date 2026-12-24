@@ -137,3 +137,5 @@ test('AHC profiles are exposed through the native exam API, not the retired AR c
   }
   assert.match(migration,/UPDATE examinations SET status = 'active'/);
 });
+
+test('AHC administrator overrides cannot replace profile identity but can adjust operational scoring settings',()=>{const p=getAhcTypingProfile({code:'AHC_STENO_EN',profile_configuration:{ahc_typing_config:{language:'Hindi',posts:['Fake'],targetWords:1,minimumNetWpm:0,maximumMarks:999,minimumMarks:0,shorthandComponent:{status:'complete',maximumMarks:0},durationSeconds:600}}});const base=AHC_TYPING_PROFILES.AHC_STENO_EN;assert.equal(p.language,base.language);assert.deepEqual(p.posts,base.posts);assert.equal(p.targetWords,1);assert.equal(p.minimumNetWpm,0);assert.equal(p.maximumMarks,999);assert.deepEqual(p.shorthandComponent,{status:'complete',maximumMarks:0});});

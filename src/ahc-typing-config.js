@@ -62,7 +62,7 @@ export function getAhcTypingProfile(examOrCode) {
   const stored = readObject(exam?.profile_configuration ?? exam?.exam_profile_configuration);
   const direct = exam?.ahc_typing_config;
   const override = direct && typeof direct === 'object' ? direct : readObject(stored.ahc_typing_config);
-  const profile = { ...base, ...override };
+  const profile = { ...base, ...override, group: base.group, posts: base.posts, language: base.language };
   profile.durationSeconds = Number(profile.durationSeconds);
   profile.targetWords = Number(profile.targetWords);
   profile.minimumNetWpm = Number(profile.minimumNetWpm);

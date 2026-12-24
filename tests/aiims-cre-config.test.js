@@ -140,3 +140,5 @@ test('AIIMS CRE practice migration seeds only the four configured timed examinat
   assert.match(migration, /15, 0, 0/);
   assert.doesNotMatch(migration, /\b(DROP|TRUNCATE|DELETE FROM)\b/i);
 });
+
+test('AIIMS administrator overrides cannot replace profile identity or scoring provenance',()=>{const p=getAiimsCreProfile({code:'AIIMS_CRE_LDC_UDC_JAA_SAA_EN',profile_configuration:{aiims_cre_config:{language:'Hindi',posts:['Fake'],minimumKeystrokes:1,minimumNetWpm:0,penaltyStrokesPerMistake:0,practiceOnly:false,qualificationStatus:'fabricated',durationSeconds:600}}});assert.equal(p.language,'English');assert.deepEqual(p.posts,['LDC','UDC','JAA','SAA']);assert.equal(p.minimumKeystrokes,1);assert.equal(p.minimumNetWpm,0);assert.equal(p.penaltyStrokesPerMistake,0);assert.equal(p.practiceOnly,true);});

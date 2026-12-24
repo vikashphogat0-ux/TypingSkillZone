@@ -1196,6 +1196,8 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
   const currentExam = await c.get('db').prepare('SELECT code FROM examinations WHERE id = ?').bind(examId).first();
   if (!currentExam) return c.json({ error: 'Examination not found.' }, 404);
   if (!isApprovedExamProfileCode(data.code || currentExam.code)) return c.json({ error: 'Only document-approved exam profiles can be configured or activated.' }, 400);
+  const identity = await c.get('db').prepare('SELECT code, language FROM examinations WHERE id = ?').bind(examId).first();
+  if ((data.code !== undefined && data.code !== identity.code) || (data.language !== undefined && data.language !== identity.language)) return c.json({ error: 'Examination profile code and language are immutable. Configure operational settings without changing profile identity.' }, 400);
   if (data.profileConfiguration !== undefined) {
     const current = await c.get('db').prepare('SELECT code, language FROM examinations WHERE id = ?').bind(examId).first();
     if (!current) return c.json({ error: 'Examination not found.' }, 404);

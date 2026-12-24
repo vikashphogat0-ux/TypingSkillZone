@@ -128,7 +128,7 @@ export function getUpPoliceTypingProfile(examOrCode) {
   const override = exam?.up_police_typing_config && typeof exam.up_police_typing_config === 'object'
     ? exam.up_police_typing_config
     : readConfig(stored.up_police_typing_config);
-  return { ...base, ...override, code, keyboardOptions: Array.isArray(override.keyboardOptions ?? base.keyboardOptions)
+  return { ...base, ...override, code: base.code, group: base.group, posts: base.posts, language: base.language, sourceStatus: base.sourceStatus, keyboardOptions: Array.isArray(override.keyboardOptions ?? base.keyboardOptions)
     ? [...(override.keyboardOptions ?? base.keyboardOptions)] : [] };
 }
 
