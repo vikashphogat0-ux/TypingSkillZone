@@ -16,7 +16,7 @@ const params=new URLSearchParams(location.search);
 const profileId=Number(params.get('profileId'));
 const passageId=Number(params.get('passageId'));
 const requestedMock=params.get('mode')==='mock';
-let mode=requestedMock?'mock':(params.get('mode')==='practice'?'practice':'exam');
+let mode=requestedMock?'mock':'exam';
 let displayMode=['screen-to-screen','highlighted','paper-to-screen'].includes(params.get('displayMode'))?params.get('displayMode'):'screen-to-screen';
 const layout=$('test-layout');
 const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',completedPasses:[],keystrokes:[],isComposing:false,sessionId:null,serverStartPromise:null,sessionSaved:false,resultSaved:false,savedResultId:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
@@ -858,9 +858,8 @@ async function loadTest(){
    evaluationMode:(nativeExamProfile||aiimsCreProfile||ahcTypingProfile||upPoliceProfile||delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?'word':passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
-  // Free practice is available on every active profile. Timed attempts still
-  // enforce the profile's authoritative input mode and duration.
-  if(mode!=='practice')displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');
+  // All student passage launches use the profile's timed-test policy.
+  displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');
   setModalConfig();applyTypingMode(mode==='practice'?'practice':'exam');applyDisplayMode(displayMode);state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
   $('result-save-status').textContent='';$('retry-result-save').hidden=true;
   if(mode==='practice')showStartModal();
