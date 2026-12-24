@@ -1,18 +1,22 @@
+import { getPracticeInputPolicy } from '../practice-profile-policy.js';
+
 (() => {
 'use strict';
 const $=s=>document.querySelector(s);
 const api=window.TSZStudent.api,show=window.TSZStudent.showNotice;
 let profile=null,exam=null,passagesPayload=null;
 const formatLabels={normal:'Normal English',continuous:'Continuous',paragraph:'Paragraph format',tabbed:'Tab & paragraph',linebreak:'Line breaks',custom:'Custom'};
-function getModePolicy(){const ahc=exam.ahc_typing_config||{},aiims=exam.aiims_cre_config||{};const configured=String(ahc.input_mode||ahc.inputMode||aiims.input_mode||aiims.inputMode||exam.input_mode||'screen-to-screen').toLowerCase();const examMode=configured==='paper-to-screen'?'paper-to-screen':'screen-to-screen';return {examMode,allowed:[examMode],choose:false};}
+function getModePolicy(){return getPracticeInputPolicy(exam);}
 function renderPassages(payload){
  const grid=$('#student-passages');grid.replaceChildren();
  const items=payload.passages||[];
  $('#selected-exam-name').textContent=exam.name||exam.code;
  const ahc=exam.ahc_typing_config||null,aiims=exam.aiims_cre_config||null;
- const duration=ahc?Number(ahc.duration_seconds)/60:aiims?Number(aiims.duration_seconds)/60:Number(profile.duration_minutes||exam.duration_minutes);
- const speed=ahc?ahc.minimum_net_wpm:aiims?aiims.minimum_net_wpm:(profile.passing_wpm??exam.passing_wpm);
- const qualification=aiims?(speed==null?'Keystroke gate only':speed+' net WPM + keystroke gate'):ahc?speed+' net WPM + marks gate':(speed==null||Number(speed)<=0?'Speed not configured':speed+' WPM qualifying speed');
+ const native=exam.native_exam_config||profile.native_exam_config||{},up=exam.up_police_typing_config||profile.up_police_typing_config||{},delhi=exam.delhi_police_hcm_config||profile.delhi_police_hcm_config||{};
+ const durationSeconds=ahc?.duration_seconds??ahc?.durationSeconds??aiims?.duration_seconds??aiims?.durationSeconds??delhi.duration_seconds??delhi.durationSeconds??up.duration_seconds??up.durationSeconds??native.durationSeconds??(Number(profile.duration_minutes||exam.duration_minutes)*60);
+ const duration=Number(durationSeconds)/60;
+ const speed=ahc?.minimum_net_wpm??ahc?.minimumNetWpm??aiims?.minimum_net_wpm??aiims?.minimumNetWpm??delhi.minimum_net_wpm??delhi.minimumNetWpm??up.minimum_net_wpm??up.minimumNetWpm??native.minimumNetWpm??native.minimumWpm??profile.passing_wpm??exam.passing_wpm;
+ const qualification=aiims?(speed==null?'Keystroke gate only':speed+' net WPM + keystroke gate'):ahc?speed+' net WPM + marks gate':delhi?speed+' net WPM + marks gate':up?speed+' net WPM + '+(up.accuracy_threshold??up.accuracyThreshold)+'% accuracy':native.minimumKeystrokesPerHour?native.minimumKeystrokesPerHour.toLocaleString('en-IN')+' correct KDPH':(speed==null||Number(speed)<=0?'Speed not configured':speed+' WPM qualifying speed');
  $('#selected-profile-summary').textContent=[profile.language||exam.language,profile.keyboard||exam.keyboard,Number.isFinite(duration)&&duration>0?duration+' minutes':'Duration not configured',qualification].filter(Boolean).join(' · ');
  $('#passage-results-count').textContent=items.length+' published passages';
  if(!items.length){
@@ -37,11 +41,19 @@ function renderPassages(payload){
   top.append(title,badge);
   const desc=document.createElement('p');desc.textContent=[passage.language,formatLabels[passage.format]||passage.format,passage.difficulty].filter(Boolean).join(' · ');
   const meta=document.createElement('div');meta.className='student-card-meta';
-  const facts=exam.aiims_cre_config
-   ? [exam.aiims_cre_config.duration_seconds/60+' min',passage.keystroke_count+' / '+exam.aiims_cre_config.minimum_keystrokes+' minimum strokes',exam.aiims_cre_config.minimum_net_wpm===null?'No WPM threshold':exam.aiims_cre_config.minimum_net_wpm+' net WPM']
-   : exam.ahc_typing_config
-    ? [exam.ahc_typing_config.duration_seconds/60+' min',passage.passage_word_count+' / '+exam.ahc_typing_config.target_words+' minimum words',exam.ahc_typing_config.minimum_net_wpm+' net WPM',exam.ahc_typing_config.maximum_marks+' maximum marks']
-    : [passage.word_count+' words',(exam.duration_minutes||10)+' min test',(exam.passing_wpm||0)+' WPM'];
+  const native=exam.native_exam_config||profile.native_exam_config||{},up=exam.up_police_typing_config||profile.up_police_typing_config||{},delhi=exam.delhi_police_hcm_config||profile.delhi_police_hcm_config||{};
+  const durationSeconds=ahc?.duration_seconds??ahc?.durationSeconds??aiims?.duration_seconds??aiims?.durationSeconds??delhi.duration_seconds??delhi.durationSeconds??up.duration_seconds??up.durationSeconds??native.durationSeconds??Number(exam.duration_minutes||10)*60;
+  const facts=aiims
+   ? [durationSeconds/60+' min',passage.keystroke_count+' / '+aiims.minimum_keystrokes+' minimum strokes',aiims.minimum_net_wpm==null?'No WPM threshold':aiims.minimum_net_wpm+' net WPM']
+   : ahc
+    ? [durationSeconds/60+' min',passage.passage_word_count+' / '+ahc.target_words+' target words',ahc.minimum_net_wpm+' net WPM',ahc.maximum_marks+' maximum marks']
+    : delhi
+     ? [durationSeconds/60+' min',delhi.minimum_words?delhi.minimum_words+' minimum words':delhi.minimum_keystrokes+' minimum strokes',delhi.minimum_net_wpm+' net WPM',delhi.maximum_marks+' maximum marks']
+     : up
+      ? [durationSeconds/60+' min',passage.word_count+' / '+up.target_words+' target words',up.minimum_net_wpm+' net WPM',up.accuracy_threshold+'% accuracy']
+      : native.minimumKeystrokesPerHour
+       ? [durationSeconds/60+' min',passage.word_count+' words',native.minimumKeystrokesPerHour.toLocaleString('en-IN')+' correct KDPH']
+       : [passage.word_count+' words',durationSeconds/60+' min test',(native.minimumWpm??native.minimumNetWpm??exam.passing_wpm??0)+' WPM'];
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions passage-card-actions';
   const policy=getModePolicy();
@@ -51,8 +63,7 @@ function renderPassages(payload){
   const practice=document.createElement('a');practice.className='btn btn-secondary btn-sm';practice.href=route.replace('mode=exam','mode=practice');practice.textContent='Free practice';
   const download=document.createElement('button');download.className='btn btn-outline btn-sm';download.type='button';download.textContent='Download A4 PDF';
   download.addEventListener('click',async()=>{download.disabled=true;const label=download.textContent;download.textContent='Preparing PDF…';try{const detail=await api('/api/practice/passages/'+encodeURIComponent(passage.id)+'?profileId='+encodeURIComponent(profile.id));const pdf=await import('/src/components/passage-pdf.js');await pdf.downloadPassageA4Pdf(detail.passage,profile);}catch(error){show('Could not download this passage PDF: '+error.message,'error');}finally{download.disabled=false;download.textContent=label;}});
-  const isDelhiPoliceHcm=/^DELHI_POLICE_HCM(?:_|$)/i.test(String(exam.code||''));
-  if(!exam.aiims_cre_config&&!exam.ahc_typing_config&&!isDelhiPoliceHcm)actions.append(practice);
+  actions.append(practice);
   actions.prepend(start);actions.append(download);card.append(top,desc,meta,actions);grid.append(card);
  });
 }

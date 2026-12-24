@@ -2,9 +2,10 @@ import { formatPassageText, splitSourceParagraphs } from './passage-formatting.j
 import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
 import { getAhcTypingProfile } from '../ahc-typing-config.js';
-import { getDelhiPoliceHcmProfile, validateDelhiPoliceHcmPassage } from '../delhi-police-hcm-config.js';
-import { getNativeExamProfile, validateNativeExamPassage } from '../native-exam-profiles.js';
-import { getUpPoliceTypingProfile, validateUpPoliceTypingPassage } from '../up-police-typing-config.js';
+import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
+import { getNativeExamProfile } from '../native-exam-profiles.js';
+import { getUpPoliceTypingProfile } from '../up-police-typing-config.js';
+import { validateExamPassageRules } from '../passage-validation.js';
 
 (() => {
 'use strict';
@@ -288,34 +289,8 @@ function validate(){
  if(source.trim().length<40)errors.push('Original Source must contain at least 40 characters.');
  if(content.trim().length<40)errors.push('Examination Text must contain at least 40 characters.');
  if(exam&&String($('#passage-language').value).toLowerCase()!==String(exam.language).toLowerCase())errors.push('Passage language must match the examination.');
- const aiimsProfile=getAiimsCreProfile(exam);
- if(aiimsProfile){
-  const keystrokes=countKeystrokes(content);
-  if(!aiimsProfile.passageFormats.includes(format()))errors.push('AIIMS CRE passages must use paragraph or tabbed formatting.');
-  if(keystrokes<aiimsProfile.minimumKeystrokes)errors.push('AIIMS CRE requires at least '+aiimsProfile.minimumKeystrokes.toLocaleString('en-IN')+' examination-text keystrokes. Current passage: '+keystrokes.toLocaleString('en-IN')+'.');
- }
- const delhiHcmProfile=getDelhiPoliceHcmProfile(exam);
- if(delhiHcmProfile){
-  const delhiHcmError=validateDelhiPoliceHcmPassage(exam,content);
-  if(delhiHcmError)errors.push(delhiHcmError);
- }
- const upPoliceProfile=getUpPoliceTypingProfile(exam);
- if(upPoliceProfile){
-  const upPoliceError=validateUpPoliceTypingPassage(exam,content,format());
-  if(upPoliceError)errors.push(upPoliceError);
- }
- const ahcProfile=getAhcTypingProfile(exam);
- if(ahcProfile){
-  const words=metrics(content).words;
-  if(!ahcProfile.passageFormats.includes(format()))errors.push('AHC practice passage format is not supported by this profile.');
-  if(words<ahcProfile.targetWords)errors.push('TypingSkillZone AHC requires at least '+ahcProfile.targetWords+' words for this profile. Current passage: '+words+'.');
-  if(ahcProfile.keyboardOptions.length&&!String(exam?.keyboard||'').includes('Mangal Inscript'))errors.push('AHC Hindi profiles require Mangal Inscript only.');
- }
- const nativeProfile=getNativeExamProfile(exam);
- if(nativeProfile){
-  const nativeError=validateNativeExamPassage(exam,content,format());
-  if(nativeError)errors.push(nativeError);
- }
+ const profileError=exam?validateExamPassageRules(exam,content,format(),currentItem()?.formatterConfig||defaults):null;
+ if(profileError)errors.push(profileError);
  if(format()==='tabbed'){
   const paragraphs=content.split(/\n+/u).filter(paragraph=>paragraph.trim());
   if(!paragraphs.length||!paragraphs.every(paragraph=>paragraph.startsWith('\t')))warnings.push('Tab & Para is selected, but every paragraph must begin with an actual Tab character. Apply the formatter.');

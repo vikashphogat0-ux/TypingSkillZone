@@ -33,8 +33,8 @@ test('passage workflow silently ensures the student profile from the selected ex
 test('published passages retain exam-specific modes and the same passage identity', async () => {
   const script = await read('src/components/passages.js');
   assert.match(script, /getModePolicy/);
-  assert.match(script, /screen-to-screen/);
-  assert.match(script, /paper-to-screen/);
+  assert.match(script, /getPracticeInputPolicy/);
+  assert.match(script, /function getModePolicy\(\)\{return getPracticeInputPolicy\(exam\);\}/);
   assert.match(script, /\/test\//);
   assert.match(script, /passage-'\+passage\.id/);
   assert.match(script, /params\.get\('passageId'\)/);

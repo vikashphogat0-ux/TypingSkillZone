@@ -6,12 +6,12 @@ import { createDb } from './db.js';
 import { authMiddleware, adminMiddleware, signJWT } from './middleware/auth.js';
 import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluator.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
-import { getAhcTypingProfile, evaluateAhcTyping, validateAhcTypingPassage, countPassageWords } from './ahc-typing-config.js';
-import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping, validateDelhiPoliceHcmPassage } from './delhi-police-hcm-config.js';
-import { getUpPoliceTypingProfile, evaluateUpPoliceTyping, validateUpPoliceTypingPassage } from './up-police-typing-config.js';
-import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping, validateDelhiPoliceAwotpoPassage } from './delhi-police-awotpo-config.js';
-import { getNativeExamProfile, isApprovedNativeExamProfileCode, evaluateNativeExamTyping, validateNativeExamPassage } from './native-exam-profiles.js';
-import { validateConfiguredTimedPracticePassage } from './timed-practice-rules.js';
+import { getAhcTypingProfile, evaluateAhcTyping, countPassageWords } from './ahc-typing-config.js';
+import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from './delhi-police-hcm-config.js';
+import { getUpPoliceTypingProfile, evaluateUpPoliceTyping } from './up-police-typing-config.js';
+import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping } from './delhi-police-awotpo-config.js';
+import { getNativeExamProfile, isApprovedNativeExamProfileCode, evaluateNativeExamTyping } from './native-exam-profiles.js';
+import { validateExamPassageRules } from './passage-validation.js';
 import { getPracticeInputPolicy } from './practice-profile-policy.js';
 import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from './timed-session-policy.js';
 
@@ -378,26 +378,6 @@ function timestampAfterSeconds(seconds) {
   return new Date(Date.now() + seconds * 1000).toISOString().slice(0, 19).replace('T', ' ');
 }
 
-function validateExamPassageRules(exam, content, format, formatterConfig) {
-  const delhiPoliceHcmError = validateDelhiPoliceHcmPassage(exam, content);
-  if (delhiPoliceHcmError) return delhiPoliceHcmError;
-  const awotpoError = validateDelhiPoliceAwotpoPassage(exam, content);
-  if (awotpoError) return awotpoError;
-  const profile = getAiimsCreProfile(exam);
-  if (profile) {
-    if (!profile.passageFormats.includes(format)) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
-    const keystrokes = countKeystrokes(content);
-    if (keystrokes < profile.minimumKeystrokes) return 'AIIMS CRE requires at least ' + profile.minimumKeystrokes.toLocaleString('en-IN') + ' examination-text keystrokes; this passage has ' + keystrokes.toLocaleString('en-IN') + '.';
-  }
-  const ahcError = validateAhcTypingPassage(exam, content, format, formatterConfig);
-  if (ahcError) return ahcError;
-  const upPoliceError = validateUpPoliceTypingPassage(exam, content, format);
-  if (upPoliceError) return upPoliceError;
-  const nativeError = validateNativeExamPassage(exam, content, format);
-  if (nativeError) return nativeError;
-  return validateConfiguredTimedPracticePassage(exam, content, format, formatterConfig);
-}
-
 function validateTimedPracticePassage(profile, passage) {
   const expectedLanguage = String(profile?.exam_language ?? profile?.language ?? '').trim().toLowerCase();
   const passageLanguage = String(passage?.language ?? '').trim().toLowerCase();
@@ -422,7 +402,7 @@ async function isPassageAvailableToStudent(db, passageId, profile, userId) {
   // Once a passage has any assignment policy, only currently matching active
   // assignments grant access. Deactivating every rule must not make it public.
   const hasRules = await db.prepare(
-    "SELECT id FROM passage_assignments WHERE passage_id = ? LIMIT 1"
+    "SELECT id FROM passage_assignments WHERE passage_id = ? AND target_type <> 'plan' LIMIT 1"
   ).bind(passageId).first();
   if (!hasRules) return true;
 
@@ -437,11 +417,10 @@ async function isPassageAvailableToStudent(db, passageId, profile, userId) {
     "AND ((pa.target_type = 'student' AND pa.target_id = CAST(? AS TEXT)) " +
     "OR (pa.target_type = 'profile' AND pa.target_id = CAST(? AS TEXT)) " +
     "OR (pa.target_type = 'exam' AND pa.target_id = CAST(? AS TEXT)) " +
-    "OR (pa.target_type = 'plan' AND lower(pa.target_id) = lower(?)) " +
     "OR (pa.target_type = 'institute' AND pa.target_id = CAST(im.institute_id AS TEXT)) " +
     "OR (pa.target_type = 'batch' AND pa.target_id = CAST(im.institute_id AS TEXT) || ':' || im.batch_name) " +
     "OR (pa.target_type = 'group' AND pa.target_id = CAST(sg.id AS TEXT))) LIMIT 1"
-  ).bind(userId, userId, passageId, userId, profile.id, profile.exam_id, profile.plan || 'free').first();
+  ).bind(userId, userId, passageId, userId, profile.id, profile.exam_id).first();
   return Boolean(matched);
 }
 
@@ -1747,6 +1726,9 @@ app.get('/api/practice/passages', async (c) => {
   const profileAccess = { id: profile.profile_id, exam_id: profile.exam_id, plan: profile.plan || 'free' };
   const aiimsConfig = getAiimsCreProfile(profile);
   const ahcConfig = getAhcTypingProfile(profile);
+  const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(profile);
+  const upPoliceConfig = getUpPoliceTypingProfile(profile);
+  const nativeExamConfig = getNativeExamProfile(profile);
   const allPassages = rows.results || [];
   const availability = {
     totalPassages: allPassages.length,
@@ -1761,6 +1743,9 @@ app.get('/api/practice/passages', async (c) => {
   };
   const rejectionCounts = new Map();
   if (ahcConfig) profile.ahc_typing_config = { duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, word_highlighting_enabled: ahcConfig.wordHighlightingEnabled, error_highlighting_enabled: ahcConfig.errorHighlightingEnabled, auto_scroll_enabled: ahcConfig.autoScrollEnabled, backspace_allowed: ahcConfig.backspaceAllowed, input_mode: ahcConfig.inputMode };
+  if (nativeExamConfig) profile.native_exam_config = nativeExamConfig;
+  if (delhiPoliceHcmConfig) profile.delhi_police_hcm_config = { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode };
+  if (upPoliceConfig) profile.up_police_typing_config = { ...upPoliceConfig, duration_seconds: upPoliceConfig.durationSeconds, minimum_net_wpm: upPoliceConfig.minimumNetWpm, accuracy_threshold: upPoliceConfig.accuracyThreshold, target_words: upPoliceConfig.targetWords, keyboard_options: upPoliceConfig.keyboardOptions };
   if (aiimsConfig) profile.aiims_cre_config = {
     duration_seconds: aiimsConfig.durationSeconds,
     minimum_keystrokes: aiimsConfig.minimumKeystrokes,
@@ -1791,6 +1776,9 @@ app.get('/api/practice/passages', async (c) => {
     const { content, ...summary } = passage;
     visible.push({
       ...summary,
+      word_count: passageWordCount,
+      passage_word_count: passageWordCount,
+      keystroke_count: keystrokeCount,
       ...(aiimsConfig ? {
         keystroke_count: keystrokeCount,
         minimum_keystrokes: aiimsConfig.minimumKeystrokes,
@@ -2249,7 +2237,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     : 0;
   const scoringSource = retypePasses ? Array(retypePasses + 1).fill(source).join(' ') : source;
   const analysis = analyzeTyping(scoringSource, transcript);
-  const score = delhiPoliceAwotpoProfile
+  let score = delhiPoliceAwotpoProfile
     ? evaluateDelhiPoliceAwotpoTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || delhiPoliceAwotpoProfile.durationSeconds, profile: delhiPoliceAwotpoProfile })
     : delhiPoliceHcmProfile
     ? evaluateDelhiPoliceHcmTyping({ analysis, typedText: transcript, durationSeconds: delhiPoliceHcmProfile.durationSeconds, profile: delhiPoliceHcmProfile })
@@ -2276,6 +2264,11 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
         requiredNetWPM: Number(record.passing_wpm) || 0,
         minAccuracy: Number(record.passing_accuracy) || 0
       });
+  if (record.attempt_mode === 'practice') {
+    score.practiceOnly = true;
+    score.qualified = false;
+    score.qualificationOnly = false;
+  }
   const keystrokes = countKeystrokes(transcript);
   const result = {
     ...record,

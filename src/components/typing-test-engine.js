@@ -858,16 +858,9 @@ async function loadTest(){
    evaluationMode:(nativeExamProfile||aiimsCreProfile||ahcTypingProfile||upPoliceProfile||delhiPoliceHcmProfile||delhiPoliceAwotpoProfile)?'word':passage.evaluation_mode==='word'?'word':'character',
    errorPenalty:Number(passage.error_penalty??1)
   };
-  if(nativeExamProfile&&!nativeExamProfile.practiceOnly){mode='exam';}
-
-  if(delhiPoliceHcmProfile){displayMode='paper-to-screen';mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
-  if(ahcTypingProfile){displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');mode='exam';const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}}
-  if(aiimsCreProfile||upPoliceProfile||nativeExamProfile&&!nativeExamProfile.practiceOnly){
-   displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');
-   mode='exam';
-   const freePracticeOption=document.querySelector('input[name="typing-mode"][value="practice"]');
-   if(freePracticeOption){freePracticeOption.disabled=true;const label=freePracticeOption.closest('label');if(label)label.hidden=true;}
-  }
+  // Free practice is available on every active profile. Timed attempts still
+  // enforce the profile's authoritative input mode and duration.
+  if(mode!=='practice')displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode,'exam');
   setModalConfig();applyTypingMode(mode==='practice'?'practice':'exam');applyDisplayMode(displayMode);state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
   $('result-save-status').textContent='';$('retry-result-save').hidden=true;
   if(mode==='practice')showStartModal();
