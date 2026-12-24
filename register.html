@@ -522,20 +522,36 @@
       input.value = value;
     }
 
-    // OTP input handling
+    // Keep the six boxes in sync for typing, paste, and mobile OTP autofill.
+    function syncOTPSubmitState() {
+      document.getElementById('verify-submit').disabled =
+        !Array.from(otpInputs).every(input => /^\\d$/.test(input.value));
+    }
+
+    function applyOTPValue(rawValue, startIndex = 0) {
+      const digits = String(rawValue || '').replace(/\\D/g, '').slice(0, 6);
+      if (digits.length > 1) {
+        otpInputs.forEach(input => { input.value = ''; });
+        digits.split('').forEach((digit, offset) => {
+          const target = otpInputs[startIndex + offset];
+          if (target) target.value = digit;
+        });
+      } else if (otpInputs[startIndex]) {
+        otpInputs[startIndex].value = digits;
+      }
+      syncOTPSubmitState();
+      return digits.length;
+    }
+
     function setupOTPInputs() {
       otpInputs.forEach((input, index) => {
         input.addEventListener('input', (e) => {
-          const value = e.target.value.replace(/\D/g, '');
-          e.target.value = value;
-
-          if (value && index < otpInputs.length - 1) {
+          const length = applyOTPValue(e.target.value, index);
+          if (length > 1) {
+            otpInputs[Math.min(length - 1, otpInputs.length - 1)].focus();
+          } else if (length && index < otpInputs.length - 1) {
             otpInputs[index + 1].focus();
           }
-
-          // Check if all filled
-          const allFilled = Array.from(otpInputs).every(inp => inp.value);
-          document.getElementById('verify-submit').disabled = !allFilled;
         });
 
         input.addEventListener('keydown', (e) => {
@@ -550,18 +566,10 @@
           }
         });
 
-        // Paste handling
         input.addEventListener('paste', (e) => {
           e.preventDefault();
-          const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-          pasted.split('').forEach((char, i) => {
-            if (otpInputs[i]) otpInputs[i].value = char;
-          });
-          const lastFilled = pasted.length - 1;
-          if (lastFilled >= 0 && lastFilled < otpInputs.length) {
-            otpInputs[Math.min(lastFilled, otpInputs.length - 1)].focus();
-          }
-          document.getElementById('verify-submit').disabled = pasted.length < 6;
+          const length = applyOTPValue(e.clipboardData.getData('text'), 0);
+          otpInputs[Math.min(Math.max(length - 1, 0), otpInputs.length - 1)].focus();
         });
       });
     }
