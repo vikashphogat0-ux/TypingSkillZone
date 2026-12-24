@@ -1,7 +1,7 @@
 // TypingSkillZone service worker
 // Versioned cache strategy: never serve a cached typing test or simulator module.
 
-const CACHE_NAME = 'typing-skill-zone-v3';
+const CACHE_NAME = 'typing-skill-zone-v4';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
