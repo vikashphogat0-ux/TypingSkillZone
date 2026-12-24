@@ -4,12 +4,13 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('free practice is exposed for every active examination profile without changing timed mode policy', async () => {
-  const [library, engine] = await Promise.all([read('src/components/passages.js'), read('src/components/typing-test-engine.js')]);
-  assert.match(library, /actions\.append\(practice\)/);
-  assert.doesNotMatch(library, /if\(!exam\.aiims_cre_config|isDelhiPoliceHcm/);
-  assert.match(engine, /Free practice is available on every active profile/);
-  assert.match(engine, /if\(mode!=='practice'\)displayMode=resolvePracticeInputMode/);
+test('all student passage launches are timed-only by default on every profile', async () => {
+  const [library, engine, api] = await Promise.all([read('src/components/passages.js'), read('src/components/typing-test-engine.js'), read('src/index.js')]);
+  assert.match(library, /Start timed test/);
+  assert.doesNotMatch(library, /Free practice|mode=practice/);
+  assert.match(engine, /let mode=requestedMock\?'mock':'exam'/);
+  assert.doesNotMatch(engine, /params\.get\('mode'\)==='practice'/);
+  assert.match(api, /Every published passage for this examination is visible to every student/);
 });
 
 test('free practice attempts are always diagnostic and can never record an exam qualification', async () => {
@@ -18,13 +19,16 @@ test('free practice attempts are always diagnostic and can never record an exam 
   assert.match(api, /qualification: score\.practiceOnly \? 'Practice Only'/);
 });
 
-test('paid-plan passage assignments cannot restrict the current free-access service', async () => {
+test('published passages are not hidden by legacy assignment or compatibility filters', async () => {
   const api = await read('src/index.js');
-  const start = api.indexOf('async function isPassageAvailableToStudent');
-  const end = api.indexOf('\n}', start);
-  const access = api.slice(start, end);
-  assert.match(access, /target_type <> 'plan'/);
-  assert.doesNotMatch(access, /target_type = 'plan'/);
+  const start = api.indexOf("app.get('/api/practice/passages',");
+  const end = api.indexOf("app.get('/api/practice/passages/:passageId'", start);
+  const listing = api.slice(start, end);
+  assert.doesNotMatch(listing, /isPassageAvailableToStudent/);
+  assert.doesNotMatch(listing, /validateTimedPracticePassage/);
+  assert.match(listing, /passage.status !== 'published'/);
+  const detail = api.slice(end, api.indexOf("app.get('/api/admin/me'", end));
+  assert.doesNotMatch(detail, /isPassageAvailableToStudent|validateTimedPracticePassage/);
 });
 
 test('Passage Studio and server share one authoritative profile-specific validator', async () => {
