@@ -71,6 +71,25 @@ try {
   browser = await chromium.launch({ headless: true });
   for (const filename of pages) {
     const page = await browser.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem('tsz_admin_auth_token', 'browser-smoke-admin-token');
+      localStorage.setItem('tsz_auth_token', 'browser-smoke-student-token');
+    });
+    await page.route('**/api/admin/me', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ user: { id: 1, name: 'Browser Smoke Admin', role: 'SUPER_ADMIN' } })
+    }));
+    await page.route('**/api/user/profile', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ user: { id: 2, name: 'Browser Smoke Student', role: 'STUDENT' } })
+    }));
+    await page.route('**/api/admin/dashboard', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ counts: {}, recentResults: [], activity: [] })
+    }));
     const pageErrors = [];
     const resourceErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
