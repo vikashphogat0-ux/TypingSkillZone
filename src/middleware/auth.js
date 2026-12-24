@@ -150,6 +150,14 @@ export const authMiddleware = createMiddleware(async (c, next) => {
   await next();
 });
 
+export const studentMiddleware = createMiddleware(async (c, next) => {
+  const user = c.get('user');
+  if (!user || user.role !== 'USER') {
+    return c.json({ error: 'Student access required.' }, 403);
+  }
+  await next();
+});
+
 export function requiredPermission(method, path) {
   const verb = String(method || 'GET').toUpperCase();
   if (path === '/api/admin/me') return 'exams.read';

@@ -3,7 +3,7 @@ import { cors } from 'hono/cors';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { createDb } from './db.js';
-import { authMiddleware, adminMiddleware, signJWT } from './middleware/auth.js';
+import { authMiddleware, adminMiddleware, studentMiddleware, signJWT } from './middleware/auth.js';
 import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluator.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, countPassageWords } from './ahc-typing-config.js';
@@ -973,11 +973,11 @@ app.post('/api/auth/reset-password', zValidator('json', resetPasswordSchema), as
   return c.json({ success: true, message: 'Your password has been reset. Please sign in again on your devices.' });
 });
 
-app.use('/api/user/*', authMiddleware);
-app.use('/api/student/*', authMiddleware);
-app.use('/api/practice/*', authMiddleware);
-app.use('/api/results', authMiddleware);
-app.use('/api/results/*', authMiddleware);
+app.use('/api/user/*', authMiddleware, studentMiddleware);
+app.use('/api/student/*', authMiddleware, studentMiddleware);
+app.use('/api/practice/*', authMiddleware, studentMiddleware);
+app.use('/api/results', authMiddleware, studentMiddleware);
+app.use('/api/results/*', authMiddleware, studentMiddleware);
 // Active examination metadata is public; profile and practice data remain authenticated.
 
 app.get('/api/user/profile', async (c) => {

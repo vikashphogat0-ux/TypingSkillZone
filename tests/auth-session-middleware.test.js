@@ -80,6 +80,9 @@ function createApp(db) {
     user: c.get('user'),
     authSessionId: c.get('authSessionId')
   }));
+  app.get('/student-protected', authMiddleware, studentMiddleware, c => c.json({
+    user: c.get('user')
+  }));
   return app;
 }
 
@@ -165,6 +168,27 @@ test('auth middleware uses the current database role and rejects inactive accoun
   }, { JWT_SECRET });
   assert.equal(secondResponse.status, 403);
   assert.equal(db.lastSeenUpdates, 1);
+});
+
+test('student API middleware allows USER accounts and blocks every administrator role', async () => {
+  const privilegedRoles = ['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER'];
+  for (const role of privilegedRoles) {
+    const db = createDatabase({ user: { id: USER_ID, role, status: 'active' } });
+    const token = await createValidSession(db);
+    const response = await createApp(db).request('/student-protected', {
+      headers: { Authorization: `Bearer ${token}` }
+    }, { JWT_SECRET });
+    assert.equal(response.status, 403, role + ' must not access student APIs');
+    assert.deepEqual(await response.json(), { error: 'Student access required.' });
+  }
+
+  const db = createDatabase({ user: { id: USER_ID, role: 'USER', status: 'active' } });
+  const token = await createValidSession(db);
+  const response = await createApp(db).request('/student-protected', {
+    headers: { Authorization: `Bearer ${token}` }
+  }, { JWT_SECRET });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).user.role, 'USER');
 });
 
 test('auth middleware rejects a validly signed token without a session identifier', async () => {
