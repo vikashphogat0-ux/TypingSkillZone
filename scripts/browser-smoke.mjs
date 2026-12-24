@@ -64,6 +64,7 @@ await new Promise((resolve, reject) => {
 
 let browser;
 const failures = [];
+const missingTitles = [];
 const results = [];
 
 try {
@@ -100,6 +101,7 @@ try {
         failures.push(`${filename}: navigation returned ${response?.status() ?? 'no response'}`);
       }
       const title = await page.title();
+      if (!title.trim()) missingTitles.push(filename);
       if (pageErrors.length) failures.push(`${filename}: JavaScript errors: ${pageErrors.join(' | ')}`);
       if (resourceErrors.length) failures.push(`${filename}: local asset errors: ${resourceErrors.join(' | ')}`);
       results.push({ page: filename, status: response?.status() ?? null, title });
@@ -126,6 +128,7 @@ try {
     pageCount: pages.length,
     pagesChecked: results.length,
     failures,
+    missingTitles,
     results
   }, null, 2));
   if (failures.length) process.exitCode = 1;
