@@ -425,7 +425,7 @@ try {
   }
   await practice.locator('#profile-keyboard').selectOption('Kruti Dev 010');
   if (!(await practice.locator('#profile-kruti-confirm-wrap').isVisible())
-    || !(await practice.locator('#profile-kruti-confirm').isRequired())) {
+    || !(await practice.locator('#profile-kruti-confirm').evaluate(input => input.required))) {
     failures.push('practice.html: restricted Kruti Dev layout did not require branch permission confirmation');
   }
   await practice.locator('#profile-kruti-confirm').check();
