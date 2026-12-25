@@ -1370,7 +1370,7 @@ app.get('/api/admin/passages/:passageId/versions', authMiddleware, adminMiddlewa
   const passageId = Number(c.req.param('passageId'));
   if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
   const rows = await c.get('db').prepare(
-    'SELECT id, passage_id, version_number, source_filename, source_mime_type, source_sha256, change_reason, created_by, created_at, length(source_content) AS character_count FROM passage_source_versions WHERE passage_id = ? ORDER BY version_number DESC'
+    'SELECT id, passage_id, version_number, source_filename, source_mime_type, source_sha256, source_format, change_reason, created_by, created_at, length(source_content) AS character_count FROM passage_source_versions WHERE passage_id = ? ORDER BY version_number DESC'
   ).bind(passageId).all();
   return c.json({ success: true, versions: rows.results || [] });
 });
@@ -1685,11 +1685,11 @@ app.post('/api/admin/passages/:passageId/restore-source/:versionId', authMiddlew
   const currentSource = current.source_content ?? current.content;
   const newVersion = Number(current.source_version || 1) + 1;
   await db.prepare(
-    'INSERT INTO passage_source_versions (passage_id, version_number, source_content, source_filename, source_mime_type, source_sha256, change_reason, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-  ).bind(passageId, Number(current.source_version || 1), currentSource, current.source_filename || null, current.source_mime_type || null, current.source_sha256 || null, 'Snapshot before source version restore', c.get('user').userId).run();
+    'INSERT INTO passage_source_versions (passage_id, version_number, source_content, source_filename, source_mime_type, source_sha256, source_format, change_reason, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(passageId, Number(current.source_version || 1), currentSource, current.source_filename || null, current.source_mime_type || null, current.source_sha256 || null, current.source_format || 'manual', 'Snapshot before source version restore', c.get('user').userId).run();
   await db.prepare(
-    "UPDATE passages SET source_content = ?, source_filename = ?, source_mime_type = ?, source_sha256 = ?, source_version = ?, source_reviewed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?"
-  ).bind(version.source_content, version.source_filename, version.source_mime_type, version.source_sha256, newVersion, passageId).run();
+    "UPDATE passages SET source_content = ?, source_filename = ?, source_mime_type = ?, source_sha256 = ?, source_format = ?, source_version = ?, source_reviewed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?"
+  ).bind(version.source_content, version.source_filename, version.source_mime_type, version.source_sha256, version.source_format || (version.source_filename && version.source_filename.includes('.') ? version.source_filename.split('.').pop().toLowerCase() : current.source_format || 'manual'), newVersion, passageId).run();
   return c.json({ success: true, restoredVersion: version.version_number, sourceVersion: newVersion });
 });
 
@@ -1733,8 +1733,8 @@ app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zVa
     const oldSource = current.source_content ?? current.content;
     const oldVersion = Number(current.source_version || 1);
     await db.prepare(
-      'INSERT OR IGNORE INTO passage_source_versions (passage_id, version_number, source_content, source_filename, source_mime_type, source_sha256, change_reason, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind(passageId, oldVersion, oldSource, current.source_filename || null, current.source_mime_type || null, current.source_sha256 || null, data.sourceChangeReason, c.get('user').userId).run();
+      'INSERT OR IGNORE INTO passage_source_versions (passage_id, version_number, source_content, source_filename, source_mime_type, source_sha256, source_format, change_reason, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(passageId, oldVersion, oldSource, current.source_filename || null, current.source_mime_type || null, current.source_sha256 || null, current.source_format || 'manual', data.sourceChangeReason, c.get('user').userId).run();
   } else if (data.replaceSource) {
     return c.json({ error: 'Supply new original source text to replace the original source.' }, 400);
   }

@@ -397,6 +397,7 @@ CREATE TABLE IF NOT EXISTS passage_source_versions (
   source_filename TEXT,
   source_mime_type TEXT,
   source_sha256 TEXT,
+  source_format TEXT,
   change_reason TEXT NOT NULL,
   created_by INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),

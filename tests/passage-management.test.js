@@ -26,6 +26,7 @@ function passageDb(options = {}) {
           }
           if (sql.includes('FROM user_sessions WHERE token_id = ?')) return { id: 99 };
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) return state.user;
+          if (sql.includes('SELECT * FROM passage_source_versions WHERE id = ? AND passage_id = ?')) return options.sourceVersion ?? { id: 4, version_number: 1, source_content: 'Restored source text', source_filename: 'old.docx', source_mime_type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', source_sha256: 'old-hash', source_format: 'docx' };
           if (sql.includes('SELECT id, language, name, code, profile_configuration FROM examinations') || sql.includes('SELECT id, language, name, code FROM examinations') || sql.includes('SELECT id, language FROM examinations') || sql.includes('SELECT id, language, keyboard, code, profile_configuration FROM examinations') || sql.includes('SELECT id, language, keyboard FROM examinations')) return options.exam ?? { id: 2, language: 'English', keyboard: 'English (US)', name: 'UP Police Computer Operator', code: 'UP_POLICE_COMPUTER_OPERATOR_EN' };
           if (sql.includes('SELECT id FROM examinations WHERE id = ?')) return { id: this.values[0] };
           if (sql.includes('SELECT id FROM institutes WHERE id = ?')) return { id: this.values[0] };
@@ -580,4 +581,30 @@ test('bulk passage status updates all validated passages in one database update'
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { success: true, updated: 2 });
   assert.equal(db.state.statements.filter(item => item.sql.startsWith('UPDATE passages SET status =')).length, 1);
+});
+
+
+test('source restoration restores the historical source format and snapshots the current format', async () => {
+  const db = passageDb({
+    sourceVersion: {
+      id: 4, version_number: 1, source_content: 'Restored source text',
+      source_filename: 'old.docx', source_mime_type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      source_sha256: 'old-hash', source_format: 'docx'
+    },
+    savedPassage: {
+      id: 10, content: 'Current formatted passage text', source_content: 'Current source text',
+      source_filename: 'current.pdf', source_mime_type: 'application/pdf', source_sha256: 'current-hash',
+      source_format: 'pdf', source_version: 2
+    }
+  });
+  const response = await request('/api/admin/passages/10/restore-source/4', { method: 'POST' }, db);
+  assert.equal(response.status, 200);
+  const snapshot = db.state.inserts.find(entry => entry.sql.includes('INSERT INTO passage_source_versions'));
+  assert.ok(snapshot);
+  assert.equal(snapshot.values[6], 'pdf');
+  const restore = db.state.statements.find(entry => entry.sql.includes('UPDATE passages SET source_content ='));
+  assert.ok(restore);
+  assert.equal(restore.values[0], 'Restored source text');
+  assert.equal(restore.values[4], 'docx');
+  assert.equal(restore.values[5], 3);
 });
