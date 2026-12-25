@@ -436,6 +436,41 @@ try {
   await registration.close();
 
 
+  // Forgot-password validation must reject invalid addresses without network requests.
+  const forgot = await browser.newPage();
+  const forgotRequests = [];
+  forgot.on('pageerror', error => failures.push('forgot-password.html: JavaScript error during validation test: ' + error.message));
+  forgot.on('request', request => { if (request.url().includes('/api/auth/forgot-password')) forgotRequests.push(request.url()); });
+  await forgot.goto(`${baseURL}/forgot-password.html`, { waitUntil: 'load' });
+  await forgot.locator('#forgot-submit').click();
+  if (await forgot.locator('#email-error').textContent() !== 'Email is required') failures.push('forgot-password.html: empty submission did not show required email validation');
+  await forgot.locator('#email').fill('invalid-address');
+  await forgot.locator('#email').blur();
+  if (await forgot.locator('#email-error').textContent() !== 'Enter a valid email address') failures.push('forgot-password.html: malformed email did not show inline validation');
+  if (forgotRequests.length) failures.push('forgot-password.html: invalid form submitted a password-reset API request');
+  await forgot.close();
+
+  // Reset-password validation and visibility controls must work without consuming a reset token.
+  const reset = await browser.newPage();
+  const resetRequests = [];
+  reset.on('pageerror', error => failures.push('reset-password.html: JavaScript error during validation test: ' + error.message));
+  reset.on('request', request => { if (request.url().includes('/api/auth/reset-password')) resetRequests.push(request.url()); });
+  await reset.goto(`${baseURL}/reset-password.html?token=browser-smoke-token&email=smoke%40example.com`, { waitUntil: 'load' });
+  await reset.locator('#reset-submit').click();
+  const resetValidation = { password: await reset.locator('#password-error').textContent(), confirm: await reset.locator('#confirmPassword-error').textContent() };
+  if (resetValidation.password !== 'Password is required' || resetValidation.confirm !== 'Please confirm your password') failures.push('reset-password.html: empty submission did not show required-field validation (' + JSON.stringify(resetValidation) + ')');
+  await reset.locator('#password').fill('StrongPass1!');
+  await reset.locator('#confirmPassword').fill('DifferentPass1!');
+  await reset.locator('#confirmPassword').blur();
+  if (await reset.locator('#confirmPassword-error').textContent() !== 'Passwords do not match') failures.push('reset-password.html: mismatched confirmation did not show inline validation');
+  const resetPasswordToggle = reset.locator('.password-toggle').first();
+  await resetPasswordToggle.click();
+  if (await reset.locator('#password').getAttribute('type') !== 'text') failures.push('reset-password.html: password visibility control did not reveal the new password');
+  await resetPasswordToggle.click();
+  if (await reset.locator('#password').getAttribute('type') !== 'password') failures.push('reset-password.html: password visibility control did not hide the new password again');
+  if (resetRequests.length) failures.push('reset-password.html: invalid form submitted a password-reset API request');
+  await reset.close();
+
   console.log(JSON.stringify({
     pageCount: pages.length,
     pagesChecked: results.length,
