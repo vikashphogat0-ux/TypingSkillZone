@@ -74,6 +74,27 @@ function passageDb(options = {}) {
         }
       };
       return statement;
+    },
+    async batch(statements) {
+      const results = [];
+      for (const statement of statements) {
+        const sql = state.statements[state.statements.length - statements.length + results.length]?.sql || '';
+        if (sql.includes('INSERT INTO passage_source_versions')) {
+          const passageId = statement.values[3];
+          const expectedVersion = statement.values[4];
+          const current = options.savedPassage ?? { id: 10, source_version: 2, source_content: 'Current source text', source_filename: 'current.pdf', source_mime_type: 'application/pdf', source_sha256: 'current-hash', source_format: 'pdf' };
+          if (Number(current.source_version || 1) !== Number(expectedVersion)) { results.push({ meta: { changes: 0 } }); continue; }
+          state.inserts.push({ sql: "INSERT INTO passage_source_versions (batch)", values: statement.values });
+          results.push({ meta: { changes: options.batchInsertChanges ?? 1 } });
+        } else {
+          const expectedVersion = statement.values[7];
+          const current = options.savedPassage ?? { id: 10, source_version: 2 };
+          const changes = Number(current.source_version || 1) === Number(expectedVersion) ? (options.batchUpdateChanges ?? 1) : 0;
+          state.statements.push({ sql: "UPDATE passages SET source_content = (batch)", values: statement.values });
+          results.push({ meta: { changes } });
+        }
+      }
+      return results;
     }
   };
 }
@@ -602,10 +623,22 @@ test('source restoration restores the historical source format and snapshots the
   assert.equal(response.status, 200);
   const snapshot = db.state.inserts.find(entry => entry.sql.includes('INSERT INTO passage_source_versions'));
   assert.ok(snapshot);
-  assert.equal(snapshot.values[6], 'pdf');
-  const restore = db.state.statements.find(entry => entry.sql.includes('UPDATE passages SET source_content ='));
+  assert.equal(snapshot.values[0], 2);
+  const restore = db.state.statements.find(entry => entry.sql.includes('UPDATE passages SET source_content = (batch)'));
   assert.ok(restore);
   assert.equal(restore.values[0], 'Restored source text');
   assert.equal(restore.values[4], 'docx');
   assert.equal(restore.values[5], 3);
+});
+
+test('source restoration rejects a stale concurrent update without applying the restore', async () => {
+  const db = passageDb({
+    sourceVersion: { id: 4, version_number: 1, source_content: 'Old source', source_filename: 'old.txt', source_format: 'txt' },
+    savedPassage: { id: 10, source_version: 3, source_content: 'Newer source', source_filename: 'new.txt', source_format: 'txt' },
+    batchInsertChanges: 0,
+    batchUpdateChanges: 0
+  });
+  const response = await request('/api/admin/passages/10/restore-source/4', { method: 'POST' }, db);
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, 'The passage source changed during restoration. Reload the source history and try again.');
 });

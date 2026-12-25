@@ -1682,14 +1682,23 @@ app.post('/api/admin/passages/:passageId/restore-source/:versionId', authMiddlew
   if (!version) return c.json({ error: 'Source version not found.' }, 404);
   const current = await db.prepare('SELECT * FROM passages WHERE id = ?').bind(passageId).first();
   if (!current) return c.json({ error: 'Passage not found.' }, 404);
-  const currentSource = current.source_content ?? current.content;
-  const newVersion = Number(current.source_version || 1) + 1;
-  await db.prepare(
-    'INSERT INTO passage_source_versions (passage_id, version_number, source_content, source_filename, source_mime_type, source_sha256, source_format, change_reason, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-  ).bind(passageId, Number(current.source_version || 1), currentSource, current.source_filename || null, current.source_mime_type || null, current.source_sha256 || null, current.source_format || 'manual', 'Snapshot before source version restore', c.get('user').userId).run();
-  await db.prepare(
-    "UPDATE passages SET source_content = ?, source_filename = ?, source_mime_type = ?, source_sha256 = ?, source_format = ?, source_version = ?, source_reviewed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?"
-  ).bind(version.source_content, version.source_filename, version.source_mime_type, version.source_sha256, version.source_format || (version.source_filename && version.source_filename.includes('.') ? version.source_filename.split('.').pop().toLowerCase() : current.source_format || 'manual'), newVersion, passageId).run();
+  const currentVersion = Number(current.source_version || 1);
+  const newVersion = currentVersion + 1;
+  const restoredFormat = version.source_format || (version.source_filename && version.source_filename.includes('.') ? version.source_filename.split('.').pop().toLowerCase() : current.source_format || 'manual');
+  // D1 batch is transactional. Both statements are conditional on the version
+  // observed above, so a concurrent restore cannot create a duplicate snapshot
+  // or overwrite a newer source revision.
+  const results = await db.batch([
+    db.prepare(
+      'INSERT INTO passage_source_versions (passage_id, version_number, source_content, source_filename, source_mime_type, source_sha256, source_format, change_reason, created_by) SELECT id, ?, COALESCE(source_content, content), source_filename, source_mime_type, source_sha256, COALESCE(source_format, \'manual\'), ?, ? FROM passages WHERE id = ? AND COALESCE(source_version, 1) = ?'
+    ).bind(currentVersion, 'Snapshot before source version restore', c.get('user').userId, passageId, currentVersion),
+    db.prepare(
+      "UPDATE passages SET source_content = ?, source_filename = ?, source_mime_type = ?, source_sha256 = ?, source_format = ?, source_version = ?, source_reviewed_at = datetime('now'), updated_at = datetime('now') WHERE id = ? AND COALESCE(source_version, 1) = ? AND EXISTS (SELECT 1 FROM passage_source_versions WHERE passage_id = ? AND version_number = ?)"
+    ).bind(version.source_content, version.source_filename, version.source_mime_type, version.source_sha256, restoredFormat, newVersion, passageId, currentVersion, passageId, currentVersion)
+  ]);
+  if (Number(results?.[0]?.meta?.changes || 0) !== 1 || Number(results?.[1]?.meta?.changes || 0) !== 1) {
+    return c.json({ error: 'The passage source changed during restoration. Reload the source history and try again.' }, 409);
+  }
   return c.json({ success: true, restoredVersion: version.version_number, sourceVersion: newVersion });
 });
 
