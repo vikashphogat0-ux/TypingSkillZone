@@ -196,6 +196,39 @@ try {
   if (studentErrors.length) failures.push(`dashboard.html: authenticated workflow JavaScript errors: ${studentErrors.join(' | ')}`);
   await studentDashboard.close();
 
+  // Saved dashboard results must remain visible when only the public exam catalogue fails.
+  const catalogueOutageDashboard = await browser.newPage();
+  await catalogueOutageDashboard.addInitScript(() => localStorage.setItem('tsz_auth_token', 'browser-smoke-student-token'));
+  await catalogueOutageDashboard.route('**/api/user/profile', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ user: { id: 2, name: 'Smoke Student', plan: 'free', profileCompletion: 75 } })
+  }));
+  await catalogueOutageDashboard.route('**/api/student/profiles', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ profiles: [{ id: 31, exam_id: 41, exam_code: 'SMOKE', exam_name: 'Stored Examination Name', language: 'English', progress: 20 }] })
+  }));
+  await catalogueOutageDashboard.route('**/api/results?limit=100', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', exam_name: 'Stored Examination Name', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, created_at: new Date().toISOString() }] })
+  }));
+  await catalogueOutageDashboard.route('**/api/exams', route => route.fulfill({
+    status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Catalogue temporarily unavailable' })
+  }));
+  const outageErrors = [];
+  catalogueOutageDashboard.on('pageerror', error => outageErrors.push(error.message));
+  await catalogueOutageDashboard.goto(`${baseURL}/dashboard.html`, { waitUntil: 'load' });
+  await catalogueOutageDashboard.waitForFunction(() => document.querySelector('#stats-grid .stat-card .stat-value')?.textContent === '1', null, { timeout: 5000 });
+  const outageState = await catalogueOutageDashboard.evaluate(() => ({
+    profile: document.querySelector('#profiles-grid')?.textContent,
+    activity: document.querySelector('#activity-list')?.textContent,
+    notice: document.querySelector('#dashboard-data-notice')?.textContent
+  }));
+  if (!outageState.profile?.includes('Stored Examination Name')) failures.push('dashboard.html: profile did not use its stored examination name during catalogue outage');
+  if (!outageState.activity?.includes('Stored Examination Name') || !outageState.activity?.includes('42 WPM')) failures.push('dashboard.html: saved activity was hidden during catalogue outage');
+  if (!outageState.notice?.includes('examination catalogue')) failures.push('dashboard.html: catalogue outage was not reported to the student');
+  if (outageErrors.length) failures.push(`dashboard.html: catalogue-outage JavaScript errors: ${outageErrors.join(' | ')}`);
+  await catalogueOutageDashboard.close();
+
   // Student session expiry must clear the session and return to the login page.
   const expiredStudent = await browser.newPage();
   await expiredStudent.addInitScript(() => {

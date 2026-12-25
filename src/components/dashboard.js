@@ -77,14 +77,19 @@
       }
 
       // Verify the account role before requesting student-only data.
-      const responses = await Promise.all([
+      // Student data remains useful when the public examination catalogue is unavailable.
+      const [profileState, resultState, examState] = await Promise.allSettled([
         apiGet('/api/student/profiles'),
         apiGet('/api/results?limit=100'),
         apiGet('/api/exams')
       ]);
-      const profiles = responses[0].profiles || [];
-      const results = [...(responses[1].results || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-      const exams = responses[2].exams || [];
+      const profilesAvailable = profileState.status === 'fulfilled';
+      const resultsAvailable = resultState.status === 'fulfilled';
+      const profiles = profilesAvailable ? profileState.value.profiles || [] : [];
+      const results = resultsAvailable
+        ? [...(resultState.value.results || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        : [];
+      const exams = examState.status === 'fulfilled' ? examState.value.exams || [] : [];
       const examById = new Map(exams.map(exam => [number(exam.id), exam]));
       const examByCode = new Map(exams.map(exam => [String(exam.code).toUpperCase(), exam]));
       const speeds = results.map(result => number(result.net_wpm)).filter(value => value > 0);
@@ -100,7 +105,7 @@
         averageAccuracy: accuracies.length ? (accuracies.reduce((a, b) => a + b, 0) / accuracies.length).toFixed(1) : '—',
         profileCount: profiles.length
       });
-      renderProfiles(profiles, results, examById);
+      renderProfiles(profiles, results, examById, !profilesAvailable);
       renderActivity(results, examByCode);
       drawLine('speed-chart', results.slice(0, 30).reverse().map(result => number(result.net_wpm)), 'WPM');
       drawLine('accuracy-chart', results.slice(0, 30).reverse().map(result => number(result.accuracy)), '%');
@@ -118,8 +123,14 @@
         return count;
       });
       renderWeekly(week);
-      if (!profiles.length && !results.length) {
-        showNotice('Your account is ready. Add an examination profile to begin organising practice.', 'info');
+      const unavailable = [];
+      if (!profilesAvailable) unavailable.push('examination profiles');
+      if (!resultsAvailable) unavailable.push('saved results');
+      if (examState.status === 'rejected') unavailable.push('the examination catalogue');
+      if (unavailable.length) {
+        showNotice('Some dashboard data could not be loaded: ' + unavailable.join(', ') + '. Available account and practice data are still shown.', 'warning');
+      } else if (!profiles.length && !results.length) {
+        showNotice('Your account is ready. Choose an examination to begin organising practice.', 'info');
       } else {
         notice && (notice.hidden = true);
       }
@@ -182,14 +193,16 @@
     }));
   }
 
-  function renderProfiles(profiles, results, examById) {
+  function renderProfiles(profiles, results, examById, unavailable = false) {
     const grid = $('#profiles-grid');
     if (!grid) return;
     grid.replaceChildren();
     if (!profiles.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
-      empty.innerHTML = '<h3>No examination profiles yet</h3><p>Add an examination profile to organise your practice.</p><a class="btn btn-primary" href="/exams">Browse examinations</a>';
+      empty.innerHTML = unavailable
+        ? '<h3>Profiles temporarily unavailable</h3><p>Your saved results are shown separately. Try loading your examination profiles again later.</p><a class="btn btn-primary" href="/exams">Browse examinations</a>'
+        : '<h3>Choose an examination to begin</h3><p>Browse the available examinations and open their published passages to practise.</p><a class="btn btn-primary" href="/exams">Browse examinations</a>';
       grid.appendChild(empty);
       return;
     }
@@ -197,7 +210,7 @@
       const exam = examById.get(number(profile.exam_id));
       const latest = results.find(result => number(result.examination_profile_id) === number(profile.id));
       const card = document.createElement('article'); card.className = 'card profile-card';
-      const title = document.createElement('h3'); title.className = 'profile-exam'; title.textContent = exam?.name || 'Examination profile';
+      const title = document.createElement('h3'); title.className = 'profile-exam'; title.textContent = exam?.name || profile.exam_name || profile.exam_code || 'Examination profile';
       const language = document.createElement('span'); language.className = 'profile-language'; language.textContent = profile.language || exam?.language || '—';
       const head = document.createElement('div'); head.className = 'profile-header';
       const info = document.createElement('div'); info.className = 'profile-info'; info.append(title, language);
@@ -219,7 +232,8 @@
       }
       const actions = document.createElement('div'); actions.className = 'profile-actions';
       const practice = document.createElement('a'); practice.className = 'btn btn-primary btn-sm';
-      practice.href = exam?.code ? '/passages?examCode=' + encodeURIComponent(exam.code) : '/exams'; practice.textContent = 'Open passage library';
+      const examCode = exam?.code || profile.exam_code;
+      practice.href = examCode ? '/passages?examCode=' + encodeURIComponent(examCode) : '/exams'; practice.textContent = 'Open passage library';
       const history = document.createElement('a'); history.className = 'btn btn-outline btn-sm';
       history.href = '/results?profileId=' + encodeURIComponent(profile.id); history.textContent = 'View results';
       actions.append(practice, history);
@@ -241,7 +255,7 @@
       const main = document.createElement('div'); main.className = 'activity-main';
       const exam = document.createElement('span'); exam.className = 'activity-exam';
       const code = String(result.examination_code || '').toUpperCase();
-      exam.textContent = examByCode.get(code)?.name || code || 'Practice';
+      exam.textContent = result.exam_name || examByCode.get(code)?.name || code || 'Practice';
       const passage = document.createElement('span'); passage.className = 'activity-passage';
       passage.textContent = 'Passage ' + String(result.passage_number || '—');
       main.append(exam, passage);
