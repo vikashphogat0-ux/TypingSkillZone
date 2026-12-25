@@ -460,6 +460,22 @@ try {
   if (await registration.locator('#password').getAttribute('type') !== 'password') {
     failures.push('register.html: password visibility control did not hide the registration password again');
   }
+  let registrationAccepted = false;
+  await registration.route('**/api/auth/register', route => {
+    registrationAccepted = route.request().method() === 'POST';
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) });
+  });
+  await registration.locator('#fullName').fill('Smoke User');
+  await registration.locator('#email').fill('smoke@example.com');
+  await registration.locator('#mobile').fill('9876543210');
+  await registration.locator('#password').fill('StrongPass1!');
+  await registration.locator('#confirmPassword').fill('StrongPass1!');
+  await registration.locator('#terms').check();
+  await registration.locator('#register-submit').click();
+  await registration.locator('#verify-step').waitFor({ state: 'visible', timeout: 5000 });
+  if (!registrationAccepted || await registration.locator('#verify-email').textContent() !== 'smoke@example.com') {
+    failures.push('register.html: valid registration did not advance to email verification');
+  }
   await registration.close();
 
 
