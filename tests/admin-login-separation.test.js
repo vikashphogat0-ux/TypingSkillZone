@@ -41,6 +41,8 @@ test('admin page guard uses the dedicated admin sign-in path and preserves ordin
   assert.match(guard, /'\/admin\/login\?redirect='/);
   assert.match(guard, /tsz_admin_auth_token/);
   assert.doesNotMatch(guard, /getItem\('tsz_auth_token'\)/);
+  assert.match(guard, /const clearSession = \(\) => \{[\s\S]*?tsz_admin_authenticated[\s\S]*?tsz_admin_auth_token[\s\S]*?tsz_admin_user_name[\s\S]*?tsz_admin_user_email/);
+  assert.doesNotMatch(guard, /removeItem\('tsz_auth_token'\)/);
   assert.match(guard, /if \(response\.status === 401\)/);
   assert.match(guard, /if \(!response\.ok\) throw new Error/);
   assert.ok(guard.indexOf('if (response.status === 401)') < guard.indexOf('if (!response.ok)'));
