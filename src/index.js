@@ -2160,6 +2160,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
 
   let authoritative = null;
   let elapsedSeconds = null;
+  let completionEndedAt = null;
   if (data.status === 'completed') {
     if (typeof data.typedText !== 'string') {
       return c.json({ error: 'The completed attempt must include its final typing transcript.' }, 400);
@@ -2173,8 +2174,15 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
       timedPolicy = resolveTimedSessionPolicy({ exam: currentSession, attemptMode: currentSession.attempt_mode });
       const startText = String(currentSession.typing_started_at).replace(' ', 'T');
       const startedAt = Date.parse(startText.endsWith('Z') ? startText : startText + 'Z');
-      const now = Date.now();
-      if (!Number.isFinite(startedAt) || now < startedAt) throw new RangeError('Invalid server timing data.');
+      // Use D1's clock for both scoring and the persisted completion timestamp.
+      // This prevents Worker/D1 clock skew from changing the saved elapsed time.
+      const databaseClock = await db.prepare("SELECT datetime('now') AS server_now").first();
+      completionEndedAt = String(databaseClock?.server_now || '');
+      const endText = completionEndedAt.replace(' ', 'T');
+      const now = Date.parse(endText.endsWith('Z') ? endText : endText + 'Z');
+      if (!Number.isFinite(startedAt) || !Number.isFinite(now) || now < startedAt) {
+        throw new RangeError('Invalid server timing data.');
+      }
       elapsedSeconds = Math.max(1, Math.floor((now - startedAt) / 1000));
       if (timedPolicy.isTimed) elapsedSeconds = Math.min(timedPolicy.durationSeconds, elapsedSeconds);
       const completion = evaluateTimedSessionCompletion({
@@ -2262,7 +2270,12 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
 
   if (assignments.length === 0) return c.json({ error: 'No session fields supplied.' }, 400);
   assignments.push("last_activity_at = datetime('now')");
-  if (data.status === 'completed' || data.status === 'abandoned') assignments.push("ended_at = datetime('now')");
+  if (data.status === 'completed') {
+    assignments.push('ended_at = ?');
+    values.push(completionEndedAt);
+  } else if (data.status === 'abandoned') {
+    assignments.push("ended_at = datetime('now')");
+  }
 
   values.push(sessionId, userId);
   const updated = await db.prepare(
