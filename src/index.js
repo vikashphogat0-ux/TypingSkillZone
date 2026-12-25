@@ -1739,11 +1739,8 @@ app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zVa
     if (!data.replaceSource || !data.sourceChangeReason) {
       return c.json({ error: 'Original source is read-only. Confirm Replace original source and provide a reason to change it.' }, 400);
     }
-    const oldSource = current.source_content ?? current.content;
-    const oldVersion = Number(current.source_version || 1);
-    await db.prepare(
-      'INSERT OR IGNORE INTO passage_source_versions (passage_id, version_number, source_content, source_filename, source_mime_type, source_sha256, source_format, change_reason, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind(passageId, oldVersion, oldSource, current.source_filename || null, current.source_mime_type || null, current.source_sha256 || null, current.source_format || 'manual', data.sourceChangeReason, c.get('user').userId).run();
+    // The source snapshot is written together with the guarded passage update below.
+    // Keeping these operations in one D1 batch prevents partial history updates.
   } else if (data.replaceSource) {
     return c.json({ error: 'Supply new original source text to replace the original source.' }, 400);
   }
@@ -1790,8 +1787,23 @@ app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zVa
   assignments.push("updated_at = datetime('now')");
   values.push(passageId);
   try {
-    const updated = await db.prepare('UPDATE passages SET ' + assignments.join(', ') + ' WHERE id = ?').bind(...values).run();
-    if (updated.meta?.changes !== 1) return c.json({ error: 'Passage not found.' }, 404);
+    let updated;
+    if (data.originalContent !== undefined) {
+      const oldVersion = Number(current.source_version || 1);
+      const snapshot = db.prepare(
+        'INSERT OR IGNORE INTO passage_source_versions (passage_id, version_number, source_content, source_filename, source_mime_type, source_sha256, source_format, change_reason, created_by) SELECT id, ?, COALESCE(source_content, content), source_filename, source_mime_type, source_sha256, COALESCE(source_format, \'manual\'), ?, ? FROM passages WHERE id = ? AND COALESCE(source_version, 1) = ?'
+      ).bind(oldVersion, data.sourceChangeReason, c.get('user').userId, passageId, oldVersion);
+      const update = db.prepare('UPDATE passages SET ' + assignments.join(', ') + ' WHERE id = ? AND COALESCE(source_version, 1) = ? AND EXISTS (SELECT 1 FROM passage_source_versions WHERE passage_id = ? AND version_number = ?)')
+        .bind(...values, oldVersion, passageId, oldVersion);
+      const results = await db.batch([snapshot, update]);
+      updated = results?.[1];
+      if (Number(updated?.meta?.changes || 0) !== 1) {
+        return c.json({ error: 'The passage source changed during replacement. Reload it and try again.' }, 409);
+      }
+    } else {
+      updated = await db.prepare('UPDATE passages SET ' + assignments.join(', ') + ' WHERE id = ?').bind(...values).run();
+      if (updated.meta?.changes !== 1) return c.json({ error: 'Passage not found.' }, 404);
+    }
   } catch (error) {
     if (String(error.message || '').toLowerCase().includes('unique')) return c.json({ error: 'This passage number is already used for the selected examination.' }, 409);
     throw error;

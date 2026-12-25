@@ -80,17 +80,18 @@ function passageDb(options = {}) {
       for (const statement of statements) {
         const sql = state.statements[state.statements.length - statements.length + results.length]?.sql || '';
         if (sql.includes('INSERT INTO passage_source_versions')) {
-          const passageId = statement.values[3];
-          const expectedVersion = statement.values[4];
+          const isRestore = sql.includes('SELECT id, ?, COALESCE(source_content, content)');
+          const passageId = isRestore ? statement.values[3] : statement.values[3];
+          const expectedVersion = isRestore ? statement.values[4] : statement.values[4];
           const current = options.savedPassage ?? { id: 10, source_version: 2, source_content: 'Current source text', source_filename: 'current.pdf', source_mime_type: 'application/pdf', source_sha256: 'current-hash', source_format: 'pdf' };
           if (Number(current.source_version || 1) !== Number(expectedVersion)) { results.push({ meta: { changes: 0 } }); continue; }
           state.inserts.push({ sql: "INSERT INTO passage_source_versions (batch)", values: statement.values });
           results.push({ meta: { changes: options.batchInsertChanges ?? 1 } });
         } else {
-          const expectedVersion = statement.values[7];
+          const expectedVersion = statement.values[statement.values.length - 1];
           const current = options.savedPassage ?? { id: 10, source_version: 2 };
           const changes = Number(current.source_version || 1) === Number(expectedVersion) ? (options.batchUpdateChanges ?? 1) : 0;
-          state.statements.push({ sql: "UPDATE passages SET source_content = (batch)", values: statement.values });
+          state.statements.push({ sql: sql.includes('source_version') ? "UPDATE passages SET source_content = (batch)" : sql, values: statement.values });
           results.push({ meta: { changes } });
         }
       }
@@ -336,9 +337,31 @@ test('approved source replacement snapshots the previous original before updatin
   assert.equal(response.status, 200);
   const snapshot = db.state.inserts.find(entry => entry.sql.includes('passage_source_versions'));
   assert.ok(snapshot);
-  assert.equal(snapshot.values[2], oldSource);
-  assert.equal(snapshot.values[6], 'txt');
-  assert.equal(snapshot.values[7], 'Correct a transcription error in the imported document.');
+  assert.equal(snapshot.values[0], 1);
+  assert.equal(snapshot.values[1], 'Correct a transcription error in the imported document.');
+  assert.ok(db.state.statements.some(entry => entry.sql.includes('UPDATE passages SET source_content = (batch)')));
+});
+
+test('source replacement rejects a stale concurrent update without changing the passage', async () => {
+  const db = passageDb({
+    currentPassage: {
+      id: 10, language: 'English', exam_language: 'English',
+      content: 'Existing examination text is retained while a source snapshot is stored.',
+      source_content: 'Existing original source with more than forty characters.',
+      source_version: 1, source_filename: 'original.txt', source_format: 'txt'
+    },
+    savedPassage: { id: 10, source_version: 2 },
+    batchUpdateChanges: 0
+  });
+  const response = await request('/api/admin/passages/10', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      originalContent: 'Corrected original source with enough content to be a valid passage.',
+      replaceSource: true,
+      sourceChangeReason: 'Correct a transcription error in the imported document.'
+    })
+  }, db);
+  assert.equal(response.status, 409);
 });
 
 test('direct passage access exposes published passages despite legacy assignment targets', async () => {
