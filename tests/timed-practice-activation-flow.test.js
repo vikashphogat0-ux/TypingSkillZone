@@ -4,17 +4,19 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('document-approved examination profiles link to account-level timed-practice activation', async () => {
+test('practice centre removes manual profile creation and directs students to the canonical exam flow', async () => {
   const practice = await read('src/components/practice.js');
   const html = await read('practice.html');
   const api = await read('src/index.js');
+  const passages = await read('src/components/passages.js');
   assert.match(html, /Your examination profiles/);
-  assert.match(practice, /params\.get\('examId'\)/);
-  assert.match(practice, /Activate timed practice/);
-  assert.match(practice, /api\('\/api\/student\/profiles'/);
+  assert.match(html, /Browse exams/);
+  assert.doesNotMatch(html, /add-profile-panel|add-profile-form|profile-exam|profile-keyboard|profile-submit/);
+  assert.doesNotMatch(practice, /Activate timed practice|add-profile-form|profile-exam|profile-keyboard|method:'POST'/);
+  assert.match(practice, /Browse examinations/);
+  assert.match(passages, /\/api\/student\/profiles\/ensure/);
+  assert.match(api, /app\.post\('\/api\/student\/profiles\/ensure'/);
   assert.match(api, /isApprovedExamProfileCode/);
-  assert.match(api, /getUpPoliceTypingProfile\(normalized\)/);
-  assert.match(api, /getAiimsCreProfile\(normalized\)/);
   assert.doesNotMatch(api, /registerArExamProfileRoutes/);
 });
 
