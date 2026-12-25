@@ -450,6 +450,16 @@ try {
     failures.push('register.html: mismatched password confirmation did not show inline validation');
   }
   if (registrationRequests.length) failures.push('register.html: invalid field values submitted a registration API request');
+  // Registration form password visibility controls must target their own inputs.
+  const registrationPasswordToggle = registration.locator('.password-toggle').first();
+  await registrationPasswordToggle.click();
+  if (await registration.locator('#password').getAttribute('type') !== 'text') {
+    failures.push('register.html: password visibility control did not reveal the registration password');
+  }
+  await registrationPasswordToggle.click();
+  if (await registration.locator('#password').getAttribute('type') !== 'password') {
+    failures.push('register.html: password visibility control did not hide the registration password again');
+  }
   await registration.close();
 
 
