@@ -59,6 +59,7 @@ function passageDb(options = {}) {
           if (sql.includes('INSERT INTO passages') && (options.failPassageNumbers || []).includes(this.values[1])) {
             throw new Error('Simulated passage insert failure');
           }
+          if (sql.startsWith('UPDATE passages SET status =')) return { meta: { changes: options.bulkChanges ?? 1 } };
           if (sql.includes('INSERT INTO institute_memberships')) state.inserts.push({ sql, values: this.values });
           if (sql.includes('INSERT INTO passages') || sql.includes('INSERT INTO practice_sessions') ||
               sql.includes('passage_source_versions')) state.inserts.push({ sql, values: this.values });
@@ -568,7 +569,7 @@ test('bulk passage status rejects duplicate passage IDs', async () => {
 });
 
 test('bulk passage status updates all validated passages in one database update', async () => {
-  const db = passageDb({ bulkPassages: [
+  const db = passageDb({ bulkChanges: 2, bulkPassages: [
     { id: 10, content: 'A sufficiently long passage for the bulk status regression test.', format: 'continuous' },
     { id: 11, content: 'Another sufficiently long passage for the bulk status regression test.', format: 'continuous' }
   ] });
