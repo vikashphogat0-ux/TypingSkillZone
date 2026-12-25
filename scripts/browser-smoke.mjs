@@ -476,6 +476,62 @@ try {
   if (!registrationAccepted || await registration.locator('#verify-email').textContent() !== 'smoke@example.com') {
     failures.push('register.html: valid registration did not advance to email verification');
   }
+
+  // Verification must reject an invalid code without creating an authenticated session.
+  await registration.route('**/api/auth/verify-email', route => route.fulfill({
+    status: 400, contentType: 'application/json',
+    body: JSON.stringify({ error: 'Invalid or expired verification code', attemptsRemaining: 4 })
+  }));
+  for (const [index, digit] of '123456'.split('').entries()) {
+    await registration.locator('.otp-input').nth(index).fill(digit);
+  }
+  await registration.locator('#verify-submit').click();
+  await registration.locator('#otp-error').waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+  const rejectedOTP = await registration.evaluate(() => ({
+    error: document.querySelector('#otp-error')?.textContent,
+    token: localStorage.getItem('tsz_auth_token'),
+    authenticated: localStorage.getItem('tsz_authenticated'),
+    otpValues: Array.from(document.querySelectorAll('.otp-input')).map(input => input.value)
+  }));
+  if (!rejectedOTP.error.includes('Invalid or expired verification code')
+    || rejectedOTP.token !== null || rejectedOTP.authenticated !== null
+    || rejectedOTP.otpValues.some(Boolean)) {
+    failures.push('register.html: rejected OTP did not preserve an unauthenticated state and clear the code (' + JSON.stringify(rejectedOTP) + ')');
+  }
+  await registration.unroute('**/api/auth/verify-email');
+  await registration.route('**/api/auth/verify-email', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({
+      success: true,
+      token: 'browser-smoke-verified-token',
+      user: { id: 77, name: 'Smoke User', email: 'smoke@example.com' }
+    })
+  }));
+  for (const [index, digit] of '654321'.split('').entries()) {
+    await registration.locator('.otp-input').nth(index).fill(digit);
+  }
+  await registration.locator('#verify-submit').click();
+  await registration.locator('#profile-step').waitFor({ state: 'visible', timeout: 5000 });
+  const verifiedSession = await registration.evaluate(() => ({
+    token: localStorage.getItem('tsz_auth_token'),
+    authenticated: localStorage.getItem('tsz_authenticated'),
+    name: localStorage.getItem('tsz_user_name'),
+    email: localStorage.getItem('tsz_user_email'),
+    profileVisible: getComputedStyle(document.querySelector('#profile-step')).display !== 'none'
+  }));
+  if (verifiedSession.token !== 'browser-smoke-verified-token'
+    || verifiedSession.authenticated !== 'true'
+    || verifiedSession.name !== 'Smoke User'
+    || verifiedSession.email !== 'smoke@example.com'
+    || !verifiedSession.profileVisible) {
+    failures.push('register.html: successful OTP did not persist the verified session and advance to profile (' + JSON.stringify(verifiedSession) + ')');
+  }
+  await registration.locator('#skip-profile').click();
+  await registration.locator('#success-step').waitFor({ state: 'visible', timeout: 3000 });
+  if (await registration.evaluate(() => getComputedStyle(document.querySelector('#success-step')).display === 'none')) {
+    failures.push('register.html: skipping optional profile setup did not complete registration');
+  }
+
   await registration.close();
 
 
