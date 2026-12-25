@@ -413,6 +413,8 @@ try {
   const practiceErrors = [];
   practice.on('pageerror', error => practiceErrors.push(error.message));
   await practice.goto(`${baseURL}/practice.html`, { waitUntil: 'load' });
+  // The profile form is intentionally inside a collapsed details panel.
+  await practice.locator('#add-profile-panel > summary').click();
   await practice.locator('#profile-exam').waitFor({ state: 'visible' });
   await practice.locator('#profile-exam').selectOption('42');
   const restrictedOption = practice.locator('#profile-keyboard option').filter({ hasText: 'Kruti Dev 010' });
