@@ -387,6 +387,93 @@ try {
   if (catalogueErrors.length) failures.push('exams.html: catalogue interaction JavaScript errors: ' + catalogueErrors.join(' | '));
   await catalogue.close();
 
+  // Student practice-profile creation and restricted keyboard permissions.
+  const practice = await browser.newPage();
+  await practice.addInitScript(() => localStorage.setItem('tsz_auth_token', 'browser-smoke-student-token'));
+  const practiceExam = {
+    id: 42, code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI', name: 'AIIMS CRE Hindi', language: 'Hindi',
+    duration_minutes: 15, keyboard: 'Mangal Inscript'
+  };
+  let createdPracticePayload = null;
+  await practice.route('**/api/user/profile', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 2, name: 'Smoke Student', role: 'STUDENT' } })
+  }));
+  await practice.route('**/api/student/profiles', async route => {
+    if (route.request().method() === 'POST') {
+      createdPracticePayload = route.request().postDataJSON();
+      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ profile: {
+        id: 420, exam_id: 42, language: 'Hindi', keyboard: 'Kruti Dev 010', status: 'active', progress: 0
+      } }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ profiles: [] }) });
+  });
+  await practice.route('**/api/exams', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ exams: [practiceExam] })
+  }));
+  const practiceErrors = [];
+  practice.on('pageerror', error => practiceErrors.push(error.message));
+  await practice.goto(`${baseURL}/practice.html`, { waitUntil: 'load' });
+  await practice.locator('#profile-exam').waitFor({ state: 'visible' });
+  await practice.locator('#profile-exam').selectOption('42');
+  const restrictedOption = practice.locator('#profile-keyboard option').filter({ hasText: 'Kruti Dev 010' });
+  if (await restrictedOption.count() !== 1 || !(await restrictedOption.textContent()).includes('only where permitted')) {
+    failures.push('practice.html: restricted Kruti Dev layout is missing its permission label');
+  }
+  await practice.locator('#profile-keyboard').selectOption('Mangal Inscript');
+  if (await practice.locator('#profile-kruti-confirm-wrap').isVisible()) {
+    failures.push('practice.html: ordinary Mangal layout incorrectly requires branch permission');
+  }
+  await practice.locator('#profile-keyboard').selectOption('Kruti Dev 010');
+  if (!(await practice.locator('#profile-kruti-confirm-wrap').isVisible())
+    || !(await practice.locator('#profile-kruti-confirm').isRequired())) {
+    failures.push('practice.html: restricted Kruti Dev layout did not require branch permission confirmation');
+  }
+  await practice.locator('#profile-kruti-confirm').check();
+  await practice.locator('#profile-submit').click();
+  await practice.waitForFunction(() => document.querySelector('#practice-profiles')?.textContent.includes('AIIMS CRE Hindi'), null, { timeout: 5000 }).catch(() => {});
+  if (!createdPracticePayload || createdPracticePayload.examId !== 42
+    || createdPracticePayload.language !== 'Hindi' || createdPracticePayload.keyboard !== 'Kruti Dev 010'
+    || createdPracticePayload.krutiDevBranchPermitted !== true) {
+    failures.push('practice.html: profile creation did not submit the selected exam, language, keyboard and explicit permission (' + JSON.stringify(createdPracticePayload) + ')');
+  }
+  if (practiceErrors.length) failures.push('practice.html: profile workflow JavaScript errors: ' + practiceErrors.join(' | '));
+  await practice.close();
+
+  // Published passage cards must expose the configured timed-test route.
+  const passageLibrary = await browser.newPage();
+  await passageLibrary.addInitScript(() => localStorage.setItem('tsz_auth_token', 'browser-smoke-student-token'));
+  const passageExam = { ...practiceExam, aiims_cre_config: {
+    duration_seconds: 900, minimum_keystrokes: 2250, minimum_net_wpm: 30
+  } };
+  await passageLibrary.route('**/api/user/profile', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 2, name: 'Smoke Student', role: 'STUDENT' } })
+  }));
+  await passageLibrary.route('**/api/exams/AIIMS_CRE_LDC_UDC_JAA_SAA_HI', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ exam: passageExam })
+  }));
+  await passageLibrary.route('**/api/student/profiles/ensure', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ profile: {
+      id: 420, exam_id: 42, language: 'Hindi', keyboard: 'Kruti Dev 010', duration_minutes: 15
+    } })
+  }));
+  await passageLibrary.route('**/api/practice/passages?profileId=420', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ passages: [{
+      id: 421, passage_number: 1, language: 'Hindi', format: 'paragraph', difficulty: 'Medium',
+      word_count: 300, keystroke_count: 2250, passage_word_count: 300
+    }], availability: { publishedPassages: 1 } })
+  }));
+  const passageErrors = [];
+  passageLibrary.on('pageerror', error => passageErrors.push(error.message));
+  await passageLibrary.goto(`${baseURL}/passages.html?examCode=AIIMS_CRE_LDC_UDC_JAA_SAA_HI`, { waitUntil: 'load' });
+  const timedTest = passageLibrary.locator('#student-passages a', { hasText: 'Start timed test' });
+  await timedTest.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  const timedHref = await timedTest.getAttribute('href').catch(() => null);
+  if (!timedHref || !timedHref.startsWith('/test/420/421?mode=exam&displayMode=')) {
+    failures.push('passages.html: published passage did not link to its profile-specific timed test (' + timedHref + ')');
+  }
+  if (passageErrors.length) failures.push('passages.html: published passage workflow JavaScript errors: ' + passageErrors.join(' | '));
+  await passageLibrary.close();
+
   // Exercise representative non-destructive controls.
   const home = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await home.goto(baseURL, { waitUntil: 'domcontentloaded' });
