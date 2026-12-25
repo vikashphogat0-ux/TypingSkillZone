@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Hono } from 'hono';
-import { authMiddleware, studentMiddleware, signJWT } from '../src/middleware/auth.js';
+import { authMiddleware, adminMiddleware, studentMiddleware, signJWT } from '../src/middleware/auth.js';
 
 const JWT_SECRET = 'stage7-test-secret-that-is-at-least-32-characters';
 const TOKEN_ID = 'stage7-session-token-id-000000000000000000000000000000000000';
@@ -81,6 +81,9 @@ function createApp(db) {
     authSessionId: c.get('authSessionId')
   }));
   app.get('/student-protected', authMiddleware, studentMiddleware, c => c.json({
+    user: c.get('user')
+  }));
+  app.get('/api/admin/me', authMiddleware, adminMiddleware, c => c.json({
     user: c.get('user')
   }));
   return app;
@@ -212,4 +215,31 @@ test('auth middleware reports missing or weak JWT configuration without querying
     assert.equal(response.status, 503);
     assert.equal(db.lastSeenUpdates, 0);
   }
+});
+
+
+test('student sessions cannot enter administrator APIs while administrator sessions can', async () => {
+  const studentDb = createDatabase({
+    user: { id: USER_ID, role: 'USER', status: 'active' }
+  });
+  const studentToken = await createValidSession(studentDb);
+  const blocked = await createApp(studentDb).request('/api/admin/me', {
+    headers: { Authorization: `Bearer ${studentToken}` }
+  }, { JWT_SECRET });
+
+  assert.equal(blocked.status, 403);
+  assert.deepEqual(await blocked.json(), {
+    error: 'Insufficient permissions: exams.read'
+  });
+
+  const adminDb = createDatabase({
+    user: { id: USER_ID, role: 'SUPER_ADMIN', status: 'active' }
+  });
+  const adminToken = await createValidSession(adminDb);
+  const allowed = await createApp(adminDb).request('/api/admin/me', {
+    headers: { Authorization: `Bearer ${adminToken}` }
+  }, { JWT_SECRET });
+
+  assert.equal(allowed.status, 200);
+  assert.equal((await allowed.json()).user.role, 'SUPER_ADMIN');
 });

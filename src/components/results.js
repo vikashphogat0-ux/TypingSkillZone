@@ -128,13 +128,11 @@ async function init(){
  const resultsUrl=new URL('/api/results',location.origin);
  resultsUrl.searchParams.set('limit','250');
  if(profileId)resultsUrl.searchParams.set('profileId',profileId);
- const [resultData,examData]=await Promise.all([
-  api(resultsUrl.pathname+resultsUrl.search),
-  api('/api/exams')
- ]);
- const names=new Map((examData.exams||[]).map(exam=>[String(exam.code).toUpperCase(),exam.name]));
+ // The results endpoint already joins examination names. Do not make
+ // saved history depend on the separate public catalogue endpoint.
+ const resultData=await api(resultsUrl.pathname+resultsUrl.search);
  records=(resultData.results||[]).map(row=>{
-  const examName=row.exam_name||names.get(String(row.examination_code||'').toUpperCase())||String(row.examination_code||'Unknown');
+  const examName=row.exam_name||String(row.examination_code||'Unknown');
   return {
    ...row,
    examName,
