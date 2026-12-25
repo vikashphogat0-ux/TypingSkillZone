@@ -7,7 +7,8 @@ const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 test('dashboard and practice centre open the selected exam passage library by exam code', async () => {
   const dashboard = await read('src/components/dashboard.js');
   const practice = await read('src/components/practice.js');
-  assert.match(dashboard, /const examCode = exam\?\.code \|\| profile\.exam_code/);\n  assert.match(dashboard, /\/passages\?examCode=' \+ encodeURIComponent\(examCode\)/);
+  assert.match(dashboard, /const examCode = exam\?\.code \|\| profile\.exam_code/);
+  assert.match(dashboard, /\/passages\?examCode=' \+ encodeURIComponent\(examCode\)/);
   assert.match(dashboard, /\/results\?profileId=' \+ encodeURIComponent\(profile\.id\)/);
   assert.match(practice, /profile\.exam_code\?\'\/passages\?examCode=\'\+encodeURIComponent\(profile\.exam_code\)/);
   assert.doesNotMatch(dashboard, /\/practice\?profileId=/);
