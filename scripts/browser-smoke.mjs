@@ -500,7 +500,7 @@ try {
     failures.push('register.html: rejected OTP did not preserve an unauthenticated state and clear the code (' + JSON.stringify(rejectedOTP) + ')');
   }
   // Resend must recover from API failures and enforce a fresh 60-second cooldown.
-  await registration.clock.fastForward(60000);
+  await registration.clock.runFor(60000);
   const resendButton = registration.locator('#resend-code');
   if (await resendButton.isHidden()) failures.push('register.html: resend control did not become available after its initial cooldown');
   await registration.route('**/api/auth/resend-verification', route => route.fulfill({
@@ -522,7 +522,7 @@ try {
     || await registration.locator('#timer-count').textContent() !== '60') {
     failures.push('register.html: successful resend did not start a fresh 60-second cooldown');
   }
-  await registration.clock.fastForward(60000);
+  await registration.clock.runFor(60000);
   if (await resendButton.isHidden() || await registration.locator('#resend-timer').isVisible()) {
     failures.push('register.html: resend control did not return after the cooldown elapsed');
   }
