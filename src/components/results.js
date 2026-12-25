@@ -128,11 +128,14 @@ async function init(){
  const resultsUrl=new URL('/api/results',location.origin);
  resultsUrl.searchParams.set('limit','250');
  if(profileId)resultsUrl.searchParams.set('profileId',profileId);
- const [resultData,examData]=await Promise.all([
-  api(resultsUrl.pathname+resultsUrl.search),
-  api('/api/exams')
- ]);
- const names=new Map((examData.exams||[]).map(exam=>[String(exam.code).toUpperCase(),exam.name]));
+ const resultData=await api(resultsUrl.pathname+resultsUrl.search);
+ let names=new Map();
+ try{
+  const examData=await api('/api/exams');
+  names=new Map((examData.exams||[]).map(exam=>[String(exam.code).toUpperCase(),exam.name]));
+ }catch{
+  // Saved results include exam_name; the catalogue is only a fallback for legacy records.
+ }
  records=(resultData.results||[]).map(row=>{
   const examName=row.exam_name||names.get(String(row.examination_code||'').toUpperCase())||String(row.examination_code||'Unknown');
   return {
