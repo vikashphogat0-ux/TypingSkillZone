@@ -41,6 +41,7 @@ const server = http.createServer((request, response) => {
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/login' || pathname === '/admin/login') pathname = '/login.html';
   if (pathname === '/admin') pathname = '/admin.html';
+  if (pathname === '/admin/passages') pathname = '/admin-passages.html';
   if (pathname === '/admin/diagnostics') pathname = '/admin-diagnostics.html';
   const filename = path.resolve(root, `.${pathname}`);
   if (filename !== root && !filename.startsWith(root + path.sep)) {
@@ -226,6 +227,19 @@ try {
       recentResults: [], activity: []
     })
   }));
+  await adminDashboard.route('**/api/admin/exams', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ exams: [{ id: 41, code: 'SMOKE', name: 'Browser Smoke Examination', language: 'English', keyboard: 'QWERTY', duration_minutes: 10 }] })
+  }));
+  await adminDashboard.route('**/api/admin/passages/next-number?examId=41', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ nextNumber: 1 })
+  }));
+  await adminDashboard.route('**/api/admin/passages?limit=500&status=all', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ passages: [] })
+  }));
+  await adminDashboard.route('**/api/admin/passages/groups', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ groups: [] })
+  }));
   const adminErrors = [];
   adminDashboard.on('pageerror', error => adminErrors.push(error.message));
   await adminDashboard.goto(`${baseURL}/admin.html`, { waitUntil: 'load' });
@@ -240,6 +254,23 @@ try {
   if (adminState.name !== 'Smoke Administrator') failures.push(`admin.html: verified administrator identity not rendered (${adminState.name})`);
   if (adminState.passages !== '20' || adminState.exams !== '41') failures.push('admin.html: dashboard counts did not render mocked values');
   if (adminErrors.length) failures.push(`admin.html: authenticated workflow JavaScript errors: ${adminErrors.join(' | ')}`);
+  await adminDashboard.locator('a[href="/admin/passages"]').click();
+  await adminDashboard.waitForURL(url => url.pathname === '/admin/passages', { timeout: 5000 });
+  await adminDashboard.waitForFunction(() => document.body.dataset.adminVerified === 'true' && document.querySelector('#passage-count')?.textContent === '0 of 0 passages', null, { timeout: 5000 });
+  const studioState = await adminDashboard.evaluate(() => ({
+    title: document.title,
+    verified: document.body.dataset.adminVerified,
+    exam: document.querySelector('#passage-exam')?.value,
+    count: document.querySelector('#passage-count')?.textContent,
+    empty: document.querySelector('#passage-table .empty-row')?.textContent,
+    activeNavigation: document.querySelector('.admin-sidebar-nav .nav-link[aria-current="page"]')?.getAttribute('href')
+  }));
+  if (!studioState.title.includes('Passage Studio')) failures.push('admin/passages: Passage Studio document title did not load');
+  if (studioState.verified !== 'true') failures.push('admin/passages: administrator verification did not persist across navigation');
+  if (studioState.exam !== '41') failures.push('admin/passages: examination selector did not load authenticated exam data');
+  if (studioState.count !== '0 of 0 passages' || !studioState.empty?.includes('No passages')) failures.push('admin/passages: passage library did not render the empty-state fixture');
+  if (studioState.activeNavigation !== '/admin/passages') failures.push('admin/passages: Passage Studio navigation item is not active');
+  if (adminErrors.length) failures.push(`admin/passages: authenticated workflow JavaScript errors: ${adminErrors.join(' | ')}`);
   await adminDashboard.close();
 
   // A privileged account must not remain in the student workspace.
