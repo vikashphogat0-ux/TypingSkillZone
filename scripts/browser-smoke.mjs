@@ -397,6 +397,7 @@ try {
 
   // Registration validation must reject incomplete input before any API request.
   const registration = await browser.newPage();
+  registration.clock.install();
   const registrationRequests = [];
   registration.on('pageerror', error => failures.push('register.html: JavaScript error during validation test: ' + error.message));
   registration.on('request', request => {
@@ -498,6 +499,35 @@ try {
     || rejectedOTP.otpValues.some(Boolean)) {
     failures.push('register.html: rejected OTP did not preserve an unauthenticated state and clear the code (' + JSON.stringify(rejectedOTP) + ')');
   }
+  // Resend must recover from API failures and enforce a fresh 60-second cooldown.
+  await registration.clock.fastForward(60000);
+  const resendButton = registration.locator('#resend-code');
+  if (await resendButton.isHidden()) failures.push('register.html: resend control did not become available after its initial cooldown');
+  await registration.route('**/api/auth/resend-verification', route => route.fulfill({
+    status: 429, contentType: 'application/json',
+    body: JSON.stringify({ error: 'Please wait before requesting another code' })
+  }));
+  await resendButton.click();
+  await registration.locator('#otp-error').waitFor({ state: 'visible', timeout: 3000 });
+  if (await resendButton.isDisabled() || await resendButton.isHidden()
+    || !(await registration.locator('#otp-error').textContent()).includes('Please wait before requesting another code')) {
+    failures.push('register.html: failed resend did not restore the resend control and display the API error');
+  }
+  await registration.unroute('**/api/auth/resend-verification');
+  await registration.route('**/api/auth/resend-verification', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ success: true })
+  }));
+  await resendButton.click();
+  if (await resendButton.isVisible() || await registration.locator('#resend-timer').isHidden()
+    || await registration.locator('#timer-count').textContent() !== '60') {
+    failures.push('register.html: successful resend did not start a fresh 60-second cooldown');
+  }
+  await registration.clock.fastForward(60000);
+  if (await resendButton.isHidden() || await registration.locator('#resend-timer').isVisible()) {
+    failures.push('register.html: resend control did not return after the cooldown elapsed');
+  }
+  await registration.unroute('**/api/auth/resend-verification');
+
   await registration.unroute('**/api/auth/verify-email');
   await registration.route('**/api/auth/verify-email', route => route.fulfill({
     status: 200, contentType: 'application/json',
