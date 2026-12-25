@@ -29,7 +29,12 @@ function fakeDb(options = {}) {
             return options.currentSession === null ? null : (options.currentSession || {
               id: 99, status: 'active', attempt_mode: 'practice',
               typing_started_at: '2026-12-08 10:00:00', code: 'DELHI_POLICE_HCM_EN',
-              input_mode: 'paper-to-screen', profile_configuration: '{}', duration_minutes: 10
+              input_mode: 'paper-to-screen', profile_configuration: '{}', duration_minutes: 10,
+              attempt_rules_snapshot: JSON.stringify({
+                snapshot_version: 1, code: 'DELHI_POLICE_HCM_EN', duration_minutes: 10,
+                evaluation_mode: 'character', error_penalty: 1, max_errors: null,
+                passing_wpm: 0, passing_accuracy: 0, profile_configuration: '{}'
+              })
             });
           }
           if (sql.includes('SELECT sp.id, sp.exam_id, sp.plan, e.code FROM student_profiles')) {

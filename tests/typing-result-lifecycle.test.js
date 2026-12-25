@@ -400,6 +400,20 @@ test('active attempt can complete from its immutable snapshot after its passage 
   assert.match(lookup.sql, /p\.id IS NULL/);
 });
 
+test('active attempts with malformed immutable rule snapshots cannot be completed', async () => {
+  const db = lifecycleDb();
+  db.state.session.attempt_rules_snapshot = '{malformed';
+  const response = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({ typedText, status: 'completed' })
+  }, db);
+  assert.equal(response.status, 409);
+  const body = await response.json();
+  assert.equal(body.code, 'ATTEMPT_RULES_SNAPSHOT_INVALID');
+  assert.equal(db.state.session.status, 'active');
+  assert.equal(db.state.session.ended_at, undefined);
+});
+
 test('session endpoint rejects client-supplied score fields', async () => {
   const db = lifecycleDb();
   const response = await authorizedRequest('/api/practice/sessions/41', {
