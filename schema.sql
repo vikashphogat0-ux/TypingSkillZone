@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS practice_sessions (
   accuracy REAL DEFAULT 0,
   total_errors INTEGER DEFAULT 0,
   typed_text TEXT,
+  reference_text_snapshot TEXT,
   input_metrics TEXT,
   started_at TEXT NOT NULL,
   last_activity_at TEXT,

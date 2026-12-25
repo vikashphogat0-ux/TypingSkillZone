@@ -6,8 +6,11 @@ const migration = readFileSync(new URL('../migrations/0034_attempt_rule_snapshot
 const resultConstraintMigration = readFileSync(new URL('../migrations/0035_unique_result_per_practice_session.sql', import.meta.url), 'utf8');
 
 test('attempt snapshot migration adds immutable passage and examination rule fields', () => {
-  assert.match(migration, /ADD COLUMN reference_text_snapshot TEXT/i);
   assert.match(migration, /ADD COLUMN passage_language_snapshot TEXT/i);
+  assert.match(migration, /ADD COLUMN attempt_rules_snapshot TEXT/i);
+  assert.doesNotMatch(migration, /ADD COLUMN reference_text_snapshot/i);
+  const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
+  assert.match(schema, /reference_text_snapshot TEXT/i);
   assert.match(migration, /ADD COLUMN attempt_rules_snapshot TEXT/i);
 });
 
