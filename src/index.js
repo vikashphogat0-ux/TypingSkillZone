@@ -2062,7 +2062,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const data = c.req.valid('json');
 
   const profile = await db.prepare(
-    "SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code, e.language AS exam_language, e.profile_configuration FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
+    "SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code, e.name AS exam_name, e.language AS exam_language, e.input_mode, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
   ).bind(data.examProfileId, userId).first();
   if (!profile || !isApprovedExamProfileCode(profile.exam_code)) return c.json({ error: 'Active approved examination profile not found.' }, 404);
 
@@ -2076,10 +2076,24 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const nativeExamConfig = getNativeExamProfile(profile);
   const attemptMode = data.attemptMode === 'mock' ? 'mock' : 'exam';
 
-  // Recheck publication in the INSERT itself to close the delete race.
+  const attemptRulesSnapshot = {
+    code: String(profile.exam_code).toUpperCase(),
+    exam_name: profile.exam_name || null,
+    exam_language: profile.exam_language || passage.language,
+    input_mode: profile.input_mode || null,
+    profile_configuration: profile.profile_configuration || '{}',
+    duration_minutes: Number(profile.duration_minutes) || null,
+    evaluation_mode: profile.evaluation_mode || null,
+    error_penalty: profile.error_penalty ?? 1,
+    max_errors: profile.max_errors ?? null,
+    passing_wpm: profile.passing_wpm ?? 0,
+    passing_accuracy: profile.passing_accuracy ?? 0
+  };
+  // Store the exact passage and examination rules selected for this attempt.
+  // The SELECT captures passage text atomically with session creation.
   const inserted = await db.prepare(
-    "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, attempt_mode, typing_started_at, status) SELECT ?, ?, p.id, p.passage_number, datetime('now'), ?, NULL, 'active' FROM passages p WHERE p.id = ? AND p.exam_id = ? AND p.passage_number = ? AND p.status = 'published'"
-  ).bind(userId, data.examProfileId, attemptMode, data.passageId, profile.exam_id, data.passageNumber).run();
+    "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, attempt_mode, typing_started_at, status, reference_text_snapshot, passage_language_snapshot, attempt_rules_snapshot) SELECT ?, ?, p.id, p.passage_number, datetime('now'), ?, NULL, 'active', p.content, p.language, ? FROM passages p WHERE p.id = ? AND p.exam_id = ? AND p.passage_number = ? AND p.status = 'published'"
+  ).bind(userId, data.examProfileId, attemptMode, JSON.stringify(attemptRulesSnapshot), data.passageId, profile.exam_id, data.passageNumber).run();
   if (Number(inserted.meta?.changes || 0) !== 1) {
     return c.json({ error: 'Published passage does not belong to the selected examination profile.' }, 404);
   }
@@ -2125,9 +2139,9 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
   }
 
   const data = c.req.valid('json');
-  const currentSession = await db.prepare(
-    "SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, e.code, e.input_mode, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, p.content AS reference_text, p.language AS passage_language FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id JOIN passages p ON p.id = ps.passage_id WHERE ps.id = ? AND ps.student_id = ? AND p.exam_id = sp.exam_id"
-  ).bind(sessionId, userId).first();
+  const currentSession = applyAttemptSnapshot(await db.prepare(
+    "SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, ps.reference_text_snapshot, ps.passage_language_snapshot, ps.attempt_rules_snapshot, e.code, e.input_mode, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, p.content AS reference_text, p.language AS passage_language FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id JOIN passages p ON p.id = ps.passage_id WHERE ps.id = ? AND ps.student_id = ? AND p.exam_id = sp.exam_id"
+  ).bind(sessionId, userId).first());
   if (!currentSession || !isApprovedExamProfileCode(currentSession.code)) return c.json({ error: 'Practice session not found.' }, 404);
   if (currentSession.status !== 'active') return c.json({ error: 'Practice session is already closed.' }, 409);
 
@@ -2274,7 +2288,7 @@ app.get('/api/results', async (c) => {
     return c.json({ error: 'Invalid examination profile filter.' }, 400);
   }
   const rows = await c.get('db').prepare(
-    'SELECT r.*, ps.typed_text, ps.input_metrics, e.code AS exam_code, p.content AS reference_text, p.title AS passage_title, e.name AS exam_name, e.language AS exam_language, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, e.profile_configuration ' +
+    'SELECT r.*, ps.typed_text, ps.input_metrics, ps.reference_text_snapshot, ps.passage_language_snapshot, ps.attempt_rules_snapshot, e.code AS exam_code, p.content AS reference_text, p.title AS passage_title, e.name AS exam_name, e.language AS exam_language, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, e.profile_configuration ' +
     'FROM results r LEFT JOIN practice_sessions ps ON ps.id = r.practice_session_id AND ps.student_id = r.student_id ' +
     'LEFT JOIN passages p ON p.id = r.passage_id LEFT JOIN examinations e ON e.code = r.examination_code ' +
     'WHERE r.student_id = ? AND (? IS NULL OR r.examination_profile_id = ?) ' +
@@ -2301,7 +2315,24 @@ app.get('/api/practice/sessions', async (c) => {
   return c.json({ success: true, sessions: sessions.results || [] });
 });
 
+function applyAttemptSnapshot(record) {
+  if (!record || typeof record !== 'object') return record;
+  let snapshot = record.attempt_rules_snapshot;
+  if (typeof snapshot === 'string') {
+    try { snapshot = JSON.parse(snapshot); } catch { snapshot = {}; }
+  }
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) snapshot = {};
+  return {
+    ...record,
+    ...snapshot,
+    reference_text: record.reference_text_snapshot ?? record.reference_text,
+    passage_language: record.passage_language_snapshot ?? record.passage_language
+  };
+}
+
 function deriveSavedAttemptMetrics(record, referenceText, typedText) {
+  record = applyAttemptSnapshot(record);
+  referenceText = record.reference_text ?? referenceText;
   if (typedText === null || typedText === undefined || referenceText === null || referenceText === undefined) {
     const result = { ...record, typed_text_available: false };
     delete result.typed_text;
@@ -2407,6 +2438,9 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   };
   delete result.typed_text;
   delete result.reference_text;
+  delete result.reference_text_snapshot;
+  delete result.passage_language_snapshot;
+  delete result.attempt_rules_snapshot;
   delete result.input_metrics;
   return {
     result,
@@ -2454,6 +2488,9 @@ app.get('/api/results/:resultId/analysis', async (c) => {
     `SELECT r.*,
             ps.typed_text,
             ps.input_metrics,
+            ps.reference_text_snapshot,
+            ps.passage_language_snapshot,
+            ps.attempt_rules_snapshot,
             p.title AS passage_title,
             p.content AS reference_text,
             p.language AS passage_language,
@@ -2482,7 +2519,7 @@ app.get('/api/results/:resultId/analysis', async (c) => {
   } catch {
     inputMetrics = {};
   }
-  const referenceText = String(record.reference_text || '');
+  const referenceText = String(record.reference_text_snapshot ?? record.reference_text ?? '');
   const typedText = record.typed_text === null || record.typed_text === undefined
     ? null
     : String(record.typed_text);
@@ -2519,9 +2556,9 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   if (!passage || Number(passage.passage_number) !== data.passageNumber) {
     return c.json({ error: 'Passage does not belong to the selected examination profile.' }, 404);
   }
-  const session = await db.prepare(
-    "SELECT ps.id, ps.student_id, ps.exam_profile_id, ps.passage_id, ps.passage_number, ps.status, ps.attempt_mode, ps.typing_started_at, ps.ended_at, ps.typed_text, ps.input_metrics, ps.gross_wpm, ps.net_wpm, ps.accuracy, ps.total_errors, e.code, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, p.content AS reference_text, p.language AS passage_language FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id JOIN passages p ON p.id = ps.passage_id WHERE ps.id = ? AND ps.student_id = ? AND ps.exam_profile_id = ? AND ps.passage_id = ? AND ps.passage_number = ? AND ps.status = 'completed' AND p.status = 'published' AND p.exam_id = sp.exam_id"
-  ).bind(data.sessionId, userId, data.examinationProfileId, data.passageId, data.passageNumber).first();
+  const session = applyAttemptSnapshot(await db.prepare(
+    "SELECT ps.id, ps.student_id, ps.exam_profile_id, ps.passage_id, ps.passage_number, ps.status, ps.attempt_mode, ps.typing_started_at, ps.ended_at, ps.typed_text, ps.input_metrics, ps.reference_text_snapshot, ps.passage_language_snapshot, ps.attempt_rules_snapshot, ps.gross_wpm, ps.net_wpm, ps.accuracy, ps.total_errors, e.code, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, p.content AS reference_text, p.language AS passage_language FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id JOIN passages p ON p.id = ps.passage_id WHERE ps.id = ? AND ps.student_id = ? AND ps.exam_profile_id = ? AND ps.passage_id = ? AND ps.passage_number = ? AND ps.status = 'completed' AND p.status = 'published' AND p.exam_id = sp.exam_id"
+  ).bind(data.sessionId, userId, data.examinationProfileId, data.passageId, data.passageNumber).first());
   if (!session) return c.json({ error: 'A matching completed server-scored session is required to save a result.' }, 409);
   if (!session.typing_started_at || !session.ended_at || typeof session.typed_text !== 'string') {
     return c.json({ error: 'The completed session is missing its server timing or transcript data.' }, 409);

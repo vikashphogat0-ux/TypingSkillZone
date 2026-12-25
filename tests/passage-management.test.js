@@ -26,7 +26,7 @@ function passageDb(options = {}) {
           }
           if (sql.includes('FROM user_sessions WHERE token_id = ?')) return { id: 99 };
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) return state.user;
-          if (sql.includes('SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code')) return options.sessionProfile ?? { id: 5, exam_id: 2, plan: 'free', exam_code: 'UP_POLICE_COMPUTER_OPERATOR_EN', exam_language: 'English', profile_configuration: '{}' };
+          if (sql.includes('SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code')) return options.sessionProfile ?? { id: 5, exam_id: 2, plan: 'free', exam_code: 'UP_POLICE_COMPUTER_OPERATOR_EN', exam_name: 'UP Police Computer Operator', exam_language: 'English', input_mode: 'paper-to-screen', profile_configuration: '{}', duration_minutes: 15, evaluation_mode: 'word', error_penalty: 1, max_errors: null, passing_wpm: 30, passing_accuracy: 90 };
           if (sql.includes('SELECT id, passage_number, content, language, format, formatter_config FROM passages WHERE id = ?')) return Object.hasOwn(options, 'passage') ? options.passage : (options.sessionPassage ?? { id: 10, passage_number: 1, content: 'This passage contains enough text for a meaningful typing practice test.', language: 'English', format: 'continuous', formatter_config: '{}' });
 
           if (sql.includes('SELECT * FROM passage_source_versions WHERE id = ? AND passage_id = ?')) return options.sourceVersion ?? { id: 4, version_number: 1, source_content: 'Restored source text', source_filename: 'old.docx', source_mime_type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', source_sha256: 'old-hash', source_format: 'docx' };
@@ -226,7 +226,10 @@ test('practice session insertion rechecks that its passage remains published', a
   assert.equal(response.status, 404);
   const insert = db.state.inserts.find(entry => entry.sql.includes('INSERT INTO practice_sessions'));
   assert.ok(insert);
-  assert.match(insert.sql, /SELECT .* FROM passages p WHERE .*p\.status = 'published'/);
+  assert.match(insert.sql, /SELECT .*p\.content, p\.language, \? FROM passages p WHERE .*p\.status = 'published'/);
+  const snapshot = JSON.parse(insert.values[3]);
+  assert.equal(snapshot.code, 'UP_POLICE_COMPUTER_OPERATOR_EN');
+  assert.equal(snapshot.duration_minutes, 15);
 });
 
 test('passage deletion archives rather than removes a passage with historical attempts', async () => {

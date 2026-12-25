@@ -19,7 +19,21 @@ function lifecycleDb() {
       status: 'active',
       attempt_mode: 'exam',
       typing_started_at: '2026-12-08 10:00:00',
-      started_at: '2026-12-08 09:59:00'
+      started_at: '2026-12-08 09:59:00',
+      reference_text_snapshot: referenceText,
+      passage_language_snapshot: 'English',
+      reference_text: 'Administrator changed this passage after the candidate started.',
+      attempt_rules_snapshot: JSON.stringify({
+        code: 'DELHI_POLICE_HCM_EN',
+        profile_configuration: JSON.stringify({ delhi_police_hcm_config: { minimumNetWpm: 30 } }),
+        duration_minutes: 10,
+        evaluation_mode: 'word',
+        error_penalty: 1,
+        max_errors: null,
+        passing_wpm: 0,
+        passing_accuracy: 0,
+        input_mode: 'paper-to-screen'
+      })
     },
     result: null
   };
@@ -50,14 +64,17 @@ function lifecycleDb() {
               typed_text: state.session.typed_text || null,
               code: 'DELHI_POLICE_HCM_EN',
               input_mode: 'paper-to-screen',
-              profile_configuration: '{}',
-              duration_minutes: 10,
+              profile_configuration: JSON.stringify({ delhi_police_hcm_config: { minimumNetWpm: 45 } }),
+              duration_minutes: 5,
               evaluation_mode: 'word',
               error_penalty: 1,
               max_errors: null,
               passing_wpm: 0,
               passing_accuracy: 0,
-              reference_text: referenceText,
+              reference_text: state.session.reference_text,
+              reference_text_snapshot: state.session.reference_text_snapshot,
+              passage_language_snapshot: state.session.passage_language_snapshot,
+              attempt_rules_snapshot: state.session.attempt_rules_snapshot,
               passage_language: 'English'
             };
           }
@@ -76,14 +93,17 @@ function lifecycleDb() {
               typed_text: state.session.typed_text,
               input_metrics: state.session.input_metrics,
               code: 'DELHI_POLICE_HCM_EN',
-              profile_configuration: '{}',
-              duration_minutes: 10,
+              profile_configuration: JSON.stringify({ delhi_police_hcm_config: { minimumNetWpm: 45 } }),
+              duration_minutes: 5,
               evaluation_mode: 'character',
               error_penalty: 1,
               max_errors: null,
               passing_wpm: 0,
               passing_accuracy: 0,
-              reference_text: referenceText,
+              reference_text: state.session.reference_text,
+              reference_text_snapshot: state.session.reference_text_snapshot,
+              passage_language_snapshot: state.session.passage_language_snapshot,
+              attempt_rules_snapshot: state.session.attempt_rules_snapshot,
               passage_language: 'English'
             };
           }
@@ -116,7 +136,10 @@ function lifecycleDb() {
               typed_text: state.session.typed_text,
               input_metrics: state.session.input_metrics,
               passage_title: 'Integration fixture',
-              reference_text: referenceText,
+              reference_text: state.session.reference_text,
+              reference_text_snapshot: state.session.reference_text_snapshot,
+              passage_language_snapshot: state.session.passage_language_snapshot,
+              attempt_rules_snapshot: state.session.attempt_rules_snapshot,
               passage_language: 'English',
               exam_name: 'Test Exam',
               exam_language: 'English',
@@ -288,6 +311,7 @@ test('completed typing session persists its transcript and saved result report r
   assert.ok(historyBody.results[0].gross_wpm > 30);
   assert.ok(historyBody.results[0].net_wpm > 30);
   assert.equal(historyBody.results[0].total_errors, 1);
+  assert.equal(historyBody.results[0].minimum_net_wpm, 30);
   assert.equal(historyBody.results[0].qualification, 'Qualified');
   assert.equal(historyBody.results[0].time_taken, 600);
   assert.equal(Object.hasOwn(historyBody.results[0], 'typed_text'), false);
@@ -308,6 +332,8 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(reportBody.metrics.qualified, true);
   assert.equal(reportBody.analysis.summary.fullMistakes + reportBody.analysis.summary.halfMistakes, 1);
   assert.equal(reportBody.typedText, typedText);
+  assert.equal(reportBody.referenceText, referenceText);
+  assert.equal(reportBody.metrics.minimumNetWPM, 30);
   assert.equal(reportBody.inputMetrics.attemptMode, 'exam');
 });
 
