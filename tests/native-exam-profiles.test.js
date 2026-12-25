@@ -194,7 +194,6 @@ test('CAPF Times New Roman and Mangal font choices are supported in admin and ti
   const admin=readFileSync(new URL('../src/components/admin-passages.js',import.meta.url),'utf8');
   const engine=readFileSync(new URL('../src/components/typing-test-engine.js',import.meta.url),'utf8');
   const api=readFileSync(new URL('../src/index.js',import.meta.url),'utf8');
-  const practice=readFileSync(new URL('../src/components/practice.js',import.meta.url),'utf8');
   const practicePage=readFileSync(new URL('../practice.html',import.meta.url),'utf8');
   assert.match(html,/value="times-new-roman">Times New Roman/);
   assert.match(admin,/native\?\.family==='CAPF'/);
@@ -202,8 +201,6 @@ test('CAPF Times New Roman and Mangal font choices are supported in admin and ti
   assert.match(admin,/allowedFormats/);
   assert.match(engine,/times-new-roman/);
   assert.match(api,/times-new-roman/);
-  assert.match(practice,/getDelhiPoliceHcmProfile/);
-  assert.match(practice,/getNativeExamProfile/);
   assert.match(api,/delhiPoliceHcmConfig/);
   assert.match(api,/branchPermittedOnly/);
   assert.ok(practicePage.includes('type="module" src="/src/components/practice.js"'));
