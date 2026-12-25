@@ -65,6 +65,7 @@ function passageDb(options = {}) {
           return { meta: { changes: 1, last_row_id: 10 } };
         },
         async all() {
+          if (sql.includes('SELECT p.id, p.content, p.format, p.formatter_config') && sql.includes('FROM passages p JOIN examinations e')) return { results: options.bulkPassages || [] };
           if (sql.includes('SELECT id FROM users WHERE id IN')) return { results: this.values.map(id => ({ id })) };
           if (sql.includes('GROUP BY role')) return { results: [{ role: 'ADMIN', user_count: 1 }, { role: 'USER', user_count: 2 }] };
           return { results: [] };
@@ -541,4 +542,41 @@ test('admin passage update rejects a past publication timestamp', async () => {
   }, db);
   assert.equal(response.status, 400);
   assert.equal(db.state.statements.some(entry => entry.sql.startsWith('UPDATE passages SET')), false);
+});
+
+
+test('bulk passage status rejects missing passage IDs without changing any records', async () => {
+  const db = passageDb({ bulkPassages: [{ id: 10, content: 'A sufficiently long passage for the bulk status regression test.', format: 'continuous' }] });
+  const response = await request('/api/admin/passages/bulk-status', {
+    method: 'POST',
+    body: JSON.stringify({ passageIds: [10, 11], status: 'archived' })
+  }, db);
+  assert.equal(response.status, 404);
+  const payload = await response.json();
+  assert.deepEqual(payload.missing, [11]);
+  assert.equal(db.state.statements.some(item => item.sql.startsWith('UPDATE passages SET status =')), false);
+});
+
+test('bulk passage status rejects duplicate passage IDs', async () => {
+  const db = passageDb();
+  const response = await request('/api/admin/passages/bulk-status', {
+    method: 'POST',
+    body: JSON.stringify({ passageIds: [10, 10], status: 'archived' })
+  }, db);
+  assert.equal(response.status, 400);
+  assert.equal(db.state.statements.some(item => item.sql.startsWith('UPDATE passages SET status =')), false);
+});
+
+test('bulk passage status updates all validated passages in one database update', async () => {
+  const db = passageDb({ bulkPassages: [
+    { id: 10, content: 'A sufficiently long passage for the bulk status regression test.', format: 'continuous' },
+    { id: 11, content: 'Another sufficiently long passage for the bulk status regression test.', format: 'continuous' }
+  ] });
+  const response = await request('/api/admin/passages/bulk-status', {
+    method: 'POST',
+    body: JSON.stringify({ passageIds: [10, 11], status: 'archived' })
+  }, db);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { success: true, updated: 2 });
+  assert.equal(db.state.statements.filter(item => item.sql.startsWith('UPDATE passages SET status =')).length, 1);
 });

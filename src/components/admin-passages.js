@@ -660,8 +660,8 @@ async function saveAssignments(){
 }
 async function bulkStatus(){
  const ids=[...selected];if(!ids.length)return;const status=$('#bulk-status').value;
- if(status==='published'){for(const id of ids)await api('/api/admin/passages/'+id+'/publish',{method:'POST'});}
- else await api('/api/admin/passages/bulk-status',{method:'POST',body:JSON.stringify({passageIds:ids,status})});
+ const result=await api('/api/admin/passages/bulk-status',{method:'POST',body:JSON.stringify({passageIds:ids,status})});
+ if(Number(result.updated)!==ids.length)throw new Error('Only '+Number(result.updated||0)+' of '+ids.length+' selected passages were updated. Refresh the library and verify each passage.');
  selected.clear();msg(ids.length+' passages updated.','success');await loadLibrary();
 }
 async function loadGroups(){

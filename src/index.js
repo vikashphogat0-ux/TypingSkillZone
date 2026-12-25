@@ -353,7 +353,10 @@ const passageAssignmentSchema = z.object({
 const passageBulkStatusSchema = z.object({
   passageIds: z.array(z.number().int().positive()).min(1).max(100),
   status: z.enum(['draft','published','archived'])
-}).strict();
+}).strict().refine(
+  (data) => new Set(data.passageIds).size === data.passageIds.length,
+  { message: 'Passage IDs must be unique.' }
+);
 
 const studentGroupSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -1460,16 +1463,25 @@ app.post('/api/admin/passages/bulk-status', authMiddleware, adminMiddleware, zVa
   const db = c.get('db');
   const { passageIds, status } = c.req.valid('json');
   const placeholders = passageIds.map(() => '?').join(',');
+  const selected = await db.prepare(
+    'SELECT p.id, p.content, p.format, p.formatter_config, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id IN (' + placeholders + ')'
+  ).bind(...passageIds).all();
+  const passages = selected.results || [];
+  if (passages.length !== passageIds.length) {
+    const foundIds = new Set(passages.map(p => Number(p.id)));
+    const missing = passageIds.filter(id => !foundIds.has(id));
+    return c.json({ error: 'One or more selected passages could not be found. No passages were updated.', missing }, 404);
+  }
   if (status === 'published') {
-    const selected = await db.prepare('SELECT p.id, p.content, p.format, p.formatter_config, e.code AS exam_code, e.profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id IN (' + placeholders + ')').bind(...passageIds).all();
-    const rejected = (selected.results || []).map(p => ({ passageId: Number(p.id), error: validateExamPassageRules({ code: p.exam_code, profile_configuration: p.profile_configuration }, p.content, p.format, p.formatter_config) })).filter(item => item.error);
+    const rejected = passages.map(p => ({ passageId: Number(p.id), error: validateExamPassageRules({ code: p.exam_code, profile_configuration: p.profile_configuration }, p.content, p.format, p.formatter_config) })).filter(item => item.error);
     if (rejected.length) return c.json({ error: 'One or more examination passages do not meet their profile requirements.', rejected }, 400);
   }
   const publishedAt = status === 'published' ? ", published_at = COALESCE(published_at, datetime('now')), scheduled_at = NULL" : ", scheduled_at = NULL";
   const result = await db.prepare(
     "UPDATE passages SET status = ?, updated_at = datetime('now')" + publishedAt + " WHERE id IN (" + placeholders + ")"
   ).bind(status, ...passageIds).run();
-  return c.json({ success: true, updated: result.meta?.changes || 0 });
+  const updated = Number(result.meta?.changes || 0);
+  return c.json({ success: updated === passageIds.length, updated });
 });
 
 app.post('/api/admin/passages/bulk-assign', authMiddleware, adminMiddleware, zValidator('json', passageBulkAssignmentSchema), async (c) => {
