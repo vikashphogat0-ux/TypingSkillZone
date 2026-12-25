@@ -2077,6 +2077,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const attemptMode = data.attemptMode === 'mock' ? 'mock' : 'exam';
 
   const attemptRulesSnapshot = {
+    snapshot_version: 1,
     code: String(profile.exam_code).toUpperCase(),
     exam_name: profile.exam_name || null,
     exam_language: profile.exam_language || passage.language,
@@ -2311,9 +2312,9 @@ app.get('/api/results', async (c) => {
     const typedText = row.typed_text === null || row.typed_text === undefined
       ? null
       : String(row.typed_text);
-    const referenceText = row.reference_text === null || row.reference_text === undefined
+    const referenceText = row.reference_text_snapshot === null || row.reference_text_snapshot === undefined
       ? null
-      : String(row.reference_text);
+      : String(row.reference_text_snapshot);
     const derived = deriveSavedAttemptMetrics(row, referenceText, typedText);
     return derived.result;
   });
@@ -2328,26 +2329,74 @@ app.get('/api/practice/sessions', async (c) => {
   return c.json({ success: true, sessions: sessions.results || [] });
 });
 
-function applyAttemptSnapshot(record) {
-  if (!record || typeof record !== 'object') return record;
+function readAttemptRulesSnapshot(record) {
+  if (!record || typeof record !== 'object') return { status: 'legacy_unverified', snapshot: null };
   let snapshot = record.attempt_rules_snapshot;
   if (typeof snapshot === 'string') {
-    try { snapshot = JSON.parse(snapshot); } catch { snapshot = {}; }
+    try { snapshot = JSON.parse(snapshot); } catch { return { status: 'snapshot_invalid', snapshot: null }; }
   }
-  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) snapshot = {};
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+    return { status: snapshot == null ? 'legacy_unverified' : 'snapshot_invalid', snapshot: null };
+  }
+  const configuration = snapshot.profile_configuration;
+  let parsedConfiguration = configuration;
+  if (typeof configuration === 'string') {
+    try { parsedConfiguration = JSON.parse(configuration); } catch {
+      return { status: 'snapshot_invalid', snapshot: null };
+    }
+  }
+  const valid = (snapshot.snapshot_version == null || snapshot.snapshot_version === 1)
+    && typeof snapshot.code === 'string' && snapshot.code.trim().length > 0
+    && Number.isFinite(Number(snapshot.duration_minutes)) && Number(snapshot.duration_minutes) > 0
+    && ['character', 'word'].includes(snapshot.evaluation_mode)
+    && Number.isFinite(Number(snapshot.error_penalty))
+    && (snapshot.max_errors == null || Number.isFinite(Number(snapshot.max_errors)))
+    && Number.isFinite(Number(snapshot.passing_wpm))
+    && Number.isFinite(Number(snapshot.passing_accuracy))
+    && parsedConfiguration && typeof parsedConfiguration === 'object' && !Array.isArray(parsedConfiguration);
+  if (!valid) return { status: 'snapshot_invalid', snapshot: null };
+  return { status: 'verified', snapshot: { ...snapshot, profile_configuration: parsedConfiguration } };
+}
+
+function applyAttemptSnapshot(record) {
+  if (!record || typeof record !== 'object') return record;
+  const integrity = readAttemptRulesSnapshot(record);
+  if (integrity.status !== 'verified') {
+    return { ...record, historical_integrity: integrity.status };
+  }
   return {
     ...record,
-    ...snapshot,
-    reference_text: record.reference_text_snapshot ?? record.reference_text,
+    ...integrity.snapshot,
+    historical_integrity: 'verified',
+    reference_text: record.reference_text_snapshot,
     passage_language: record.passage_language_snapshot ?? record.passage_language
   };
 }
 
 function deriveSavedAttemptMetrics(record, referenceText, typedText) {
+  const integrity = readAttemptRulesSnapshot(record);
   record = applyAttemptSnapshot(record);
-  referenceText = record.reference_text ?? referenceText;
-  if (typedText === null || typedText === undefined || referenceText === null || referenceText === undefined) {
-    const result = { ...record, typed_text_available: false };
+  referenceText = record.reference_text_snapshot;
+  if (integrity.status !== 'verified' || typeof referenceText !== 'string' || !referenceText.trim()) {
+    const result = {
+      ...record,
+      historical_integrity: integrity.status === 'snapshot_invalid' ? 'snapshot_invalid' : 'legacy_unverified',
+      historical_integrity_reason: integrity.status !== 'verified'
+        ? 'The original exam-rule snapshot is missing or invalid.'
+        : 'The original passage snapshot is missing.',
+      reconstruction_available: false,
+      typed_text_available: false
+    };
+    delete result.typed_text;
+    delete result.reference_text;
+    delete result.reference_text_snapshot;
+    delete result.passage_language_snapshot;
+    delete result.attempt_rules_snapshot;
+    delete result.input_metrics;
+    return { result, analysis: null, score: null, metrics: null };
+  }
+  if (typedText === null || typedText === undefined) {
+    const result = { ...record, historical_integrity: 'verified', reconstruction_available: false, typed_text_available: false };
     delete result.typed_text;
     delete result.reference_text;
     delete result.input_metrics;
@@ -2407,6 +2456,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const keystrokes = countKeystrokes(transcript);
   const result = {
     ...record,
+    historical_integrity: 'verified',
+    reconstruction_available: true,
     stored_gross_wpm: record.gross_wpm,
     stored_net_wpm: record.net_wpm,
     stored_accuracy: record.accuracy,
@@ -2532,7 +2583,7 @@ app.get('/api/results/:resultId/analysis', async (c) => {
   } catch {
     inputMetrics = {};
   }
-  const savedReference = record.reference_text_snapshot ?? record.reference_text ?? null;
+  const savedReference = record.reference_text_snapshot ?? null;
   const referenceText = savedReference === null || savedReference === undefined
     ? null
     : String(savedReference);
