@@ -41,3 +41,15 @@ test('Delhi Police HCM exam detail identifies marks-bearing qualification withou
   assert.match(detail, /delhiPoliceHcm \? 'Marks-bearing qualification'/);
   assert.match(detail, /Number\(exam\.passing_accuracy\) > 0/);
 });
+
+test('dashboard keeps saved results visible when the public exam catalogue is unavailable', async () => {
+  const dashboard = await read('src/components/dashboard.js');
+  assert.match(dashboard, /Promise\.allSettled\(\[/);
+  assert.match(dashboard, /apiGet\('\/api\/results\?limit=100'\)/);
+  assert.match(dashboard, /result\.exam_name \|\| examByCode\.get\(code\)\?\.name/);
+  assert.match(dashboard, /profile\.exam_name \|\| profile\.exam_code/);
+  assert.match(dashboard, /examState\.status === 'rejected'/);
+  assert.match(dashboard, /Available account and practice data are still shown/);
+  assert.doesNotMatch(dashboard, /Add an examination profile/);
+  assert.match(dashboard, /Choose an examination to begin/);
+});
