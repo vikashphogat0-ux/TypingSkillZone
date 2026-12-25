@@ -1660,6 +1660,14 @@ app.delete('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zV
   const passageId = Number(c.req.param('passageId'));
   if (!Number.isSafeInteger(passageId) || passageId <= 0) return c.json({ error: 'Invalid passage ID.' }, 400);
   const db = c.get('db');
+  // Delete only when no attempt references exist at the instant of deletion.
+  // Session creation revalidates publication in its INSERT SELECT.
+  const deleted = await db.prepare(
+    'DELETE FROM passages WHERE id = ? AND NOT EXISTS (SELECT 1 FROM results WHERE passage_id = ?) AND NOT EXISTS (SELECT 1 FROM practice_sessions WHERE passage_id = ?)'
+  ).bind(passageId, passageId, passageId).run();
+  if (Number(deleted.meta?.changes || 0) === 1) {
+    return c.json({ success: true, deleted: true });
+  }
   const passage = await db.prepare('SELECT id FROM passages WHERE id = ?').bind(passageId).first();
   if (!passage) return c.json({ error: 'Passage not found.' }, 404);
   const refs = await db.prepare(
@@ -1669,8 +1677,7 @@ app.delete('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zV
     await db.prepare("UPDATE passages SET status = 'archived', scheduled_at = NULL, updated_at = datetime('now') WHERE id = ?").bind(passageId).run();
     return c.json({ success: true, archived: true, message: 'Passage has historical attempts and was archived instead of deleted.' });
   }
-  await db.prepare('DELETE FROM passages WHERE id = ?').bind(passageId).run();
-  return c.json({ success: true, deleted: true });
+  return c.json({ error: 'Passage could not be deleted. Reload and try again.' }, 409);
 });
 
 app.post('/api/admin/passages/:passageId/restore-source/:versionId', authMiddleware, adminMiddleware, async (c) => {
@@ -2069,9 +2076,13 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const nativeExamConfig = getNativeExamProfile(profile);
   const attemptMode = data.attemptMode === 'mock' ? 'mock' : 'exam';
 
+  // Recheck publication in the INSERT itself to close the delete race.
   const inserted = await db.prepare(
-    "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, attempt_mode, typing_started_at, status) VALUES (?, ?, ?, ?, datetime('now'), ?, NULL, 'active')"
-  ).bind(userId, data.examProfileId, data.passageId, data.passageNumber, attemptMode).run();
+    "INSERT INTO practice_sessions (student_id, exam_profile_id, passage_id, passage_number, started_at, attempt_mode, typing_started_at, status) SELECT ?, ?, p.id, p.passage_number, datetime('now'), ?, NULL, 'active' FROM passages p WHERE p.id = ? AND p.exam_id = ? AND p.passage_number = ? AND p.status = 'published'"
+  ).bind(userId, data.examProfileId, attemptMode, data.passageId, profile.exam_id, data.passageNumber).run();
+  if (Number(inserted.meta?.changes || 0) !== 1) {
+    return c.json({ error: 'Published passage does not belong to the selected examination profile.' }, 404);
+  }
 
   const session = await db.prepare(
     'SELECT * FROM practice_sessions WHERE id = ? AND student_id = ?'

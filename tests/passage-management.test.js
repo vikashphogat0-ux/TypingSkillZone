@@ -31,6 +31,8 @@ function passageDb(options = {}) {
           if (sql.includes('SELECT id FROM examinations WHERE id = ?')) return { id: this.values[0] };
           if (sql.includes('SELECT id FROM institutes WHERE id = ?')) return { id: this.values[0] };
           if (sql.includes('SELECT MAX(passage_number) AS last_number')) return options.lastNumber ?? { last_number: 0 };
+          if (sql.includes('SELECT id FROM passages WHERE id = ?')) return options.passageExists === false ? null : { id: 10 };
+          if (sql.includes('SELECT (SELECT COUNT(*) FROM results WHERE passage_id = ?)')) return options.refs ?? { results: 0, sessions: 0 };
           if (sql.includes('SELECT id FROM passages WHERE exam_id = ? AND passage_number = ? LIMIT 1')) {
             return (options.occupiedNumbers || []).includes(this.values[1]) ? { id: 900 + this.values[1] } : null;
           }
@@ -61,9 +63,13 @@ function passageDb(options = {}) {
             throw new Error('Simulated passage insert failure');
           }
           if (sql.startsWith('UPDATE passages SET status =')) return { meta: { changes: options.bulkChanges ?? 1 } };
+          if (sql.startsWith('DELETE FROM passages WHERE id = ? AND NOT EXISTS')) return { meta: { changes: options.deleteChanges ?? 1 } };
+          if (sql.includes('INSERT INTO practice_sessions')) {
+            state.inserts.push({ sql, values: this.values });
+            return { meta: { changes: options.sessionInsertChanges ?? 1, last_row_id: 10 } };
+          }
           if (sql.includes('INSERT INTO institute_memberships')) state.inserts.push({ sql, values: this.values });
-          if (sql.includes('INSERT INTO passages') || sql.includes('INSERT INTO practice_sessions') ||
-              sql.includes('passage_source_versions')) state.inserts.push({ sql, values: this.values });
+          if (sql.includes('INSERT INTO passages') || sql.includes('passage_source_versions')) state.inserts.push({ sql, values: this.values });
           return { meta: { changes: 1, last_row_id: 10 } };
         },
         async all() {
@@ -206,6 +212,39 @@ test('practice session creation rejects a passage that is not published for the 
   }, db);
   assert.equal(response.status, 404);
   assert.equal(db.state.inserts.length, 0);
+});
+
+test('practice session insertion rechecks that its passage remains published', async () => {
+  const db = passageDb({ sessionInsertChanges: 0 });
+  const response = await request('/api/practice/sessions', {
+    method: 'POST',
+    body: JSON.stringify({ passageId: 10, passageNumber: 1, examProfileId: 5 })
+  }, db);
+  assert.equal(response.status, 404);
+  const insert = db.state.inserts.find(entry => entry.sql.includes('INSERT INTO practice_sessions'));
+  assert.ok(insert);
+  assert.match(insert.sql, /SELECT .* FROM passages p WHERE .*p\.status = 'published'/);
+});
+
+test('passage deletion archives rather than removes a passage with historical attempts', async () => {
+  const db = passageDb({ deleteChanges: 0, refs: { results: 1, sessions: 0 } });
+  const response = await request('/api/admin/passages/10', {
+    method: 'DELETE',
+    body: JSON.stringify({ confirm: true, reason: 'Retain history' })
+  }, db);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).archived, true);
+  assert.ok(db.state.statements.some(entry => entry.sql.startsWith('DELETE FROM passages WHERE id = ? AND NOT EXISTS')));
+});
+
+test('passage deletion removes a passage only when no attempts reference it', async () => {
+  const db = passageDb({ deleteChanges: 1 });
+  const response = await request('/api/admin/passages/10', {
+    method: 'DELETE',
+    body: JSON.stringify({ confirm: true })
+  }, db);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).deleted, true);
 });
 
 test('student passage listing requires an owned active examination profile', async () => {
