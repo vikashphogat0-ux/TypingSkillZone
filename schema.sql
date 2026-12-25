@@ -99,6 +99,9 @@ CREATE TABLE IF NOT EXISTS results (
   FOREIGN KEY (examination_profile_id) REFERENCES student_profiles(id)
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_results_practice_session_unique
+  ON results(practice_session_id) WHERE practice_session_id IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS institutes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,

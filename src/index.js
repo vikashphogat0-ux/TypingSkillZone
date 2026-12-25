@@ -2586,7 +2586,7 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   const score = derived.score;
   const source = ['exam', 'mock', 'practice'].includes(session.attempt_mode) ? session.attempt_mode : 'practice';
   const inserted = await db.prepare(
-    "INSERT INTO results (student_id, examination_profile_id, examination_code, passage_id, passage_number, gross_wpm, net_wpm, accuracy, total_errors, qualification, time_taken, source, practice_session_id, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now') WHERE NOT EXISTS (SELECT 1 FROM results WHERE practice_session_id = ? AND student_id = ?)"
+    "INSERT OR IGNORE INTO results (student_id, examination_profile_id, examination_code, passage_id, passage_number, gross_wpm, net_wpm, accuracy, total_errors, qualification, time_taken, source, practice_session_id, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now') WHERE NOT EXISTS (SELECT 1 FROM results WHERE practice_session_id = ? AND student_id = ?)"
   ).bind(
     userId, data.examinationProfileId, String(profile.code).toUpperCase(), data.passageId,
     data.passageNumber, score.grossWPM, score.netWPM, score.accuracy, score.errorCount,

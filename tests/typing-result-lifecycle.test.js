@@ -171,7 +171,7 @@ function lifecycleDb() {
             state.session.ended_at = '2026-12-08 10:10:00';
             return { meta: { changes: 1 } };
           }
-          if (sql.includes('INSERT INTO results')) {
+          if (sql.includes('INTO results (student_id')) {
             const [studentId, profileId, code, passageId, passageNumber, grossWpm, netWpm,
               accuracy, errors, qualification, timeTaken, source, sessionId] = this.values;
             state.result = {
@@ -306,6 +306,9 @@ test('completed typing session persists its transcript and saved result report r
   assert.ok(profileQuery);
   assert.doesNotMatch(profileQuery.sql, /sp\.status = 'active'|e\.status = 'active'/);
   assert.equal(db.state.result.qualification, 'Qualified');
+  const resultInsert = db.state.statements.find(entry => entry.sql.includes('INTO results (student_id'));
+  assert.ok(resultInsert);
+  assert.match(resultInsert.sql, /^INSERT OR IGNORE INTO results/);
 
   const history = await authorizedRequest('/api/results?limit=250', { method: 'GET' }, db);
   assert.equal(history.status, 200);
