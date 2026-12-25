@@ -1997,7 +1997,7 @@ app.post('/api/student/profiles/ensure', zValidator('json', z.object({ examId: z
     const nativeExamConfig = getNativeExamProfile(exam);
     const defaultKeyboard = nativeExamConfig?.defaultKeyboard || aiimsConfig?.keyboardOptions?.[0]?.replace(/ \(branch-permitted only\)$/i, '') || upPoliceConfig?.defaultKeyboard || upPoliceConfig?.keyboardOptions?.[0] || exam.keyboard;
     if (defaultKeyboard.toLowerCase() === 'kruti dev 010') {
-      return c.json({ error: 'Kruti Dev 010 requires explicit branch-permission confirmation. Add this profile through the keyboard selection form.' }, 409);
+      return c.json({ error: 'This examination’s default keyboard requires confirmation from the relevant exam branch or authority. Contact the examination authority before starting practice.' }, 409);
     }
     const inserted = await db.prepare("INSERT INTO student_profiles (user_id, exam_id, language, keyboard, priority, progress, status, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 0, 'active', datetime('now'), datetime('now'))").bind(userId, examId, exam.language, defaultKeyboard).run();
     profile = await db.prepare("SELECT * FROM student_profiles WHERE id = ? AND user_id = ?").bind(inserted.meta.last_row_id, userId).first();
