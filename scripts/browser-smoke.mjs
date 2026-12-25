@@ -503,10 +503,12 @@ try {
   await registration.clock.runFor(60000);
   const resendButton = registration.locator('#resend-code');
   if (await resendButton.isHidden()) failures.push('register.html: resend control did not become available after its initial cooldown');
-  await registration.route('**/api/auth/resend-verification', route => route.fulfill({
-    status: 429, contentType: 'application/json',
-    body: JSON.stringify({ error: 'Please wait before requesting another code' })
-  }));
+  let resendFailureIntercepted = false;
+  await registration.route('**/api/auth/resend-verification', route => {
+    resendFailureIntercepted = true;
+    return route.fulfill({ status: 429, contentType: 'application/json',
+      body: JSON.stringify({ error: 'Please wait before requesting another code' }) });
+  });
   await resendButton.click();
   await registration.waitForFunction(() => {
     const error = document.querySelector('#otp-error')?.textContent || '';
@@ -516,12 +518,23 @@ try {
   }, { timeout: 5000 }).catch(() => {});
   if (await resendButton.isDisabled() || await resendButton.isHidden()
     || !(await registration.locator('#otp-error').textContent()).includes('Please wait before requesting another code')) {
-    failures.push('register.html: failed resend did not restore the resend control and display the API error');
+    const resendFailureState = await registration.evaluate(() => ({
+      error: document.querySelector('#otp-error')?.textContent,
+      buttonDisabled: document.querySelector('#resend-code')?.disabled,
+      buttonDisplay: getComputedStyle(document.querySelector('#resend-code')).display,
+      buttonText: document.querySelector('#resend-code')?.textContent,
+      timerDisplay: getComputedStyle(document.querySelector('#resend-timer')).display,
+      timerCount: document.querySelector('#timer-count')?.textContent
+    }));
+    failures.push('register.html: failed resend did not restore the resend control and display the API error ('
+      + JSON.stringify({ intercepted: resendFailureIntercepted, state: resendFailureState }) + ')');
   }
   await registration.unroute('**/api/auth/resend-verification');
-  await registration.route('**/api/auth/resend-verification', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ success: true })
-  }));
+  let resendSuccessIntercepted = false;
+  await registration.route('**/api/auth/resend-verification', route => {
+    resendSuccessIntercepted = true;
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) });
+  });
   await resendButton.click();
   await registration.waitForFunction(() => {
     const button = document.querySelector('#resend-code');
@@ -532,7 +545,15 @@ try {
   }, { timeout: 5000 }).catch(() => {});
   if (await resendButton.isVisible() || await registration.locator('#resend-timer').isHidden()
     || await registration.locator('#timer-count').textContent() !== '60') {
-    failures.push('register.html: successful resend did not start a fresh 60-second cooldown');
+    const resendSuccessState = await registration.evaluate(() => ({
+      buttonDisabled: document.querySelector('#resend-code')?.disabled,
+      buttonDisplay: getComputedStyle(document.querySelector('#resend-code')).display,
+      buttonText: document.querySelector('#resend-code')?.textContent,
+      timerDisplay: getComputedStyle(document.querySelector('#resend-timer')).display,
+      timerCount: document.querySelector('#timer-count')?.textContent
+    }));
+    failures.push('register.html: successful resend did not start a fresh 60-second cooldown ('
+      + JSON.stringify({ intercepted: resendSuccessIntercepted, state: resendSuccessState }) + ')');
   }
   await registration.clock.runFor(60000);
   if (await resendButton.isHidden() || await registration.locator('#resend-timer').isVisible()) {
