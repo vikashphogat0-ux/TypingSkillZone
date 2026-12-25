@@ -31,3 +31,12 @@ test('detailed result report returns to the passage library, not the generic exa
   assert.match(controller, /passagesLink\.href='\/passages\?examCode='/);
   assert.match(controller, /retake\.href='\/test\/'/);
 });
+
+
+test('saved result history uses examination names returned by the results API without a catalogue dependency', async () => {
+  const controller = await read('src/components/results.js');
+  assert.match(controller, /const resultData=await api\(resultsUrl\.pathname\+resultsUrl\.search\)/);
+  assert.match(controller, /row\.exam_name\|\|String\(row\.examination_code\|\|'Unknown'\)/);
+  assert.doesNotMatch(controller, /api\('\/api\/exams'\)/);
+  assert.doesNotMatch(controller, /Promise\.all\(\[\s*api\(resultsUrl/);
+});
