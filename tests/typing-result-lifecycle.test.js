@@ -10,6 +10,7 @@ const typedText = referenceText.replace('word0', 'worx0');
 function lifecycleDb() {
   const state = {
     statements: [],
+    serverNow: '2026-12-08 10:10:00',
     session: {
       id: 41,
       student_id: 7,
@@ -50,6 +51,7 @@ function lifecycleDb() {
           return this;
         },
         async first() {
+          if (sql.includes("SELECT datetime('now') AS server_now")) return { server_now: state.serverNow };
           if (sql.includes('FROM user_sessions WHERE token_id = ?')) return { id: 99 };
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) {
             return { id: 7, role: 'USER', status: 'active' };
@@ -170,7 +172,6 @@ function lifecycleDb() {
               state.session[column] = this.values[index];
             });
             if (columns.includes('status')) state.session.status = this.values[columns.indexOf('status')];
-            state.session.ended_at = '2026-12-08 10:10:00';
             return { meta: { changes: 1 } };
           }
           if (sql.includes('INTO results (student_id')) {
@@ -280,9 +281,12 @@ test('completed typing session persists its transcript and saved result report r
   }, db);
 
   assert.equal(completeSession.status, 200);
+  const completedBody = await completeSession.json();
   assert.equal(db.state.session.status, 'completed');
   assert.equal(db.state.session.typed_text, typedText);
   assert.equal(JSON.parse(db.state.session.input_metrics).attemptMode, 'exam');
+  assert.equal(completedBody.session.ended_at, db.state.serverNow);
+  assert.equal(completedBody.score.time_taken, 600);
 
   const saveResult = await authorizedRequest('/api/results', {
     method: 'POST',
@@ -299,6 +303,7 @@ test('completed typing session persists its transcript and saved result report r
   const savedBody = await saveResult.json();
   assert.equal(savedBody.result.id, 55);
   assert.equal(db.state.result.practice_session_id, 41);
+  assert.equal(db.state.result.time_taken, completedBody.score.time_taken);
   assert.equal(db.state.result.total_errors, 1);
   const resultSessionQuery = db.state.statements.find(entry => entry.sql.includes('ps.status = \'completed\'') && entry.sql.includes('FROM practice_sessions ps JOIN student_profiles'));
   assert.ok(resultSessionQuery);
@@ -385,4 +390,27 @@ test('result endpoint rejects client-supplied metrics and requires a session ref
   }, db);
   assert.equal(response.status, 400);
   assert.equal(db.state.result, null);
+});
+
+test('completion eligibility uses the same D1 clock that is persisted for saved-result scoring', async () => {
+  const db = lifecycleDb();
+  db.state.serverNow = '2026-12-08 10:09:59';
+  const originalNow = Date.now;
+  Date.now = () => Date.parse('2026-12-08T10:10:02Z');
+  let response;
+  try {
+    response = await authorizedRequest('/api/practice/sessions/41', {
+      method: 'PATCH',
+      body: JSON.stringify({ typedText, status: 'completed' })
+    }, db);
+  } finally {
+    Date.now = originalNow;
+  }
+
+  assert.equal(response.status, 409);
+  const body = await response.json();
+  assert.equal(body.reason, 'early-submission-blocked');
+  assert.equal(body.remainingSeconds, 1);
+  assert.equal(db.state.session.status, 'active');
+  assert.equal(db.state.session.ended_at, undefined);
 });
