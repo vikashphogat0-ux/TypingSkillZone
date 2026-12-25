@@ -50,8 +50,9 @@ async function init(){
  }
  const root=$('#result-detail-analysis');
  root.replaceChildren();
- if(!data.analysis||data.typedText===null){
-  showNotice('This historical attempt has no saved typed transcript. Its stored result remains in your history, but a word-by-word report cannot be reconstructed.', 'info');
+ if(!data.analysis||data.typedText===null||data.referenceText===null){
+  const missing = data.typedText===null ? 'typed transcript' : 'reference passage';
+  showNotice('This historical attempt has no saved '+missing+'. Its stored result remains in your history, but a word-by-word report cannot be reconstructed.', 'info');
   const note=document.createElement('p');
   note.className='result-analysis-unavailable';
   note.textContent='No saved transcript is available for this attempt.';

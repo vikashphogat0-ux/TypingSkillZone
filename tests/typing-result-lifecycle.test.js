@@ -351,6 +351,18 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(reportBody.referenceText, referenceText);
   assert.equal(reportBody.metrics.qualified, true);
   assert.equal(reportBody.inputMetrics.attemptMode, 'exam');
+
+  // A deleted passage without an immutable reference snapshot must not be
+  // interpreted as an empty passage in the historical detail endpoint.
+  db.state.session.reference_text_snapshot = null;
+  db.state.session.reference_text = null;
+  const missingReferenceReport = await authorizedRequest('/api/results/55/analysis', { method: 'GET' }, db);
+  assert.equal(missingReferenceReport.status, 200);
+  const missingReferenceBody = await missingReferenceReport.json();
+  assert.equal(missingReferenceBody.referenceText, null);
+  assert.equal(missingReferenceBody.typedText, typedText);
+  assert.equal(missingReferenceBody.analysis, null);
+  assert.equal(missingReferenceBody.result.typed_text_available, false);
 });
 
 test('active attempt can complete from its immutable snapshot after its passage is deleted', async () => {
