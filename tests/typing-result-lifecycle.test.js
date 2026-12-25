@@ -205,8 +205,11 @@ function lifecycleDb() {
                 ...state.result,
                 typed_text: state.session.typed_text,
                 input_metrics: state.session.input_metrics,
+                reference_text_snapshot: state.session.reference_text_snapshot,
+                passage_language_snapshot: state.session.passage_language_snapshot,
+                attempt_rules_snapshot: state.session.attempt_rules_snapshot,
                 passage_title: 'Integration fixture',
-                reference_text: referenceText,
+                reference_text: state.session.reference_text,
                 passage_language: 'English',
                 exam_name: 'Test Exam',
                 exam_language: 'English',
@@ -351,6 +354,23 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(reportBody.referenceText, referenceText);
   assert.equal(reportBody.metrics.qualified, true);
   assert.equal(reportBody.inputMetrics.attemptMode, 'exam');
+
+  // Editing the live passage after an attempt must not change its historical report.
+  db.state.session.reference_text = 'A completely different passage published after this attempt.';
+  const editedPassageReport = await authorizedRequest('/api/results/55/analysis', { method: 'GET' }, db);
+  const editedPassageBody = await editedPassageReport.json();
+  assert.equal(editedPassageBody.referenceText, referenceText);
+  assert.equal(editedPassageBody.result.historical_integrity, 'verified');
+
+  // A malformed rules snapshot must never fall back to the current exam configuration.
+  db.state.session.attempt_rules_snapshot = '{malformed';
+  const invalidSnapshotReport = await authorizedRequest('/api/results/55/analysis', { method: 'GET' }, db);
+  const invalidSnapshotBody = await invalidSnapshotReport.json();
+  assert.equal(invalidSnapshotBody.result.historical_integrity, 'snapshot_invalid');
+  assert.equal(invalidSnapshotBody.result.reconstruction_available, false);
+  assert.equal(invalidSnapshotBody.analysis, null);
+  assert.equal(invalidSnapshotBody.result.gross_wpm, db.state.result.gross_wpm);
+  assert.equal(invalidSnapshotBody.result.net_wpm, db.state.result.net_wpm);
 
   // A deleted passage without an immutable reference snapshot must not be
   // interpreted as an empty passage in the historical detail endpoint.
