@@ -9,7 +9,7 @@ test('dashboard and practice centre open the selected exam passage library by ex
   const practice = await read('src/components/practice.js');
   assert.match(dashboard, /\/passages\?examCode=' \+ encodeURIComponent\(exam\.code\)/);
   assert.match(dashboard, /\/results\?profileId=' \+ encodeURIComponent\(profile\.id\)/);
-  assert.match(practice, /\/passages\?examCode='\+encodeURIComponent\(exam\.code\)/);
+  assert.match(practice, /profile\.exam_code\?\'\/passages\?examCode=\'\+encodeURIComponent\(profile\.exam_code\)/);
   assert.doesNotMatch(dashboard, /\/practice\?profileId=/);
   assert.doesNotMatch(practice, /\/passages\?profileId=/);
 });
