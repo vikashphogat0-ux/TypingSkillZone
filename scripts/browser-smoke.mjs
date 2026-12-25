@@ -254,7 +254,7 @@ try {
   if (adminState.name !== 'Smoke Administrator') failures.push(`admin.html: verified administrator identity not rendered (${adminState.name})`);
   if (adminState.passages !== '20' || adminState.exams !== '41') failures.push('admin.html: dashboard counts did not render mocked values');
   if (adminErrors.length) failures.push(`admin.html: authenticated workflow JavaScript errors: ${adminErrors.join(' | ')}`);
-  await adminDashboard.locator('a[href="/admin/passages"]').click();
+  await adminDashboard.locator('.admin-dashboard-links a[href="/admin/passages"]').click();
   await adminDashboard.waitForURL(url => url.pathname === '/admin/passages', { timeout: 5000 });
   await adminDashboard.waitForFunction(() => document.body.dataset.adminVerified === 'true' && document.querySelector('#passage-count')?.textContent === '0 of 0 passages', null, { timeout: 5000 });
   const studioState = await adminDashboard.evaluate(() => ({
