@@ -343,6 +343,50 @@ try {
   if (adminSessionState.admin !== null) failures.push('admin.html: expired administrator token was not cleared (' + JSON.stringify(adminSessionState) + ')');
   await expiredAdmin.close();
 
+  // Examination catalogue search, language filters, empty state and safe profile rendering.
+  const catalogue = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await catalogue.route('**/api/exams', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ exams: [
+      { id: 41, code: 'SSC_CGL_SMOKE', name: 'SSC CGL Browser Smoke', language: 'English' },
+      { id: 42, code: 'RRB_NTPC_SMOKE', name: 'Railway NTPC Browser Smoke', language: 'Hindi' },
+      { id: 43, code: 'SAFE_RENDER_SMOKE', name: '<img src=x onerror=alert(1)>', language: 'English' }
+    ] })
+  }));
+  const catalogueErrors = [];
+  catalogue.on('pageerror', error => catalogueErrors.push(error.message));
+  await catalogue.goto(`${baseURL}/exams.html`, { waitUntil: 'load' });
+  await catalogue.waitForFunction(() => document.querySelector('#exams-count')?.textContent === '3 active profiles', null, { timeout: 5000 });
+  if (await catalogue.locator('#exam-grid .exam-tile').count() !== 3) failures.push('exams.html: active profile catalogue did not render all API profiles');
+  await catalogue.locator('#exam-search').fill('Railway');
+  if (await catalogue.locator('#exam-grid .exam-tile').count() !== 1
+    || !(await catalogue.locator('#exams-count').textContent()).includes('1 of 3')) {
+    failures.push('exams.html: search did not filter profile names and update the result count');
+  }
+  await catalogue.locator('#exam-search').fill('');
+  await catalogue.locator('#language-filters [data-language="hindi"]').click();
+  if (await catalogue.locator('#exam-grid .exam-tile').count() !== 1
+    || await catalogue.locator('#language-filters [data-language="hindi"]').getAttribute('aria-pressed') !== 'true') {
+    failures.push('exams.html: language filter did not restrict profiles and expose its selected state');
+  }
+  await catalogue.locator('#exam-search').fill('SSC');
+  if (await catalogue.locator('#exam-grid .exam-tile').count() !== 0
+    || await catalogue.locator('#exams-empty').isHidden()) {
+    failures.push('exams.html: combined search and language filters did not expose the empty state');
+  }
+  await catalogue.locator('#reset-exam-filters').click();
+  if (await catalogue.locator('#exam-grid .exam-tile').count() !== 3
+    || await catalogue.locator('#exam-search').inputValue() !== ''
+    || await catalogue.locator('#language-filters [data-language="all"]').getAttribute('aria-pressed') !== 'true') {
+    failures.push('exams.html: clear-filters control did not restore the complete catalogue and selected state');
+  }
+  const unsafeProfile = catalogue.locator('#exam-grid .exam-tile').filter({ hasText: '<img src=x onerror=alert(1)>' });
+  if (await unsafeProfile.count() !== 1 || await unsafeProfile.locator('img').count() !== 0) {
+    failures.push('exams.html: profile names were not rendered as escaped text');
+  }
+  if (catalogueErrors.length) failures.push('exams.html: catalogue interaction JavaScript errors: ' + catalogueErrors.join(' | '));
+  await catalogue.close();
+
   // Exercise representative non-destructive controls.
   const home = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await home.goto(baseURL, { waitUntil: 'domcontentloaded' });
