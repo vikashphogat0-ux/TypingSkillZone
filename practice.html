@@ -31,14 +31,7 @@
 <div class="student-info-banner" id="student-notice" role="status" hidden></div>
 <section class="student-page-heading"><span class="student-eyebrow">STUDENT WORKSPACE</span><h2>Build your typing practice plan</h2><p>Choose an examination profile to see the published passages and test settings for that examination. Your practice history is saved to your account.</p></section>
 <section class="student-panel"><div class="student-panel-header"><h3>Your examination profiles</h3><a href="/exams" class="btn btn-outline btn-sm">Browse exams</a></div><div class="student-panel-body"><div class="student-grid" id="practice-profiles"><div class="student-empty"><h3>Loading profiles</h3><p>Retrieving the examination profiles linked to your account.</p></div></div></div></section>
-<details class="student-panel" id="add-profile-panel"><summary class="student-panel-header" style="cursor:pointer;list-style:none"><h3>Add an examination profile</h3><span class="student-muted">Select an exam and keyboard</span></summary><div class="student-panel-body">
-<form id="add-profile-form"><div class="student-form-grid">
-<div class="student-field student-field-full"><label for="profile-exam">Examination</label><select id="profile-exam" required><option value="">Loading examinations…</option></select></div>
-<div class="student-field"><label for="profile-language">Language</label><input id="profile-language" readonly required></div>
-<div class="student-field"><label for="profile-keyboard">Keyboard layout</label><select id="profile-keyboard" required><option value="">Select keyboard layout</option></select><small id="profile-keyboard-note" class="student-muted"></small><label id="profile-kruti-confirm-wrap" hidden><input id="profile-kruti-confirm" type="checkbox"> My exam branch or authority permits this keyboard layout.</label></div>
-<div class="student-field"><label for="profile-priority">Practice priority</label><select id="profile-priority"><option value="1">High</option><option value="2" selected>Normal</option><option value="3">Low</option></select></div>
-</div><div class="student-form-actions"><button class="btn btn-primary" id="profile-submit" type="submit">Add profile</button></div><p class="student-message" id="profile-message" role="status" aria-live="polite"></p></form>
-</div></details>
+
 </div></main></div>
 <script src="/src/components/student-shell.js" defer></script>
 <script type="module" src="/src/components/practice.js"></script>
