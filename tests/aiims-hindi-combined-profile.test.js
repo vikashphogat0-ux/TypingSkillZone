@@ -30,20 +30,19 @@ test('AIIMS CRE combined Hindi migration stores the combined profile configurati
   assert.match(migration,/\"keyboardOptions\":\[\"Mangal Inscript\",\"Kruti Dev 010 \(branch-permitted only\)\"\]/);
 });
 
-test('student profile UI enforces AIIMS keyboard selection and explicit Kruti branch confirmation', async () => {
+test('AIIMS Hindi keyboard defaults are applied by the automatic profile workflow without exposing manual profile controls', async () => {
   const practice=await readFile(new URL('../src/components/practice.js',import.meta.url),'utf8');
   const markup=await readFile(new URL('../practice.html',import.meta.url),'utf8');
   const api=await readFile(new URL('../src/index.js',import.meta.url),'utf8');
-  assert.match(markup,/<select id=\"profile-keyboard\"/);
-  assert.match(practice,/getAiimsCreProfile/);
-  assert.match(practice,/getDelhiPoliceHcmProfile/);
-  assert.match(practice,/getNativeExamProfile/);
-  assert.match(practice,/branchPermittedOnly/);
-  assert.match(markup,/My exam branch or authority permits this keyboard layout/);
+  const passages=await readFile(new URL('../src/components/passages.js',import.meta.url),'utf8');
+  assert.doesNotMatch(markup,/profile-keyboard|profile-exam|add-profile-form/);
+  assert.doesNotMatch(practice,/getAiimsCreProfile|getDelhiPoliceHcmProfile|getNativeExamProfile|branchPermittedOnly/);
+  assert.match(passages,/\/api\/student\/profiles\/ensure/);
+  assert.match(api,/aiimsConfig\?\.keyboardOptions\?\.\[0\]/);
+  assert.match(api,/if \(defaultKeyboard\.toLowerCase\(\) === 'kruti dev 010'\)/);
   assert.match(api,/data\.krutiDevBranchPermitted !== true/);
   assert.match(api,/relevant exam branch or authority permits it/);
 });
-
 test('AIIMS Hindi selected keyboard is carried into passage and test screens', async () => {
   const passages=await readFile(new URL('../src/components/passages.js',import.meta.url),'utf8');
   const engine=await readFile(new URL('../src/components/typing-test-engine.js',import.meta.url),'utf8');
