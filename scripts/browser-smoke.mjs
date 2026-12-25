@@ -433,6 +433,23 @@ try {
   if (await registration.locator('#password-error').textContent() !== 'Password must be at least 8 characters') {
     failures.push('register.html: weak password did not show inline validation');
   }
+  await registration.locator('#email').fill('invalid-address');
+  await registration.locator('#email').blur();
+  if (await registration.locator('#email-error').textContent() !== 'Enter a valid email address') {
+    failures.push('register.html: malformed email did not show inline validation');
+  }
+  await registration.locator('#mobile').fill('12345');
+  await registration.locator('#mobile').blur();
+  if (await registration.locator('#mobile-error').textContent() !== 'Enter a valid 10-digit mobile number') {
+    failures.push('register.html: short mobile number did not show inline validation');
+  }
+  await registration.locator('#password').fill('StrongPass1!');
+  await registration.locator('#confirmPassword').fill('DifferentPass1!');
+  await registration.locator('#confirmPassword').blur();
+  if (await registration.locator('#confirmPassword-error').textContent() !== 'Passwords do not match') {
+    failures.push('register.html: mismatched password confirmation did not show inline validation');
+  }
+  if (registrationRequests.length) failures.push('register.html: invalid field values submitted a registration API request');
   await registration.close();
 
 
