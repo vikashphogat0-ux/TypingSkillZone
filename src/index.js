@@ -2532,7 +2532,10 @@ app.get('/api/results/:resultId/analysis', async (c) => {
   } catch {
     inputMetrics = {};
   }
-  const referenceText = String(record.reference_text_snapshot ?? record.reference_text ?? '');
+  const savedReference = record.reference_text_snapshot ?? record.reference_text ?? null;
+  const referenceText = savedReference === null || savedReference === undefined
+    ? null
+    : String(savedReference);
   const typedText = record.typed_text === null || record.typed_text === undefined
     ? null
     : String(record.typed_text);
