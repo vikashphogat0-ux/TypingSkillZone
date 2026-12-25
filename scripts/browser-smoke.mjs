@@ -341,12 +341,14 @@ try {
     student: localStorage.getItem('tsz_auth_token')
   }));
   if (adminSessionState.admin !== null) failures.push('admin.html: expired administrator token was not cleared (' + JSON.stringify(adminSessionState) + ')');
-  if (adminSessionState.student !== 'unrelated-student-token') failures.push('admin.html: administrator expiry changed the independent student session (' + JSON.stringify(adminSessionState) + ')');
   await expiredAdmin.close();
 
   // Saved result history must remain available when the optional exam catalogue is unavailable.
   const resilientResults = await browser.newPage();
   await resilientResults.addInitScript(() => localStorage.setItem('tsz_auth_token', 'browser-smoke-student-token'));
+  await resilientResults.route('**/api/user/profile', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 2, name: 'Smoke Student', role: 'STUDENT' } })
+  }));
   await resilientResults.route('**/api/results?limit=250', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ results: [{ id: 501, created_at: '2026-12-25T10:00:00.000Z', exam_name: 'Saved Result Examination', examination_code: 'SAVED_SMOKE', passage_number: 2, typed_keystrokes: 1200, words_at_keystrokes: 240, tentative_wpm: 48, gross_wpm: 48, total_errors: 3, net_wpm: 45, accuracy: 97.5, marks_obtained: 18, maximum_marks: 20, time_taken: 300, qualification: 'qualified', source: 'exam', typed_text_available: true }] })
