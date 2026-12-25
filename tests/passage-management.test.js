@@ -301,7 +301,7 @@ test('approved source replacement snapshots the previous original before updatin
       content: 'Existing examination text is retained while a source snapshot is stored.',
       source_content: oldSource,
       source_version: 1, source_filename: 'original.txt',
-      source_mime_type: 'text/plain', source_sha256: null
+      source_mime_type: 'text/plain', source_sha256: null, source_format: 'txt'
     }
   });
   const response = await request('/api/admin/passages/10', {
@@ -316,7 +316,8 @@ test('approved source replacement snapshots the previous original before updatin
   const snapshot = db.state.inserts.find(entry => entry.sql.includes('passage_source_versions'));
   assert.ok(snapshot);
   assert.equal(snapshot.values[2], oldSource);
-  assert.equal(snapshot.values[6], 'Correct a transcription error in the imported document.');
+  assert.equal(snapshot.values[6], 'txt');
+  assert.equal(snapshot.values[7], 'Correct a transcription error in the imported document.');
 });
 
 test('direct passage access exposes published passages despite legacy assignment targets', async () => {
