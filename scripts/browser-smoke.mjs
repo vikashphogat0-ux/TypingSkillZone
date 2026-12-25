@@ -364,7 +364,76 @@ try {
     const state = await login.locator('#password').evaluate(input => ({ type: input.type, label: input.closest('.input-wrapper')?.querySelector('.password-toggle')?.getAttribute('aria-label') }));
     if (state.type !== 'text') failures.push(`login.html: password visibility control did not reveal password (type=${state.type}, label=${state.label})`);
   }
+  await login.locator('#login-submit').click();
+  const loginValidation = await login.evaluate(() => ({
+    email: document.querySelector('#email-error')?.textContent,
+    password: document.querySelector('#password-error')?.textContent,
+    emailInvalid: document.querySelector('#email')?.getAttribute('aria-invalid'),
+    passwordInvalid: document.querySelector('#password')?.getAttribute('aria-invalid')
+  }));
+  if (loginValidation.email !== 'Email is required' || loginValidation.password !== 'Password is required') {
+    failures.push('login.html: empty submission did not show required-field validation (' + JSON.stringify(loginValidation) + ')');
+  }
+  if (loginValidation.emailInvalid !== 'true' || loginValidation.passwordInvalid !== 'true') {
+    failures.push('login.html: invalid fields are missing aria-invalid accessibility state');
+  }
+  await login.locator('#email').fill('not-an-email');
+  await login.locator('#email').blur();
+  if (await login.locator('#email-error').textContent() !== 'Enter a valid email address') {
+    failures.push('login.html: malformed email did not show inline validation');
+  }
+  await login.locator('#password-toggle').count().catch(() => 0);
+  if (await passwordToggle.count()) {
+    await passwordToggle.first().click();
+    const hiddenState = await login.locator('#password').evaluate(input => ({
+      type: input.type,
+      label: input.closest('.input-wrapper')?.querySelector('.password-toggle')?.getAttribute('aria-label')
+    }));
+    if (hiddenState.type !== 'password' || hiddenState.label !== 'Show password') {
+      failures.push('login.html: password visibility control did not restore hidden state (' + JSON.stringify(hiddenState) + ')');
+    }
+  }
   await login.close();
+
+  // Registration validation must reject incomplete input before any API request.
+  const registration = await browser.newPage();
+  const registrationRequests = [];
+  registration.on('pageerror', error => failures.push('register.html: JavaScript error during validation test: ' + error.message));
+  registration.on('request', request => {
+    if (request.url().includes('/api/auth/register')) registrationRequests.push(request.url());
+  });
+  await registration.goto(`${baseURL}/register.html`, { waitUntil: 'load' });
+  await registration.locator('#register-submit').click();
+  const registrationValidation = await registration.evaluate(() => ({
+    name: document.querySelector('#fullName-error')?.textContent,
+    email: document.querySelector('#email-error')?.textContent,
+    mobile: document.querySelector('#mobile-error')?.textContent,
+    password: document.querySelector('#password-error')?.textContent,
+    confirm: document.querySelector('#confirmPassword-error')?.textContent,
+    terms: document.querySelector('#terms-error')?.textContent,
+    termsInvalid: document.querySelector('#terms')?.getAttribute('aria-invalid')
+  }));
+  if (registrationValidation.name !== 'Full name is required'
+    || registrationValidation.email !== 'Email is required'
+    || registrationValidation.mobile !== 'Mobile number is required'
+    || registrationValidation.password !== 'Password is required'
+    || registrationValidation.confirm !== 'Please confirm your password'
+    || registrationValidation.terms !== 'This field is required'
+    || registrationValidation.termsInvalid !== 'true') {
+    failures.push('register.html: incomplete submission did not show all required-field errors (' + JSON.stringify(registrationValidation) + ')');
+  }
+  if (registrationRequests.length) failures.push('register.html: invalid form submitted a registration API request');
+  await registration.locator('#fullName').fill('A');
+  await registration.locator('#fullName').blur();
+  if (await registration.locator('#fullName-error').textContent() !== 'Name must be at least 2 characters') {
+    failures.push('register.html: short name did not show inline validation');
+  }
+  await registration.locator('#password').fill('weak');
+  await registration.locator('#password').blur();
+  if (await registration.locator('#password-error').textContent() !== 'Password must be at least 8 characters') {
+    failures.push('register.html: weak password did not show inline validation');
+  }
+  await registration.close();
 
 
   console.log(JSON.stringify({
