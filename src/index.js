@@ -2144,7 +2144,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
     "SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at, ps.reference_text_snapshot, ps.passage_language_snapshot, ps.attempt_rules_snapshot, e.code, e.input_mode, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, p.content AS reference_text, p.language AS passage_language FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id LEFT JOIN passages p ON p.id = ps.passage_id WHERE ps.id = ? AND ps.student_id = ? AND (p.exam_id = sp.exam_id OR p.id IS NULL)"
   ).bind(sessionId, userId).first());
   if (!currentSession || !isApprovedExamProfileCode(currentSession.code)) return c.json({ error: 'Practice session not found.' }, 404);
-  if (currentSession.historical_integrity !== 'verified') {
+  if (data.status === 'completed' && currentSession.historical_integrity !== 'verified') {
     return c.json({
       error: 'This attempt has a missing or invalid immutable exam-rules snapshot. Its score cannot be verified; restart the attempt before continuing.',
       code: 'ATTEMPT_RULES_SNAPSHOT_INVALID'
