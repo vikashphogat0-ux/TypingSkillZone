@@ -423,6 +423,32 @@ try {
   if (practiceErrors.length) failures.push('practice.html: practice centre JavaScript errors: ' + practiceErrors.join(' | '));
   await practice.close();
 
+  // Existing saved profiles remain visible and link directly to their own passage libraries.
+  const savedPractice = await browser.newPage();
+  await savedPractice.addInitScript(() => localStorage.setItem('tsz_auth_token', 'browser-smoke-student-token'));
+  await savedPractice.route('**/api/user/profile', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 2, name: 'Smoke Student', role: 'STUDENT' } })
+  }));
+  await savedPractice.route('**/api/student/profiles', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ profiles: [{
+      id: 420, exam_id: 42, exam_name: 'AIIMS CRE Hindi', exam_code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI',
+      language: 'Hindi', keyboard: 'Mangal Inscript', duration_minutes: 15,
+      passing_wpm: 30, passing_accuracy: 90, status: 'active', progress: 25
+    }] })
+  }));
+  const savedPracticeErrors = [];
+  savedPractice.on('pageerror', error => savedPracticeErrors.push(error.message));
+  await savedPractice.goto(`${baseURL}/practice.html`, { waitUntil: 'load' });
+  const savedCard = savedPractice.locator('#practice-profiles .student-card');
+  await savedCard.waitFor({ state: 'visible' });
+  const savedLink = await savedCard.locator('a').getAttribute('href');
+  if (!(await savedCard.textContent()).includes('AIIMS CRE Hindi')
+    || savedLink !== '/passages?examCode=AIIMS_CRE_LDC_UDC_JAA_SAA_HI') {
+    failures.push('practice.html: existing saved profile was not retained with its canonical passage-library link');
+  }
+  if (savedPracticeErrors.length) failures.push('practice.html: saved-profile rendering JavaScript errors: ' + savedPracticeErrors.join(' | '));
+  await savedPractice.close();
+
   // Published passage cards must expose the configured timed-test route.
   const passageLibrary = await browser.newPage();
   await passageLibrary.addInitScript(() => localStorage.setItem('tsz_auth_token', 'browser-smoke-student-token'));
