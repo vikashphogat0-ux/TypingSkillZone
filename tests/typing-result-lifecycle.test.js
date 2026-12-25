@@ -35,7 +35,8 @@ function lifecycleDb() {
         input_mode: 'paper-to-screen'
       })
     },
-    result: null
+    result: null,
+    passageDeleted: false
   };
 
   return {
@@ -54,6 +55,7 @@ function lifecycleDb() {
             return { id: 7, role: 'USER', status: 'active' };
           }
           if (sql.includes('SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at') && sql.includes('FROM practice_sessions ps JOIN student_profiles')) {
+            if (state.passageDeleted && sql.includes('JOIN passages p') && !sql.includes('LEFT JOIN passages p')) return null;
             return {
               ...state.session,
               id: 41,
@@ -344,6 +346,21 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(reportBody.referenceText, referenceText);
   assert.equal(reportBody.metrics.qualified, true);
   assert.equal(reportBody.inputMetrics.attemptMode, 'exam');
+});
+
+test('active attempt can complete from its immutable snapshot after its passage is deleted', async () => {
+  const db = lifecycleDb();
+  db.state.passageDeleted = true;
+  const response = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({ typedText, status: 'completed' })
+  }, db);
+  assert.equal(response.status, 200);
+  assert.equal(db.state.session.status, 'completed');
+  const lookup = db.state.statements.find(entry => entry.sql.includes('SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at'));
+  assert.ok(lookup);
+  assert.match(lookup.sql, /LEFT JOIN passages p/);
+  assert.match(lookup.sql, /p\.id IS NULL/);
 });
 
 test('session endpoint rejects client-supplied score fields', async () => {
