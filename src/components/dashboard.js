@@ -232,7 +232,8 @@
       }
       const actions = document.createElement('div'); actions.className = 'profile-actions';
       const practice = document.createElement('a'); practice.className = 'btn btn-primary btn-sm';
-      const examCode = exam?.code || profile.exam_code;\n      practice.href = examCode ? '/passages?examCode=' + encodeURIComponent(examCode) : '/exams'; practice.textContent = 'Open passage library';
+      const examCode = exam?.code || profile.exam_code;
+      practice.href = examCode ? '/passages?examCode=' + encodeURIComponent(examCode) : '/exams'; practice.textContent = 'Open passage library';
       const history = document.createElement('a'); history.className = 'btn btn-outline btn-sm';
       history.href = '/results?profileId=' + encodeURIComponent(profile.id); history.textContent = 'View results';
       actions.append(practice, history);
