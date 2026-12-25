@@ -21,8 +21,8 @@ function getKeyboardOptions(exam){
  ].find(profile=>Array.isArray(profile?.keyboardOptions)&&profile.keyboardOptions.length);
  const raw=configured?configured.keyboardOptions:[exam?.keyboard].filter(Boolean);
  return raw.map(option=>{
-  const source=String(option),branchPermittedOnly=/\\(branch-permitted only\\)/i.test(source);
-  const value=source.replace(/ \\(branch-permitted only\\)$/i,'');
+  const source=String(option),branchPermittedOnly=/ \(branch-permitted only\)$/i.test(source);
+  const value=source.replace(/ \(branch-permitted only\)$/i,'');
   return {value,label:branchPermittedOnly?value+' (only where permitted by the relevant branch/authority)':value,branchPermittedOnly};
  });
 }
