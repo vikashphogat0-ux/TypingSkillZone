@@ -387,58 +387,40 @@ try {
   if (catalogueErrors.length) failures.push('exams.html: catalogue interaction JavaScript errors: ' + catalogueErrors.join(' | '));
   await catalogue.close();
 
-  // Student practice-profile creation and restricted keyboard permissions.
+  // Practice centre exposes existing profiles and the canonical exam catalogue entry point only.
   const practice = await browser.newPage();
   await practice.addInitScript(() => localStorage.setItem('tsz_auth_token', 'browser-smoke-student-token'));
   const practiceExam = {
     id: 42, code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI', name: 'AIIMS CRE Hindi', language: 'Hindi',
     duration_minutes: 15, keyboard: 'Mangal Inscript'
   };
-  let createdPracticePayload = null;
   await practice.route('**/api/user/profile', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 2, name: 'Smoke Student', role: 'STUDENT' } })
   }));
-  await practice.route('**/api/student/profiles', async route => {
-    if (route.request().method() === 'POST') {
-      createdPracticePayload = route.request().postDataJSON();
-      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ profile: {
-        id: 420, exam_id: 42, language: 'Hindi', keyboard: 'Kruti Dev 010', status: 'active', progress: 0
-      } }) });
-    }
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ profiles: [] }) });
-  });
+  await practice.route('**/api/student/profiles', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ profiles: [] })
+  }));
   await practice.route('**/api/exams', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ exams: [practiceExam] })
   }));
+  let unexpectedProfileCreation = false;
+  await practice.route('**/api/student/profiles/ensure', route => {
+    unexpectedProfileCreation = true;
+    return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Profile ensure should only run in the passage workflow.' }) });
+  });
   const practiceErrors = [];
   practice.on('pageerror', error => practiceErrors.push(error.message));
   await practice.goto(`${baseURL}/practice.html`, { waitUntil: 'load' });
-  // The profile form is intentionally inside a collapsed details panel.
-  await practice.locator('#add-profile-panel > summary').click();
-  await practice.locator('#profile-exam').waitFor({ state: 'visible' });
-  await practice.locator('#profile-exam').selectOption('42');
-  const restrictedOption = practice.locator('#profile-keyboard option').filter({ hasText: 'Kruti Dev 010' });
-  if (await restrictedOption.count() !== 1 || !(await restrictedOption.textContent()).includes('only where permitted')) {
-    failures.push('practice.html: restricted Kruti Dev layout is missing its permission label');
+  await practice.locator('#practice-profiles').waitFor({ state: 'visible' });
+  if (await practice.locator('#add-profile-panel, #add-profile-form, #profile-exam, #profile-keyboard, #profile-submit').count()) {
+    failures.push('practice.html: obsolete manual profile creation controls remain visible in the DOM');
   }
-  await practice.locator('#profile-keyboard').selectOption('Mangal Inscript');
-  if (await practice.locator('#profile-kruti-confirm-wrap').isVisible()) {
-    failures.push('practice.html: ordinary Mangal layout incorrectly requires branch permission');
+  if (!(await practice.locator('#practice-profiles').textContent()).includes('Choose an examination to begin')
+    || await practice.locator('#practice-profiles a[href="/exams"]').count() !== 1) {
+    failures.push('practice.html: empty practice centre does not guide students to the examination catalogue');
   }
-  await practice.locator('#profile-keyboard').selectOption('Kruti Dev 010');
-  if (!(await practice.locator('#profile-kruti-confirm-wrap').isVisible())
-    || !(await practice.locator('#profile-kruti-confirm').evaluate(input => input.required))) {
-    failures.push('practice.html: restricted Kruti Dev layout did not require branch permission confirmation');
-  }
-  await practice.locator('#profile-kruti-confirm').check();
-  await practice.locator('#profile-submit').click();
-  await practice.waitForFunction(() => document.querySelector('#practice-profiles')?.textContent.includes('AIIMS CRE Hindi'), null, { timeout: 5000 }).catch(() => {});
-  if (!createdPracticePayload || createdPracticePayload.examId !== 42
-    || createdPracticePayload.language !== 'Hindi' || createdPracticePayload.keyboard !== 'Kruti Dev 010'
-    || createdPracticePayload.krutiDevBranchPermitted !== true) {
-    failures.push('practice.html: profile creation did not submit the selected exam, language, keyboard and explicit permission (' + JSON.stringify(createdPracticePayload) + ')');
-  }
-  if (practiceErrors.length) failures.push('practice.html: profile workflow JavaScript errors: ' + practiceErrors.join(' | '));
+  if (unexpectedProfileCreation) failures.push('practice.html: practice centre unexpectedly called the profile ensure endpoint');
+  if (practiceErrors.length) failures.push('practice.html: practice centre JavaScript errors: ' + practiceErrors.join(' | '));
   await practice.close();
 
   // Published passage cards must expose the configured timed-test route.
