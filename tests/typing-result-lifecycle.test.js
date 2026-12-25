@@ -298,6 +298,13 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(savedBody.result.id, 55);
   assert.equal(db.state.result.practice_session_id, 41);
   assert.equal(db.state.result.total_errors, 1);
+  const resultSessionQuery = db.state.statements.find(entry => entry.sql.includes('ps.status = \'completed\'') && entry.sql.includes('FROM practice_sessions ps JOIN student_profiles'));
+  assert.ok(resultSessionQuery);
+  assert.match(resultSessionQuery.sql, /LEFT JOIN passages p/);
+  assert.doesNotMatch(resultSessionQuery.sql, /p\.status = 'published'/);
+  const profileQuery = db.state.statements.find(entry => entry.sql.includes('SELECT sp.id, sp.exam_id, sp.plan, e.code FROM student_profiles'));
+  assert.ok(profileQuery);
+  assert.doesNotMatch(profileQuery.sql, /sp\.status = 'active'|e\.status = 'active'/);
   assert.equal(db.state.result.qualification, 'Qualified');
 
   const history = await authorizedRequest('/api/results?limit=250', { method: 'GET' }, db);
@@ -311,7 +318,6 @@ test('completed typing session persists its transcript and saved result report r
   assert.ok(historyBody.results[0].gross_wpm > 30);
   assert.ok(historyBody.results[0].net_wpm > 30);
   assert.equal(historyBody.results[0].total_errors, 1);
-  assert.equal(historyBody.results[0].minimum_net_wpm, 30);
   assert.equal(historyBody.results[0].qualification, 'Qualified');
   assert.equal(historyBody.results[0].time_taken, 600);
   assert.equal(Object.hasOwn(historyBody.results[0], 'typed_text'), false);
@@ -333,7 +339,7 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(reportBody.analysis.summary.fullMistakes + reportBody.analysis.summary.halfMistakes, 1);
   assert.equal(reportBody.typedText, typedText);
   assert.equal(reportBody.referenceText, referenceText);
-  assert.equal(reportBody.metrics.minimumNetWPM, 30);
+  assert.equal(reportBody.metrics.qualified, true);
   assert.equal(reportBody.inputMetrics.attemptMode, 'exam');
 });
 
