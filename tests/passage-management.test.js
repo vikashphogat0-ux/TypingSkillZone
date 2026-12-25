@@ -363,7 +363,8 @@ test('approved source replacement snapshots the previous original before updatin
       source_content: oldSource,
       source_version: 1, source_filename: 'original.txt',
       source_mime_type: 'text/plain', source_sha256: null, source_format: 'txt'
-    }
+    },
+    savedPassage: { id: 10, source_version: 1 }
   });
   const response = await request('/api/admin/passages/10', {
     method: 'PATCH',
