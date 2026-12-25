@@ -508,7 +508,12 @@ try {
     body: JSON.stringify({ error: 'Please wait before requesting another code' })
   }));
   await resendButton.click();
-  await registration.locator('#otp-error').waitFor({ state: 'visible', timeout: 3000 });
+  await registration.waitForFunction(() => {
+    const error = document.querySelector('#otp-error')?.textContent || '';
+    const button = document.querySelector('#resend-code');
+    return error.includes('Please wait before requesting another code')
+      && button && !button.disabled && getComputedStyle(button).display !== 'none';
+  }, { timeout: 5000 }).catch(() => {});
   if (await resendButton.isDisabled() || await resendButton.isHidden()
     || !(await registration.locator('#otp-error').textContent()).includes('Please wait before requesting another code')) {
     failures.push('register.html: failed resend did not restore the resend control and display the API error');
@@ -518,6 +523,13 @@ try {
     status: 200, contentType: 'application/json', body: JSON.stringify({ success: true })
   }));
   await resendButton.click();
+  await registration.waitForFunction(() => {
+    const button = document.querySelector('#resend-code');
+    const timer = document.querySelector('#resend-timer');
+    return button && getComputedStyle(button).display === 'none'
+      && timer && getComputedStyle(timer).display !== 'none'
+      && document.querySelector('#timer-count')?.textContent === '60';
+  }, { timeout: 5000 }).catch(() => {});
   if (await resendButton.isVisible() || await registration.locator('#resend-timer').isHidden()
     || await registration.locator('#timer-count').textContent() !== '60') {
     failures.push('register.html: successful resend did not start a fresh 60-second cooldown');
