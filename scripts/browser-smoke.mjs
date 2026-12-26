@@ -172,9 +172,9 @@ try {
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ profiles: [{ id: 31, exam_id: 41, language: 'English', progress: 20 }] })
   }));
-  await studentDashboard.route('**/api/results?limit=100', route => route.fulfill({
+  await studentDashboard.route('**/api/results?limit=250', route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, created_at: new Date().toISOString() }] })
+    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, historical_integrity: 'verified', created_at: new Date().toISOString() }], hasMore: false })
   }));
   await studentDashboard.route('**/api/exams', route => route.fulfill({
     status: 200, contentType: 'application/json',
@@ -207,9 +207,9 @@ try {
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ profiles: [{ id: 31, exam_id: 41, exam_code: 'SMOKE', exam_name: 'Stored Examination Name', language: 'English', progress: 20 }] })
   }));
-  await catalogueOutageDashboard.route('**/api/results?limit=100', route => route.fulfill({
+  await catalogueOutageDashboard.route('**/api/results?limit=250', route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', exam_name: 'Stored Examination Name', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, created_at: new Date().toISOString() }] })
+    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', exam_name: 'Stored Examination Name', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, historical_integrity: 'verified', created_at: new Date().toISOString() }], hasMore: false })
   }));
   await catalogueOutageDashboard.route('**/api/exams', route => route.fulfill({
     status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Catalogue temporarily unavailable' })
