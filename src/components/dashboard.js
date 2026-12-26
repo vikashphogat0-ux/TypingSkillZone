@@ -62,6 +62,22 @@
     return hours ? hours + 'h ' + (minutes % 60) + 'm' : minutes + 'm';
   };
 
+  async function apiGetAllResults(){
+  const results=[];
+  let cursor=null;
+  for(let page=0;page<1000;page++){
+    const url=new URL('/api/results',location.origin);
+    url.searchParams.set('limit','250');
+    if(cursor)url.searchParams.set('cursor',cursor);
+    const data=await apiGet(url.pathname+url.search);
+    results.push(...(data.results||[]));
+    if(!data.hasMore)return results;
+    if(!data.nextCursor||data.nextCursor===cursor)throw new Error('Result history pagination returned an invalid cursor.');
+    cursor=data.nextCursor;
+  }
+  throw new Error('Result history is too large to load safely.');
+}
+
   async function loadDashboard() {
     try {
       showNotice('Loading your account and practice history…');
@@ -80,25 +96,27 @@
       // Student data remains useful when the public examination catalogue is unavailable.
       const [profileState, resultState, examState] = await Promise.allSettled([
         apiGet('/api/student/profiles'),
-        apiGet('/api/results?limit=100'),
+        apiGetAllResults(),
         apiGet('/api/exams')
       ]);
       const profilesAvailable = profileState.status === 'fulfilled';
       const resultsAvailable = resultState.status === 'fulfilled';
       const profiles = profilesAvailable ? profileState.value.profiles || [] : [];
       const results = resultsAvailable
-        ? [...(resultState.value.results || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        ? [...resultState.value].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         : [];
       const exams = examState.status === 'fulfilled' ? examState.value.exams || [] : [];
       const examById = new Map(exams.map(exam => [number(exam.id), exam]));
       const examByCode = new Map(exams.map(exam => [String(exam.code).toUpperCase(), exam]));
-      const speeds = results.map(result => number(result.net_wpm)).filter(value => value > 0);
-      const accuracies = results.map(result => number(result.accuracy));
-      const seconds = results.reduce((total, result) => total + number(result.time_taken), 0);
+      const verifiedResults = results.filter(result => result.historical_integrity === 'verified');
+      const metric = value => value === null || value === undefined || value === '' ? null : (Number.isFinite(Number(value)) ? Number(value) : null);
+      const speeds = verifiedResults.map(result => metric(result.net_wpm)).filter(value => value !== null);
+      const accuracies = verifiedResults.map(result => metric(result.accuracy)).filter(value => value !== null);
+      const seconds = verifiedResults.reduce((total, result) => total + number(result.time_taken), 0);
       const avg = values => values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : 0;
       updateAccount(user);
       renderStats({
-        totalTests: results.length,
+        totalTests: verifiedResults.length,
         time: formatTime(seconds),
         averageSpeed: avg(speeds),
         bestSpeed: speeds.length ? Math.max(...speeds) : 0,
@@ -107,8 +125,8 @@
       });
       renderProfiles(profiles, results, examById, !profilesAvailable);
       renderActivity(results, examByCode);
-      drawLine('speed-chart', results.slice(0, 30).reverse().map(result => number(result.net_wpm)), 'WPM');
-      drawLine('accuracy-chart', results.slice(0, 30).reverse().map(result => number(result.accuracy)), '%');
+      drawLine('speed-chart', verifiedResults.slice(0, 30).reverse().map(result => metric(result.net_wpm) ?? 0), 'WPM');
+      drawLine('accuracy-chart', verifiedResults.slice(0, 30).reverse().map(result => metric(result.accuracy) ?? 0), '%');
       renderErrorsUnavailable();
       const recent = results.filter(result => {
         const date = new Date(result.created_at);
