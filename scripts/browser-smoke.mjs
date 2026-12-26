@@ -172,7 +172,7 @@ try {
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ profiles: [{ id: 31, exam_id: 41, language: 'English', progress: 20 }] })
   }));
-  await studentDashboard.route('**/api/results?limit=250', route => route.fulfill({
+  await studentDashboard.route('**/api/results*', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, historical_integrity: 'verified', created_at: new Date().toISOString() }], hasMore: false })
   }));
@@ -183,7 +183,9 @@ try {
   const studentErrors = [];
   studentDashboard.on('pageerror', error => studentErrors.push(error.message));
   await studentDashboard.goto(`${baseURL}/dashboard.html`, { waitUntil: 'load' });
-  await studentDashboard.waitForFunction(() => document.querySelector('#stats-grid .stat-card .stat-value')?.textContent === '1', null, { timeout: 5000 });
+  await studentDashboard.waitForFunction(() => document.querySelectorAll('#stats-grid .stat-card .stat-value').length === 6, null, { timeout: 10000 });
+  const firstStat = await studentDashboard.locator('#stats-grid .stat-card .stat-value').first().textContent();
+  if (firstStat?.trim() !== '1') failures.push(`dashboard.html: expected one verified saved attempt, received ${firstStat?.trim() || 'no value'}`);
   const studentState = await studentDashboard.evaluate(() => ({
     welcome: document.querySelector('#welcome-name')?.textContent,
     profile: document.querySelector('#profiles-grid')?.textContent,
