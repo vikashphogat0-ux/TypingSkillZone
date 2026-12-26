@@ -19,8 +19,27 @@ const duration=value=>{
  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
 };
 const number=value=>Number.isFinite(Number(value))?Number(value):0;
+const nullableNumber=value=>value===null||value===undefined||value===''?null:(Number.isFinite(Number(value))?Number(value):null);
+const isVerified=result=>result.historical_integrity==='verified';
+
 const fmtNumber=value=>number(value).toLocaleString('en-IN',{maximumFractionDigits:2});
 const qualified=value=>['qualified','pass','passed','true','eligible'].includes(String(value||'').trim().toLowerCase());
+
+async function fetchAllResults(url){
+ const results=[];
+ let cursor=null;
+ for(let page=0;page<1000;page++){
+  const pageUrl=new URL(url,location.origin);
+  pageUrl.searchParams.set('limit','250');
+  if(cursor)pageUrl.searchParams.set('cursor',cursor);
+  const data=await api(pageUrl.pathname+pageUrl.search);
+  results.push(...(data.results||[]));
+  if(!data.hasMore)return results;
+  if(!data.nextCursor||data.nextCursor===cursor)throw new Error('Result history pagination returned an invalid cursor.');
+  cursor=data.nextCursor;
+ }
+ throw new Error('Result history is too large to load safely. Narrow the examination filter and try again.');
+}
 
 function filtered(){
  const query=$('#result-search').value.trim().toLowerCase();
@@ -49,14 +68,15 @@ function render(){
  body.replaceChildren();
  $('#result-count').textContent=list.length+' of '+records.length+' saved attempts';
  $('#result-total').textContent=records.length.toLocaleString('en-IN');
- $('#result-qualified').textContent=records.filter(result=>result.isQualified).length.toLocaleString('en-IN');
- const speeds=records.map(result=>number(result.net_wpm)).filter(value=>value>0);
+ const verified=records.filter(isVerified);
+ $('#result-qualified').textContent=verified.filter(result=>result.isQualified).length.toLocaleString('en-IN');
+ const speeds=verified.map(result=>nullableNumber(result.net_wpm)).filter(value=>value!==null);
  $('#result-best-speed').textContent=(speeds.length?Math.max(...speeds):0).toFixed(2)+' WPM';
- const accuracies=records.map(result=>number(result.accuracy));
+ const accuracies=verified.map(result=>nullableNumber(result.accuracy)).filter(value=>value!==null);
  $('#result-average-accuracy').textContent=accuracies.length
   ?(accuracies.reduce((sum,value)=>sum+value,0)/accuracies.length).toFixed(1)+'%'
   :'—';
- const totalStrokes=records.reduce((sum,result)=>sum+number(result.typed_keystrokes),0);
+ const totalStrokes=verified.reduce((sum,result)=>sum+number(result.typed_keystrokes),0);
  $('#result-total-keystrokes').textContent=totalStrokes.toLocaleString('en-IN');
  $('#result-empty').hidden=records.length>0;
 
@@ -80,14 +100,16 @@ function render(){
   const tentative=result.tentative_wpm??result.gross_wpm;
   makeCell(row,tentative===undefined?'—':fmtNumber(tentative)+' WPM');
   makeCell(row,number(result.total_errors).toLocaleString('en-IN'));
-  makeCell(row,fmtNumber(result.net_wpm)+' WPM','result-actual-speed');
-  makeCell(row,number(result.accuracy).toFixed(1)+'%');
+  const netWpm=nullableNumber(result.net_wpm),accuracy=nullableNumber(result.accuracy);
+  makeCell(row,netWpm===null?'—':fmtNumber(netWpm)+' WPM','result-actual-speed');
+  makeCell(row,accuracy===null?'—':accuracy.toFixed(1)+'%');
   makeCell(row,result.maximum_marks===null||result.maximum_marks===undefined?'—':fmtNumber(result.marks_obtained)+' / '+fmtNumber(result.maximum_marks));
   makeCell(row,duration(result.time_taken));
-  const outcomeCell=makeCell(row,result.isQualified?'Qualified':'Not Qualified');
+  const verifiedAttempt=isVerified(result);
+  const outcomeCell=makeCell(row,verifiedAttempt?(result.isQualified?'Qualified':'Not Qualified'):'Historical · unverified');
   const pill=document.createElement('span');
-  pill.className='student-status result-outcome '+(result.isQualified?'is-qualified':'is-not-qualified');
-  pill.textContent=result.isQualified?'Qualified':'Not Qualified';
+  pill.className='student-status result-outcome '+(verifiedAttempt?(result.isQualified?'is-qualified':'is-not-qualified'):'result-unverified');
+  pill.textContent=verifiedAttempt?(result.isQualified?'Qualified':'Not Qualified'):'Historical · unverified';
   outcomeCell.replaceChildren(pill);
 
   const actionCell=document.createElement('td');
@@ -126,9 +148,8 @@ async function init(){
  const profileId=requestedProfileId&&/^\d+$/.test(requestedProfileId)?requestedProfileId:null;
  if(requestedProfileId&&!profileId)throw new Error('Invalid examination profile filter.');
  const resultsUrl=new URL('/api/results',location.origin);
- resultsUrl.searchParams.set('limit','250');
  if(profileId)resultsUrl.searchParams.set('profileId',profileId);
- const resultData=await api(resultsUrl.pathname+resultsUrl.search);
+ const allResults=await fetchAllResults(resultsUrl.pathname+resultsUrl.search);
  let names=new Map();
  try{
   const examData=await api('/api/exams');
@@ -136,7 +157,7 @@ async function init(){
  }catch{
   // Saved results include exam_name; the catalogue is only a fallback for legacy records.
  }
- records=(resultData.results||[]).map(row=>{
+ records=allResults.map(row=>{
   const examName=row.exam_name||names.get(String(row.examination_code||'').toUpperCase())||String(row.examination_code||'Unknown');
   return {
    ...row,

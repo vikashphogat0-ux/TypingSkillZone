@@ -2307,24 +2307,48 @@ app.get('/api/results', async (c) => {
   if (requestedProfileId !== undefined && (!Number.isSafeInteger(profileId) || profileId <= 0)) {
     return c.json({ error: 'Invalid examination profile filter.' }, 400);
   }
+
+  let cursor = null;
+  const cursorValue = c.req.query('cursor');
+  if (cursorValue) {
+    try {
+      const decoded = JSON.parse(atob(cursorValue));
+      if (!decoded || typeof decoded.createdAt !== 'string' || !Number.isSafeInteger(decoded.id)
+        || decoded.id <= 0 || !Number.isFinite(Date.parse(decoded.createdAt))) throw new Error('Invalid cursor');
+      cursor = decoded;
+    } catch {
+      return c.json({ error: 'Invalid result-history cursor.' }, 400);
+    }
+  }
+
   const rows = await c.get('db').prepare(
     'SELECT r.*, ps.typed_text, ps.input_metrics, ps.reference_text_snapshot, ps.passage_language_snapshot, ps.attempt_rules_snapshot, e.code AS exam_code, p.content AS reference_text, p.title AS passage_title, e.name AS exam_name, e.language AS exam_language, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, e.profile_configuration ' +
     'FROM results r LEFT JOIN practice_sessions ps ON ps.id = r.practice_session_id AND ps.student_id = r.student_id ' +
     'LEFT JOIN passages p ON p.id = r.passage_id LEFT JOIN examinations e ON e.code = r.examination_code ' +
     'WHERE r.student_id = ? AND (? IS NULL OR r.examination_profile_id = ?) ' +
-    'ORDER BY r.created_at DESC LIMIT ?'
-  ).bind(userId, profileId, profileId, limit).all();
-  const results = (rows.results || []).map((row) => {
+    'AND (? IS NULL OR r.created_at < ? OR (r.created_at = ? AND r.id < ?)) ' +
+    'ORDER BY r.created_at DESC, r.id DESC LIMIT ?'
+  ).bind(userId, profileId, profileId, cursor ? cursor.createdAt : null,
+    cursor ? cursor.createdAt : null, cursor ? cursor.createdAt : null,
+    cursor ? cursor.id : null, limit + 1).all();
+
+  const fetched = rows.results || [];
+  const hasMore = fetched.length > limit;
+  const pageRows = hasMore ? fetched.slice(0, limit) : fetched;
+  const results = pageRows.map((row) => {
     const typedText = row.typed_text === null || row.typed_text === undefined
       ? null
       : String(row.typed_text);
     const referenceText = row.reference_text_snapshot === null || row.reference_text_snapshot === undefined
       ? null
       : String(row.reference_text_snapshot);
-    const derived = deriveSavedAttemptMetrics(row, referenceText, typedText);
-    return derived.result;
+    return deriveSavedAttemptMetrics(row, referenceText, typedText).result;
   });
-  return c.json({ success: true, results });
+  const last = pageRows[pageRows.length - 1];
+  const nextCursor = hasMore && last
+    ? btoa(JSON.stringify({ createdAt: last.created_at, id: Number(last.id) }))
+    : null;
+  return c.json({ success: true, results, hasMore, nextCursor });
 });
 
 app.get('/api/practice/sessions', async (c) => {

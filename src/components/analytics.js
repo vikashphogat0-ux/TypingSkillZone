@@ -28,21 +28,38 @@ function drawBars(id,buckets){
   if(item.count){ctx.fillStyle='#fff';ctx.font='600 10px IBM Plex Sans';ctx.fillText(String(item.count),x+barWidth/2,y+14);}
  });
 }
+async function fetchAllResults(url){
+ const results=[];
+ let cursor=null;
+ for(let page=0;page<1000;page++){
+  const pageUrl=new URL(url,location.origin);
+  pageUrl.searchParams.set('limit','250');
+  if(cursor)pageUrl.searchParams.set('cursor',cursor);
+  const data=await api(pageUrl.pathname+pageUrl.search);
+  results.push(...(data.results||[]));
+  if(!data.hasMore)return results;
+  if(!data.nextCursor||data.nextCursor===cursor)throw new Error('Result history pagination returned an invalid cursor.');
+  cursor=data.nextCursor;
+ }
+ throw new Error('Result history is too large to load safely. Narrow the examination filter and try again.');
+}
+
 async function init(){
  if(!token){location.replace('/login?redirect='+encodeURIComponent('/analytics'));return;}
- const [resultData,examData]=await Promise.all([api('/api/results?limit=250'),api('/api/exams')]);
- const records=(resultData.results||[]).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
- const speeds=records.map(r=>Number(r.net_wpm)).filter(Number.isFinite),accuracies=records.map(r=>Number(r.accuracy)).filter(Number.isFinite);
+ const records=(await fetchAllResults('/api/results')).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+ const verified=records.filter(r=>r.historical_integrity==='verified');
+ const metric=value=>value===null||value===undefined||value===''?null:(Number.isFinite(Number(value))?Number(value):null);
+ const speeds=verified.map(r=>metric(r.net_wpm)).filter(value=>value!==null),accuracies=verified.map(r=>metric(r.accuracy)).filter(value=>value!==null);
  const average=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
  const speedAverage=average(speeds),accuracyAverage=average(accuracies);
  $('#analytics-average-speed').textContent=speedAverage===null?'—':speedAverage.toFixed(1)+' WPM';
  $('#analytics-best-speed').textContent=speeds.length?Math.max(...speeds)+' WPM':'—';
  $('#analytics-average-accuracy').textContent=accuracyAverage===null?'—':accuracyAverage.toFixed(1)+'%';
  $('#speed-count').textContent=records.length+' attempts';$('#accuracy-count').textContent=records.length+' attempts';
- drawLine('speed-chart',records.map(x=>Number(x.net_wpm)||0),'#2563eb','Net WPM');
- drawLine('accuracy-chart',records.map(x=>Number(x.accuracy)||0),'#16845b','Accuracy');
- $('#speed-chart-note').textContent=records.length+' saved result(s) included.';
- $('#accuracy-chart-note').textContent=records.length+' saved result(s) included.';
+ drawLine('speed-chart',records.slice(-250).map(x=>metric(x.net_wpm)??0),'#2563eb','Net WPM');
+ drawLine('accuracy-chart',records.slice(-250).map(x=>metric(x.accuracy)??0),'#16845b','Accuracy');
+ $('#speed-chart-note').textContent='Latest '+Math.min(records.length,250)+' attempts shown; averages use '+verified.length+' verified results.';
+ $('#accuracy-chart-note').textContent='Latest '+Math.min(records.length,250)+' attempts shown; missing metrics are excluded.';
  const now=new Date();now.setHours(0,0,0,0);
  const buckets=Array.from({length:6},(_,index)=>{
   const start=new Date(now);start.setDate(start.getDate()-(5-index)*7-6);
@@ -121,5 +138,5 @@ async function init(){
  }
 }
 init().catch(error=>{const notice=$('#student-notice');notice.hidden=false;notice.dataset.kind='error';notice.textContent=error.message;});
-window.addEventListener('resize',()=>{if(window.__tszAnalyticsResize)clearTimeout(window.__tszAnalyticsResize);window.__tszAnalyticsResize=setTimeout(()=>init().catch(()=>{}),120);});
+
 })();
