@@ -56,17 +56,17 @@ async function init(){
  $('#analytics-best-speed').textContent=speeds.length?Math.max(...speeds)+' WPM':'—';
  $('#analytics-average-accuracy').textContent=accuracyAverage===null?'—':accuracyAverage.toFixed(1)+'%';
  $('#speed-count').textContent=records.length+' attempts';$('#accuracy-count').textContent=records.length+' attempts';
- drawLine('speed-chart',records.slice(-250).map(x=>metric(x.net_wpm)??0),'#2563eb','Net WPM');
- drawLine('accuracy-chart',records.slice(-250).map(x=>metric(x.accuracy)??0),'#16845b','Accuracy');
- $('#speed-chart-note').textContent='Latest '+Math.min(records.length,250)+' attempts shown; averages use '+verified.length+' verified results.';
- $('#accuracy-chart-note').textContent='Latest '+Math.min(records.length,250)+' attempts shown; missing metrics are excluded.';
+ drawLine('speed-chart',verified.slice(-250).map(x=>metric(x.net_wpm)??0),'#2563eb','Net WPM');
+ drawLine('accuracy-chart',verified.slice(-250).map(x=>metric(x.accuracy)??0),'#16845b','Accuracy');
+ $('#speed-chart-note').textContent='Latest '+Math.min(verified.length,250)+' verified attempts shown; averages use all '+verified.length+' verified results.';
+ $('#accuracy-chart-note').textContent='Latest '+Math.min(verified.length,250)+' verified attempts shown; missing metrics are excluded.';
  const now=new Date();now.setHours(0,0,0,0);
  const buckets=Array.from({length:6},(_,index)=>{
   const start=new Date(now);start.setDate(start.getDate()-(5-index)*7-6);
   const end=new Date(start);end.setDate(end.getDate()+7);
   return {start,end,count:0,label:start.toLocaleDateString('en-IN',{day:'2-digit',month:'short'})};
  });
- records.forEach(result=>{
+ verified.forEach(result=>{
   const date=new Date(result.created_at);
   const bucket=buckets.find(x=>date>=x.start&&date<x.end);
   if(bucket)bucket.count++;
@@ -76,7 +76,7 @@ async function init(){
  // The result-analysis endpoint reconstructs diagnostics from each saved
  // reference/transcript pair. Limit this to five recent linked attempts so
  // analytics remains lightweight and legacy rows remain safely excluded.
- const recentLinked=records.slice().reverse()
+ const recentLinked=verified.slice().reverse()
   .filter(result=>Number(result.practice_session_id)>0)
   .slice(0,5);
  const grid=$('#error-analysis-grid');
