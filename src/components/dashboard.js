@@ -103,7 +103,7 @@
       const resultsAvailable = resultState.status === 'fulfilled';
       const profiles = profilesAvailable ? profileState.value.profiles || [] : [];
       const results = resultsAvailable
-        ? [...(resultState.value.results || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        ? [...resultState.value].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         : [];
       const exams = examState.status === 'fulfilled' ? examState.value.exams || [] : [];
       const examById = new Map(exams.map(exam => [number(exam.id), exam]));
