@@ -55,7 +55,7 @@ async function init(){
  $('#analytics-average-speed').textContent=speedAverage===null?'—':speedAverage.toFixed(1)+' WPM';
  $('#analytics-best-speed').textContent=speeds.length?Math.max(...speeds)+' WPM':'—';
  $('#analytics-average-accuracy').textContent=accuracyAverage===null?'—':accuracyAverage.toFixed(1)+'%';
- $('#speed-count').textContent=records.length+' attempts';$('#accuracy-count').textContent=records.length+' attempts';
+ $('#speed-count').textContent=verified.length+' verified attempts';$('#accuracy-count').textContent=verified.length+' verified attempts';
  drawLine('speed-chart',verified.slice(-250).map(x=>metric(x.net_wpm)??0),'#2563eb','Net WPM');
  drawLine('accuracy-chart',verified.slice(-250).map(x=>metric(x.accuracy)??0),'#16845b','Accuracy');
  $('#speed-chart-note').textContent='Latest '+Math.min(verified.length,250)+' verified attempts shown; averages use all '+verified.length+' verified results.';
