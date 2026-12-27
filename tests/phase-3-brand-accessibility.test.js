@@ -60,3 +60,13 @@ test('primary brand blue meets WCAG AA contrast when used as normal text on whit
   assert.ok(primary, 'primary brand blue must be a concrete six-digit color');
   assert.ok(contrastRatio(primary[1], '#FFFFFF') >= 4.5, 'primary blue must reach 4.5:1 on white');
 });
+
+
+test('keyboard focus indicators use high-contrast brand blue on light surfaces', () => {
+  const tokens = read('src/styles/tokens.css');
+  const global = read('src/styles/global.css');
+  assert.match(tokens, /--color-focus:\\s*var\\(--color-blue-600\\)/);
+  assert.match(tokens, /--shadow-focus:\\s*0 0 0 3px var\\(--color-focus\\)/);
+  assert.match(global, /outline: 2px solid var\\(--color-focus\\)/);
+  assert.ok(contrastRatio('#1769FF', '#FFFFFF') >= 3, 'focus indicator must reach 3:1 against white');
+});
