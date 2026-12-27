@@ -373,7 +373,7 @@ const passageBatchImportSchema = z.object({
 
 
 
-const resumablePassageBatchImportSchema = passageBatchImportSchema.extend({
+const resumablePassageBatchImportSchema = z.object({
   batchId: z.string().uuid(),
   groups: z.array(z.object({
     examId: z.number().int().positive(),
@@ -397,11 +397,11 @@ const resumablePassageBatchImportSchema = passageBatchImportSchema.extend({
       formatterConfig: formatterConfigSchema.optional(),
       difficulty: z.enum(['easy', 'standard', 'hard']).optional(),
       clientFileId: z.string().uuid()
-    }).strict().min(1).max(10).refine(
-      (files) => new Set(files.map(file => file.clientFileId)).size === files.length,
+    }).strict()).min(1).max(10).refine(
+      files => new Set(files.map(file => file.clientFileId)).size === files.length,
       { message: 'Candidate IDs must be unique within each profile request.' }
     )
-  }).strict().min(1).max(25)
+  }).strict()).min(1).max(25)
 }).strict().refine(
   data => new Set(data.groups.map(group => group.examId)).size === data.groups.length,
   { message: 'Each examination profile must appear only once in a batch request.' }
