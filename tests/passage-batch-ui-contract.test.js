@@ -12,7 +12,7 @@ test('existing Passage Studio explains exact per-file profile assignment', () =>
 });
 
 test('uploaded source files retain a destination profile and can be reassigned', () => {
-  assert.match(script, /targetExamId:Number\(currentExam\(\)\?\.id\)\|\|null/);
+  assert.match(script, /targetExamId:mapped\.examId\|\|\(mapped\.needsManualAssignment&&file\.relativePath\?null:Number\(currentExam\(\)\?\.id\)\|\|null\)/);
   assert.match(script, /f\.targetExamId=Number\(assignment\.value\)\|\|null/);
   assert.match(script, /if\(f\.targetExamId\)selectQueue\(i\)/);
   assert.match(script, /queue\.filter\(item=>item\.sourceBatchId===f\.sourceBatchId\)/);
