@@ -326,22 +326,8 @@ function updatePassageWordStates(){
   }
   return;
  }
- // Exam profiles that suppress live error feedback must not leak correctness
- // through the status counter or colored reference-word states.
- if(testConfig&&!testConfig.showErrorsLive){
-  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
-  if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
-  if(elements.wordProgress)elements.wordProgress.hidden=false;
-  lastActivePassageWordIndex=-1;
-  return;
- }
- if((testConfig?.aiimsCre&&!testConfig.aiimsCreConfig?.wordHighlightingEnabled)||(testConfig?.ahcTyping&&!testConfig.ahcTypingConfig?.wordHighlightingEnabled)){
-  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
-  if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
-  if(elements.wordProgress)elements.wordProgress.hidden=true;
-  lastActivePassageWordIndex=-1;
-  return;
- }
+ // Live-feedback restrictions end with the attempt. The completed result always
+ // renders the transcript comparison and word-level error treatment.
  if(elements.liveWordStatus)elements.liveWordStatus.hidden=false;
  if(elements.wordProgress)elements.wordProgress.hidden=false;
  const states=liveWordAligner?.getWordStates?.()||[];
