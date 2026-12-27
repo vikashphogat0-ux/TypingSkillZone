@@ -4,33 +4,52 @@
   const menuButton = document.querySelector('.home-menu-toggle');
   const navigation = document.getElementById('home-navigation');
 
-  const closeMenu = () => {
+  const navFocusable = 'a[href],button:not([disabled])';
+  const isMenuOpen = () => Boolean(navigation?.classList.contains('is-open'));
+  const closeMenu = (restoreFocus = true) => {
+    const wasOpen = isMenuOpen();
+    navigation?.classList.remove('is-open');
+    menuButton?.setAttribute('aria-expanded', 'false');
+    menuButton?.setAttribute('aria-label', 'Open navigation');
+    if (wasOpen && restoreFocus) menuButton?.focus();
+  };
+
+  const openMenu = () => {
     if (!menuButton || !navigation) return;
-    navigation.classList.remove('is-open');
-    menuButton.setAttribute('aria-expanded', 'false');
-    menuButton.setAttribute('aria-label', 'Open navigation');
+    navigation.classList.add('is-open');
+    menuButton.setAttribute('aria-expanded', 'true');
+    menuButton.setAttribute('aria-label', 'Close navigation');
+    [...navigation.querySelectorAll(navFocusable)].find(node => node.getClientRects().length)?.focus();
   };
 
   const toggleMenu = () => {
-    if (!menuButton || !navigation) return;
-    const isOpen = navigation.classList.toggle('is-open');
-    menuButton.setAttribute('aria-expanded', String(isOpen));
-    menuButton.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+    if (isMenuOpen()) closeMenu();
+    else openMenu();
   };
 
   menuButton?.addEventListener('click', toggleMenu);
   navigation?.querySelectorAll('a').forEach((link) => {
-    link.addEventListener('click', closeMenu);
+    link.addEventListener('click', () => closeMenu(false));
   });
 
   document.addEventListener('click', (event) => {
-    if (!navigation?.classList.contains('is-open')) return;
+    if (!isMenuOpen()) return;
     if (navigation.contains(event.target) || menuButton?.contains(event.target)) return;
-    closeMenu();
+    closeMenu(false);
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeMenu();
+    if (event.key === 'Escape' && isMenuOpen()) {
+      event.preventDefault();
+      closeMenu();
+      return;
+    }
+    if (event.key !== 'Tab' || !isMenuOpen() || !navigation) return;
+    const focusable = [...navigation.querySelectorAll(navFocusable)].filter(node => node.getClientRects().length);
+    if (!focusable.length) { event.preventDefault(); return; }
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
 
   const setAccountNavigation = (authenticated) => {
