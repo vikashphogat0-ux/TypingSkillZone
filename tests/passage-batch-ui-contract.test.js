@@ -22,13 +22,13 @@ test('save groups candidates by destination profile and uses grouped API', () =>
   assert.match(script, /const groups=new Map\(\)/);
   assert.match(script, /groups\.set\(examId/);
   assert.match(script, /\/api\/admin\/passages\/import-batch/);
-  assert.match(script, /language:group\.exam\.language/);
+  assert.match(script, /language:plan\.group\.exam\.language/);
   assert.match(script, /formatterConfig:first\.config\|\|config\(\)/);
 });
 
 test('existing single-profile edit path remains available', () => {
   assert.match(script, /if\(editing\)/);
-  assert.match(script, /\/api\/admin\/passages\/\+editing\.id/);
+  assert.ok(script.includes("'/api/admin/passages/'+editing.id"));
 });
 
 
