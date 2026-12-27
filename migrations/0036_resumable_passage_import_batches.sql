@@ -43,3 +43,12 @@ CREATE INDEX IF NOT EXISTS idx_passage_import_batch_files_status
 
 CREATE INDEX IF NOT EXISTS idx_passage_import_batch_files_passage
   ON passage_import_batch_files(passage_id);
+
+-- A passage row itself carries the idempotency key. This closes the crash window
+-- between passage creation and checkpoint status updates.
+ALTER TABLE passages ADD COLUMN import_batch_id TEXT;
+ALTER TABLE passages ADD COLUMN import_file_id TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_passages_import_identity
+  ON passages(import_batch_id, import_file_id)
+  WHERE import_batch_id IS NOT NULL AND import_file_id IS NOT NULL;
