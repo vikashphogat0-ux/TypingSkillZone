@@ -90,9 +90,10 @@ export function fanOutPassageCandidates(candidates, profiles, selectedProfileIds
       candidate.profileClientIds[id] ??= idFactory();
       const edit = profileEdits[id]?.[baseIndex] ?? null;
       const sourceContent = String(candidate.sourceContent ?? candidate.originalContent ?? '');
+      const passageText = String(candidate.passageText ?? candidate.contentForFormatting ?? candidate.examContent ?? sourceContent);
       const format = edit?.format ?? presentation.format;
       const formatterConfig = structuredClone(edit?.formatterConfig ?? presentation.formatterConfig);
-      const examContent = edit?.examContent ?? formatPassageText(sourceContent, format, formatterConfig);
+      const examContent = edit?.examContent ?? formatPassageText(passageText, format, formatterConfig);
       result.get(id).push({
         ...candidate,
         clientFileId: candidate.profileClientIds[id],
@@ -102,6 +103,7 @@ export function fanOutPassageCandidates(candidates, profiles, selectedProfileIds
         profileName: String(profile.name || profile.code || 'Examination profile'),
         baseIndex,
         sourceContent,
+        passageText,
         examContent,
         format,
         config: formatterConfig,

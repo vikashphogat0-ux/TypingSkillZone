@@ -60,3 +60,13 @@ test('the 500 ceiling is applied to total profile-specific passage records', () 
   );
   assert.equal(accepted.totalProfilePassages, 500);
 });
+
+
+test('profile formatter uses extracted passage body while retaining original source separately', () => {
+  const profiles = [{ id: 1, name: 'English profile', code: 'SSC_TEST', language: 'English', status: 'active', profile_configuration: { passageFormatter: { format: 'continuous' } } }];
+  const candidate = { sourceContent: 'HEADER\n\nPASSAGE BODY', passageText: 'PASSAGE BODY', examContent: 'initially formatted', filename: 'source.txt' };
+  const result = fanOutPassageCandidates([candidate], profiles, [1], { idFactory: () => 'stable-id' });
+  assert.equal(result.groups[0].items[0].sourceContent, 'HEADER\n\nPASSAGE BODY');
+  assert.equal(result.groups[0].items[0].passageText, 'PASSAGE BODY');
+  assert.equal(result.groups[0].items[0].examContent, 'PASSAGE BODY');
+});
