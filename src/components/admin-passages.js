@@ -395,7 +395,7 @@ function updateQueue(){
   });
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
   const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>selectQueue(i));
-  const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove file');
+  const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove file');remove.disabled=Boolean(activeBatchId);remove.title=activeBatchId?'Candidates are locked until this resumable batch finishes.':'';
   remove.addEventListener('click',()=>{queue.splice(i,1);if(activeIndex>=queue.length)activeIndex=queue.length-1;if(activeIndex>=0)selectQueue(activeIndex);else clearEditor(false);updateQueue();});
   row.append(icon,main,assignment,state,open,remove);root.append(row);
  });
