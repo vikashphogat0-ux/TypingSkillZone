@@ -345,6 +345,7 @@ function updateQueue(){
   assignment.disabled=Boolean(f.error);
   assignment.addEventListener('change',()=>{
    f.targetExamId=Number(assignment.value)||null;
+   queue.filter(item=>item.sourceBatchId===f.sourceBatchId).forEach(item=>{item.targetExamId=f.targetExamId;});
    if(f.targetExamId)selectQueue(i);
    updateQueue();
   });
