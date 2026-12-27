@@ -33,8 +33,8 @@ test('existing single-profile edit path remains available', () => {
 
 
 test('profile assignment loads candidate settings before applying destination profile constraints', () => {
-  const start = source.indexOf('function selectQueue(index)');
-  const end = source.indexOf('function syncCurrent()', start);
-  const selectQueue = source.slice(start, end);
+  const start = script.indexOf('function selectQueue(index)');
+  const end = script.indexOf('function syncCurrent()', start);
+  const selectQueue = script.slice(start, end);
   assert.ok(selectQueue.indexOf('setConfig(item.config||defaults)') < selectQueue.indexOf('applyProfileFontRule()'));
 });
