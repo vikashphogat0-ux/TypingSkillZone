@@ -178,10 +178,8 @@
     const completionMessage = $('#completion-message');
     if (completionMessage) {
       completionMessage.textContent = completion >= 100
-        ? 'Profile complete'
-        : completion > 0
-          ? 'Complete the remaining profile details to improve your account.'
-          : 'Add your profile details to complete your account.';
+        ? 'Your account details are up to date.'
+        : 'Optional account details can be updated at any time; they are not required to start timed practice.';
     }
   }
 
