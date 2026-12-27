@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/src/styles/global.css">
   <link rel="stylesheet" href="/src/styles/site-system.css">
   <link rel="stylesheet" href="/src/styles/exams-page.css">
+  <link rel="stylesheet" href="/src/styles/exam-categories.css">
 
 </head>
 <body class="exams-page">
@@ -48,12 +49,10 @@
             <button type="button" class="language-filter is-active" data-language="all" aria-pressed="true">All</button>
           </div>
         </div>
+        <div class="category-filters" id="category-filters" role="group" aria-label="Filter by exam category"></div>
 
-        <div class="exams-grid" id="exam-grid" role="list" aria-label="Active examination profiles" aria-busy="true">
-          <div class="exams-loading" role="listitem" aria-live="polite">
-            <span class="exams-loading__spinner" aria-hidden="true"></span>
-            Loading examination profiles
-          </div>
+        <div class="exams-grid exam-category-list" id="exam-grid" role="list" aria-label="Active examination profiles" aria-busy="true">
+          <div class="exams-loading" role="listitem" aria-live="polite"><span class="exams-loading__spinner" aria-hidden="true"></span>Loading examination profiles</div>
         </div>
 
         <section class="exams-empty" id="exams-empty" hidden aria-live="polite">

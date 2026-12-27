@@ -14,6 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/styles/global.css">
   <link rel="stylesheet" href="/src/styles/homepage.css">
+  <link rel="stylesheet" href="/src/styles/exam-categories.css">
   <link rel="icon" href="/icons/typing-skill-zone.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.json">
 </head>
@@ -146,36 +147,7 @@
           <a class="home-text-link" href="/exams">View all examinations <span aria-hidden="true">→</span></a>
         </div>
 
-        <div class="home-exam-grid">
-          <a class="home-exam-card" href="/exams">
-            <span class="home-exam-card__icon home-icon-blue"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span class="home-exam-card__category">CENTRAL RECRUITMENT</span>
-            <strong>SSC examinations</strong>
-            <span class="home-exam-card__description">SSC CGL, CHSL and other typing-related recruitment tests.</span>
-            <span class="home-exam-card__link">Explore SSC profiles <b aria-hidden="true">↗</b></span>
-          </a>
-          <a class="home-exam-card" href="/exams">
-            <span class="home-exam-card__icon home-icon-violet"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6l8-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span class="home-exam-card__category">POLICE &amp; UNIFORMED SERVICES</span>
-            <strong>Police examinations</strong>
-            <span class="home-exam-card__description">Delhi Police HCM, BSF HCM and related typing profiles.</span>
-            <span class="home-exam-card__link">Explore police profiles <b aria-hidden="true">↗</b></span>
-          </a>
-          <a class="home-exam-card" href="/exams">
-            <span class="home-exam-card__icon home-icon-amber"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 8h18M5 8l1.5-4h11L19 8M5 8v11h14V8M9 12h6m-6 3h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span class="home-exam-card__category">RAILWAY &amp; STATE</span>
-            <strong>Railway &amp; state exams</strong>
-            <span class="home-exam-card__description">Explore RRB and state-level typing examination profiles.</span>
-            <span class="home-exam-card__link">Explore exam profiles <b aria-hidden="true">↗</b></span>
-          </a>
-          <a class="home-exam-card" href="/exams">
-            <span class="home-exam-card__icon home-icon-green"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span class="home-exam-card__category">JUDICIARY</span>
-            <strong>High Court typing</strong>
-            <span class="home-exam-card__description">Prepare for court and judicial recruitment typing tests.</span>
-            <span class="home-exam-card__link">Explore court profiles <b aria-hidden="true">↗</b></span>
-          </a>
-        </div>
+        <div class="exam-category-list" id="home-exam-categories" role="list" aria-label="Exam categories and profiles" aria-live="polite"><div class="home-exam-card">Loading examination categories...</div></div>
       </div>
     </section>
 
@@ -328,5 +300,6 @@
   </footer>
 
   <script src="/src/homepage.js" defer></script>
+  <script src="/src/components/exam-catalogue.js" defer></script>
 </body>
 </html>

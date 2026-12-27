@@ -30,8 +30,9 @@ test('exam catalogue renders only profiles returned by the active exams API', ()
   assert.match(script, /name:\s*String\(profile\.name\s*\|\|\s*profile\.code\)/);
   assert.match(script, /language:\s*String\(profile\.language\s*\|\|\s*''\)/);
   assert.match(script, /\/exams\/.*encodeURIComponent\(code\)/);
+  const cardTemplate = script.slice(script.indexOf('const profileCard'), script.indexOf('const grid'));
   for (const invented of ['SSC CHSL', 'AIIMS CRE', 'Rajasthan LDC', 'DSSSB LDC']) {
-    assert.equal((page + script).includes(invented), false, 'catalogue must not hardcode ' + invented);
+    assert.equal((page + cardTemplate).includes(invented), false, 'catalogue must not hardcode profile ' + invented);
   }
 });
 

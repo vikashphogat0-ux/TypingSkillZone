@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 const root = process.cwd();
 const port = Number(process.env.BROWSER_SMOKE_PORT || 8787);
 const baseURL = `http://127.0.0.1:${port}`;
+const examProfilesFixture = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/exam-catalogue-profiles.json'), 'utf8')).exams;
 const pages = fs.readdirSync(root)
   .filter(name => name.toLowerCase().endsWith('.html'))
   .sort();
@@ -98,6 +99,13 @@ try {
       contentType: 'application/json',
       body: JSON.stringify({ counts: {}, recentResults: [], activity: [] })
     }));
+    if (filename === 'index.html' || filename === 'exams.html') {
+      await page.route('**/api/exams', route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ exams: examProfilesFixture })
+      }));
+    }
     if (filename === 'passages.html') {
       await page.route('**/api/exams/SMOKE', route => route.fulfill({
         status: 200, contentType: 'application/json',
@@ -156,6 +164,38 @@ try {
       }
       if (pageErrors.length) failures.push(`${filename}: JavaScript errors: ${pageErrors.join(' | ')}`);
       if (resourceErrors.length) failures.push(`${filename}: local asset errors: ${resourceErrors.join(' | ')}`);
+      if (filename === 'index.html' || filename === 'exams.html') {
+        await page.waitForFunction(() => document.querySelectorAll('.exam-category').length === 7, null, { timeout: 10000 });
+        const catalogue = await page.evaluate(() => ({
+          total: document.querySelectorAll('.exam-profile-card').length,
+          categories: [...document.querySelectorAll('.exam-category')].map(section => ({
+            key: section.id.replace('category-', ''),
+            count: section.querySelectorAll('.exam-profile-card').length
+          })),
+          cardStyle: getComputedStyle(document.querySelector('.exam-profile-card')).display,
+          cardRadius: getComputedStyle(document.querySelector('.exam-profile-card')).borderRadius
+        }));
+        const expected = { ssc: 5, capf: 14, railway: 4, 'delhi-police': 2, 'up-police': 7, court: 6, aiims: 3 };
+        if (catalogue.total !== 41) failures.push(filename + ': expected all 41 active exam profiles, rendered ' + catalogue.total);
+        if (JSON.stringify(Object.fromEntries(catalogue.categories.map(item => [item.key, item.count]))) !== JSON.stringify(expected)) {
+          failures.push(filename + ': category profile counts differ from the active profile registry: ' + JSON.stringify(catalogue.categories));
+        }
+        if (catalogue.cardStyle !== 'flex' || catalogue.cardRadius !== '14px') failures.push(filename + ': exam cards do not use the shared profile-card design system');
+        await page.locator('.exam-profile-card img').evaluateAll(images => images.forEach(img => { img.loading = 'eager'; }));
+        await page.waitForFunction(() => [...document.querySelectorAll('.exam-profile-card img')].every(img => img.complete), null, { timeout: 10000 });
+        const brokenLogos = await page.locator('.exam-profile-card img').evaluateAll(images => images.filter(img => img.naturalWidth === 0).map(img => img.currentSrc));
+        if (brokenLogos.length) failures.push(filename + ': original exam emblem assets failed to load: ' + [...new Set(brokenLogos)].join(', '));
+        if (filename === 'exams.html') {
+          await page.locator('.category-filter[data-category="capf"]').click();
+          await page.waitForFunction(() => document.querySelectorAll('#exam-grid .exam-profile-card').length === 14, null, { timeout: 5000 });
+          await page.locator('.category-filter[data-category="all"]').click();
+          await page.locator('#exam-search').fill('AIIMS');
+          await page.waitForFunction(() => document.querySelectorAll('#exam-grid .exam-profile-card').length === 3, null, { timeout: 5000 });
+          await page.locator('#exam-search').fill('');
+          await page.waitForFunction(() => document.querySelectorAll('#exam-grid .exam-profile-card').length === 41, null, { timeout: 5000 });
+        }
+      }
+
 
       // Reflow every root page at tablet and narrow-mobile widths. Internal table
       // wrappers may scroll, but the document itself must never overflow sideways.
@@ -512,7 +552,8 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
     failures.push('exams.html: clear-filters control did not restore the complete catalogue and selected state');
   }
   const unsafeProfile = catalogue.locator('#exam-grid .exam-tile').filter({ hasText: '<img src=x onerror=alert(1)>' });
-  if (await unsafeProfile.count() !== 1 || await unsafeProfile.locator('img').count() !== 0) {
+  const unsafeName = await unsafeProfile.locator('.exam-tile__name').textContent();
+  if (await unsafeProfile.count() !== 1 || unsafeName !== '<img src=x onerror=alert(1)>' || await unsafeProfile.locator('img[onerror], img[src="x"]').count() !== 0) {
     failures.push('exams.html: profile names were not rendered as escaped text');
   }
   if (catalogueErrors.length) failures.push('exams.html: catalogue interaction JavaScript errors: ' + catalogueErrors.join(' | '));
