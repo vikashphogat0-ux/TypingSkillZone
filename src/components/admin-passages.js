@@ -52,6 +52,7 @@ async function restoreImportDraft(){
  const draft=await loadPassageImportDraft(draftOwnerId);
  if(!draft?.queue?.length)return;
  queue=draft.queue;
+ queue.filter(item=>item.targetExamId!=null&&!item.error).forEach(item=>selectedProfileIds.add(String(item.targetExamId)));
  if(!draft.batchId){importBatchId=null;updateQueue();return;}
  importBatchId=draft.batchId;
  try{
@@ -66,7 +67,7 @@ async function restoreImportDraft(){
   });
   if(!queue.length){importBatchId=null;await clearPassageImportDraft(draftOwnerId);}
   else await persistImportDraft();
-  updateQueue();
+  updateQueue();renderDestinationProfiles();
   if(queue.length)msg('Recovered '+queue.filter(item=>!item.error).length+' pending passage candidate(s) from the previous session. Already-imported candidates were removed from the retry queue.','success');
  }catch(error){
   updateQueue();
@@ -137,7 +138,6 @@ function nextPassageNumber(){
  const examId=Number($('#passage-exam').value||0),known=nextNumberByExam.get(examId);
  if(Number.isSafeInteger(known)&&known>0)return known;
  if(Number.isSafeInteger(nextNumberHint)&&nextNumberHint>0)return nextNumberHint;
- const examId=Number($('#passage-exam').value||0);
  const existing=passages.filter(p=>Number(p.exam_id)===examId).map(p=>Number(p.passage_number)||0);
  return Math.max(0,...existing)+1;
 }
@@ -159,7 +159,8 @@ async function refreshNextNumber(){
 }
 function previewPassageNumber(index=activeIndex){
  const item=index<0?null:queue[index],examId=Number(item?.targetExamId||currentExam()?.id||0);
- const first=Number($('#passage-number').value)||nextNumberByExam.get(examId)||nextPassageNumber();
+ const manualFirst=currentItem()&&Number(currentItem().targetExamId)===examId?Number($('#passage-number').value):0;
+ const first=manualFirst||nextNumberByExam.get(examId)||nextPassageNumber();
  const preceding=index<0?0:queue.slice(0,index).filter(candidate=>!candidate.error&&Number(candidate.targetExamId)===examId).length;
  return first+preceding;
 }
@@ -473,7 +474,7 @@ async function queueFiles(fileList){
   for(const group of fanOut.groups){try{const next=await api('/api/admin/passages/next-number?examId='+encodeURIComponent(group.examId));nextNumberByExam.set(Number(group.examId),Number(next.nextNumber)||1);}catch{nextNumberByExam.set(Number(group.examId),1);}}
   activeIndex=-1;const firstCandidate=queue.findIndex(item=>!item.error);if(firstCandidate>=0)selectQueue(firstCandidate);
  }
- busy('Ready to review');ensureImportIdentity(queue);await persistImportDraft();updateQueue();
+ busy('Ready to review');ensureImportIdentity(queue);await persistImportDraft();updateQueue();renderDestinationProfiles();
  const candidates=queue.filter(item=>!item.error).length;
  const sourceCount=new Set(queue.map(item=>item.sourceBatchId||item.filename)).size;
  msg('Extraction finished: '+candidates+' passage candidate(s) from '+sourceCount+' source file(s). Review each title and passage separately before saving.','success');
@@ -865,7 +866,7 @@ function bind(){
  ['dragleave','drop'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('is-dragover');}));
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));
  $('#studio-open-upload').addEventListener('click',()=>input.click());
- $('#studio-new').addEventListener('click',()=>{queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
+ $('#studio-new').addEventListener('click',newPassage);
  $('#passage-exam').addEventListener('change',async()=>{
   $('#passage-language').value=currentExam()?.language||'';
  applyProfileFontRule();

@@ -104,6 +104,6 @@ test('multi-profile upload contract enforces a single-language fan-out and the 5
   assert.match(html, /type="file" accept=/);
   assert.doesNotMatch(html, /id="passage-files" type="file" multiple/);
   assert.match(controller, /Select destination profiles in one language per upload/);
-  assert.match(controller, /totalProfilePassages/);
+  assert.match(controller, /PASSAGE_STUDIO_LIMITS\.sourcePassages/);
   assert.match(controller, /renderDestinationProfiles\(\)/);
 });
