@@ -1637,9 +1637,18 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
     "INSERT OR IGNORE INTO passage_import_batches (batch_id, created_by, expected_files, expires_at) VALUES (?, ?, 0, datetime('now', '+7 days'))"
   ).bind(batchId, userId).run();
   const ownedBatch = await db.prepare(
-    'SELECT batch_id, status FROM passage_import_batches WHERE batch_id = ? AND created_by = ?'
+    'SELECT batch_id, status, expires_at FROM passage_import_batches WHERE batch_id = ? AND created_by = ?'
   ).bind(batchId, userId).first();
   if (!ownedBatch) return c.json({ error: 'Import batch is unavailable.' }, 404);
+  if (Date.parse(String(ownedBatch.expires_at).replace(' ', 'T') + 'Z') <= Date.now()) {
+    await db.prepare(
+      "UPDATE passage_import_batches SET status = 'expired', updated_at = datetime('now') WHERE batch_id = ? AND created_by = ?"
+    ).bind(batchId, userId).run();
+    return c.json({ error: 'This import batch has expired. Start a new batch to continue.' }, 410);
+  }
+  await db.prepare(
+    "UPDATE passage_import_batches SET status = 'processing', updated_at = datetime('now') WHERE batch_id = ? AND created_by = ?"
+  ).bind(batchId, userId).run();
 
   const groupResults = [];
   const allCreated = [];
