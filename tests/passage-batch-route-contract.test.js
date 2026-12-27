@@ -61,3 +61,41 @@ test('rejected candidates do not consume the next passage number', () => {
   assert.doesNotMatch(perFileCatch, /nextNumber\s*=/);
   assert.match(route, /created\.push\(passage\);\s*nextNumber = candidateNumber \+ 1;/);
 });
+
+test('resumable grouped import requires stable candidate IDs and an owner-scoped batch', () => {
+  const schemaStart = source.indexOf('const passageBatchImportSchema');
+  const schemaEnd = source.indexOf('const passageAssignmentSchema', schemaStart);
+  const schema = source.slice(schemaStart, schemaEnd);
+  assert.match(schema, /batchId: z\.string\(\)\.uuid\(\)\.optional\(\)/);
+  assert.match(schema, /clientFileId: z\.string\(\)\.uuid\(\)\.optional\(\)/);
+  assert.match(schema, /Every passage candidate requires a stable client identifier/);
+  const routeStart = source.indexOf("app.post('/api/admin/passages/import-batch'");
+  const routeEnd = source.indexOf("app.post('/api/admin/passages/bulk-status'", routeStart);
+  const route = source.slice(routeStart, routeEnd);
+  assert.match(route, /passage_import_batches WHERE batch_id = \? AND created_by = \?/);
+  assert.match(route, /Candidate does not match its registered batch checkpoint/);
+});
+
+test('passage row idempotency fence recovers successful inserts after checkpoint interruption', () => {
+  const helperStart = source.indexOf('async function insertPassage');
+  const helperEnd = source.indexOf('function randomVerificationCode', helperStart);
+  const helper = source.slice(helperStart, helperEnd);
+  assert.match(helper, /import_batch_id, import_file_id/);
+  assert.match(helper, /value\.importBatchId, value\.importFileId/);
+  const routeStart = source.indexOf("app.post('/api/admin/passages/import-batch'");
+  const routeEnd = source.indexOf("app.post('/api/admin/passages/bulk-status'", routeStart);
+  const route = source.slice(routeStart, routeEnd);
+  assert.match(route, /WHERE import_batch_id = \? AND import_file_id = \?/);
+  assert.match(route, /SET status = 'imported', passage_id = \?/);
+  assert.match(route, /SET status = 'failed', error_message = \?/);
+  assert.match(route, /UPDATE passage_import_batches SET status = \?/);
+});
+
+test('legacy grouped imports remain supported without resumable batch metadata', () => {
+  const routeStart = source.indexOf("app.post('/api/admin/passages/import-batch'");
+  const routeEnd = source.indexOf("app.post('/api/admin/passages/bulk-status'", routeStart);
+  const route = source.slice(routeStart, routeEnd);
+  assert.match(route, /const batchId = data\.batchId \|\| null/);
+  assert.match(route, /importBatchId: batchId/);
+  assert.match(route, /importFileId: batchId \? file\.clientFileId : null/);
+});
