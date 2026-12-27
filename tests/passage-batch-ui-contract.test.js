@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const html = await readFile(new URL('../admin-passages.html', import.meta.url), 'utf8');
+const script = await readFile(new URL('../src/components/admin-passages.js', import.meta.url), 'utf8');
+
+test('existing Passage Studio explains exact per-file profile assignment', () => {
+  assert.match(html, /Assign each source file to its exact examination profile/);
+  assert.match(script, /queue-profile-assignment/);
+  assert.match(script, /Assign '\+f\.filename\+' to examination profile/);
+});
+
+test('uploaded source files retain a destination profile and can be reassigned', () => {
+  assert.match(script, /targetExamId:Number\(currentExam\(\)\?\.id\)\|\|null/);
+  assert.match(script, /f\.targetExamId=Number\(assignment\.value\)\|\|null/);
+  assert.match(script, /if\(f\.targetExamId\)selectQueue\(i\)/);
+});
+
+test('save groups candidates by destination profile and uses grouped API', () => {
+  assert.match(script, /const groups=new Map\(\)/);
+  assert.match(script, /groups\.set\(examId/);
+  assert.match(script, /\/api\/admin\/passages\/import-batch/);
+  assert.match(script, /language:group\.exam\.language/);
+  assert.match(script, /formatterConfig:first\.config\|\|config\(\)/);
+});
+
+test('existing single-profile edit path remains available', () => {
+  assert.match(script, /if\(editing\)/);
+  assert.match(script, /\/api\/admin\/passages\/\+editing\.id/);
+});
