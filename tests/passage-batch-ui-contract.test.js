@@ -11,6 +11,7 @@ test('Passage Studio groups active destination profiles by examination category'
   assert.match(html, /Choose destination profiles/);
   assert.match(script, /function profileCategory\(exam\)/);
   assert.match(script, /function renderDestinationProfiles\(\)/);
+  assert.match(script, /expandedCategories\.has\(category\)/);
   assert.match(script, /selectedProfileIds/);
   assert.doesNotMatch(script, /document\.createElement\('select'\);assignment\.className/);
 });
