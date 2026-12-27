@@ -67,3 +67,22 @@ test('admin and user login sessions use separate storage keys', () => {
   assert.match(nav, /tsz_admin_auth_token/);
   assert.match(nav, /assign\('\/admin\/login'\)/);
 });
+
+test('every admin module sends missing admin sessions to the dedicated admin login route', () => {
+  const modules = [
+    'src/components/admin-dashboard.js',
+    'src/components/admin-audit-logs.js',
+    'src/components/admin-exam-profiles.js',
+    'src/components/admin-exams.js',
+    'src/components/admin-institutes.js',
+    'src/components/admin-passages.js',
+    'src/components/admin-roles.js',
+    'src/components/admin-students.js',
+    'src/components/admin-diagnostics.js'
+  ];
+  for (const path of modules) {
+    const source = read(path);
+    assert.ok(source.includes("location.replace('/admin/login?redirect='"), path + ' must use the dedicated administrator sign-in route');
+    assert.ok(!source.includes("location.replace('/login?redirect='"), path + ' must not redirect administrators to student sign-in');
+  }
+});

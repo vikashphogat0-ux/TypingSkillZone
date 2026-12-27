@@ -37,7 +37,7 @@ async function load(){
  }catch(error){setMessage(error.message);$('#admin-recent-results').innerHTML='<tr><td colspan="5" class="empty-row">Unable to load recent results.</td></tr>';}
  finally{button.disabled=false;}
 }
-if(!token){location.replace('/login?redirect='+encodeURIComponent('/admin'));return;}
+if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin'));return;}
 $('#admin-dashboard-refresh').addEventListener('click',load);
 load();
 })();

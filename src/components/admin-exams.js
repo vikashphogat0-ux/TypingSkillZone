@@ -140,6 +140,6 @@ $('#exam-form').addEventListener('submit',async event=>{
  }catch(error){setMessage(error.message);}
  finally{button.disabled=false;}
 });
-if(!token){location.replace('/login?redirect='+encodeURIComponent('/admin/exams'));return;}
+if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin/exams'));return;}
 load();
 })();

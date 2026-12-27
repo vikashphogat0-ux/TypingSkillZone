@@ -43,5 +43,5 @@ function render(){
 }
 async function load(){ $('#students-refresh').disabled=true;msg('');try{const d=await api('/api/admin/students?limit=250');records=d.students||[];render();}catch(e){msg(e.message);$('#students-table-body').innerHTML='<tr><td class="empty-row" colspan="6">Unable to load student records.</td></tr>';}finally{$('#students-refresh').disabled=false;}}
 $('#students-refresh').addEventListener('click',load);$('#student-search').addEventListener('input',render);
-if(!token){location.replace('/login?redirect='+encodeURIComponent('/admin/students'));return;}load();
+if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin/students'));return;}load();
 })();

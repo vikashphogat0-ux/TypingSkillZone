@@ -28,5 +28,5 @@ function render(){
 }
 async function load(){const button=$('#profile-refresh');button.disabled=true;try{const data=await api();records=data.profiles||[];render();}catch(e){message(e.message);$('#profile-table').innerHTML='<tr><td class="empty-row" colspan="7">Unable to load profiles.</td></tr>';}finally{button.disabled=false;}}
 $('#profile-search').addEventListener('input',render);$('#profile-status').addEventListener('change',render);$('#profile-refresh').addEventListener('click',load);
-if(!token){location.replace('/login?redirect='+encodeURIComponent('/admin/exam-profiles'));return;}load();
+if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin/exam-profiles'));return;}load();
 })();

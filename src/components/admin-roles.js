@@ -77,7 +77,7 @@ form?.addEventListener('submit',async event=>{
   submit.disabled=false;submit.textContent='Assign role';
  }
 });
-if(!token){location.replace('/login?redirect='+encodeURIComponent('/admin/roles'));return;}
+if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin/roles'));return;}
 load().catch(error=>{
  message.textContent=error.message;
  grid.replaceChildren(el('article','system-status-card','Unable to load role permissions.'));

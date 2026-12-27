@@ -38,7 +38,7 @@ function render(logs){
  }
 }
 async function load(){
- if(!token){location.replace('/login?redirect='+encodeURIComponent('/admin/audit-logs'));return;}
+ if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin/audit-logs'));return;}
  button.disabled=true;message.textContent='';
  body.innerHTML='<tr><td colspan="5">Loading audit records…</td></tr>';
  try{

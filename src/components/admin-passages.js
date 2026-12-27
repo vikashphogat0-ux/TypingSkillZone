@@ -900,7 +900,7 @@ function bind(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#assignment-modal').hidden=true;$('#versions-modal').hidden=true;}});
 }
 async function init(){
- if(!token){location.replace('/login?redirect='+encodeURIComponent('/admin/passages'));return;}
+ if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin/passages'));return;}
  bind();
  try{await loadExams();await restoreImportDraft();await Promise.all([loadLibrary(),loadGroups()]);updateQueue();setConfig(defaults);radio('continuous');renderPreview();validate();}
  catch(e){msg('Passage Studio could not initialise: '+e.message,'error');}

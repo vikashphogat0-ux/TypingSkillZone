@@ -38,5 +38,5 @@ $('#institute-create-form').addEventListener('submit',async e=>{
  Object.keys(payload).forEach(k=>{if(payload[k]==='')delete payload[k];});
  try{await api('/api/institutes',{method:'POST',body:JSON.stringify(payload)});$('#institute-create-form').reset();msg('Institute record created.',true);await load();}catch(err){msg(err.message);}finally{b.disabled=false;}
 });
-if(!token){location.replace('/login?redirect='+encodeURIComponent('/admin/institutes'));return;}load();
+if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin/institutes'));return;}load();
 })();
