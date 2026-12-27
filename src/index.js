@@ -405,6 +405,12 @@ const resumablePassageBatchImportSchema = z.object({
 }).strict().refine(
   data => new Set(data.groups.map(group => group.examId)).size === data.groups.length,
   { message: 'Each examination profile must appear only once in a batch request.' }
+).refine(
+  data => {
+    const ids = data.groups.flatMap(group => group.files.map(file => file.clientFileId));
+    return new Set(ids).size === ids.length;
+  },
+  { message: 'Candidate IDs must be unique across the entire batch request.' }
 );
 
 const passageAssignmentSchema = z.object({
