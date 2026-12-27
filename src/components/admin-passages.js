@@ -486,7 +486,7 @@ async function savePassages(action='draft'){
   if(new Date(at).getTime()<=Date.now())throw new Error('Choose a future publication date.');
  }
  if(!validate()){msg('Resolve the validation errors before saving.','error');return;}
- syncCurrent();const meta=metaPayload();let saved=[],importRejected=[];
+ syncCurrent();const meta=metaPayload();let saved=[],importRejected=[],importSkipped=[];
  if(editing){
   const payload={title:$('#passage-title').value.trim(),content:examText(),language:meta.language,format:meta.format,formatterConfig:meta.formatterConfig,difficulty:meta.difficulty,month:meta.month??null,year:meta.year??null,estimatedDurationSeconds:meta.estimatedDurationSeconds??null};
   if(action==='draft')payload.status='draft';
@@ -542,7 +542,7 @@ async function savePassages(action='draft'){
       }
       for(const skipped of detail.skippedFiles||[]){
        const target=entry.chunk[Number(skipped.index)];
-       if(target)importRejected.push({index:target.index,filename:target.item.filename,error:skipped.reason||'Source already exists in this profile'});
+       if(target)importSkipped.push({index:target.index,filename:target.item.filename,passageId:skipped.passageId,passageNumber:skipped.passageNumber,reason:skipped.reason||'Source already exists in this profile'});
       }
      });
     }catch(error){
@@ -577,7 +577,7 @@ async function savePassages(action='draft'){
  if(!queue.length&&!importRejected.length){queue=[];activeIndex=-1;editing=null;sourceApproved=false;$('#passage-exam').disabled=false;clearEditor(false);}
  updateQueue();
  busy(action==='publish'?'Published':action==='schedule'?'Scheduled':importRejected.length?'Review rejected files':'Saved as draft');
- const summary=saved.length+' passage(s) '+(action==='publish'?'saved and published':action==='schedule'?'scheduled':'saved as draft')+'.'+(importRejected.length?' '+importRejected.length+' file(s) remain in the queue: '+importRejected.map(x=>x.filename+': '+x.error).join(' | '):'');
+ const summary=saved.length+' passage(s) '+(action==='publish'?'saved and published':action==='schedule'?'scheduled':'saved as draft')+'.'+(importSkipped.length?' '+importSkipped.length+' already-imported passage(s) were recognized and not duplicated.':'')+(importRejected.length?' '+importRejected.length+' file(s) remain in the queue: '+importRejected.map(x=>x.filename+': '+x.error).join(' | '):'');
  msg(summary,importRejected.length?'warning':'success');
  await loadLibrary();try{await refreshNextNumber();}catch(error){msg('Passages saved, but the next-number preview could not refresh: '+error.message,'warning');}setStep(importRejected.length?3:4);
 }
