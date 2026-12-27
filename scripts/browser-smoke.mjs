@@ -859,6 +859,10 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
   const publishRequests = [];
   passageStudio.on('pageerror', error => studioErrors.push(error.message));
   await passageStudio.addInitScript(() => localStorage.setItem('tsz_admin_auth_token', 'browser-smoke-admin-token'));
+  await passageStudio.route('**/api/admin/me', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ success: true, user: { id: 1, name: 'Browser Smoke Admin', role: 'SUPER_ADMIN' } })
+  }));
   await passageStudio.route('**/api/admin/exams', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ exams: [
