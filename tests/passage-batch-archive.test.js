@@ -45,7 +45,8 @@ function storedZip(path, body, corrupt = false) {
   const local = new Uint8Array(30 + name.length + data.length);
   const lv = new DataView(local.buffer);
   lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true);
-  lv.setUint32(14, checksum, true); lv.setUint16(26, name.length, true); local.set(name, 30); local.set(data, 30 + name.length);
+  lv.setUint32(14, checksum, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+  lv.setUint16(26, name.length, true); local.set(name, 30); local.set(data, 30 + name.length);
   if (corrupt) local[30 + name.length] ^= 0xff;
   const central = new Uint8Array(46 + name.length);
   const cv = new DataView(central.buffer);
