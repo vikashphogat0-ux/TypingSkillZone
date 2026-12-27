@@ -170,3 +170,18 @@ test('public informational pages follow the direct timed-practice journey', () =
   assert.match(about, /return to the same passage library/);
   assert.match(home, /home-button--dark" href="\/exams">Explore examinations/);
 });
+
+
+test('public mobile navigation shells manage focus and Escape dismissal', () => {
+  const homepage = read('src/homepage.js');
+  const sharedHeader = read('src/components/header.js');
+  for (const script of [homepage, sharedHeader]) {
+    assert.match(script, /node\.getClientRects\(\)\.length/);
+    assert.match(script, /event\.key === 'Escape' && isMenuOpen\(\)/);
+    assert.match(script, /event\.shiftKey && document\.activeElement === first/);
+    assert.match(script, /!event\.shiftKey && document\.activeElement === last/);
+    assert.match(script, /closeMenu\(false\)/);
+  }
+  assert.match(read('index.html'), /aria-controls="home-navigation"/);
+  assert.match(read('src/components/header.js'), /aria-controls="site-navigation"/);
+});
