@@ -1532,7 +1532,7 @@ body:not(.home-page) .site-button--secondary:hover { color:#101C35; background:#
 /* Student and admin workspaces retain dark navigation rails */
 .dashboard-sidebar,
 .admin-sidebar {
-  background: linear-gradient(180deg, #101C35 0%, #0B1426 100%);
+  background: linear-gradient(180deg, #1C3765 0%, #101C35 100%);
 }
 .sidebar-nav .nav-link.active,
 .admin-sidebar-nav .nav-link.active {
