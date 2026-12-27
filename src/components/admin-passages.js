@@ -359,7 +359,7 @@ function updateQueue(){
 }
 async function queueFiles(fileList){
  let files=[...fileList];if(!files.length)return;
- const zipFiles=files.filter(file=>/\\.zip$/i.test(file.name));
+ const zipFiles=files.filter(file=>/\.zip$/i.test(file.name));
   let expandedBytes=0,archiveBytes=0;
  for(const archive of zipFiles){
   archiveBytes+=archive.size;
@@ -368,7 +368,7 @@ async function queueFiles(fileList){
   if(expandedBytes>200*1024*1024)throw new Error('Expanded ZIP contents exceed 200 MB.');
   files.push(...expanded.files);
  }
- files=files.filter(file=>!/\\.zip$/i.test(file.name));
+ files=files.filter(file=>!/\.zip$/i.test(file.name));
  if(files.length>500)throw new Error('A batch may contain at most 500 source files.');
  if(expandedBytes>200*1024*1024)throw new Error('Expanded ZIP contents exceed 200 MB.');
  if(!files.length)throw new Error('No supported source files were found in the selected ZIP archive(s).');
