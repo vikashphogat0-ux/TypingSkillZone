@@ -377,7 +377,7 @@ async function queueFiles(fileList){
  const extract=await getParser();
  for(const file of files){
   const sourceBatchId=crypto.randomUUID?.()||'batch-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-  if(file.size>8*1024*1024){queue.push({filename:file.name,sourceBatchId,size:file.size,error:'Exceeds the 8 MB limit',sourceContent:'',status:'Rejected'});continue;}
+  if(file.size>10*1024*1024){queue.push({filename:file.name,sourceBatchId,size:file.size,error:'Exceeds the 10 MB limit',sourceContent:'',status:'Rejected'});continue;}
   busy('Extracting '+file.name);msg('Extracting '+file.name+' locally in the browser…');
   try{
    const parsed=await extract.extractPassageFile(file);
