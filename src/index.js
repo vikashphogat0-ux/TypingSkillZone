@@ -1583,7 +1583,8 @@ app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zV
       groupResults.push({ examId: group.examId, examCode: exam.code, examName: exam.name, imported: created.length, skipped: skipped.length, rejected: rejected.length, passages: created, skippedFiles: skipped, rejectedFiles: rejected });
       allCreated.push(...created);
     } catch (error) {
-      groupResults.push({ examId: group.examId, imported: 0, skipped: 0, rejected: group.files.length, passages: [], skippedFiles: [], rejectedFiles: [{ index: null, filename: null, error: String(error?.message || 'Profile import failed') }] });
+      const message = String(error?.message || 'Profile import failed');
+      groupResults.push({ examId: group.examId, imported: 0, skipped: 0, rejected: group.files.length, passages: [], skippedFiles: [], rejectedFiles: group.files.map((file, index) => ({ index, filename: file.sourceFilename, error: message })) });
     }
   }
   const imported = allCreated.length;
