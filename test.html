@@ -921,14 +921,14 @@
 
 
   <style id="premium-typing-workspace">
-    body:has(.test-layout) { margin:0; overflow:hidden; background:#F5F7FB; }
+    body:has(.test-layout) { margin:0; overflow:hidden; background:#F4F7FC; }
     .test-layout {
       display:flex; flex-direction:column; height:100vh; min-height:620px;
-      overflow:hidden; color:#172033; background:#F5F7FB;
+      overflow:hidden; color:#17243B; background:#F4F7FC;
     }
     .test-header {
       flex:0 0 auto; min-height:76px; padding:12px clamp(16px,3vw,34px);
-      background:linear-gradient(115deg,#102B4E 0%,#173E70 100%);
+      background:linear-gradient(115deg,#101C35 0%,#173E70 100%);
       border-bottom:1px solid rgba(255,255,255,.12);
       box-shadow:0 8px 24px rgba(10,28,53,.14);
     }
@@ -956,7 +956,7 @@
       padding:clamp(16px,2.5vw,30px) clamp(16px,4vw,48px);
       background:
         radial-gradient(ellipse at 90% 0%,rgba(37,99,235,.045),transparent 36%),
-        #F5F7FB;
+        #F4F7FC;
     }
     .passage-container {
       max-width:1180px; margin:0 auto; min-height:100%;
@@ -970,7 +970,7 @@
     .passage-char { border-radius:2px; }
     .passage-char.correct { color:#16845B; }
     .passage-char.error { color:#C62828; background:rgba(220,38,38,.12); }
-    .passage-char.current { outline:2px solid #2563EB; background:#EAF2FF; color:#102B4E; }
+    .passage-char.current { outline:2px solid #1769FF; background:#EAF2FF; color:#101C35; }
     .test-input-area {
       flex:0 0 auto; max-height:38vh; min-height:248px; overflow:auto;
       padding:16px clamp(16px,4vw,48px) 18px;
@@ -980,7 +980,7 @@
     .input-header { margin:0 auto 9px; max-width:1180px; }
     .input-label { color:#344B68; font-weight:700; letter-spacing:.02em; }
     .hint { color:#74839A; }
-    .hint kbd { border:1px solid #E1E8F1; background:#F5F7FB; color:#425873; }
+    .hint kbd { border:1px solid #E1E8F1; background:#F4F7FC; color:#425873; }
     .input-wrapper {
       max-width:1180px; margin:0 auto; min-height:132px;
       border:1px solid #D8E2EF; border-radius:13px;
@@ -994,10 +994,10 @@
     }
     .typed-char.correct { color:#16845B; }
     .typed-char.error { color:#C62828; background:rgba(220,38,38,.08); }
-    .typing-input { caret-color:#2563EB; }
+    .typing-input { caret-color:#1769FF; }
     .input-footer { max-width:1180px; margin:10px auto 0; }
     .progress-bar { background:#E9EEF6; }
-    .progress-fill { background:linear-gradient(90deg,#2563EB,#69A1FF); }
+    .progress-fill { background:linear-gradient(90deg,#1769FF,#69A1FF); }
     .progress-text { color:#60728A; font-weight:600; }
     .modal-overlay { background:rgba(8,23,45,.58); backdrop-filter:blur(5px); }
     .modal { border:1px solid #E1E8F1; border-radius:18px; }
@@ -1250,7 +1250,7 @@
     .input-label { color:#17243B !important; font-size:14px !important; font-weight:700 !important; letter-spacing:.01em; }
     .input-subtitle { color:#718096; font-size:11px; line-height:1.45; }
     .input-header-tools { display:flex; align-items:center; justify-content:flex-end; gap:14px; flex-wrap:wrap; }
-    .input-live-readout { display:flex; gap:8px; align-items:center; flex-wrap:wrap; color:#52637A; font-size:10px; font-weight:600; }
+    .input-live-readout { display:flex; gap:8px; align-items:center; flex-wrap:wrap; color:#66758B; font-size:10px; font-weight:600; }
     .input-live-readout span { padding:5px 9px; border:1px solid #E1E8F2; border-radius:999px; background:#F7F9FC; white-space:nowrap; }
     #typing-live-status[data-errors="0"] { color:#177245; background:#EFFAF3; border-color:#CBEBD6; }
     #typing-live-status[data-errors]:not([data-errors="0"]) { color:#9A5B00; background:#FFF8E8; border-color:#F4DCA7; }
@@ -1281,7 +1281,7 @@
     .progress-text { color:#61728A !important; font-size:10px !important; }
     #word-progress {
       flex:0 0 auto; min-width:100px; text-align:right;
-      color:#52637A; font-size:10px; font-weight:700;
+      color:#66758B; font-size:10px; font-weight:700;
       font-variant-numeric:tabular-nums;
     }
     .submit-test-action {
