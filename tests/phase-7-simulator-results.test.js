@@ -44,8 +44,14 @@ test('active typing hides all performance metrics until the final result is read
   assert.match(engine, /final-net-wpm/);
 });
 
-test('active typing suppresses correctness highlighting and live error status for every exam profile', async () => {
+test('active typing suppresses live errors but retains the current-word cursor', async () => {
   const engine = await read('src/components/typing-test-engine.js');
-  assert.match(engine, /function updatePassageWordStates\(\)[\s\S]*?if\(state\.status!=='finished'\)[\s\S]*?elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true[\s\S]*?return;/);
+  const activeBranch = engine.slice(engine.indexOf("if(state.status!=='finished')"), engine.indexOf('// Exam profiles that suppress live error feedback'));
+  assert.match(activeBranch, /remove\('correct','error','partial','extra','typing-error'\)/);
+  assert.match(activeBranch, /elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true/);
+  assert.match(activeBranch, /getCurrentExpectedIndex/);
+  assert.match(activeBranch, /classList\.add\('current','current-word'\)/);
+  assert.match(activeBranch, /scrollIntoView/);
+  assert.doesNotMatch(activeBranch, /classList\.remove\([^)]*'current'/);
   assert.match(engine, /Never expose live correctness or error feedback during an active attempt/);
 });
