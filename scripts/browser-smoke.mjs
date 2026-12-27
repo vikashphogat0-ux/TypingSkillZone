@@ -180,7 +180,7 @@ try {
         if (JSON.stringify(Object.fromEntries(catalogue.categories.map(item => [item.key, item.count]))) !== JSON.stringify(expected)) {
           failures.push(filename + ': category profile counts differ from the active profile registry: ' + JSON.stringify(catalogue.categories));
         }
-        if (catalogue.cardStyle !== 'flex' || catalogue.cardRadius !== '13px') failures.push(filename + ': exam cards do not use the shared profile-card design system');
+        if (catalogue.cardStyle !== 'flex' || catalogue.cardRadius !== '14px') failures.push(filename + ': exam cards do not use the shared profile-card design system');
         if (await page.locator('.exam-category__toggle[aria-expanded=false]').count() !== 7 || await page.locator('.exam-profile-card:visible').count() !== 0) failures.push(filename + ': profiles must be hidden until a category is selected');
         for (const item of catalogue.categories) {
           await page.locator('#category-' + item.key + ' .exam-category__toggle').click();
