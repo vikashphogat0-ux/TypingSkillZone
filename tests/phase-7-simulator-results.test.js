@@ -13,12 +13,13 @@ test('exam profiles that disable live error feedback suppress counters and corre
   assert.doesNotMatch(html, /id="typing-live-status"[^>]*>0 correct/);
 });
 
-test('live correctness highlighting remains conditional on the selected exam profile', async () => {
+test('result-time word error treatment is available after active-test feedback is suppressed', async () => {
   const engine = await read('src/components/typing-test-engine.js');
-  assert.match(engine, /if\(testConfig&&!testConfig.showErrorsLive\)[\s\S]*?return;[\s\S]*?const states=liveWordAligner\?\.getWordStates/);
+  assert.match(engine, /if\(state\.status!=='finished'\)[\s\S]*?elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true[\s\S]*?return;/);
+  assert.match(engine, /Live-feedback restrictions end with the attempt/);
   assert.match(engine, /if\(elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=false/);
+  assert.match(engine, /const states=liveWordAligner\?\.getWordStates/);
 });
-
 test('result history table has a named keyboard-reachable scroll region', async () => {
   const html = await read('results.html');
   assert.match(html, /class="table-wrapper result-history-table-wrap" role="region" aria-label="Saved typing result history" tabindex="0"/);
