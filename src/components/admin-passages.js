@@ -34,7 +34,7 @@ const ensureImportIdentity=items=>{
  items.forEach(item=>{if(!item.clientFileId&&!item.error)item.clientFileId=secureId();});
 };
 const persistImportDraft=async()=>{
- if(!queue.length){await clearPassageImportDraft();return;}
+ if(!queue.length){importBatchId=null;await clearPassageImportDraft();return;}
  ensureImportIdentity(queue);
  await savePassageImportDraft(importBatchId,queue);
 };
@@ -387,12 +387,12 @@ function updateQueue(){
    f.targetExamId=Number(assignment.value)||null;
    queue.filter(item=>item.sourceBatchId===f.sourceBatchId).forEach(item=>{item.targetExamId=f.targetExamId;});
    if(f.targetExamId)selectQueue(i);
-   updateQueue();
+   updateQueue();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error.message,'warning'));
   });
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
   const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>selectQueue(i));
   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove file');
-  remove.addEventListener('click',()=>{queue.splice(i,1);if(activeIndex>=queue.length)activeIndex=queue.length-1;if(activeIndex>=0)selectQueue(activeIndex);else clearEditor(false);updateQueue();});
+  remove.addEventListener('click',()=>{queue.splice(i,1);if(activeIndex>=queue.length)activeIndex=queue.length-1;if(activeIndex>=0)selectQueue(activeIndex);else clearEditor(false);updateQueue();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error.message,'warning'));});
   row.append(icon,main,assignment,state,open,remove);root.append(row);
  });
 }
