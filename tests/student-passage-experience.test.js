@@ -106,7 +106,7 @@ test('typing launch offers three distinct exam interface modes', () => {
 });
 
 test('live progress updates during typing while performance metrics remain hidden until submission', () => {
-  assert.match(testPage, /#test-stats\s*\{\s*display:none !important;/);
+  assert.match(testPage, /#test-stats\[hidden\]\s*\{\s*display:none !important;/);
   assert.match(testPage, /\.progress-bar-container\s*\{\s*display:flex !important;/);
   const updateStatsBody = testEngine.match(/function updateStats\(\)\{([\s\S]*?)\n\}/)?.[1] || '';
   assert.match(updateStatsBody, /elements\.progressFill\.style\.width=progress\+'%'/);
