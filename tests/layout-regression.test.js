@@ -135,3 +135,13 @@ test('legacy dashboard mobile drawer receives the same accessible focus behavior
   assert.match(script, /!event\.shiftKey&&document\.activeElement===last/);
   assert.match(script, /querySelectorAll\('\.sidebar-nav a'\)\.forEach\(link=>link\.addEventListener\('click',\(\)=>closeSidebar\(false\)\)/);
 });
+
+
+test('student navigation highlights result history on result-detail and legacy alias routes', () => {
+  const shell = read('src/components/student-shell.js');
+  assert.match(shell, /path\.startsWith\('\/results\/'\)\?'\/results'/);
+  assert.match(shell, /'\/dashboard\/results':'\/results'/);
+  assert.match(shell, /'\/dashboard\/analytics':'\/analytics'/);
+  assert.match(shell, /'\/dashboard\/profile':'\/profile'/);
+  assert.match(shell, /const active=href===canonicalPath/);
+});
