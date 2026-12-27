@@ -54,3 +54,23 @@ test('dashboard keeps saved results visible when the public exam catalogue is un
   assert.doesNotMatch(dashboard, /Add an examination profile/);
   assert.match(dashboard, /Choose an examination to begin/);
 });
+
+
+test('dashboard does not confuse account details with examination-profile management', async () => {
+  const html = await read('dashboard.html');
+  const dashboard = await read('src/components/dashboard.js');
+  assert.match(html, /<h3 class="completion-title">Account details<\/h3>/);
+  assert.match(html, /Update account details/);
+  assert.match(html, /href="\/exams" class="btn btn-ghost btn-sm">Browse examinations/);
+  assert.doesNotMatch(html, /Manage Profiles|Complete Profile/);
+  assert.match(dashboard, /Optional account details can be updated at any time; they are not required to start timed practice/);
+  assert.doesNotMatch(dashboard, /Add your profile details to complete your account/);
+});
+
+test('mock test empty state directs students to the exam catalogue and automatic profile preparation', async () => {
+  const mock = await read('src/components/mock-exams.js');
+  assert.match(mock, /No examination profile is linked to this account yet/);
+  assert.match(mock, /profile is prepared automatically/);
+  assert.match(mock, /a\.href='\/exams'/);
+  assert.doesNotMatch(mock, /Create an examination profile/);
+});
