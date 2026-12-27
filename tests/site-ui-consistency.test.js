@@ -198,3 +198,14 @@ test('public mobile navigation shells manage focus and Escape dismissal', () => 
   assert.match(read('index.html'), /aria-controls="home-navigation"/);
   assert.match(read('src/components/header.js'), /aria-controls="site-navigation"/);
 });
+
+
+test('registration clearly marks personal details optional and directs new students to examinations', () => {
+  const html = read('register.html');
+  assert.match(html, /<span class="step-label">Optional details<\/span>/);
+  assert.match(html, /<h2 class="auth-title">Optional account details<\/h2>/);
+  assert.match(html, /These details are optional/);
+  assert.match(html, /Skip and explore examinations/);
+  assert.match(html, /href="\/exams" class="btn btn-primary btn-lg">Choose your examination/);
+  assert.match(html, /href="\/dashboard" class="btn btn-outline btn-lg">Go to Dashboard/);
+});
