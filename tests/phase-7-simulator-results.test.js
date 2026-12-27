@@ -40,7 +40,7 @@ test('active typing hides all performance metrics until the final result is read
   assert.match(engine, /testStats:\$\('test-stats'\)/);
   assert.match(engine, /function applyTypingMode\(\)[\s\S]*?elements\.testStats\)elements\.testStats\.hidden=true/);
   assert.match(engine, /if\(state\.status!=='finished'\)return;[\s\S]*?elements\.testStats\)elements\.testStats\.hidden=false/);
-  assert.match(engine, /Gross WPM/);
+  assert.match(html, /Gross WPM/);
   assert.match(engine, /final-net-wpm/);
 });
 
