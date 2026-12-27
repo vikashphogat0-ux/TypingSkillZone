@@ -112,6 +112,9 @@ export function getDelhiPoliceHcmProfile(examOrCode) {
   const stored = readObject(exam?.profile_configuration ?? exam?.exam_profile_configuration);
   const override = readObject(exam?.delhi_police_hcm_config ?? stored.delhi_police_hcm_config);
   const profile = { ...base, ...override, code: base.code, language: base.language, scoringStrategy: base.scoringStrategy, scoringPolicyId: base.scoringPolicyId, sourceUrl: base.sourceUrl, sourceStatus: base.sourceStatus, scoringStatus: base.scoringStatus, marksSlabs: base.marksSlabs, keyboardOptions: base.keyboardOptions };
+  // D1/legacy admin writes may serialize SQLite booleans as 0/1. Normalize
+  // this simulator flag before validation and before the timed engine consumes it.
+  profile.retypeAllowed = profile.retypeAllowed === true || profile.retypeAllowed === 1 || profile.retypeAllowed === '1';
   profile.configurationErrors = [];
   if (Number(profile.durationSeconds) !== 600) profile.configurationErrors.push('Delhi Police HCM typing duration must be exactly 600 seconds.');
   if (Number(profile.minimumNetWpm) !== (base.language === 'English' ? 30 : 25)) profile.configurationErrors.push('The minimum net-WPM threshold does not match the configured language.');

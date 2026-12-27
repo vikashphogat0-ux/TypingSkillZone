@@ -131,6 +131,18 @@ test('timed input policy is fixed to paper-to-screen', () => {
   assert.equal(policy.userMayChoose,false);
 });
 
+test('D1 numeric and string boolean values preserve the enabled Delhi HCM retyping rule', () => {
+  for (const storedValue of [1, '1', true]) {
+    const profile = getDelhiPoliceHcmProfile({
+      code: 'DELHI_POLICE_HCM_EN',
+      profile_configuration: { delhi_police_hcm_config: { retypeAllowed: storedValue } }
+    });
+    assert.equal(profile.retypeAllowed, true);
+    assert.equal(profile.configurationValid, true);
+    assert.deepEqual(profile.configurationErrors, []);
+  }
+});
+
 test('profile rejects invalid duration, minimum speed, passage size and editing policy overrides', () => {
   const invalid = getDelhiPoliceHcmProfile({
     code:'DELHI_POLICE_HCM_EN',
