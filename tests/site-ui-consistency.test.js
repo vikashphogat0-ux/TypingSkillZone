@@ -115,3 +115,23 @@ test('the requested navy and blue palette is applied to shared and page-specific
   assert.match(about, /#020923 0%,#141A32 100%/);
   assert.match(passage, /#2F6BFF/);
 });
+
+
+test('homepage routes authenticated users to examinations instead of registration', () => {
+  const page = read('index.html');
+  const script = read('src/homepage.js');
+  assert.match(page, /data-home-primary-cta/);
+  assert.match(page, /href="\/admin" data-admin hidden/);
+  assert.match(script, /fetch\('\/api\/user\/profile'/);
+  assert.match(script, /primaryCta\.href = authenticated \? '\/exams' : '\/register'/);
+  assert.match(script, /authenticated \? 'Choose your examination ' : 'Start timed practice '/);
+  assert.match(script, /clearExpiredSession/);
+});
+
+test('homepage member and admin navigation uses the same role-aware session state', () => {
+  const page = read('index.html');
+  const script = read('src/homepage.js');
+  assert.equal((page.match(/data-admin hidden/g) || []).length, 2);
+  assert.match(script, /adminRoles\.includes\(role\)/);
+  assert.match(script, /setAccountNavigation\(\{ authenticated: true, admin:/);
+});
