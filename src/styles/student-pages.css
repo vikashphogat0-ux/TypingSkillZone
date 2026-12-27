@@ -237,7 +237,7 @@
 
 /* Updated student workspace palette */
 .student-layout { background:#F4F7FC; color:#17243B; }
-.student-sidebar { background:linear-gradient(180deg,#101C35 0%,#0B1426 100%); }
+.student-sidebar { background:linear-gradient(180deg,#1C3765 0%,#101C35 100%); }
 .student-brand-mark { background:#1769FF; }
 .student-nav a.active { background:rgba(23,105,255,.24); box-shadow:inset 3px 0 #1769FF; }
 .student-topbar { border-bottom-color:#E3E9F2; background:rgba(255,255,255,.97); }
