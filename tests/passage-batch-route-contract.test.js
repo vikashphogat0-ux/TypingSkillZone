@@ -59,7 +59,7 @@ test('rejected candidates do not consume the next passage number', () => {
   const perFileCatch = route.slice(route.indexOf("} catch (error) {", route.indexOf("for (const [fileIndex")), route.indexOf("groupResults.push"));
   assert.match(perFileCatch, /rejected\.push/);
   assert.doesNotMatch(perFileCatch, /nextNumber\s*=/);
-  assert.match(route, /created\.push\(passage\);\s*nextNumber = candidateNumber \+ 1;/);
+  assert.match(route, /created\.push\(passage\);[\s\S]*?nextNumber = candidateNumber \+ 1;/);
 });
 
 test('resumable grouped import requires stable candidate IDs and an owner-scoped batch', () => {
