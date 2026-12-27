@@ -382,6 +382,21 @@ const passageBatchImportSchema = z.object({
 
 
 
+const passageImportBatchCreateSchema = z.object({
+  batchId: z.string().uuid(),
+  expectedFiles: z.number().int().min(1).max(1000),
+  files: z.array(z.object({
+    clientFileId: z.string().uuid(),
+    examId: z.number().int().positive(),
+    sourceFilename: z.string().trim().min(1).max(255),
+    sourceSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional()
+  }).strict()).min(1).max(1000)
+}).strict().refine((data) => data.expectedFiles === data.files.length, {
+  message: 'Expected candidate count must match the registered candidate list.'
+}).refine((data) => new Set(data.files.map((file) => file.clientFileId)).size === data.files.length, {
+  message: 'Candidate identifiers must be unique within a batch.'
+});
+
 const passageAssignmentSchema = z.object({
   targets: z.array(z.object({
     type: z.enum(['student','profile','exam','institute','batch','group','plan']),
@@ -1567,21 +1582,6 @@ app.get('/api/admin/passages/import-batches/:batchId', authMiddleware, adminMidd
   return c.json({ success: true, batch, counts, files: rows });
 });
 
-
-const passageImportBatchCreateSchema = z.object({
-  batchId: z.string().uuid(),
-  expectedFiles: z.number().int().min(1).max(1000),
-  files: z.array(z.object({
-    clientFileId: z.string().uuid(),
-    examId: z.number().int().positive(),
-    sourceFilename: z.string().trim().min(1).max(255),
-    sourceSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional()
-  }).strict()).min(1).max(1000)
-}).strict().refine((data) => data.expectedFiles === data.files.length, {
-  message: 'Expected candidate count must match the registered candidate list.'
-}).refine((data) => new Set(data.files.map((file) => file.clientFileId)).size === data.files.length, {
-  message: 'Candidate identifiers must be unique within a batch.'
-});
 
 app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zValidator('json', passageBatchImportSchema), async (c) => {
   const db = c.get('db');
