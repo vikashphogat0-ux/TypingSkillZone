@@ -13,21 +13,44 @@
   const sidebar = document.getElementById('admin-sidebar');
   const overlay = document.getElementById('admin-sidebar-overlay');
   const openButton = document.getElementById('admin-mobile-menu-btn');
-  const closeSidebar = () => {
+  const focusableSelector = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  const isSidebarOpen = () => Boolean(sidebar?.classList.contains('open'));
+  const closeSidebar = (restoreFocus = true) => {
+    const wasOpen = isSidebarOpen();
     sidebar?.classList.remove('open');
     overlay?.classList.remove('open');
     openButton?.setAttribute('aria-expanded', 'false');
+    openButton?.setAttribute('aria-label', 'Open menu');
     document.body.style.overflow = '';
+    if (wasOpen && restoreFocus) openButton?.focus();
   };
-  openButton?.addEventListener('click', () => {
-    sidebar?.classList.add('open');
+  const openSidebar = () => {
+    if (!sidebar) return;
+    sidebar.classList.add('open');
     overlay?.classList.add('open');
-    openButton.setAttribute('aria-expanded', 'true');
+    openButton?.setAttribute('aria-expanded', 'true');
+    openButton?.setAttribute('aria-label', 'Close menu');
     document.body.style.overflow = 'hidden';
-  });
-  overlay?.addEventListener('click', closeSidebar);
+    sidebar.querySelector(focusableSelector)?.focus();
+  };
+  openButton?.setAttribute('aria-controls', 'admin-sidebar');
+  openButton?.addEventListener('click', () => isSidebarOpen() ? closeSidebar() : openSidebar());
+  overlay?.addEventListener('click', () => closeSidebar());
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeSidebar();
+    if (event.key === 'Escape' && isSidebarOpen()) {
+      event.preventDefault();
+      closeSidebar();
+      return;
+    }
+    if (event.key !== 'Tab' || !isSidebarOpen() || !sidebar) return;
+    const focusable = [...sidebar.querySelectorAll(focusableSelector)].filter(node => node.getClientRects().length);
+    if (!focusable.length) { event.preventDefault(); return; }
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
+  sidebar?.querySelectorAll('.admin-sidebar-nav a').forEach(link => {
+    link.addEventListener('click', () => closeSidebar(false));
   });
 
   const sidebarToggle = document.getElementById('admin-sidebar-toggle');
