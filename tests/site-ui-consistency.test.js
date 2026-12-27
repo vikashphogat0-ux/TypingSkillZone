@@ -136,11 +136,12 @@ test('homepage routes authenticated users to examinations instead of registratio
   assert.match(page, /data-home-primary-cta/);
   assert.match(script, /primaryCta\.href = authenticated \? '\/exams' : '\/register'/);
   assert.match(script, /authenticated \? 'Choose your examination ' : 'Start timed practice '/);
-  assert.match(script, /document\.addEventListener\('tsz-account-state'/);
-  assert.match(script, /headerMount\?\.dataset\.accountAuthenticated/);
-  assert.match(script, /setAccountNavigation\(event\.detail\.authenticated\)/);
-  assert.doesNotMatch(script, /fetch\(|clearExpiredSession/);
-  assert.match(read('src/components/header.js'), /fetch\('\/api\/user\/profile'/);
+  assert.match(script, /fetch\('\/api\/user\/profile'/);
+  assert.match(script, /credentials: 'same-origin'/);
+  assert.match(script, /response\.status === 401 \|\| response\.status === 403/);
+  assert.match(script, /clearExpiredSession/);
+  assert.match(script, /setAccountNavigation\(true\)/);
+  assert.doesNotMatch(script, /tsz-account-state|headerMount/);
 });
 
 test('homepage keeps administrator controls out of normal student navigation', () => {
