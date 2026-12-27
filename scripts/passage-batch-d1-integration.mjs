@@ -62,6 +62,7 @@ function candidate(label, format = 'paragraph', originalContent) {
   ).join(' ');
   return {
     titleMode: 'auto',
+    clientFileId: crypto.randomUUID(),
     originalContent: text,
     content: text,
     sourceFilename: `source-${label}.txt`,
@@ -73,14 +74,14 @@ function candidate(label, format = 'paragraph', originalContent) {
   };
 }
 
-async function postImport(token, groups) {
-  return fetch(baseUrl + '/api/admin/passages/import-batch', {
+async function postImport(token, batchId, groups) {
+  return fetch(baseUrl + '/api/admin/passages/import-batch-resumable', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       authorization: 'Bearer ' + token
     },
-    body: JSON.stringify({ groups })
+    body: JSON.stringify({ batchId, groups })
   });
 }
 
@@ -115,8 +116,8 @@ try {
   ], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
   await waitForWorker();
 
-  const unauthenticated = await fetch(baseUrl + '/api/admin/passages/import-batch', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ groups: [] })
+  const unauthenticated = await fetch(baseUrl + '/api/admin/passages/import-batch-resumable', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ batchId: crypto.randomUUID(), groups: [] })
   });
   assert.equal(unauthenticated.status, 401, 'Grouped import must reject requests without a bearer token.');
 
@@ -137,40 +138,88 @@ try {
     }
   ];
 
-  const first = await postImport(token, firstGroups);
+  const firstBatchId = crypto.randomUUID();
+  const first = await postImport(token, firstBatchId, firstGroups);
   const firstBody = await first.json();
   assert.equal(first.status, 201, JSON.stringify(firstBody));
   assert.equal(firstBody.imported, 3, 'Two candidates from one source and the same source identity in another profile must all insert.');
   assert.equal(firstBody.skipped, 0);
   assert.equal(firstBody.rejected, 0);
 
-  const retry = await postImport(token, firstGroups);
+  const retry = await postImport(token, firstBatchId, firstGroups);
   const retryBody = await retry.json();
   assert.equal(retry.status, 201, JSON.stringify(retryBody));
   assert.equal(retryBody.imported, 0, 'Exact retry must not create duplicate passages.');
   assert.equal(retryBody.skipped, 3, 'Every already-imported candidate must be recognized independently.');
+  const batchStatus = await fetch(baseUrl + '/api/admin/passages/import-batches/' + firstBatchId, { headers: { authorization: 'Bearer ' + token } });
+  assert.equal(batchStatus.status, 200, 'The owning admin can recover the persisted batch status.');
+  const batchStatusBody = await batchStatus.json();
+  assert.equal(batchStatusBody.files.length, 3, 'D1 must retain one checkpoint per candidate.');
+  assert.equal(Number(batchStatusBody.batch.expected_files), 3, 'D1 trigger must count each candidate exactly once, including across retries.');
+  assert.ok(batchStatusBody.files.every(file => ['imported','skipped'].includes(file.status)), 'Every successful candidate must have a terminal checkpoint.');
 
+  // A duplicate INSERT OR IGNORE must remain safe at the 500-candidate cap.
+  executeD1(
+    `UPDATE passage_import_batches SET expected_files=500 WHERE batch_id=${sqlString(firstBatchId)}`
+  );
+  const fullBatchRetry = await postImport(token, firstBatchId, firstGroups);
+  const fullBatchRetryBody = await fullBatchRetry.json();
+  assert.equal(fullBatchRetry.status, 201, JSON.stringify(fullBatchRetryBody));
+  assert.equal(fullBatchRetryBody.imported, 0);
+  assert.equal(fullBatchRetryBody.skipped, 3, 'A full batch must still permit idempotent retries of already-registered candidates.');
+  executeD1(
+    `UPDATE passage_import_batches SET expected_files=(SELECT COUNT(*) FROM passage_import_batch_files WHERE batch_id=${sqlString(firstBatchId)}) WHERE batch_id=${sqlString(firstBatchId)}`
+  );
+
+  const reusedIdWithChangedContent = {
+    ...firstGroups[0].files[0],
+    originalContent: firstGroups[0].files[0].originalContent + ' changed source payload',
+    content: firstGroups[0].files[0].content + ' changed source payload'
+  };
+  const identityMismatch = await postImport(token, firstBatchId, [{
+    examId: Number(cgl.id), language: cgl.language, format: 'paragraph', difficulty: 'standard',
+    formatterConfig: {}, files: [reusedIdWithChangedContent]
+  }]);
+  const identityMismatchBody = await identityMismatch.json();
+  assert.equal(identityMismatch.status, 207, JSON.stringify(identityMismatchBody));
+  assert.equal(identityMismatchBody.imported, 0, 'A candidate ID must never be reusable for different content.');
+  assert.equal(identityMismatchBody.rejected, 1, 'Changed content under a prior candidate ID must be rejected.');
+
+  const invalidCandidate = candidate('invalid-format', 'normal');
   const partialGroup = [{
     examId: Number(cgl.id), language: cgl.language, format: 'paragraph', difficulty: 'standard',
     formatterConfig: {},
     files: [
       candidate('gamma'),
-      candidate('invalid-format', 'normal'),
+      invalidCandidate,
       candidate('delta')
     ]
   }];
-  const partial = await postImport(token, partialGroup);
+  const partialBatchId = crypto.randomUUID();
+  const partial = await postImport(token, partialBatchId, partialGroup);
   const partialBody = await partial.json();
   assert.equal(partial.status, 207, JSON.stringify(partialBody));
   assert.equal(partialBody.imported, 2);
   assert.equal(partialBody.rejected, 1);
+
+  invalidCandidate.format = 'paragraph';
+  invalidCandidate.originalContent += ' corrected source content';
+  invalidCandidate.content += ' corrected source content';
+  const corrected = await postImport(token, partialBatchId, [{
+    examId: Number(cgl.id), language: cgl.language, format: 'paragraph', difficulty: 'standard',
+    formatterConfig: {}, files: [invalidCandidate]
+  }]);
+  const correctedBody = await corrected.json();
+  assert.equal(corrected.status, 201, JSON.stringify(correctedBody));
+  assert.equal(correctedBody.imported, 1, 'A failed candidate can be corrected and retried with its stable ID.');
+  assert.equal(correctedBody.rejected, 0);
 
   const passageRows = executeD1(
     `SELECT exam_id, passage_number, source_filename FROM passages WHERE created_by=${userId} ORDER BY exam_id, passage_number`
   );
   const cglRows = passageRows.filter(row => Number(row.exam_id) === Number(cgl.id));
   const chslRows = passageRows.filter(row => Number(row.exam_id) === Number(chsl.id));
-  assert.deepEqual(cglRows.map(row => Number(row.passage_number)), [1, 2, 3, 4], 'Successful candidates receive consecutive per-profile numbers; rejected candidates do not consume a number.');
+  assert.deepEqual(cglRows.map(row => Number(row.passage_number)), [1, 2, 3, 4, 5], 'Successful candidates receive consecutive per-profile numbers; rejected candidates do not consume a number and a corrected retry receives the next number.');
   assert.deepEqual(chslRows.map(row => Number(row.passage_number)), [1], 'Passage numbering is independent for each profile.');
 
   console.log(JSON.stringify({
@@ -180,6 +229,10 @@ try {
       'two candidates from one source file both inserted',
       'same source identity imported independently into another profile',
       'exact retry recognized all three existing candidates without duplication',
+      'D1 persisted per-candidate terminal checkpoints and owner-scoped recovery endpoint returned them',
+      'a full 500-candidate batch still permits idempotent retries of existing candidates',
+      'reusing a candidate UUID with changed content was rejected by its stored fingerprint',
+      'a failed candidate was safely rebound to corrected content and retried without leaving a stuck failure',
       'partial failure did not stop later candidates',
       'rejected candidate did not consume a passage number',
       'passage numbering remained independent per profile'

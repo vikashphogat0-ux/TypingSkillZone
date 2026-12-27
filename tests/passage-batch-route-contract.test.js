@@ -61,3 +61,46 @@ test('rejected candidates do not consume the next passage number', () => {
   assert.doesNotMatch(perFileCatch, /nextNumber\s*=/);
   assert.match(route, /created\.push\(passage\);\s*nextNumber = candidateNumber \+ 1;/);
 });
+
+
+test('resumable import endpoint is admin-only and validates stable batch and candidate UUIDs', () => {
+  const start = source.indexOf("app.post('/api/admin/passages/import-batch-resumable'");
+  const end = source.indexOf("app.get('/api/admin/passages/import-batches/:batchId'", start);
+  const route = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(route, /authMiddleware,\s*adminMiddleware,\s*zValidator\('json', resumablePassageBatchImportSchema\)/);
+  assert.match(route, /INSERT OR IGNORE INTO passage_import_batches/);
+  assert.match(route, /INSERT OR IGNORE INTO passage_import_batch_files/);
+  assert.match(route, /clientFileId/);
+});
+
+test('resumable passage insert and terminal checkpoint are committed in one D1 batch', () => {
+  const start = source.indexOf("app.post('/api/admin/passages/import-batch-resumable'");
+  const end = source.indexOf("app.get('/api/admin/passages/import-batches/:batchId'", start);
+  const route = source.slice(start, end);
+  assert.match(route, /lease_until = datetime\('now', '\+5 minutes'\)/);
+  assert.match(route, /INSERT INTO passages[\s\S]+SELECT[\s\S]+lease_token = \?/);
+  assert.match(route, /const results = await db\.batch\(\[insertStatement, checkpointStatement\]\)/);
+  assert.match(route, /status = 'imported'[\s\S]+passage_id = \(SELECT id FROM passages/);
+  assert.match(route, /lease_token = NULL/);
+  assert.match(route, /status = 'failed'/);
+});
+
+test('batch recovery endpoint scopes checkpoint reads to the authenticated admin', () => {
+  const start = source.indexOf("app.get('/api/admin/passages/import-batches/:batchId'");
+  const end = source.indexOf("app.post('/api/admin/passages/bulk-status'", start);
+  const route = source.slice(start, end);
+  assert.match(route, /authMiddleware, adminMiddleware/);
+  assert.match(route, /WHERE batch_id = \? AND created_by = \?/);
+  assert.match(route, /SELECT f\.client_file_id[\s\S]+FROM passage_import_batch_files/);
+});
+
+
+test('only failed candidates without a passage can be rebound to corrected source metadata', () => {
+  const start = source.indexOf("app.post('/api/admin/passages/import-batch-resumable'");
+  const end = source.indexOf("app.get('/api/admin/passages/import-batches/:batchId'", start);
+  const route = source.slice(start, end);
+  assert.match(route, /checkpointMismatch\(\) && checkpoint\?\.status === 'failed' && !checkpoint\.passage_id/);
+  assert.match(route, /status = 'pending'[\s\S]+status = 'failed' AND passage_id IS NULL/);
+  assert.match(route, /checkpoint\.content_fingerprint !== contentFingerprint/);
+});

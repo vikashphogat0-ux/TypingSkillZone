@@ -879,12 +879,21 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
   await passageStudio.route('**/api/admin/passages/groups', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ groups: [] })
   }));
-  await passageStudio.route('**/api/admin/passages/import-batch', async route => {
+  await passageStudio.route('**/api/admin/passages/import-batches/*', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ batch: { status: 'pending', expected_files: 0 }, files: [] })
+  }));
+  await passageStudio.route('**/api/admin/passages/import-batch-resumable', async route => {
     const payload = route.request().postDataJSON();
     groupedRequests.push(payload);
     return route.fulfill({
       status: 201, contentType: 'application/json',
       body: JSON.stringify({
+        batchId: payload.batchId,
+        batchStatus: 'completed',
+        imported: (payload.groups || []).reduce((sum, group) => sum + (group.files || []).length, 0),
+        skipped: 0,
+        rejected: 0,
         groups: (payload.groups || []).map((group, index) => ({
           examId: group.examId,
           passages: (group.files || []).map((file, fileIndex) => ({

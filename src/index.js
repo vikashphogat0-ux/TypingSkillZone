@@ -373,6 +373,46 @@ const passageBatchImportSchema = z.object({
 
 
 
+const resumablePassageBatchImportSchema = z.object({
+  batchId: z.string().uuid(),
+  groups: z.array(z.object({
+    examId: z.number().int().positive(),
+    language: z.string().trim().min(2).max(40),
+    month: z.number().int().min(1).max(12).optional(),
+    year: z.number().int().min(2000).max(2200).optional(),
+    estimatedDurationSeconds: z.number().int().min(1).max(86400).optional(),
+    format: z.enum(passageFormats).default('continuous'),
+    formatterConfig: formatterConfigSchema,
+    difficulty: z.enum(['easy', 'standard', 'hard']).default('standard'),
+    files: z.array(z.object({
+      title: z.string().trim().min(2).max(180).optional(),
+      titleMode: z.enum(['auto', 'manual']).default('manual'),
+      originalContent: z.string().min(40).max(250000),
+      content: z.string().min(40).max(250000),
+      sourceFilename: z.string().trim().min(1).max(255),
+      sourceMimeType: z.string().trim().max(120).optional(),
+      sourceSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+      sourceFormat: z.enum(passageSourceFormats).default('txt'),
+      format: z.enum(passageFormats).optional(),
+      formatterConfig: formatterConfigSchema.optional(),
+      difficulty: z.enum(['easy', 'standard', 'hard']).optional(),
+      clientFileId: z.string().uuid()
+    }).strict()).min(1).max(10).refine(
+      files => new Set(files.map(file => file.clientFileId)).size === files.length,
+      { message: 'Candidate IDs must be unique within each profile request.' }
+    )
+  }).strict()).min(1).max(25)
+}).strict().refine(
+  data => new Set(data.groups.map(group => group.examId)).size === data.groups.length,
+  { message: 'Each examination profile must appear only once in a batch request.' }
+).refine(
+  data => {
+    const ids = data.groups.flatMap(group => group.files.map(file => file.clientFileId));
+    return new Set(ids).size === ids.length;
+  },
+  { message: 'Candidate IDs must be unique across the entire batch request.' }
+);
+
 const passageAssignmentSchema = z.object({
   targets: z.array(z.object({
     type: z.enum(['student','profile','exam','institute','batch','group','plan']),
@@ -560,6 +600,14 @@ async function hashPasswordResetToken(token, secret) {
     new TextEncoder().encode('typing-skill-zone:password-reset:' + token)
   ));
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function passageContentFingerprint(value) {
+  const digest = new Uint8Array(await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(String(value ?? ''))
+  ));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 function randomOpaqueToken() {
@@ -1585,6 +1633,21 @@ app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zV
       allCreated.push(...created);
     } catch (error) {
       const message = String(error?.message || 'Profile import failed');
+      const existingExam = await db.prepare('SELECT id FROM examinations WHERE id = ?').bind(group.examId).first();
+      for (const file of group.files) {
+        try {
+          const fingerprint = await passageContentFingerprint(file.originalContent);
+          await db.prepare(
+            "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256, content_fingerprint) VALUES (?, ?, ?, ?, ?, ?)"
+          ).bind(batchId, file.clientFileId, existingExam?.id ?? null, file.sourceFilename, file.sourceSha256?.toLowerCase() || null, fingerprint).run();
+          await db.prepare(
+            "UPDATE passage_import_batch_files SET status = 'failed', error_message = ?, lease_until = NULL, lease_token = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND status = 'pending' AND passage_id IS NULL"
+          ).bind(message.slice(0, 500), batchId, file.clientFileId).run();
+        } catch {
+          // Preserve the original group failure in the response. A later retry
+          // can register the candidate again if checkpoint storage was unavailable.
+        }
+      }
       groupResults.push({ examId: group.examId, imported: 0, skipped: 0, rejected: group.files.length, passages: [], skippedFiles: [], rejectedFiles: group.files.map((file, index) => ({ index, filename: file.sourceFilename, error: message })) });
     }
   }
@@ -1592,6 +1655,201 @@ app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zV
   const rejected = groupResults.reduce((sum, group) => sum + group.rejected, 0);
   const skipped = groupResults.reduce((sum, group) => sum + group.skipped, 0);
   return c.json({ success: rejected === 0, imported, skipped, rejected, groups: groupResults }, rejected ? 207 : 201);
+});
+
+app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMiddleware, zValidator('json', resumablePassageBatchImportSchema), async (c) => {
+  const db = c.get('db');
+  const data = c.req.valid('json');
+  const userId = Number(c.get('user').userId);
+  const batchId = data.batchId;
+  await db.prepare(
+    "INSERT OR IGNORE INTO passage_import_batches (batch_id, created_by, expected_files, expires_at) VALUES (?, ?, 0, datetime('now', '+7 days'))"
+  ).bind(batchId, userId).run();
+  const ownedBatch = await db.prepare(
+    'SELECT batch_id, status, expires_at FROM passage_import_batches WHERE batch_id = ? AND created_by = ?'
+  ).bind(batchId, userId).first();
+  if (!ownedBatch) return c.json({ error: 'Import batch is unavailable.' }, 404);
+  if (Date.parse(String(ownedBatch.expires_at).replace(' ', 'T') + 'Z') <= Date.now()) {
+    await db.prepare(
+      "UPDATE passage_import_batches SET status = 'expired', updated_at = datetime('now') WHERE batch_id = ? AND created_by = ?"
+    ).bind(batchId, userId).run();
+    return c.json({ error: 'This import batch has expired. Start a new batch to continue.' }, 410);
+  }
+  await db.prepare(
+    "UPDATE passage_import_batches SET status = 'processing', updated_at = datetime('now') WHERE batch_id = ? AND created_by = ?"
+  ).bind(batchId, userId).run();
+
+  const groupResults = [];
+  const allCreated = [];
+  for (const group of data.groups) {
+    const created = [], rejected = [], skipped = [];
+    try {
+      const exam = await db.prepare(
+        'SELECT id, language, name, code, profile_configuration FROM examinations WHERE id = ?'
+      ).bind(group.examId).first();
+      if (!exam) throw new Error('Examination profile not found.');
+      if (!isApprovedExamProfileCode(exam.code)) throw new Error('This examination profile is not approved for passage imports.');
+      if (String(exam.language || '').trim().toLowerCase() !== group.language.trim().toLowerCase()) {
+        throw new Error('Passage language must match the examination profile language.');
+      }
+      for (const [fileIndex, file] of group.files.entries()) {
+        const clientFileId = file.clientFileId;
+        const sourceHash = file.sourceSha256?.toLowerCase() || null;
+        const contentFingerprint = await passageContentFingerprint(file.originalContent);
+        let claimed = false;
+        const leaseToken = crypto.randomUUID();
+        try {
+          await db.prepare(
+            "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256, content_fingerprint) VALUES (?, ?, ?, ?, ?, ?)"
+          ).bind(batchId, clientFileId, group.examId, file.sourceFilename, sourceHash, contentFingerprint).run();
+          let checkpoint = await db.prepare(
+            'SELECT f.*, p.passage_number FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = ? AND f.client_file_id = ?'
+          ).bind(batchId, clientFileId).first();
+          const checkpointMismatch = () => !checkpoint ||
+            Number(checkpoint.exam_id) !== Number(group.examId) ||
+            checkpoint.source_filename !== file.sourceFilename ||
+            (checkpoint.source_sha256 || null) !== sourceHash ||
+            checkpoint.content_fingerprint !== contentFingerprint;
+          if (checkpointMismatch() && checkpoint?.status === 'failed' && !checkpoint.passage_id) {
+            // A failed candidate has no committed passage; allow the admin to
+            // correct its source/profile and retry without leaving a dead checkpoint.
+            await db.prepare(
+              "UPDATE passage_import_batch_files SET exam_id = ?, source_filename = ?, source_sha256 = ?, content_fingerprint = ?, status = 'pending', error_message = NULL, lease_until = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND status = 'failed' AND passage_id IS NULL"
+            ).bind(group.examId, file.sourceFilename, sourceHash, contentFingerprint, batchId, clientFileId).run();
+            checkpoint = await db.prepare(
+              'SELECT f.*, p.passage_number FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = ? AND f.client_file_id = ?'
+            ).bind(batchId, clientFileId).first();
+          }
+          if (checkpointMismatch()) {
+            throw new Error('This candidate ID is already bound to different source metadata. Create a new import candidate.');
+          }
+          if (['imported', 'skipped'].includes(checkpoint.status) && checkpoint.passage_id) {
+            skipped.push({ index: fileIndex, filename: file.sourceFilename, passageId: Number(checkpoint.passage_id), passageNumber: Number(checkpoint.passage_number || 0) || null, reason: 'This candidate was already processed; the saved result was reused.', status: checkpoint.status });
+            continue;
+          }
+          const claim = await db.prepare(
+            "UPDATE passage_import_batch_files SET status = 'processing', lease_until = datetime('now', '+5 minutes'), lease_token = ?, error_message = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND (status IN ('pending','failed') OR (status = 'processing' AND lease_until <= datetime('now')))"
+          ).bind(leaseToken, batchId, clientFileId).run();
+          if (Number(claim.meta?.changes || 0) !== 1) {
+            checkpoint = await db.prepare(
+              'SELECT status FROM passage_import_batch_files WHERE batch_id = ? AND client_file_id = ?'
+            ).bind(batchId, clientFileId).first();
+            throw new Error(checkpoint?.status === 'processing' ? 'This candidate is currently being imported by another request. Retry after a short wait.' : 'This candidate cannot be claimed for import.');
+          }
+          claimed = true;
+
+          if (sourceHash) {
+            const existing = await db.prepare(
+              'SELECT id, passage_number FROM passages WHERE exam_id = ? AND source_sha256 = ? AND source_content = ? LIMIT 1'
+            ).bind(group.examId, sourceHash, file.originalContent).first();
+            if (existing) {
+              await db.prepare(
+                "UPDATE passage_import_batch_files SET status = 'skipped', passage_id = ?, lease_until = NULL, lease_token = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND lease_token = ?"
+              ).bind(existing.id, batchId, clientFileId, leaseToken).run();
+              skipped.push({ index: fileIndex, filename: file.sourceFilename, passageId: Number(existing.id), passageNumber: Number(existing.passage_number), reason: 'This source file was already imported into this profile.', status: 'skipped' });
+              continue;
+            }
+          }
+
+          const fileFormat = file.format || group.format;
+          const fileConfig = file.formatterConfig || group.formatterConfig;
+          const validationError = validateExamPassageRules(exam, file.content, fileFormat, fileConfig);
+          if (validationError) throw new Error(validationError);
+          const highest = await db.prepare(
+            'SELECT MAX(passage_number) AS last_number FROM passages WHERE exam_id = ?'
+          ).bind(group.examId).first();
+          let candidateNumber = Number(highest?.last_number || 0) + 1;
+          let insertedPassageId = null;
+          while (!insertedPassageId && candidateNumber <= 100000) {
+            const occupied = await db.prepare(
+              'SELECT id FROM passages WHERE exam_id = ? AND passage_number = ? LIMIT 1'
+            ).bind(group.examId, candidateNumber).first();
+            if (occupied) { candidateNumber += 1; continue; }
+            const generatedTitle = String(exam.name || exam.code || 'Examination').trim() +
+              ' - Passage ' + String(candidateNumber).padStart(2, '0');
+            const value = passageInsertValues({
+              examId: group.examId, title: generatedTitle, content: file.content,
+              originalContent: file.originalContent, sourceFilename: file.sourceFilename,
+              sourceMimeType: file.sourceMimeType, sourceSha256: sourceHash,
+              sourceFormat: file.sourceFormat, language: group.language, month: group.month,
+              year: group.year, format: fileFormat, formatterConfig: fileConfig,
+              difficulty: file.difficulty || group.difficulty,
+              estimatedDurationSeconds: group.estimatedDurationSeconds,
+              status: 'draft', displayOrder: candidateNumber
+            }, userId, exam, candidateNumber);
+            const insertSql = "INSERT INTO passages (exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, created_by, created_at, updated_at, source_content, source_filename, source_mime_type, source_sha256, source_format, month, year, character_count, paragraph_count, estimated_duration_seconds, formatter_config, source_version, scheduled_at, published_at) " +
+              "SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, datetime('now'), datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NULL WHERE EXISTS (SELECT 1 FROM passage_import_batch_files WHERE batch_id = ? AND client_file_id = ? AND lease_token = ?)";
+            const insertStatement = db.prepare(insertSql).bind(
+              value.examId, value.passageNumber, value.title, value.content, value.language,
+              value.format, value.difficulty, value.wordCount, value.displayOrder, value.createdBy,
+              value.originalContent, value.sourceFilename, value.sourceMimeType, value.sourceSha256,
+              value.sourceFormat, value.month, value.year, value.characterCount, value.paragraphCount,
+              value.estimatedDurationSeconds, value.formatterConfig, value.scheduledAt, batchId, clientFileId, leaseToken
+            );
+            const checkpointStatement = db.prepare(
+              "UPDATE passage_import_batch_files SET status = 'imported', passage_id = (SELECT id FROM passages WHERE exam_id = ? AND passage_number = ?), lease_until = NULL, lease_token = NULL, error_message = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND lease_token = ?"
+            ).bind(group.examId, candidateNumber, batchId, clientFileId, leaseToken);
+            const results = await db.batch([insertStatement, checkpointStatement]);
+            if (Number(results?.[0]?.meta?.changes || 0) === 1 && Number(results?.[1]?.meta?.changes || 0) === 1) {
+              const saved = await db.prepare(
+                'SELECT id FROM passages WHERE exam_id = ? AND passage_number = ?'
+              ).bind(group.examId, candidateNumber).first();
+              insertedPassageId = Number(saved?.id || 0) || null;
+            } else {
+              throw new Error('The import claim expired before the passage could be committed. Retry this candidate.');
+            }
+            if (!insertedPassageId) throw new Error('The passage checkpoint did not return a saved passage.');
+          }
+          if (!insertedPassageId) throw new Error('No unused passage number remains for this profile.');
+          const passage = await db.prepare(
+            "SELECT p.*, e.code AS exam_code, e.name AS exam_name, e.profile_configuration AS exam_profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?"
+          ).bind(insertedPassageId).first();
+          created.push(passage);
+        } catch (error) {
+          if (claimed) {
+            await db.prepare(
+              "UPDATE passage_import_batch_files SET status = 'failed', error_message = ?, lease_until = NULL, lease_token = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND lease_token = ?"
+            ).bind(String(error?.message || 'Import failed').slice(0, 500), batchId, clientFileId, leaseToken).run();
+          }
+          rejected.push({ index: fileIndex, filename: file.sourceFilename, error: String(error?.message || 'Import failed') });
+        }
+      }
+      groupResults.push({ examId: group.examId, examCode: exam.code, examName: exam.name, imported: created.length, skipped: skipped.length, rejected: rejected.length, passages: created, skippedFiles: skipped, rejectedFiles: rejected });
+      allCreated.push(...created);
+    } catch (error) {
+      const message = String(error?.message || 'Profile import failed');
+      groupResults.push({ examId: group.examId, imported: 0, skipped: 0, rejected: group.files.length, passages: [], skippedFiles: [], rejectedFiles: group.files.map((file, index) => ({ index, filename: file.sourceFilename, error: message })) });
+    }
+  }
+  const imported = allCreated.length;
+  const rejected = groupResults.reduce((sum, group) => sum + group.rejected, 0);
+  const skipped = groupResults.reduce((sum, group) => sum + group.skipped, 0);
+  const checkpointState = await db.prepare(
+    "SELECT SUM(CASE WHEN status IN ('pending','processing') THEN 1 ELSE 0 END) AS active, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN status IN ('imported','skipped') THEN 1 ELSE 0 END) AS finished FROM passage_import_batch_files WHERE batch_id = ?"
+  ).bind(batchId).first();
+  const batchStatus = Number(checkpointState?.active || 0) > 0 ? 'processing'
+    : Number(checkpointState?.failed || 0) > 0 && Number(checkpointState?.finished || 0) > 0 ? 'partial'
+    : Number(checkpointState?.failed || 0) > 0 ? 'failed' : 'completed';
+  await db.prepare(
+    "UPDATE passage_import_batches SET status = ?, updated_at = datetime('now') WHERE batch_id = ? AND created_by = ?"
+  ).bind(batchStatus, batchId, userId).run();
+  return c.json({ success: rejected === 0, batchId, batchStatus, imported, skipped, rejected, groups: groupResults }, rejected ? 207 : 201);
+});
+
+app.get('/api/admin/passages/import-batches/:batchId', authMiddleware, adminMiddleware, async (c) => {
+  const batchId = c.req.param('batchId');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(batchId)) {
+    return c.json({ error: 'Invalid import batch ID.' }, 400);
+  }
+  const db = c.get('db');
+  const batch = await db.prepare(
+    'SELECT batch_id, status, expected_files, created_at, updated_at, expires_at FROM passage_import_batches WHERE batch_id = ? AND created_by = ?'
+  ).bind(batchId, Number(c.get('user').userId)).first();
+  if (!batch) return c.json({ error: 'Import batch not found.' }, 404);
+  const files = await db.prepare(
+    'SELECT f.client_file_id, f.exam_id, f.source_filename, f.source_sha256, f.status, f.passage_id, p.passage_number, f.error_message, f.updated_at FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = ? ORDER BY f.id'
+  ).bind(batchId).all();
+  return c.json({ batch, files: files.results || [] });
 });
 
 app.post('/api/admin/passages/bulk-status', authMiddleware, adminMiddleware, zValidator('json', passageBulkStatusSchema), async (c) => {
