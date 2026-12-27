@@ -1664,7 +1664,7 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
             "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256) VALUES (?, ?, ?, ?, ?)"
           ).bind(batchId, clientFileId, group.examId, file.sourceFilename, sourceHash).run();
           let checkpoint = await db.prepare(
-            'SELECT * FROM passage_import_batch_files WHERE batch_id = ? AND client_file_id = ?'
+            'SELECT f.*, p.passage_number FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = ? AND f.client_file_id = ?'
           ).bind(batchId, clientFileId).first();
           if (!checkpoint || Number(checkpoint.exam_id) !== Number(group.examId) ||
               checkpoint.source_filename !== file.sourceFilename ||
@@ -1793,7 +1793,7 @@ app.get('/api/admin/passages/import-batches/:batchId', authMiddleware, adminMidd
   ).bind(batchId, Number(c.get('user').userId)).first();
   if (!batch) return c.json({ error: 'Import batch not found.' }, 404);
   const files = await db.prepare(
-    'SELECT client_file_id, exam_id, source_filename, source_sha256, status, passage_id, error_message, updated_at FROM passage_import_batch_files WHERE batch_id = ? ORDER BY id'
+    'SELECT f.client_file_id, f.exam_id, f.source_filename, f.source_sha256, f.status, f.passage_id, p.passage_number, f.error_message, f.updated_at FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = ? ORDER BY f.id'
   ).bind(batchId).all();
   return c.json({ batch, files: files.results || [] });
 });
