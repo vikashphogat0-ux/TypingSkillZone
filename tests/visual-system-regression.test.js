@@ -27,10 +27,11 @@ test('global typography defaults do not override page-specific heading and parag
 });
 test('minimal footer uses dark brand surface and accessible foregrounds', () => {
   const css = read('src/styles/site-system.css');
-  assert.match(css, /body:not\(\.home-page\) \.site-footer\.minimal\s*\{[^}]*background:\s*#0B1426/is);
-  assert.match(css, /body:not\(\.home-page\) \.site-footer\.minimal \.copyright[\s\S]*?color:\s*#AEBBD0/i);
-  assert.ok(contrastRatio('#AEBBD0', '#0B1426') >= 4.5);
+  assert.match(css, /body:not\(\.home-page\) footer\.site-footer\.minimal\s*\{[^}]*background:\s*#0B1426/is);
+  assert.match(css, /body:not\(\.home-page\) footer\.site-footer\.minimal \.copyright,[\s\S]*?color:\s*#C8D3E3/i);
+  assert.match(css, /body:not\(\.home-page\) footer\.site-footer\.minimal a\s*\{\s*color:\s*#DCE8FF/i);
   assert.ok(contrastRatio('#C8D3E3', '#0B1426') >= 4.5);
+  assert.ok(contrastRatio('#DCE8FF', '#0B1426') >= 4.5);
 });
 test('homepage preview labels and light-section kicker use accessible contrast and readable sizes', () => {
   const css = read('src/styles/homepage.css');
@@ -50,6 +51,7 @@ test('about page preserves inverse hero and CTA text and readable light-section 
   assert.match(css, /\.about-page \.about-bottom h2\s*\{\s*color:\s*#FFFFFF/i);
   assert.match(css, /\.about-section \.about-eyebrow\s*\{\s*color:\s*#0E56D9/i);
   assert.match(css, /\.about-footer \.about-shell\s*\{[^}]*color:\s*#53647D/is);
+  assert.match(css, /body\.about-page \.about-preview-foot > span:nth-child\(2\)\s*\{\s*color:\s*#53647D/i);
   assert.match(read('about.html'), /class="about-hero-visual" role="img" aria-label=/);
 });
 test('exam detail metadata uses a contrast-safe muted color on light surfaces', () => {

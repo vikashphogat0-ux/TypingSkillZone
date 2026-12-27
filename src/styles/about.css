@@ -152,3 +152,5 @@ body.about-page .about-preview-foot > span:nth-child(2) { color: #66758B; }
 .about-page .about-hero h1 { color: #FFFFFF; }
 .about-page .about-bottom h2 { color: #FFFFFF; }
 .about-page .about-bottom p { color: rgba(255,255,255,.78); }
+
+body.about-page .about-preview-foot > span:nth-child(2) { color: #53647D; font-size: 11px; }

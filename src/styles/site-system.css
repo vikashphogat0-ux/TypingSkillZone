@@ -1817,17 +1817,7 @@ body:not(.home-page) footer.site-footer.minimal a { color: #DCE8FF; }
 body:not(.home-page) footer.site-footer.minimal a:hover { color: #FFFFFF; }
 
 
-/* Site-wide visual audit corrections: accessible muted text and predictable component overrides. */
-body:not(.home-page) .site-footer.minimal {
-  background: #0B1426;
-  border-top-color: rgba(255,255,255,.12);
-  color: #C8D3E3;
-}
-body:not(.home-page) .site-footer.minimal .copyright,
-body:not(.home-page) .site-footer.minimal p,
-body:not(.home-page) .site-footer.minimal small { color: #AEBBD0; }
-body:not(.home-page) .site-footer.minimal a { color: #C8D3E3; }
-body:not(.home-page) .site-footer.minimal a:hover { color: #FFFFFF; }
+/* Site-wide visual audit corrections: predictable component defaults. */
 body:not(.home-page) .auth-subtitle,
 body:not(.home-page) .auth-footer { color: #53647D; }
 body:not(.home-page) .dashboard-content .section-description,
