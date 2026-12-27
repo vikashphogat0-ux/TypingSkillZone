@@ -77,3 +77,12 @@ test('partial resumable imports retain the full candidate queue for safe retries
   assert.match(script, /queue=importRejected\.length\?\[\.\.\.queueErrors,\.\.\.candidates\]:queueErrors/);
   assert.match(script, /if\(!importRejected\.length\)activeBatchId=null/);
 });
+
+test('queue recovery loads persisted candidates before selecting one into the editor', () => {
+  const start = script.indexOf('async function restorePassageQueue');
+  const end = script.indexOf('async function clearPersistedPassageQueue', start);
+  const restore = script.slice(start, end);
+  assert.ok(restore.indexOf('queue=record.items') < restore.indexOf('selectQueue(first)'));
+  assert.match(restore, /const first=queue\.findIndex/);
+  assert.doesNotMatch(restore, /activeIndex=first/);
+});
