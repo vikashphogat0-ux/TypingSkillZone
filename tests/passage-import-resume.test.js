@@ -32,6 +32,9 @@ test('passage insert and imported checkpoint are committed in one D1 batch', asy
   assert.match(route, /lease_until <= datetime\('now'\)/);
   assert.match(route, /await db\.batch\(\[insertStatement, checkpointStatement\]\)/);
   assert.match(route, /status = 'imported', passage_id = \(SELECT id FROM passages/);
+  assert.match(route, /let claimed = false/);
+  assert.match(route, /claimed = true/);
+  assert.match(route, /if \(claimed\)/);
   assert.match(route, /status = 'failed'/);
 });
 
