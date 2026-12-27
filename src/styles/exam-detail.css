@@ -1,5 +1,5 @@
 /* Premium examination landing page */
-.exam-detail-page { min-height:100vh; background:#F5F7FB; color:#17243B; }
+.exam-detail-page { min-height:100vh; background:#F4F7FC; color:#17243B; }
 .exam-detail-page [hidden] { display:none !important; }
 .exam-detail-skip {
   position:absolute; z-index:1000; top:12px; left:14px; transform:translateY(-160%);
@@ -15,14 +15,14 @@
 .exam-detail-breadcrumb span:last-child { overflow:hidden; max-width:50vw; color:#8997AA; text-overflow:ellipsis; white-space:nowrap; }
 .exam-detail-loading {
   display:grid; justify-items:center; gap:10px; min-height:360px; align-content:center;
-  border:1px solid #E1E8F2; border-radius:18px; background:#fff; color:#101C35;
+  border:1px solid #E3E9F2; border-radius:18px; background:#fff; color:#101C35;
 }
 .exam-detail-loading p { margin:0; color:#75849A; font-size:13px; }
 .exam-detail-spinner { width:30px; height:30px; border:3px solid #DCE7F8; border-top-color:#1769FF; border-radius:50%; animation:exam-spin .8s linear infinite; }
 @keyframes exam-spin { to { transform:rotate(360deg); } }
 .exam-detail-error {
   display:grid; justify-items:start; gap:12px; max-width:720px; margin:35px auto 70px;
-  padding:34px; border:1px solid #E1E8F2; border-radius:20px; background:#fff; box-shadow:0 16px 42px rgba(16,43,78,.06);
+  padding:34px; border:1px solid #E3E9F2; border-radius:20px; background:#fff; box-shadow:0 16px 42px rgba(16,43,78,.06);
 }
 .exam-detail-error h1 { margin:0; color:#101C35; font-size:34px; }
 .exam-detail-error p { margin:0; color:#66758B; line-height:1.7; }
@@ -84,7 +84,7 @@
 .exam-detail-config-note { margin:0; padding:11px 12px; border-radius:9px; background:#F4F7FC; color:#697B94; font-size:10px; line-height:1.65; }
 .exam-detail-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; margin-top:19px; }
 .exam-detail-metric-card {
-  display:grid; align-content:start; gap:8px; min-width:0; padding:19px; border:1px solid #E1E8F2;
+  display:grid; align-content:start; gap:8px; min-width:0; padding:19px; border:1px solid #E3E9F2;
   border-radius:15px; background:#fff; box-shadow:0 2px 9px rgba(16,43,78,.025);
 }
 .exam-detail-metric-icon { display:grid; width:35px; height:35px; place-items:center; border-radius:10px; font-size:16px; font-weight:800; }
@@ -102,7 +102,7 @@
 .exam-detail-info-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .exam-detail-info-card {
   display:grid; grid-template-columns:45px minmax(0,1fr); column-gap:14px; row-gap:12px;
-  padding:21px; border:1px solid #E1E8F2; border-radius:16px; background:#fff;
+  padding:21px; border:1px solid #E3E9F2; border-radius:16px; background:#fff;
   box-shadow:0 2px 9px rgba(16,43,78,.025);
 }
 .exam-detail-card-icon { display:grid; width:43px; height:43px; place-items:center; border-radius:12px; background:#EDF4FF; color:#1769FF; font-size:13px; font-weight:800; }
@@ -114,7 +114,7 @@
 .exam-detail-info-row dd { margin:0; color:#304967; font-size:11px; font-weight:700; text-align:right; overflow-wrap:anywhere; }
 .exam-detail-optional { padding-top:44px; }
 .exam-detail-optional-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; }
-.exam-detail-optional-item { padding:17px; border:1px solid #E1E8F2; border-radius:13px; background:#fff; }
+.exam-detail-optional-item { padding:17px; border:1px solid #E3E9F2; border-radius:13px; background:#fff; }
 .exam-detail-optional-item span { display:block; margin-bottom:6px; color:#8290A4; font-size:10px; font-weight:800; text-transform:uppercase; }
 .exam-detail-optional-item strong { color:#66758B; font-size:13px; line-height:1.5; }
 .exam-detail-notice {
@@ -133,7 +133,7 @@
 .exam-detail-next h2 { margin:8px 0; color:#fff; font-size:clamp(24px,3vw,32px); }
 .exam-detail-next p { max-width:690px; margin:0; color:rgba(255,255,255,.72); font-size:12px; line-height:1.75; }
 .exam-detail-next .exam-detail-eyebrow { color:#A9C8FF; }
-.exam-detail-footer { border-top:1px solid #E1E8F2; background:#fff; }
+.exam-detail-footer { border-top:1px solid #E3E9F2; background:#fff; }
 .exam-detail-footer .exam-detail-shell { display:flex; align-items:center; gap:18px; min-height:76px; color:#8794A7; font-size:11px; }
 .exam-detail-footer-brand { color:#101C35; font:700 20px "IBM Plex Sans Condensed",sans-serif; text-decoration:none; }
 .exam-detail-footer-brand span { color:#1769FF; }
