@@ -105,3 +105,18 @@ test('admin mobile shell uses a full-width content view with a separate drawer o
   assert.match(css, /@media\s*\(max-width:\s*850px\)[\s\S]*?\.admin-layout > \.admin-main\s*\{[^}]*width:\s*100%/);
   assert.match(css, /\.admin-layout > \.admin-sidebar-overlay\.open\s*\{[^}]*pointer-events:\s*auto/);
 });
+
+
+test('admin mobile drawer exposes control state and traps focus until dismissed', () => {
+  const html = read('admin.html');
+  const script = read('src/components/admin-nav.js');
+  assert.match(html, /id="admin-mobile-menu-btn"[^>]*aria-expanded="false"/);
+  assert.match(script, /setAttribute\('aria-controls',\s*'admin-sidebar'\)/);
+  assert.match(script, /setAttribute\('aria-label',\s*'Close menu'\)/);
+  assert.match(script, /setAttribute\('aria-label',\s*'Open menu'\)/);
+  assert.match(script, /sidebar\.querySelector\(focusableSelector\)\?\.focus\(\)/);
+  assert.match(script, /event\.key === 'Escape' && isSidebarOpen\(\)/);
+  assert.match(script, /event\.shiftKey && document\.activeElement === first/);
+  assert.match(script, /!event\.shiftKey && document\.activeElement === last/);
+  assert.match(script, /link\.addEventListener\('click', \(\) => closeSidebar\(false\)\)/);
+});
