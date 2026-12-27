@@ -40,3 +40,9 @@ test('Admin dashboard improves metric labels and recent activity hierarchy witho
   assert.match(controller, /counts\.published_passages/);
   assert.doesNotMatch(controller, /INSERT INTO|UPDATE |DELETE FROM/);
 });
+
+test('Passage Studio upload summary includes ZIP alongside the accepted source formats', async () => {
+  const html = await read('admin-passages.html');
+  assert.match(html, /TXT · DOCX · DOC · PDF · HTML · RTF · MD · CSV · ZIP/);
+  assert.match(html, /accept="[^"]*\.zip/);
+});
