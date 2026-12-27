@@ -353,6 +353,7 @@ const passageBatchImportSchema = z.object({
   files: z.array(z.object({
     title: z.string().trim().min(2).max(180).optional(),
     titleMode: z.enum(['auto', 'manual']).default('manual'),
+    clientFileId: z.string().uuid().optional(),
     originalContent: z.string().min(40).max(250000),
     content: z.string().min(40).max(250000),
     sourceFilename: z.string().trim().min(1).max(255),
