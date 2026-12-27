@@ -33,7 +33,7 @@ test('Passage Studio uses stacked workspace panels and readable two-column contr
 test('Admin dashboard improves metric labels and recent activity hierarchy without changing data sources', async () => {
   const html = await read('admin.html');
   const controller = await read('src/components/admin-dashboard.js');
-  assert.match(html, /admin-dashboard-stats \.admin-mini-stat > span \{ color:#52647d; font-size:12px/);
+  assert.match(html, /admin-dashboard-stats \.admin-mini-stat > span \{ color:#66758B; font-size:12px/);
   assert.match(html, /admin-activity-item strong \{ font-size:13px/);
   assert.match(html, /@media\(max-width:560px\)/);
   assert.match(controller, /api\('\/api\/admin\/dashboard'\)/);
