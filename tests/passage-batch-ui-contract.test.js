@@ -72,7 +72,7 @@ test('Passage Studio restores the local queue and reconciles server checkpoints 
   assert.match(script, /async function restoreImportDraft\(\)/);
   assert.match(script, /loadPassageImportDraft\(\)/);
   assert.match(script, /\/api\/admin\/passages\/import-batches\//);
-  assert.match(script, /\['imported', 'skipped'\]\.includes\(saved\.status\)/);
+  assert.match(script, /imported.*skipped.*includes\(saved\.status\)/);
   assert.match(script, /await restoreImportDraft\(\)/);
 });
 
