@@ -172,27 +172,41 @@ try {
   assert.equal(identityMismatchBody.imported, 0, 'A candidate ID must never be reusable for different content.');
   assert.equal(identityMismatchBody.rejected, 1, 'Changed content under a prior candidate ID must be rejected.');
 
+  const invalidCandidate = candidate('invalid-format', 'normal');
   const partialGroup = [{
     examId: Number(cgl.id), language: cgl.language, format: 'paragraph', difficulty: 'standard',
     formatterConfig: {},
     files: [
       candidate('gamma'),
-      candidate('invalid-format', 'normal'),
+      invalidCandidate,
       candidate('delta')
     ]
   }];
-  const partial = await postImport(token, crypto.randomUUID(), partialGroup);
+  const partialBatchId = crypto.randomUUID();
+  const partial = await postImport(token, partialBatchId, partialGroup);
   const partialBody = await partial.json();
   assert.equal(partial.status, 207, JSON.stringify(partialBody));
   assert.equal(partialBody.imported, 2);
   assert.equal(partialBody.rejected, 1);
+
+  invalidCandidate.format = 'paragraph';
+  invalidCandidate.originalContent += ' corrected source content';
+  invalidCandidate.content += ' corrected source content';
+  const corrected = await postImport(token, partialBatchId, [{
+    examId: Number(cgl.id), language: cgl.language, format: 'paragraph', difficulty: 'standard',
+    formatterConfig: {}, files: [invalidCandidate]
+  }]);
+  const correctedBody = await corrected.json();
+  assert.equal(corrected.status, 201, JSON.stringify(correctedBody));
+  assert.equal(correctedBody.imported, 1, 'A failed candidate can be corrected and retried with its stable ID.');
+  assert.equal(correctedBody.rejected, 0);
 
   const passageRows = executeD1(
     `SELECT exam_id, passage_number, source_filename FROM passages WHERE created_by=${userId} ORDER BY exam_id, passage_number`
   );
   const cglRows = passageRows.filter(row => Number(row.exam_id) === Number(cgl.id));
   const chslRows = passageRows.filter(row => Number(row.exam_id) === Number(chsl.id));
-  assert.deepEqual(cglRows.map(row => Number(row.passage_number)), [1, 2, 3, 4], 'Successful candidates receive consecutive per-profile numbers; rejected candidates do not consume a number.');
+  assert.deepEqual(cglRows.map(row => Number(row.passage_number)), [1, 2, 3, 4, 5], 'Successful candidates receive consecutive per-profile numbers; rejected candidates do not consume a number and a corrected retry receives the next number.');
   assert.deepEqual(chslRows.map(row => Number(row.passage_number)), [1], 'Passage numbering is independent for each profile.');
 
   console.log(JSON.stringify({
@@ -204,6 +218,7 @@ try {
       'exact retry recognized all three existing candidates without duplication',
       'D1 persisted per-candidate terminal checkpoints and owner-scoped recovery endpoint returned them',
       'reusing a candidate UUID with changed content was rejected by its stored fingerprint',
+      'a failed candidate was safely rebound to corrected content and retried without leaving a stuck failure',
       'partial failure did not stop later candidates',
       'rejected candidate did not consume a passage number',
       'passage numbering remained independent per profile'
