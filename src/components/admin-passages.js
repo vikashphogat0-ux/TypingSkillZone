@@ -40,8 +40,10 @@ const persistImportDraft=async()=>{
 };
 async function restoreImportDraft(){
  const draft=await loadPassageImportDraft();
- if(!draft?.queue?.length||!draft.batchId)return;
- importBatchId=draft.batchId;queue=draft.queue;
+ if(!draft?.queue?.length)return;
+ queue=draft.queue;
+ if(!draft.batchId){updateQueue();return;}
+ importBatchId=draft.batchId;
  try{
   const status=await api('/api/admin/passages/import-batches/'+encodeURIComponent(importBatchId));
   const checkpoints=new Map((status.files||[]).map(file=>[file.client_file_id,file]));
