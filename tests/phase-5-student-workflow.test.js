@@ -96,3 +96,11 @@ test('registration sends a verified student directly to the examination choice w
   assert.match(script, /localStorage\.setItem\('tsz_auth_token',result\.token\);\s*localStorage\.setItem\('tsz_user_name',result\.user\.name\);\s*localStorage\.setItem\('tsz_user_email',result\.user\.email\);\s*showStep\(3\)/);
   assert.match(registration, /Choose your examination to begin timed practice/);
 });
+
+
+test('mock exam selection links back to the canonical examination catalogue', async () => {
+  const page = await read('mock-exams.html');
+  assert.match(page, /<h3>Choose an examination<\/h3>/);
+  assert.match(page, /href="\/exams" class="btn btn-outline btn-sm">Browse examinations<\/a>/);
+  assert.doesNotMatch(page, />Manage profiles<\/);
+});
