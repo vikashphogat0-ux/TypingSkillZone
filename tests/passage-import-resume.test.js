@@ -66,3 +66,15 @@ test('full batch limits do not block idempotent re-registration of existing cand
   assert.match(migration, /expected_files FROM passage_import_batches WHERE batch_id = NEW\.batch_id\) >= 500[\s\S]*?NOT EXISTS/);
   assert.match(migration, /WHERE batch_id = NEW\.batch_id AND client_file_id = NEW\.client_file_id/);
 });
+
+test('expired import claims cannot overwrite or commit over a newer worker lease', async () => {
+  const migration = await read('../migrations/0036_resumable_passage_import_batches.sql');
+  const source = await read('../src/index.js');
+  assert.match(migration, /lease_token TEXT/);
+  const start = source.indexOf("app.post('/api/admin/passages/import-batch-resumable'");
+  const end = source.indexOf("app.get('/api/admin/passages/import-batches/:batchId'", start);
+  const route = source.slice(start, end);
+  assert.match(route, /const leaseToken = crypto\.randomUUID\(\)/);
+  assert.match(route, /lease_token = \?/);
+  assert.match(route, /WHERE batch_id = \? AND client_file_id = \? AND lease_token = \?/);
+});
