@@ -101,3 +101,12 @@ test('expired batch retry reconciles completed checkpoints before assigning new 
   assert.match(save, /pendingCandidates\.forEach\(item=>\{item\.clientFileId=secureId\(\)/);
   assert.match(save, /batchExpired=true/);
 });
+
+test('local review queues restore even before a server batch has been created', async () => {
+  const ui = await read('../src/components/admin-passages.js');
+  const start = ui.indexOf('async function restoreImportDraft');
+  const end = ui.indexOf('const cur', start);
+  const restore = ui.slice(start, end);
+  assert.match(restore, /if\(!draft\?\.queue\?\.length\)return/);
+  assert.match(restore, /if\(!draft\.batchId\)\{updateQueue\(\);return;\}/);
+});
