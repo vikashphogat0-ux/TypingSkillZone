@@ -110,3 +110,14 @@ test('local review queues restore even before a server batch has been created', 
   assert.match(restore, /if\(!draft\?\.queue\?\.length\)return/);
   assert.match(restore, /if\(!draft\.batchId\)\{(?:importBatchId=null;)?updateQueue\(\);return;\}/);
 });
+
+test('browser import drafts are isolated by authenticated admin identity', async () => {
+  const store = await read('../src/components/passage-import-draft-store.js');
+  const ui = await read('../src/components/admin-passages.js');
+  assert.match(store, /draftKey=ownerId=>'admin:'\+String\(ownerId\|\|'unknown'\)/);
+  assert.match(store, /savePassageImportDraft\(batchId,queue,ownerId\)/);
+  assert.match(store, /loadPassageImportDraft\(ownerId\)/);
+  assert.match(store, /clearPassageImportDraft\(ownerId\)/);
+  assert.match(ui, /const draftOwnerId=\(\(\)=>/);
+  assert.match(ui, /savePassageImportDraft\(importBatchId,queue,draftOwnerId\)/);
+});
