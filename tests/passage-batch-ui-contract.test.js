@@ -56,3 +56,20 @@ test('idempotent server skips are reported separately and removed from retry que
   assert.match(script, /already-imported passage\(s\) were recognized and not duplicated/);
   assert.match(script, /const failedIndexes=new Set\(importRejected\.map/);
 });
+
+
+test('Passage Studio persists candidate source and stable IDs in browser IndexedDB before upload', () => {
+  assert.match(script, /savePassageImportDraft, loadPassageImportDraft, clearPassageImportDraft/);
+  assert.match(script, /const ensureImportIdentity=items=>/);
+  assert.match(script, /clientFileId=secureId\(\)/);
+  assert.match(script, /await persistImportDraft\(\);[\s\S]+import-batch-resumable/);
+  assert.match(script, /indexedDB/);
+});
+
+test('Passage Studio restores the local queue and reconciles server checkpoints after refresh', () => {
+  assert.match(script, /async function restoreImportDraft\(\)/);
+  assert.match(script, /loadPassageImportDraft\(\)/);
+  assert.match(script, /\/api\/admin\/passages\/import-batches\//);
+  assert.match(script, /\['imported', 'skipped'\]\.includes\(saved\.status\)/);
+  assert.match(script, /await restoreImportDraft\(\)/);
+});
