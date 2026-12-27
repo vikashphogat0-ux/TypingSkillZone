@@ -1140,7 +1140,8 @@
 
   <style id="exam-interface-modes-and-result-analysis">
     /* Hide live performance feedback; the final report is shown only after submission. */
-    #test-stats { display:none !important; }
+    #test-stats[hidden] { display:none !important; }
+    #test-stats:not([hidden]) { display:flex !important; }
     .progress-bar-container { display:flex !important; }
     .test-layout { display:flex; flex-direction:column; }
     .test-passage-area { order:1; min-height:0; max-height:52vh; overflow:auto; }
@@ -1476,7 +1477,8 @@
     .test-layout[data-display-mode] .timer-value {
       color:#fff !important; font:700 27px/1.1 "IBM Plex Sans",Arial,sans-serif !important;
     }
-    .test-layout[data-display-mode] #test-stats { display:none !important; }
+    .test-layout[data-display-mode] #test-stats[hidden] { display:none !important; }
+    .test-layout[data-display-mode] #test-stats:not([hidden]) { display:flex !important; }
     .test-layout[data-display-mode] .test-header-right { gap:10px; }
     .test-layout[data-display-mode] .test-passage-area {
       order:1; flex:0 1 43vh; min-height:190px; max-height:43vh;
