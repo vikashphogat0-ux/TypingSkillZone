@@ -52,11 +52,11 @@ async function restorePassageQueue(){
   });
   if(record&&Array.isArray(record.items)){
    queue=record.items;activeBatchId=record.batchId||null;
-   if(queue.length){const first=queue.findIndex(item=>!item.error);if(first>=0)activeIndex=first;}
   }
  }catch(error){msg('Local queue recovery is unavailable: '+error.message,'warning');}
  queueHydrated=true;
- if(activeIndex>=0)selectQueue(activeIndex);else updateQueue();
+ const first=queue.findIndex(item=>!item.error);
+ if(first>=0)selectQueue(first);else updateQueue();
 }
 async function clearPersistedPassageQueue(){
  activeBatchId=null;queue=[];
