@@ -135,3 +135,16 @@ test('homepage member and admin navigation uses the same role-aware session stat
   assert.match(script, /adminRoles\.includes\(role\)/);
   assert.match(script, /setAccountNavigation\(\{ authenticated: true, admin:/);
 });
+
+
+test('student mobile navigation has accessible focus and dismissal behavior', () => {
+  const shell = read('src/components/student-shell.js');
+  assert.match(shell, /setAttribute\('aria-controls',\s*'student-sidebar'\)/);
+  assert.match(shell, /setAttribute\('aria-label',\s*'Close menu'\)/);
+  assert.match(shell, /setAttribute\('aria-label',\s*'Open menu'\)/);
+  assert.match(shell, /sidebar\.querySelector\(focusableSelector\)\?\.focus\(\)/);
+  assert.match(shell, /event\.key==='Escape'&&isMenuOpen\(\)/);
+  assert.match(shell, /event\.shiftKey&&document\.activeElement===first/);
+  assert.match(shell, /!event\.shiftKey&&document\.activeElement===last/);
+  assert.match(shell, /else link\.removeAttribute\('aria-current'\)/);
+});
