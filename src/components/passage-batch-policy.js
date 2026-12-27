@@ -94,7 +94,11 @@ export function resolvePassageBatch(files, profiles, options = {}) {
   if (groups.size > PASSAGE_BATCH_LIMITS.profiles) {
     throw new Error('A batch may target at most ' + PASSAGE_BATCH_LIMITS.profiles + ' examination profiles.');
   }
-  const expandedBytes = Number(options.expandedBytes ?? 0);
+  const archiveBytes = Number(options.archiveBytes ?? 0);
+  if (!Number.isFinite(archiveBytes) || archiveBytes < 0 || archiveBytes > PASSAGE_BATCH_LIMITS.archiveBytes) {
+    throw new Error('ZIP archive exceeds the 50 MB limit.');
+  }
+  const expandedBytes = Number(options.expandedBytes ?? files.reduce((sum, file) => sum + Number(file.sizeBytes ?? 0), 0));
   if (!Number.isFinite(expandedBytes) || expandedBytes < 0 || expandedBytes > PASSAGE_BATCH_LIMITS.expandedBytes) {
     throw new Error('Expanded batch contents exceed the 200 MB limit.');
   }
