@@ -39,7 +39,7 @@ test('profile assignment loads candidate settings before applying destination pr
 });
 
 test('Passage Studio wires ZIP input and optional CSV manifest to exact profile resolution', () => {
-  assert.match(html, /\.zip/i);
+  assert.ok(html.includes('accept=".txt,.docx,.doc,.pdf,.html,.htm,.rtf,.md,.csv,.zip'));
   assert.match(html, /passage-manifest/);
   assert.match(script, /extractPassageZip/);
   assert.match(script, /parsePassageManifest/);
