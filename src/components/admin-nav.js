@@ -15,6 +15,17 @@
   const openButton = document.getElementById('admin-mobile-menu-btn');
   const focusableSelector = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   const isSidebarOpen = () => Boolean(sidebar?.classList.contains('open'));
+  const syncSidebarAccessibility = () => {
+    if (!sidebar) return;
+    if (window.matchMedia?.('(max-width:850px)').matches) {
+      const hidden = !isSidebarOpen();
+      sidebar.inert = hidden;
+      sidebar.setAttribute('aria-hidden', String(hidden));
+    } else {
+      sidebar.inert = false;
+      sidebar.setAttribute('aria-hidden', 'false');
+    }
+  };
   const closeSidebar = (restoreFocus = true) => {
     const wasOpen = isSidebarOpen();
     sidebar?.classList.remove('open');
@@ -22,18 +33,22 @@
     openButton?.setAttribute('aria-expanded', 'false');
     openButton?.setAttribute('aria-label', 'Open menu');
     document.body.style.overflow = '';
+    syncSidebarAccessibility();
     if (wasOpen && restoreFocus) openButton?.focus();
   };
   const openSidebar = () => {
     if (!sidebar) return;
     sidebar.classList.add('open');
     overlay?.classList.add('open');
+    syncSidebarAccessibility();
     openButton?.setAttribute('aria-expanded', 'true');
     openButton?.setAttribute('aria-label', 'Close menu');
     document.body.style.overflow = 'hidden';
     sidebar.querySelector(focusableSelector)?.focus();
   };
   openButton?.setAttribute('aria-controls', 'admin-sidebar');
+  syncSidebarAccessibility();
+  window.addEventListener('resize', syncSidebarAccessibility, { passive: true });
   openButton?.addEventListener('click', () => isSidebarOpen() ? closeSidebar() : openSidebar());
   overlay?.addEventListener('click', () => closeSidebar());
   document.addEventListener('keydown', event => {
