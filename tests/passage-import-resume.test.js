@@ -108,5 +108,5 @@ test('local review queues restore even before a server batch has been created', 
   const end = ui.indexOf('const cur', start);
   const restore = ui.slice(start, end);
   assert.match(restore, /if\(!draft\?\.queue\?\.length\)return/);
-  assert.match(restore, /if\(!draft\.batchId\)\{updateQueue\(\);return;\}/);
+  assert.match(restore, /if\(!draft\.batchId\)\{(?:importBatchId=null;)?updateQueue\(\);return;\}/);
 });
