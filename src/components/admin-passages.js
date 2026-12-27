@@ -41,8 +41,10 @@ function applyProfileFontRule(){
  const existing=currentItem()?.config?.fontFamily||select.value;
  const fontFamily=allowed.includes(existing)?existing:defaultFont;
  select.value=fontFamily;select.disabled=locked;
- queue.forEach(item=>{if(item&&!item.error){const current=item.config?.fontFamily;item.config={...(item.config||defaults),fontFamily:allowed.includes(current)?current:fontFamily};}});
- if(currentItem()&&!currentItem().error)currentItem().config={...(currentItem().config||defaults),fontFamily};
+ if(currentItem()&&!currentItem().error){
+  const current=currentItem().config?.fontFamily;
+  currentItem().config={...(currentItem().config||defaults),fontFamily:allowed.includes(current)?current:fontFamily};
+ }
 }
 const textSource=()=>$('#passage-source-content').value||'';
 const examText=()=>$('#passage-content').value||'';
@@ -336,11 +338,21 @@ function updateQueue(){
   const excerpt=String(f.examContent||'').replace(/\s+/gu,' ').trim();
   preview.textContent=excerpt?(excerpt.length>190?excerpt.slice(0,190)+'…':excerpt):'No passage preview available';
   main.append(name,info,preview);
+  const assignment=document.createElement('select');assignment.className='queue-profile-assignment';assignment.setAttribute('aria-label','Assign '+f.filename+' to examination profile');
+  assignment.add(new Option('Assign profile…',''));
+  exams.forEach(exam=>assignment.add(new Option(exam.name+' · '+exam.code,String(exam.id))));
+  assignment.value=String(f.targetExamId||currentExam()?.id||'');
+  assignment.disabled=Boolean(f.error);
+  assignment.addEventListener('change',()=>{
+   f.targetExamId=Number(assignment.value)||null;
+   if(i===activeIndex&&f.targetExamId){$('#passage-exam').value=String(f.targetExamId);$('#passage-language').value=exams.find(exam=>Number(exam.id)===f.targetExamId)?.language||'';applyProfileFontRule();applyExamFormatRules();updateExamGuidance();renderPreview();}
+   updateQueue();
+  });
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
   const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>selectQueue(i));
   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove file');
   remove.addEventListener('click',()=>{queue.splice(i,1);if(activeIndex>=queue.length)activeIndex=queue.length-1;if(activeIndex>=0)selectQueue(activeIndex);else clearEditor(false);updateQueue();});
-  row.append(icon,main,state,open,remove);root.append(row);
+  row.append(icon,main,assignment,state,open,remove);root.append(row);
  });
 }
 async function queueFiles(fileList){
@@ -373,7 +385,7 @@ async function queueFiles(fileList){
     }
     const detected=detectFormat(itemText);
     const detectedTitle=String(segment.title||'').trim();
-    const item={filename:file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
+    const item={filename:file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:Number(currentExam()?.id)||null,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
     queue.push(item);
     if(activeIndex<0)selectQueue(queue.length-1);
    }
@@ -388,6 +400,8 @@ function selectQueue(index){
  syncCurrent();
  const item=queue[index];if(!item||item.error)return;
  activeIndex=index;editing=null;sourceApproved=false;$('#passage-exam').disabled=false;
+ if(item.targetExamId)$('#passage-exam').value=String(item.targetExamId);
+ $('#passage-language').value=currentExam()?.language||'';
  $('#passage-source-content').value=item.sourceContent;$('#passage-content').value=item.examContent;
  $('#passage-title-auto').checked=item.titleMode!=='manual';$('#passage-title').value=item.titleMode==='manual'?item.title:generatedPassageTitle(previewPassageNumber(index));$('#passage-title').readOnly=$('#passage-title-auto').checked;
  $('#source-edit-approval').hidden=true;$('#source-change-reason').value='';
@@ -475,15 +489,39 @@ async function savePassages(action='draft'){
   if(!candidates.length){msg('No valid passage candidates are ready. Resolve the extraction errors shown in the queue.','error');return;}
   const invalid=candidates.filter(item=>!item.sourceContent?.trim()||item.sourceContent.trim().length<40||(item.titleMode==='manual'&&!(item.title||$('#passage-title').value.trim())));
   if(invalid.length){msg('Resolve empty or invalid passage candidates. Each passage needs at least 40 source characters and its own title.','error');return;}
-  for(let offset=0;offset<candidates.length;offset+=IMPORT_BATCH_SIZE){
-   const batch=candidates.slice(offset,offset+IMPORT_BATCH_SIZE);
-   busy('Saving passages '+(offset+1)+'–'+Math.min(offset+batch.length,candidates.length)+' of '+candidates.length);
-   try{
-    const result=await api('/api/admin/passages/import',{method:'POST',body:JSON.stringify({...meta,files:batch.map(itemPayload)})});
-    saved.push(...(result.passages||[]));
-    importRejected.push(...(result.rejected||[]).map(entry=>({...entry,index:offset+Number(entry.index)})));
-   }catch(error){
-    batch.forEach((item,index)=>importRejected.push({index:offset+index,filename:item.filename,error:error.message||'Batch import failed'}));
+  const groups=new Map();
+  candidates.forEach((item,index)=>{
+   const examId=Number(item.targetExamId||meta.examId);
+   const exam=exams.find(entry=>Number(entry.id)===examId);
+   if(!exam){importRejected.push({index,filename:item.filename,error:'Assign this file to a valid examination profile.'});return;}
+   if(!groups.has(examId))groups.set(examId,{exam,items:[]});
+   groups.get(examId).items.push({item,index});
+  });
+  let processed=0;
+  for(const [examId,group] of groups){
+   for(let offset=0;offset<group.items.length;offset+=IMPORT_BATCH_SIZE){
+    const chunk=group.items.slice(offset,offset+IMPORT_BATCH_SIZE);
+    const first=chunk[0].item;
+    const payloadGroup={examId,language:group.exam.language,month:meta.month,year:meta.year,
+     estimatedDurationSeconds:meta.estimatedDurationSeconds,format:first.format||format(),
+     formatterConfig:first.config||config(),difficulty:first.difficulty||meta.difficulty,
+     files:chunk.map(({item})=>itemPayload(item))};
+    busy('Saving '+group.exam.name+' · '+(++processed)+' of '+groups.size+' profile groups');
+    try{
+     const result=await api('/api/admin/passages/import-batch',{method:'POST',body:JSON.stringify({groups:[payloadGroup]})});
+     const detail=(result.groups||[])[0]||{};
+     saved.push(...(detail.passages||[]));
+     for(const entry of detail.rejectedFiles||[]){
+      const target=chunk[Number(entry.index)];
+      if(target)importRejected.push({index:target.index,filename:target.item.filename,error:entry.error||'Import failed'});
+     }
+     for(const entry of detail.skippedFiles||[]){
+      const target=chunk[Number(entry.index)];
+      if(target)importRejected.push({index:target.index,filename:target.item.filename,error:entry.reason||'Source already exists'});
+     }
+    }catch(error){
+     chunk.forEach(({item,index})=>importRejected.push({index,filename:item.filename,error:error.message||'Profile batch failed'}));
+    }
    }
   }
   const failedIndexes=new Set(importRejected.map(item=>Number(item.index)));
