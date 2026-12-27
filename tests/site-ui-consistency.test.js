@@ -250,3 +250,17 @@ test('student workspace pages expose one consistent canonical navigation set', (
     assert.doesNotMatch(nav, /\/dashboard\/(results|analytics|profile)/);
   }
 });
+
+
+test('closed student and admin mobile drawers are inert and hidden from screen readers', () => {
+  const student = read('src/components/student-shell.js');
+  const admin = read('src/components/admin-nav.js');
+  const dashboard = read('src/components/dashboard.js');
+  assert.match(student, /sidebar\.inert=hidden;sidebar\.setAttribute\('aria-hidden',String\(hidden\)\)/);
+  assert.match(student, /sidebar\.inert=false;sidebar\.setAttribute\('aria-hidden','false'\)/);
+  assert.match(admin, /sidebar\.inert = hidden;\s*sidebar\.setAttribute\('aria-hidden', String\(hidden\)\)/);
+  assert.match(admin, /sidebar\.inert = false;\s*sidebar\.setAttribute\('aria-hidden', 'false'\)/);
+  assert.match(dashboard, /dashboardSidebar\.inert=hidden;dashboardSidebar\.setAttribute\('aria-hidden',String\(hidden\)\)/);
+  assert.match(dashboard, /dashboardSidebar\.inert=false;dashboardSidebar\.setAttribute\('aria-hidden','false'\)/);
+  for (const script of [student, admin, dashboard]) assert.match(script, /addEventListener\('resize'/);
+});
