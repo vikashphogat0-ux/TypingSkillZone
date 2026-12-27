@@ -158,6 +158,20 @@ try {
   assert.equal(Number(batchStatusBody.batch.expected_files), 3, 'D1 trigger must count each candidate exactly once, including across retries.');
   assert.ok(batchStatusBody.files.every(file => ['imported','skipped'].includes(file.status)), 'Every successful candidate must have a terminal checkpoint.');
 
+  const reusedIdWithChangedContent = {
+    ...firstGroups[0].files[0],
+    originalContent: firstGroups[0].files[0].originalContent + ' changed source payload',
+    content: firstGroups[0].files[0].content + ' changed source payload'
+  };
+  const identityMismatch = await postImport(token, firstBatchId, [{
+    examId: Number(cgl.id), language: cgl.language, format: 'paragraph', difficulty: 'standard',
+    formatterConfig: {}, files: [reusedIdWithChangedContent]
+  }]);
+  const identityMismatchBody = await identityMismatch.json();
+  assert.equal(identityMismatch.status, 207, JSON.stringify(identityMismatchBody));
+  assert.equal(identityMismatchBody.imported, 0, 'A candidate ID must never be reusable for different content.');
+  assert.equal(identityMismatchBody.rejected, 1, 'Changed content under a prior candidate ID must be rejected.');
+
   const partialGroup = [{
     examId: Number(cgl.id), language: cgl.language, format: 'paragraph', difficulty: 'standard',
     formatterConfig: {},
@@ -189,6 +203,7 @@ try {
       'same source identity imported independently into another profile',
       'exact retry recognized all three existing candidates without duplication',
       'D1 persisted per-candidate terminal checkpoints and owner-scoped recovery endpoint returned them',
+      'reusing a candidate UUID with changed content was rejected by its stored fingerprint',
       'partial failure did not stop later candidates',
       'rejected candidate did not consume a passage number',
       'passage numbering remained independent per profile'
