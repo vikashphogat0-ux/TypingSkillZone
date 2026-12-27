@@ -160,6 +160,7 @@ try {
       // Reflow every root page at tablet and narrow-mobile widths. Internal table
       // wrappers may scroll, but the document itself must never overflow sideways.
       const responsiveWidths = [
+        { label: 'large-tablet', width: 1024, height: 1366 },
         { label: 'tablet', width: 768, height: 1024 },
         { label: 'mobile', width: 390, height: 844 },
         { label: 'small-mobile', width: 320, height: 720 }
