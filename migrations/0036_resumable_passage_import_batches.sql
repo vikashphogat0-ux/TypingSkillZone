@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS passage_import_batch_files (
   exam_id INTEGER,
   source_filename TEXT NOT NULL,
   source_sha256 TEXT,
+  content_fingerprint TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending','processing','imported','skipped','failed')),
   passage_id INTEGER,
