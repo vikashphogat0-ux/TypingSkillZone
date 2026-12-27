@@ -263,6 +263,9 @@ test('closed student and admin mobile drawers are inert and hidden from screen r
   assert.match(admin, /sidebar\.inert = false;\s*sidebar\.setAttribute\('aria-hidden', 'false'\)/);
   assert.match(dashboard, /dashboardSidebar\.inert=hidden;dashboardSidebar\.setAttribute\('aria-hidden',String\(hidden\)\)/);
   assert.match(dashboard, /dashboardSidebar\.inert=false;dashboardSidebar\.setAttribute\('aria-hidden','false'\)/);
+  assert.match(student, /if\(!window\.matchMedia\?\.\('\(max-width:780px\)'\)\.matches&&isMenuOpen\(\)\)close\(false\)/);
+  assert.match(admin, /if \(!window\.matchMedia\?\.\('\(max-width:850px\)'\)\.matches && isSidebarOpen\(\)\) closeSidebar\(false\)/);
+  assert.match(dashboard, /if\(!window\.matchMedia\?\.\('\(max-width:1024px\)'\)\.matches&&isDashboardSidebarOpen\(\)\)closeSidebar\(false\)/);
   for (const script of [student, admin, dashboard]) assert.match(script, /addEventListener\('resize'/);
 });
 
