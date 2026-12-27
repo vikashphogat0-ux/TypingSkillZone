@@ -20,6 +20,7 @@ document.querySelectorAll('.student-nav a').forEach(link=>{
 const sidebar=$('#student-sidebar'),overlay=$('#student-sidebar-overlay'),menu=$('#student-menu');
 const focusableSelector='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 const isMenuOpen=()=>Boolean(sidebar?.classList.contains('open'));
+const syncSidebarAccessibility=()=>{if(!sidebar)return;const mobile=window.matchMedia?.('(max-width:780px)').matches;if(mobile){const hidden=!isMenuOpen();sidebar.inert=hidden;sidebar.setAttribute('aria-hidden',String(hidden));}else{sidebar.inert=false;sidebar.setAttribute('aria-hidden','false');}};
 const close=(restoreFocus=true)=>{
  const wasOpen=isMenuOpen();
  sidebar?.classList.remove('open');
@@ -27,18 +28,22 @@ const close=(restoreFocus=true)=>{
  menu?.setAttribute('aria-expanded','false');
  menu?.setAttribute('aria-label','Open menu');
  document.body.style.overflow='';
+ syncSidebarAccessibility();
  if(wasOpen&&restoreFocus)menu?.focus();
 };
 const open=()=>{
  if(!sidebar)return;
  sidebar.classList.add('open');
  overlay?.classList.add('open');
+ syncSidebarAccessibility();
  menu?.setAttribute('aria-expanded','true');
  menu?.setAttribute('aria-label','Close menu');
  document.body.style.overflow='hidden';
  sidebar.querySelector(focusableSelector)?.focus();
 };
 menu?.setAttribute('aria-controls','student-sidebar');
+syncSidebarAccessibility();
+window.addEventListener('resize',syncSidebarAccessibility,{passive:true});
 menu?.addEventListener('click',()=>isMenuOpen()?close():open());
 overlay?.addEventListener('click',()=>close());
 document.addEventListener('keydown',event=>{
