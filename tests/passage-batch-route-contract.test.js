@@ -41,3 +41,12 @@ test('grouped import keeps passage numbering and duplicate-source checks profile
   assert.match(route, /groupResults\.push/);
   assert.match(route, /rejected\.push/);
 });
+
+
+test('same source file may produce multiple distinct passage candidates without self-deduplication', () => {
+  const routeStart = source.indexOf("app.post('/api/admin/passages/import-batch'");
+  const routeEnd = source.indexOf("app.post('/api/admin/passages/bulk-status'", routeStart);
+  const route = source.slice(routeStart, routeEnd);
+  assert.match(route, /source_sha256 = \? AND source_content = \?/);
+  assert.match(route, /file\.originalContent/);
+});
