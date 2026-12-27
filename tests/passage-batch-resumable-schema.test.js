@@ -9,7 +9,7 @@ test('resumable import migration creates owner-scoped durable batches', () => {
   assert.match(migration, /batch_id TEXT PRIMARY KEY/);
   assert.match(migration, /created_by INTEGER NOT NULL/);
   assert.match(migration, /FOREIGN KEY \(created_by\) REFERENCES users\(id\)/);
-  assert.match(migration, /expected_files INTEGER NOT NULL CHECK \(expected_files BETWEEN 1 AND 500\)/);
+  assert.match(migration, /expected_files INTEGER NOT NULL CHECK \(expected_files BETWEEN 1 AND 1000\)/);
   assert.match(migration, /expires_at TEXT NOT NULL/);
 });
 
