@@ -354,3 +354,9 @@ test('about workspace illustration exposes its accessible label through an image
   const about = read('about.html');
   assert.match(about, /class="about-hero-visual" role="img" aria-label="Typing practice workspace illustration"/);
 });
+
+
+test('exam breadcrumb and tinted notice copy meet contrast on the pale page surface', () => {
+  const detail = read('src/styles/exam-detail.css');
+  assert.match(detail, /body\.exam-detail-page \.exam-detail-breadcrumb,[\s\S]*?body\.exam-detail-page \.exam-detail-loading p \{ color: #5E6C80/i);
+});
