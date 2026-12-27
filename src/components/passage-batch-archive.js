@@ -39,6 +39,7 @@ export function parsePassageManifest(csvText) {
   }
   row.push(cell.trim());
   if (row.some(value => value !== '')) rows.push(row);
+  if (quoted) throw new Error('CSV manifest contains an unterminated quoted field.');
   if (!rows.length) throw new Error('CSV manifest is empty.');
   const headers = rows.shift().map(value => value.toLowerCase().replace(/[ -]+/g, '_'));
   const fileIndex = headers.findIndex(value => ['filename','file','source_filename','path'].includes(value));
@@ -98,7 +99,7 @@ export async function extractPassageZip(file, options = {}) {
     if (((unixMode & 0xf000) === 0xa000)) throw new Error('ZIP symbolic links are not supported.');
     if (!SUPPORTED.test(name)) continue;
     if (files.length >= PASSAGE_ARCHIVE_LIMITS.files) throw new Error('ZIP contains more than 500 supported source files.');
-    if (uncompressedSize > 10 * 1024 * 1024) throw new Error('ZIP entry exceeds the 10 MB per-file limit: ' + name);
+    if (uncompressedSize > 8 * 1024 * 1024) throw new Error('ZIP entry exceeds the 10 MB per-file limit: ' + name);
     expandedBytes += uncompressedSize;
     if (expandedBytes > PASSAGE_ARCHIVE_LIMITS.expandedBytes) throw new Error('Expanded ZIP contents exceed 200 MB.');
     if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50) {
@@ -115,7 +116,21 @@ export async function extractPassageZip(file, options = {}) {
     else if (method === 8) {
       if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot extract deflated ZIP archives. Upload the extracted files instead.');
       const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      content = new Uint8Array(await new Response(stream).arrayBuffer());
+      const reader = stream.getReader();
+      const chunks = []; let actualSize = 0;
+      while (true) {
+        const result = await reader.read();
+        if (result.done) break;
+        actualSize += result.value.byteLength;
+        if (actualSize > uncompressedSize || actualSize > 8 * 1024 * 1024) {
+          await reader.cancel();
+          throw new Error('ZIP entry expanded beyond its declared or permitted size: ' + name);
+        }
+        chunks.push(result.value);
+      }
+      content = new Uint8Array(actualSize);
+      let offset = 0;
+      for (const chunk of chunks) { content.set(chunk, offset); offset += chunk.byteLength; }
     } else throw new Error('ZIP compression method is not supported for ' + name);
     if (content.byteLength !== uncompressedSize) throw new Error('ZIP entry size verification failed: ' + name);
     const parts = name.replace(/\\/g, '/').split('/');
