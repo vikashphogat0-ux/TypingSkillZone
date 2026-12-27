@@ -29,7 +29,7 @@ body:not(.home-page) .passage-studio {
 .workflow-step strong { color:#425772; font-size:11px; }
 .workflow-step small { color:#8997a9; font-size:9px; white-space:nowrap; }
 .workflow-step.is-current { opacity:1; }
-.workflow-step.is-current>span { border-color:#c9d9fa; background:#eff5ff; color:#245fc4; box-shadow:0 0 0 3px rgba(23,105,255,.06); }
+.workflow-step.is-current>span { border-color:#c9d9fa; background:#eff5ff; color:#1769FF; box-shadow:0 0 0 3px rgba(23,105,255,.06); }
 .workflow-step.is-current strong { color:#163f79; }
 .workflow-connector { flex:1; min-width:12px; height:1px; background:#e5ebf3; }
 .studio-notice { margin:0 0 17px; padding:12px 15px; border:1px solid #d9e5f6; border-radius:10px; background:#f6f9ff; color:#31577f; font-size:12px; line-height:1.55; }
@@ -76,7 +76,7 @@ body:not(.home-page) .passage-studio {
 .studio-form-grid .form-field, .formatter-settings .form-field { display:grid; gap:5px; min-width:0; }
 .studio-form-grid .form-field--full { grid-column:1/-1; }
 .studio-form-grid label, .formatter-settings label, .source-approval label, .assignment-target-grid label { margin:0; color:#51647d; font-size:10px; font-weight:700; }
-.studio-form-grid input, .studio-form-grid select, .formatter-settings input, .formatter-settings select, .source-approval input, .assignment-target-grid input, .assignment-target-grid select { width:100%; min-width:0; min-height:38px; padding:8px 10px; border:1px solid #dbe4ef; border-radius:8px; background:#fff; color:#263d5c; font:11px "IBM Plex Sans",sans-serif; }
+.studio-form-grid input, .studio-form-grid select, .formatter-settings input, .formatter-settings select, .source-approval input, .assignment-target-grid input, .assignment-target-grid select { width:100%; min-width:0; min-height:38px; padding:8px 10px; border:1px solid #E3E9F2; border-radius:8px; background:#fff; color:#263d5c; font:11px "IBM Plex Sans",sans-serif; }
 .studio-form-grid input[readonly] { background:#f7f9fc; color:#74869c; }
 .metadata-note { display:flex; align-items:flex-start; gap:8px; margin-top:14px; padding:10px 11px; border:1px solid #e0e9f7; border-radius:9px; background:#f7faff; color:#5d7390; }
 .metadata-note>span { color:#1769FF; font-size:13px; }
@@ -139,14 +139,14 @@ body:not(.home-page) .passage-studio {
 .release-actions { display:flex; gap:8px; flex-wrap:wrap; }
 .schedule-row { display:grid; grid-template-columns:1fr auto; align-items:end; gap:9px; margin-top:14px; padding-top:12px; border-top:1px solid #edf1f6; }
 .schedule-row label { display:block; margin-bottom:5px; color:#52657d; font-size:9px; font-weight:700; }
-.schedule-row input { width:100%; min-width:0; min-height:37px; padding:7px 9px; border:1px solid #dbe4ef; border-radius:8px; color:#334b69; font-size:10px; }
+.schedule-row input { width:100%; min-width:0; min-height:37px; padding:7px 9px; border:1px solid #E3E9F2; border-radius:8px; color:#334b69; font-size:10px; }
 .release-footnote { margin:10px 0 0; color:#8a98aa; font-size:9px; line-height:1.5; }
 .studio-library { margin-top:36px; padding-top:27px; border-top:1px solid #dfe7f0; }
 .library-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:14px; }
 .library-count { color:#71839b; font:10px "IBM Plex Mono",monospace; }
 .library-toolbar { display:flex; align-items:center; gap:8px; margin:0 0 12px; }
-.library-toolbar input { flex:1 1 260px; width:auto; min-width:220px; min-height:40px; padding:8px 11px; border:1px solid #dbe4ef; border-radius:9px; color:#2b405d; font-size:11px; }
-.library-toolbar select { flex:0 1 160px; min-width:125px; min-height:40px; padding:8px 10px; border:1px solid #dbe4ef; border-radius:9px; background:#fff; color:#2b405d; font-size:10px; }
+.library-toolbar input { flex:1 1 260px; width:auto; min-width:220px; min-height:40px; padding:8px 11px; border:1px solid #E3E9F2; border-radius:9px; color:#2b405d; font-size:11px; }
+.library-toolbar select { flex:0 1 160px; min-width:125px; min-height:40px; padding:8px 10px; border:1px solid #E3E9F2; border-radius:9px; background:#fff; color:#2b405d; font-size:10px; }
 .library-toolbar button { flex:0 0 auto; }
 .bulk-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; padding:9px 11px; border:1px solid #d8e4f6; border-radius:10px; background:#f6f9ff; }
 .bulk-toolbar span { margin-right:auto; color:#425c7d; font-size:10px; font-weight:700; }
