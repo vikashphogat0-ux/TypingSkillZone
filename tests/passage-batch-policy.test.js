@@ -40,7 +40,9 @@ test('batch limits reject oversized files, candidate counts and expanded archive
   assert.throws(() => resolvePassageBatch([{ examId: 11, candidateCount: 1001 }], profiles), /1000 passage candidates/);
   assert.throws(() => resolvePassageBatch([{ examId: 11 }], profiles, { expandedBytes: 200 * 1024 * 1024 + 1 }), /200 MB/);
   assert.throws(() => resolvePassageBatch([{ examId: 11 }], profiles, { archiveBytes: 50 * 1024 * 1024 + 1 }), /50 MB/);
-  assert.throws(() => resolvePassageBatch([{ examId: 11, sizeBytes: 150 * 1024 * 1024 }, { examId: 11, sizeBytes: 60 * 1024 * 1024 }], profiles), /200 MB/);
+  assert.throws(() => resolvePassageBatch(
+    Array.from({ length: 21 }, () => ({ examId: 11, sizeBytes: 10 * 1024 * 1024 })), profiles
+  ), /200 MB/);
 });
 
 test('profile and source-file ceilings are enforced before grouping', () => {
