@@ -3,15 +3,16 @@
 
   const menuButton = document.querySelector('.home-menu-toggle');
   const navigation = document.getElementById('home-navigation');
-
-  const navFocusable = 'a[href],button:not([disabled])';
+  const focusableSelector = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   const isMenuOpen = () => Boolean(navigation?.classList.contains('is-open'));
+
   const closeMenu = (restoreFocus = true) => {
     const wasOpen = isMenuOpen();
-    navigation?.classList.remove('is-open');
-    menuButton?.setAttribute('aria-expanded', 'false');
-    menuButton?.setAttribute('aria-label', 'Open navigation');
-    if (wasOpen && restoreFocus) menuButton?.focus();
+    if (!menuButton || !navigation) return;
+    navigation.classList.remove('is-open');
+    menuButton.setAttribute('aria-expanded', 'false');
+    menuButton.setAttribute('aria-label', 'Open navigation');
+    if (wasOpen && restoreFocus) menuButton.focus();
   };
 
   const openMenu = () => {
@@ -19,15 +20,10 @@
     navigation.classList.add('is-open');
     menuButton.setAttribute('aria-expanded', 'true');
     menuButton.setAttribute('aria-label', 'Close navigation');
-    [...navigation.querySelectorAll(navFocusable)].find(node => node.getClientRects().length)?.focus();
+    navigation.querySelector(focusableSelector)?.focus();
   };
 
-  const toggleMenu = () => {
-    if (isMenuOpen()) closeMenu();
-    else openMenu();
-  };
-
-  menuButton?.addEventListener('click', toggleMenu);
+  menuButton?.addEventListener('click', () => isMenuOpen() ? closeMenu() : openMenu());
   navigation?.querySelectorAll('a').forEach((link) => {
     link.addEventListener('click', () => closeMenu(false));
   });
@@ -35,7 +31,7 @@
   document.addEventListener('click', (event) => {
     if (!isMenuOpen()) return;
     if (navigation.contains(event.target) || menuButton?.contains(event.target)) return;
-    closeMenu(false);
+    closeMenu();
   });
 
   document.addEventListener('keydown', (event) => {
@@ -45,7 +41,7 @@
       return;
     }
     if (event.key !== 'Tab' || !isMenuOpen() || !navigation) return;
-    const focusable = [...navigation.querySelectorAll(navFocusable)].filter(node => node.getClientRects().length);
+    const focusable = [...navigation.querySelectorAll(focusableSelector)].filter(node => node.getClientRects().length);
     if (!focusable.length) { event.preventDefault(); return; }
     const first = focusable[0], last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
