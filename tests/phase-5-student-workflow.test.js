@@ -74,3 +74,12 @@ test('mock test empty state directs students to the exam catalogue and automatic
   assert.match(mock, /a\.href='\/exams'/);
   assert.doesNotMatch(mock, /Create an examination profile/);
 });
+
+
+test('mock test cards omit unavailable generic speed, duration and word-count values', async () => {
+  const mock = await read('src/components/mock-exams.js');
+  assert.match(mock, /Number\(profile\.passing_wpm\)>0\?profile\.passing_wpm\+' WPM qualifying speed':null/);
+  assert.match(mock, /Number\(profile\.duration_minutes\)>0\?profile\.duration_minutes\+' minutes':null/);
+  assert.match(mock, /Number\(p\.word_count\)>0\?p\.word_count\+' words':null/);
+  assert.doesNotMatch(mock, /profile\.passing_wpm\+' WPM required'/);
+});
