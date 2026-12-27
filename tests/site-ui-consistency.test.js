@@ -128,6 +128,8 @@ test('homepage routes authenticated users to examinations instead of registratio
   assert.match(header, /fetch\('\/api\/user\/profile'/);
   assert.match(header, /notifyAccountState\(false\)/);
   assert.match(header, /notifyAccountState\(true\)/);
+  assert.match(header, /mount\.dataset\.accountAuthenticated = String\(Boolean\(authenticated\)\)/);
+  assert.match(script, /headerAccountState === undefined \? Boolean\(authToken\) : headerAccountState === 'true'/);
   assert.match(header, /response\.status === 401 \|\| response\.status === 403/);
   assert.doesNotMatch(header, /catch\(\(\) => \{\s*clearSession\(\);/);
 });
