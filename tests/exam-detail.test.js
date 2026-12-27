@@ -88,3 +88,14 @@ test('exam detail avoids repeating a language as an unconfigured keyboard tag', 
   assert.match(script, /normalizedKeyboard\.startsWith\(normalizedLanguage \+ ' \(layout not specified\)'\)/);
   assert.match(script, /keyboard && !keyboardRepeatsLanguage/);
 });
+
+
+test('native exam detail metrics show keystroke gates and profile-specific error scoring', async () => {
+  const script = await readProjectFile('src/components/exam-detail.js');
+  assert.match(script, /native\?\.minimumKeystrokesPerHour/);
+  assert.match(script, /toLocaleString\('en-IN'\) \+ ' correct KDPH'/);
+  assert.match(script, /Speed and correct-keystroke gates/);
+  assert.match(script, /nativeErrorScoring/);
+  assert.match(script, /Category-specific error percentage/);
+  assert.match(script, /Configured error allowance and deduction/);
+});
