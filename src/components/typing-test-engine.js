@@ -143,10 +143,6 @@ function setModalConfig(){
  elements.backspaceHint.lastChild.textContent=testConfig.backspaceAllowed?' allowed':' disabled';
  elements.pasteHint.hidden=false;
  elements.pasteHint.lastChild.textContent=testConfig.pasteDisabled?' disabled':' allowed';
- if(!testConfig.showErrorsLive){
-  const item=elements.errors.closest('.stat-item');if(item)item.hidden=true;
-  const divider=elements.errors.closest('.stat-item')?.previousElementSibling;if(divider?.classList.contains('stat-divider'))divider.hidden=true;
- }
 }
 
 function applyTypingMode(){
