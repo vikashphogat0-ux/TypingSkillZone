@@ -486,6 +486,7 @@ function clearEditor(clearMetadata=true){
  renderMetrics();renderPreview();
 }
 function newPassage(){
+ if(activeBatchId&&!confirm('This batch has unfinished imports. Clearing it removes the locally saved source queue; imported passages remain safe. Continue?'))return;
  activeBatchId=null;queue=[];selected.clear();$('#passage-exam').disabled=false;clearEditor();refreshTitle();
  updateQueue();busy('New workspace');msg('New passage workspace ready. Use the protected Original Source panel for manual entry.');setStep(1);
 }
@@ -836,7 +837,7 @@ function bind(){
  ['dragleave','drop'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('is-dragover');}));
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));
  $('#studio-open-upload').addEventListener('click',()=>input.click());
- $('#studio-new').addEventListener('click',()=>{activeBatchId=null;queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
+ $('#studio-new').addEventListener('click',()=>{if(activeBatchId&&!confirm('This batch has unfinished imports. Clearing it removes the locally saved source queue; imported passages remain safe. Continue?'))return;activeBatchId=null;queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
  $('#passage-exam').addEventListener('change',async()=>{
   $('#passage-language').value=currentExam()?.language||'';
  applyProfileFontRule();
