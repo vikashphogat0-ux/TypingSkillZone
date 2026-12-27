@@ -4,11 +4,15 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('exam profiles that disable live error feedback suppress counters and correctness highlighting', async () => {
+test('active typing suppresses live counters and correctness highlighting for every exam profile', async () => {
   const engine = await read('src/components/typing-test-engine.js');
   const html = await read('test.html');
-  assert.match(engine, /if\(testConfig&&!testConfig.showErrorsLive\)[\s\S]*?elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true/);
-  assert.match(engine, /testConfig\.showErrorsLive\)\{[\s\S]*?item\.hidden=true/);
+  const start = engine.indexOf("if(state.status!=='finished')");
+  const end = engine.indexOf('const states=liveWordAligner', start);
+  const activeBranch = engine.slice(start, end);
+  assert.match(activeBranch, /remove\('correct','error','partial','extra','typing-error'\)/);
+  assert.match(activeBranch, /elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true/);
+  assert.match(activeBranch, /return;/);
   assert.match(html, /id="typing-live-status" data-errors="0" hidden/);
   assert.doesNotMatch(html, /id="typing-live-status"[^>]*>0 correct/);
 });
@@ -50,13 +54,15 @@ test('active typing hides all performance metrics until the final result is read
 
 test('active typing suppresses live errors but retains the current-word cursor', async () => {
   const engine = await read('src/components/typing-test-engine.js');
-  const activeBranch = engine.slice(engine.indexOf("if(state.status!=='finished')"), engine.indexOf('// Exam profiles that suppress live error feedback'));
+  const start = engine.indexOf("if(state.status!=='finished')");
+  const end = engine.indexOf('const states=liveWordAligner', start);
+  const activeBranch = engine.slice(start, end);
   assert.match(activeBranch, /remove\('correct','error','partial','extra','typing-error'\)/);
   assert.match(activeBranch, /elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true/);
   assert.match(activeBranch, /getCurrentExpectedIndex/);
   assert.match(activeBranch, /classList\.add\('current','current-word'\)/);
   assert.match(activeBranch, /scrollIntoView/);
-  assert.doesNotMatch(activeBranch, /classList\.remove\([^)]*'current'/);
+  assert.doesNotMatch(activeBranch, /classList\.add\('correct'|classList\.add\('error'/);
   assert.match(engine, /Never expose live correctness or error feedback during an active attempt/);
 });
 
