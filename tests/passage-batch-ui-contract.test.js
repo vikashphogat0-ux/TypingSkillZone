@@ -77,10 +77,14 @@ test('Passage Studio restores the local queue and reconciles server checkpoints 
 });
 
 
-test('expired server batches are safely renewed while local candidates remain available', () => {
-  assert.match(script, /if\(error\.status===410\)/);
-  assert.match(script, /importBatchId=secureId\(\)/);
-  assert.match(script, /Pending candidates were retained locally/);
+test('expired batches are reconciled before the retry queue receives new candidate IDs', () => {
+  const start = script.indexOf('async function savePassages');
+  const end = script.indexOf('function statusPill', start);
+  const save = script.slice(start, end);
+  assert.match(save, /if\(error\.status===410\)/);
+  assert.match(save, /api\('\/api\/admin\/passages\/import-batches\//);
+  assert.match(save, /completedIds=new Set/);
+  assert.match(save, /pendingCandidates\.forEach\(item=>\{item\.clientFileId=secureId\(\)/);
 });
 
 test('starting a new workspace clears the previous local recovery draft', () => {
