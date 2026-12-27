@@ -338,6 +338,41 @@ const passageImportSchema = z.object({
   )).min(1).max(10)
 }).strict();
 
+const passageBatchImportSchema = z.object({
+  groups: z.array(z.object({
+    examId: z.number().int().positive(),
+    language: z.string().trim().min(2).max(40),
+    month: z.number().int().min(1).max(12).optional(),
+    year: z.number().int().min(2000).max(2200).optional(),
+    estimatedDurationSeconds: z.number().int().min(1).max(86400).optional(),
+    format: z.enum(passageFormats).default('continuous'),
+    formatterConfig: formatterConfigSchema,
+    difficulty: z.enum(['easy', 'standard', 'hard']).default('standard'),
+  files: z.array(z.object({
+    title: z.string().trim().min(2).max(180).optional(),
+    titleMode: z.enum(['auto', 'manual']).default('manual'),
+    originalContent: z.string().min(40).max(250000),
+    content: z.string().min(40).max(250000),
+    sourceFilename: z.string().trim().min(1).max(255),
+    sourceMimeType: z.string().trim().max(120).optional(),
+    sourceSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+    sourceFormat: z.enum(passageSourceFormats).default('txt'),
+    format: z.enum(passageFormats).optional(),
+    formatterConfig: formatterConfigSchema.optional(),
+    difficulty: z.enum(['easy', 'standard', 'hard']).optional()
+  }).strict().refine(
+    (file) => file.titleMode === 'auto' || Boolean(file.title && file.title.trim().length >= 2),
+    { message: 'A custom title is required when automatic title generation is disabled.' }
+  )).min(1).max(10)
+  }).strict().refine((group) => group.files.length <= 10, {
+    message: 'Each profile group is limited to 10 files per import request.'
+  })).min(1).max(25)
+}).strict().refine((data) => new Set(data.groups.map((group) => group.examId)).size === data.groups.length, {
+  message: 'Each examination profile must appear only once in a batch.'
+});
+
+
+
 const passageAssignmentSchema = z.object({
   targets: z.array(z.object({
     type: z.enum(['student','profile','exam','institute','batch','group','plan']),
