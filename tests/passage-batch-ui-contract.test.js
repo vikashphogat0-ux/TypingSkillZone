@@ -92,5 +92,5 @@ test('starting a new workspace clears the previous local recovery draft', () => 
   const end = script.indexOf('function sourceToggle()', start);
   const block = script.slice(start, end);
   assert.match(block, /importBatchId=null/);
-  assert.match(block, /clearPassageImportDraft\(\)/);
+  assert.match(block, /clearPassageImportDraft\(draftOwnerId\)/);
 });
