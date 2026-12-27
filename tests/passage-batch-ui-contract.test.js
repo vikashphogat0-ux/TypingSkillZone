@@ -47,3 +47,12 @@ test('Passage Studio wires ZIP input and optional CSV manifest to exact profile 
   assert.match(script, /resolveArchiveProfile/);
   assert.match(script, /Folder path has no exact active profile code; assign manually/);
 });
+
+
+test('idempotent server skips are reported separately and removed from retry queue', () => {
+  assert.match(script, /let saved=\[\],importRejected=\[\],importSkipped=\[\]/);
+  assert.match(script, /importSkipped\.push\(\{index:target\.index,filename:target\.item\.filename,passageId:skipped\.passageId/);
+  assert.doesNotMatch(script, /if\(target\)importRejected\.push\(\{index:target\.index,filename:target\.item\.filename,error:skipped\.reason/);
+  assert.match(script, /already-imported passage\(s\) were recognized and not duplicated/);
+  assert.match(script, /const failedIndexes=new Set\(importRejected\.map/);
+});
