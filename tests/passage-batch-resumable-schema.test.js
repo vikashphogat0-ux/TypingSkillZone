@@ -32,3 +32,11 @@ test('D1 checkpoint schema stores no source passage body or binary payload', () 
   assert.match(migration, /source_sha256 TEXT/);
   assert.match(migration, /source_filename TEXT NOT NULL/);
 });
+
+test('passage records have a unique server-enforced batch and candidate identity', () => {
+  assert.match(migration, /ALTER TABLE passages ADD COLUMN import_batch_id TEXT/);
+  assert.match(migration, /ALTER TABLE passages ADD COLUMN import_file_id TEXT/);
+  assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS idx_passages_import_identity/);
+  assert.match(migration, /ON passages\(import_batch_id, import_file_id\)/);
+  assert.match(migration, /WHERE import_batch_id IS NOT NULL AND import_file_id IS NOT NULL/);
+});
