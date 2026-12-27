@@ -88,3 +88,16 @@ test('batch remains processing while any candidate is pending or actively leased
   assert.match(route, /Number\(checkpointState\?\.active \|\| 0\) > 0 \? 'processing'/);
   assert.match(route, /Number\(checkpointState\?\.failed \|\| 0\) > 0 \? 'failed'/);
 });
+
+test('expired batch retry reconciles completed checkpoints before assigning new candidate IDs', async () => {
+  const ui = await read('../src/components/admin-passages.js');
+  const start = ui.indexOf('async function savePassages');
+  const end = ui.indexOf('function statusPill', start);
+  const save = ui.slice(start, end);
+  assert.match(save, /if\(error\.status===410\)/);
+  assert.match(save, /api\('\/api\/admin\/passages\/import-batches\//);
+  assert.match(save, /filter\(file=>\['imported','skipped'\]\.includes\(file\.status\)\)/);
+  assert.match(save, /const pendingCandidates=candidates\.filter/);
+  assert.match(save, /pendingCandidates\.forEach\(item=>\{item\.clientFileId=secureId\(\)/);
+  assert.match(save, /batchExpired=true/);
+});
