@@ -10,6 +10,20 @@ export const PASSAGE_ARCHIVE_LIMITS = Object.freeze({
 
 const SUPPORTED = /\.(txt|docx|doc|pdf|html?|rtf|md|csv)$/i;
 const decoder = new TextDecoder('utf-8', { fatal: false });
+const crcTable = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let value = n;
+    for (let bit = 0; bit < 8; bit += 1) value = (value & 1) ? (0xedb88320 ^ (value >>> 1)) : (value >>> 1);
+    table[n] = value >>> 0;
+  }
+  return table;
+})();
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
 
 function safePath(path) {
   const normalized = String(path || '').replace(/\\/g, '/');
@@ -68,13 +82,20 @@ export async function extractPassageZip(file, options = {}) {
     if (view.getUint32(i, true) === 0x06054b50) eocd = i;
   }
   if (eocd < 0) throw new Error('ZIP central directory was not found.');
+  const diskNumber = view.getUint16(eocd + 4, true);
+  const directoryDisk = view.getUint16(eocd + 6, true);
+  const diskCount = view.getUint16(eocd + 8, true);
   const count = view.getUint16(eocd + 10, true);
   const directorySize = view.getUint32(eocd + 12, true);
   let cursor = view.getUint32(eocd + 16, true);
+  if (diskNumber !== 0 || directoryDisk !== 0 || diskCount !== count) throw new Error('Multi-disk ZIP archives are not supported.');
   if (count === 0xffff || directorySize === 0xffffffff || cursor === 0xffffffff) {
     throw new Error('ZIP64 archives are not supported yet.');
   }
   if (count > PASSAGE_ARCHIVE_LIMITS.files) throw new Error('ZIP contains more than 500 entries.');
+  const directoryStart = cursor;
+  const directoryEnd = directoryStart + directorySize;
+  if (directoryEnd > eocd || directoryEnd < directoryStart) throw new Error('ZIP central directory bounds are invalid.');
   const files = [];
   let expandedBytes = 0;
   for (let index = 0; index < count; index += 1) {
@@ -83,6 +104,7 @@ export async function extractPassageZip(file, options = {}) {
     }
     const flags = view.getUint16(cursor + 8, true);
     const method = view.getUint16(cursor + 10, true);
+    const expectedCrc = view.getUint32(cursor + 16, true);
     const compressedSize = view.getUint32(cursor + 20, true);
     const uncompressedSize = view.getUint32(cursor + 24, true);
     const nameLength = view.getUint16(cursor + 28, true);
@@ -105,8 +127,12 @@ export async function extractPassageZip(file, options = {}) {
     if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50) {
       throw new Error('ZIP local file header is invalid.');
     }
+    const localFlags = view.getUint16(localOffset + 6, true);
+    const localMethod = view.getUint16(localOffset + 8, true);
     const localNameLength = view.getUint16(localOffset + 26, true);
     const localExtraLength = view.getUint16(localOffset + 28, true);
+    const localName = decoder.decode(bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength));
+    if (localFlags !== flags || localMethod !== method || localName !== name) throw new Error('ZIP local and central directory metadata do not match.');
     const start = localOffset + 30 + localNameLength + localExtraLength;
     const end = start + compressedSize;
     if (end > bytes.length) throw new Error('ZIP entry data is truncated.');
@@ -133,6 +159,7 @@ export async function extractPassageZip(file, options = {}) {
       for (const chunk of chunks) { content.set(chunk, offset); offset += chunk.byteLength; }
     } else throw new Error('ZIP compression method is not supported for ' + name);
     if (content.byteLength !== uncompressedSize) throw new Error('ZIP entry size verification failed: ' + name);
+    if (crc32(content) !== expectedCrc) throw new Error('ZIP entry checksum verification failed: ' + name);
     const parts = name.replace(/\\/g, '/').split('/');
     const folderProfileCode = parts.length > 1 ? parts[0] : '';
     const output = new File([content], parts.at(-1), { type: '', lastModified: Date.now() });
@@ -140,6 +167,7 @@ export async function extractPassageZip(file, options = {}) {
     Object.defineProperty(output, 'folderProfileCode', { value: folderProfileCode });
     files.push(output);
   }
+  if (cursor !== directoryEnd) throw new Error('ZIP central directory size does not match its entries.');
   if (files.length > PASSAGE_ARCHIVE_LIMITS.files) throw new Error('ZIP contains more than 500 supported source files.');
   return { files, expandedBytes };
 }
