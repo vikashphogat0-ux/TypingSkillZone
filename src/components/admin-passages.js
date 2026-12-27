@@ -42,7 +42,7 @@ async function restoreImportDraft(){
  const draft=await loadPassageImportDraft();
  if(!draft?.queue?.length)return;
  queue=draft.queue;
- if(!draft.batchId){updateQueue();return;}
+ if(!draft.batchId){importBatchId=null;updateQueue();return;}
  importBatchId=draft.batchId;
  try{
   const status=await api('/api/admin/passages/import-batches/'+encodeURIComponent(importBatchId));
