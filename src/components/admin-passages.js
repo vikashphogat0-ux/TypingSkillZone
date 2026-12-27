@@ -13,6 +13,14 @@ import { validateExamPassageRules } from '../passage-validation.js';
 'use strict';
 const $=s=>document.querySelector(s);
 const token=(()=>{try{return localStorage.getItem('tsz_admin_auth_token');}catch{return null;}})();
+const draftOwnerId=(()=>{
+ try{
+  const part=String(token||'').split('.')[1];if(!part)return 'unknown';
+  const base64=part.replace(/-/g,'+').replace(/_/g,'/');
+  const payload=JSON.parse(atob(base64.padEnd(Math.ceil(base64.length/4)*4,'=')));
+  return String(payload.userId??payload.sub??'unknown');
+ }catch{return 'unknown';}
+})();
 const months=['','January','February','March','April','May','June','July','August','September','October','November','December'];
 const names={normal:'Normal English',continuous:'Continuous',paragraph:'Para format',tabbed:'Tab & Para',linebreak:'Enter / line break',custom:'Custom'};
 const defaults={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180};
@@ -34,12 +42,12 @@ const ensureImportIdentity=items=>{
  items.forEach(item=>{if(!item.clientFileId&&!item.error)item.clientFileId=secureId();});
 };
 const persistImportDraft=async()=>{
- if(!queue.length){importBatchId=null;await clearPassageImportDraft();return;}
+ if(!queue.length){importBatchId=null;await clearPassageImportDraft(draftOwnerId);return;}
  ensureImportIdentity(queue);
- await savePassageImportDraft(importBatchId,queue);
+ await savePassageImportDraft(importBatchId,queue,draftOwnerId);
 };
 async function restoreImportDraft(){
- const draft=await loadPassageImportDraft();
+ const draft=await loadPassageImportDraft(draftOwnerId);
  if(!draft?.queue?.length)return;
  queue=draft.queue;
  if(!draft.batchId){importBatchId=null;updateQueue();return;}
