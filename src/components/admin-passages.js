@@ -842,12 +842,12 @@ function bind(){
  });
  $('#passage-title-auto').addEventListener('change',refreshTitle);
  $('#passage-number').addEventListener('input',()=>{if($('#passage-title-auto').checked)refreshTitle();});
- $('#passage-title').addEventListener('input',()=>{if(currentItem()){currentItem().title=$('#passage-title').value;currentItem().titleMode=$('#passage-title-auto').checked?'auto':'manual';}renderPreview();validate();});
- $('#passage-source-content').addEventListener('input',()=>{renderMetrics();renderPreview();});
- $('#passage-content').addEventListener('input',()=>{renderMetrics();renderPreview();});
+ $('#passage-title').addEventListener('input',()=>{if(currentItem()){currentItem().title=$('#passage-title').value;currentItem().titleMode=$('#passage-title-auto').checked?'auto':'manual';persistPassageQueue().catch(error=>msg('Could not persist local queue: '+error.message,'warning'));}renderPreview();validate();});
+ $('#passage-source-content').addEventListener('input',()=>{syncCurrent();persistPassageQueue().catch(error=>msg('Could not persist local queue: '+error.message,'warning'));renderMetrics();renderPreview();});
+ $('#passage-content').addEventListener('input',()=>{syncCurrent();persistPassageQueue().catch(error=>msg('Could not persist local queue: '+error.message,'warning'));renderMetrics();renderPreview();});
  document.querySelectorAll('input[name="passage-format"]').forEach(x=>x.addEventListener('change',()=>{const formatter=$('#formatter-apply');formatter.textContent='Apply '+(names[format()]||'Custom')+' format';renderPreview();validate();setStep(2);}));
- document.querySelectorAll('#formatter-settings input,#formatter-settings select').forEach(x=>x.addEventListener('input',()=>{renderPreview();if(currentItem())currentItem().config=config();}));
- $('#format-font-family').addEventListener('change',()=>{renderPreview();if(currentItem())currentItem().config=config();});
+ document.querySelectorAll('#formatter-settings input,#formatter-settings select').forEach(x=>x.addEventListener('input',()=>{renderPreview();if(currentItem()){currentItem().config=config();persistPassageQueue().catch(error=>msg('Could not persist local queue: '+error.message,'warning'));}}));
+ $('#format-font-family').addEventListener('change',()=>{renderPreview();if(currentItem()){currentItem().config=config();persistPassageQueue().catch(error=>msg('Could not persist local queue: '+error.message,'warning'));}});
  $('#formatter-apply').addEventListener('click',formatNow);
  $('#formatter-reset').addEventListener('click',()=>{setConfig(defaults);renderPreview();});
  $('#source-edit-toggle').addEventListener('click',()=>{if(!textSource().trim())manualSourceReady();else{$('#source-edit-approval').hidden=false;$('#source-change-reason').focus();}});
