@@ -158,6 +158,19 @@ try {
   assert.equal(Number(batchStatusBody.batch.expected_files), 3, 'D1 trigger must count each candidate exactly once, including across retries.');
   assert.ok(batchStatusBody.files.every(file => ['imported','skipped'].includes(file.status)), 'Every successful candidate must have a terminal checkpoint.');
 
+  // A duplicate INSERT OR IGNORE must remain safe at the 500-candidate cap.
+  executeD1(
+    `UPDATE passage_import_batches SET expected_files=500 WHERE batch_id=${sqlString(firstBatchId)}`
+  );
+  const fullBatchRetry = await postImport(token, firstBatchId, firstGroups);
+  const fullBatchRetryBody = await fullBatchRetry.json();
+  assert.equal(fullBatchRetry.status, 201, JSON.stringify(fullBatchRetryBody));
+  assert.equal(fullBatchRetryBody.imported, 0);
+  assert.equal(fullBatchRetryBody.skipped, 3, 'A full batch must still permit idempotent retries of already-registered candidates.');
+  executeD1(
+    `UPDATE passage_import_batches SET expected_files=(SELECT COUNT(*) FROM passage_import_batch_files WHERE batch_id=${sqlString(firstBatchId)}) WHERE batch_id=${sqlString(firstBatchId)}`
+  );
+
   const reusedIdWithChangedContent = {
     ...firstGroups[0].files[0],
     originalContent: firstGroups[0].files[0].originalContent + ' changed source payload',
@@ -217,6 +230,7 @@ try {
       'same source identity imported independently into another profile',
       'exact retry recognized all three existing candidates without duplication',
       'D1 persisted per-candidate terminal checkpoints and owner-scoped recovery endpoint returned them',
+      'a full 500-candidate batch still permits idempotent retries of existing candidates',
       'reusing a candidate UUID with changed content was rejected by its stored fingerprint',
       'a failed candidate was safely rebound to corrected content and retried without leaving a stuck failure',
       'partial failure did not stop later candidates',
