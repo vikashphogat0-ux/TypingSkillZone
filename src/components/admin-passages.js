@@ -30,7 +30,7 @@ function resolvePassageFont(language,choice='auto'){
  if(choice&&choice!=='auto'&&passageFontStacks[choice])return passageFontStacks[choice];
  return /hindi|devanagari/i.test(String(language||''))?passageFontStacks['noto-sans-devanagari']:passageFontStacks['ibm-plex-mono'];
 }
-const MAX_SOURCE_FILES=1,MAX_PASSAGE_CANDIDATES=PASSAGE_STUDIO_LIMITS.sourcePassages,IMPORT_BATCH_SIZE=PASSAGE_STUDIO_LIMITS.passagesPerImportChunk;
+const MAX_SOURCE_FILES=PASSAGE_STUDIO_LIMITS.sourceFiles,MAX_PASSAGE_CANDIDATES=PASSAGE_STUDIO_LIMITS.sourcePassages,IMPORT_BATCH_SIZE=PASSAGE_STUDIO_LIMITS.passagesPerImportChunk;
 let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1,importBatchId=null;
 const selectedProfileIds=new Set(),nextNumberByExam=new Map();
 const secureId=()=>{
@@ -471,6 +471,7 @@ async function queueFiles(fileList){
   const fanOut=fanOutPassageCandidates(rawCandidates,exams,[...selectedProfileIds],{idFactory:secureId});
   queue=[...queue.filter(item=>item.error),...fanOut.groups.flatMap(group=>group.items)];
   for(const group of fanOut.groups){try{const next=await api('/api/admin/passages/next-number?examId='+encodeURIComponent(group.examId));nextNumberByExam.set(Number(group.examId),Number(next.nextNumber)||1);}catch{nextNumberByExam.set(Number(group.examId),1);}}
+  activeIndex=-1;const firstCandidate=queue.findIndex(item=>!item.error);if(firstCandidate>=0)selectQueue(firstCandidate);
  }
  busy('Ready to review');ensureImportIdentity(queue);await persistImportDraft();updateQueue();
  const candidates=queue.filter(item=>!item.error).length;
@@ -509,7 +510,7 @@ function clearEditor(clearMetadata=true){
 }
 function newPassage(){
  queue=[];importBatchId=null;clearPassageImportDraft(draftOwnerId).catch(()=>{});selected.clear();$('#passage-exam').disabled=false;clearEditor();refreshTitle();
- updateQueue();busy('New workspace');msg('New passage workspace ready. Use the protected Original Source panel for manual entry.');setStep(1);
+ updateQueue();renderDestinationProfiles();busy('New workspace');msg('New passage workspace ready. Use the protected Original Source panel for manual entry.');setStep(1);
 }
 function sourceToggle(){
  if(!textSource().trim()){
@@ -668,7 +669,7 @@ async function savePassages(action='draft'){
   for(const p of saved)await api('/api/admin/passages/'+p.id+'/schedule',{method:'POST',body:JSON.stringify({scheduledAt:iso})});
  }
  if(!queue.length&&!importRejected.length){queue=[];activeIndex=-1;editing=null;sourceApproved=false;$('#passage-exam').disabled=false;clearEditor(false);}
- updateQueue();
+ updateQueue();renderDestinationProfiles();
  busy(action==='publish'?'Published':action==='schedule'?'Scheduled':importRejected.length?'Review rejected files':'Saved as draft');
  const summary=saved.length+' passage(s) '+(action==='publish'?'saved and published':action==='schedule'?'scheduled':'saved as draft')+'.'+(importSkipped.length?' '+importSkipped.length+' already-imported passage(s) were recognized and not duplicated.':'')+(importRejected.length?' '+importRejected.length+' file(s) remain in the queue: '+importRejected.map(x=>x.filename+': '+x.error).join(' | '):'');
  msg(summary,importRejected.length?'warning':'success');
