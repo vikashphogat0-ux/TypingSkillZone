@@ -3,7 +3,7 @@
 .student-sidebar{position:sticky;top:0;display:flex;flex-direction:column;width:252px;min-width:252px;height:100vh;padding:19px 14px;background:linear-gradient(180deg,#1C3765 0%,#101C35 100%);color:rgba(255,255,255,.82)}
 .student-brand{display:flex;align-items:center;gap:10px;padding:4px 8px 19px;color:#fff;text-decoration:none;font:700 20px/1 'IBM Plex Sans Condensed',sans-serif;border-bottom:1px solid rgba(255,255,255,.12)}
 .student-brand:hover{color:#fff;text-decoration:none}
-.student-brand-mark{display:grid;width:36px;height:36px;place-items:center;border-radius:10px;background:#2563eb;color:#fff;font-size:19px}
+.student-brand-mark{display:grid;width:36px;height:36px;place-items:center;border-radius:10px;background:#1769FF;color:#fff;font-size:19px}
 .student-nav{display:grid;gap:5px;padding:20px 0;flex:1}
 .student-nav-group{display:grid;gap:4px;margin-bottom:16px}
 .student-nav-label{padding:0 10px 6px;color:rgba(255,255,255,.42);font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
@@ -26,7 +26,7 @@
 .student-mobile-menu{display:none;width:40px;height:40px;place-items:center;border:1px solid var(--student-border);border-radius:9px;background:#fff;color:#1C3765}
 .student-content{max-width:1440px;margin:0 auto;padding:30px clamp(18px,3vw,36px) 55px}
 .student-page-heading{margin-bottom:22px}
-.student-eyebrow{color:#2563eb;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+.student-eyebrow{color:#1769FF;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
 .student-page-heading h2{margin:8px 0;color:#1C3765;font:600 34px/1.12 'IBM Plex Sans Condensed',sans-serif}
 .student-page-heading p{max-width:800px;margin:0;color:#677a92;font-size:14px;line-height:1.75}
 .student-info-banner{margin:0 0 20px;padding:13px 16px;border:1px solid #d9e5f6;border-radius:11px;background:#f7faff;color:#49627f;font-size:12px;line-height:1.65}
