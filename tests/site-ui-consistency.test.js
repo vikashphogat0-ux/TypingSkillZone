@@ -213,3 +213,19 @@ test('registration clearly marks personal details optional and directs new stude
   assert.match(html, /href="\/exams" class="btn btn-primary btn-lg">Choose your examination/);
   assert.match(html, /href="\/dashboard" class="btn btn-outline btn-lg">Go to Dashboard/);
 });
+
+
+test('student page sidebars use the same canonical routes for every workspace and account destination', () => {
+  const pages = ['practice.html','passages.html','mock-exams.html','profile.html','results.html','analytics.html'];
+  const expected = ['/dashboard','/practice','/passages','/mock-exams','/exams','/results','/analytics','/profile','/subscription'];
+  for (const page of pages) {
+    const html = read(page);
+    const nav = html.match(/<nav class="student-nav">[\s\S]*?<\/nav>/)?.[0] || '';
+    assert.ok(nav, page + ' must include student navigation');
+    for (const route of expected) {
+      assert.ok(nav.includes('href="' + route + '"'), page + ' missing ' + route);
+      assert.ok(nav.includes('data-route="' + route + '"'), page + ' missing active route ' + route);
+    }
+    assert.doesNotMatch(nav, /href="\/dashboard\/(?:results|analytics|profile)"/, page + ' must use canonical routes');
+  }
+});
