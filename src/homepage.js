@@ -67,37 +67,22 @@
     }
   };
 
-  const clearExpiredSession = () => {
-    ['tsz_authenticated', 'tsz_auth_token', 'tsz_user_name', 'tsz_user_email'].forEach((key) => {
-      try { localStorage.removeItem(key); } catch {}
-    });
-  };
-
+  const headerMount = document.getElementById('header-container');
   const authToken = (() => {
     try { return localStorage.getItem('tsz_auth_token'); } catch { return null; }
   })();
 
+  // The shared header validates the student token once and publishes its result.
+  // Use its event/dataset instead of making a duplicate profile request here.
   setAccountNavigation(Boolean(authToken));
-
-  if (authToken) {
-    fetch('/api/user/profile', {
-      cache: 'no-store',
-      credentials: 'same-origin',
-      headers: { Authorization: 'Bearer ' + authToken, Accept: 'application/json' }
-    }).then(async (response) => {
-      if (response.status === 401 || response.status === 403) {
-        clearExpiredSession();
-        setAccountNavigation(false);
-        return;
-      }
-      if (response.ok) {
-        await response.json().catch(() => ({}));
-        setAccountNavigation(true);
-      }
-      // Preserve token-based member navigation during transient server failures.
-    }).catch(() => {
-      // Network failures must not sign a user out; protected destinations revalidate.
-    });
+  document.addEventListener('tsz-account-state', (event) => {
+    if (typeof event.detail?.authenticated === 'boolean') {
+      setAccountNavigation(event.detail.authenticated);
+    }
+  });
+  const sharedHeaderState = headerMount?.dataset.accountAuthenticated;
+  if (sharedHeaderState === 'true' || sharedHeaderState === 'false') {
+    setAccountNavigation(sharedHeaderState === 'true');
   }
 
   const year = document.getElementById('home-year');
