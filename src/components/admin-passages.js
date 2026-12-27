@@ -334,7 +334,7 @@ function updateQueue(){
   const number=previewPassageNumber(i);
   const title=f.titleMode==='manual'?(f.title||f.segmentLabel):generatedPassageTitle(number);
   const sourceMeta=f.csvMetadata||{};
-  info.textContent=f.error||f.serverError||(['Assigned #'+number,title,sourceMeta.sourcePassageNumber?'CSV no. '+sourceMeta.sourcePassageNumber:'',sourceMeta.language||'',metrics(f.examContent||'').words+' words',f.status].filter(Boolean).join(' · '));
+  info.textContent=f.error||f.serverError||([f.profileMappingError||'', 'Assigned #'+number,title,sourceMeta.sourcePassageNumber?'CSV no. '+sourceMeta.sourcePassageNumber:'',sourceMeta.language||'',metrics(f.examContent||'').words+' words',f.status].filter(Boolean).join(' · '));
   const preview=document.createElement('span');preview.className='queue-file-preview';
   const excerpt=String(f.examContent||'').replace(/\s+/gu,' ').trim();
   preview.textContent=excerpt?(excerpt.length>190?excerpt.slice(0,190)+'…':excerpt):'No passage preview available';
@@ -342,7 +342,7 @@ function updateQueue(){
   const assignment=document.createElement('select');assignment.className='queue-profile-assignment';assignment.setAttribute('aria-label','Assign '+f.filename+' to examination profile');
   assignment.add(new Option('Assign profile…',''));
   exams.forEach(exam=>assignment.add(new Option(exam.name+' · '+exam.code,String(exam.id))));
-  assignment.value=String(f.targetExamId||currentExam()?.id||'');
+  assignment.value=String(f.targetExamId||(f.profileMappingError?'':currentExam()?.id||''));
   assignment.disabled=Boolean(f.error);
   assignment.addEventListener('change',()=>{
    f.targetExamId=Number(assignment.value)||null;
@@ -360,8 +360,7 @@ function updateQueue(){
 async function queueFiles(fileList){
  let files=[...fileList];if(!files.length)return;
  const zipFiles=files.filter(file=>/\\.zip$/i.test(file.name));
- const ordinaryFiles=files.filter(file=>!/\\.zip$/i.test(file.name));
- let expandedBytes=0;
+  let expandedBytes=0;
  for(const archive of zipFiles){
   const expanded=await extractPassageZip(archive);expandedBytes+=expanded.expandedBytes;
   files.push(...expanded.files);
@@ -399,7 +398,7 @@ async function queueFiles(fileList){
     const detected=detectFormat(itemText);
     const detectedTitle=String(segment.title||'').trim();
     const mapped=resolveArchiveProfile(file,manifestMapping,exams);
-    const item={filename:file.relativePath||file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:mapped.examId||Number(currentExam()?.id)||null,profileMappingError:mapped.mappingError||'',mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
+    const item={filename:file.relativePath||file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:mapped.examId||(mapped.needsManualAssignment&&file.relativePath?null:Number(currentExam()?.id)||null),profileMappingError:mapped.mappingError||(mapped.needsManualAssignment&&file.relativePath?'Folder path has no exact active profile code; assign manually.':''),mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
     queue.push(item);
     if(activeIndex<0)selectQueue(queue.length-1);
    }
