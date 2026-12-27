@@ -40,7 +40,7 @@ let lastActivePassageWordIndex=-1;
 const elements={
  layout,header:$('test-header'),examName:$('test-exam-name'),passageTitle:$('test-passage-title'),keyboardLayout:$('test-keyboard-layout'),
  passageArea:$('passage-area'),paperNotice:$('paper-to-screen-notice'),
- timerValue:$('timer-value'),timerLabel:$('timer-label'),grossWpm:$('gross-wpm'),netWpm:$('net-wpm'),accuracy:$('accuracy'),errors:$('errors'),
+ timerValue:$('timer-value'),timerLabel:$('timer-label'),testStats:$('test-stats'),grossWpm:$('gross-wpm'),netWpm:$('net-wpm'),accuracy:$('accuracy'),errors:$('errors'),
  submitTest:$('submit-test-btn'),downloadPaper:$('download-paper-reference'),downloadPaperActive:$('download-paper-reference-active'),
  displayModeBadge:$('passage-display-mode-badge'),wordProgress:$('word-progress'),
  liveWordStatus:$('typing-live-status'),typedWordCount:$('typed-word-count'),
@@ -151,6 +151,7 @@ function setModalConfig(){
 
 function applyTypingMode(){
  mode=requestedMock?'mock':'exam';
+ if(elements.testStats)elements.testStats.hidden=true;
  if(elements.timerLabel)elements.timerLabel.textContent='Time remaining';
  elements.timerValue.textContent=formatTime(testConfig.duration);
  const values=document.querySelectorAll('.config-list dd');
@@ -301,6 +302,14 @@ function normalizeLiveWord(value){
 }
 function updatePassageWordStates(){
  if(!passageWordElements.length)return;
+ // Never expose live correctness or error feedback during an active attempt.
+ // The result view may render the configured error treatment after submission.
+ if(state.status!=='finished'){
+  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
+  if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
+  lastActivePassageWordIndex=-1;
+  return;
+ }
  // Exam profiles that suppress live error feedback must not leak correctness
  // through the status counter or colored reference-word states.
  if(testConfig&&!testConfig.showErrorsLive){
@@ -497,9 +506,10 @@ function updateStats(){
  elements.progressFill.style.width=progress+'%';
  elements.progressText.textContent=Math.round(progress)+'% complete';
  updatePassageWordStates();
- // During the attempt, keep the configured live-feedback policy. Always show
- // the final metrics once the attempt has been submitted.
+ // Keep performance metrics out of the active test. Reveal the same metrics
+ // only after the attempt is finished and the final result has been calculated.
  if(state.status!=='finished')return;
+ if(elements.testStats)elements.testStats.hidden=false;
  const result=calculateResults();
  elements.grossWpm.textContent=String(result.grossWPM);
  elements.netWpm.textContent=String(result.netWPM);
