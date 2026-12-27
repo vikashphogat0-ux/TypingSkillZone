@@ -62,6 +62,7 @@ function candidate(label, format = 'paragraph', originalContent) {
   ).join(' ');
   return {
     titleMode: 'auto',
+    clientFileId: crypto.randomUUID(),
     originalContent: text,
     content: text,
     sourceFilename: `source-${label}.txt`,
@@ -73,14 +74,14 @@ function candidate(label, format = 'paragraph', originalContent) {
   };
 }
 
-async function postImport(token, groups) {
-  return fetch(baseUrl + '/api/admin/passages/import-batch', {
+async function postImport(token, batchId, groups) {
+  return fetch(baseUrl + '/api/admin/passages/import-batch-resumable', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       authorization: 'Bearer ' + token
     },
-    body: JSON.stringify({ groups })
+    body: JSON.stringify({ batchId, groups })
   });
 }
 
@@ -115,8 +116,8 @@ try {
   ], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
   await waitForWorker();
 
-  const unauthenticated = await fetch(baseUrl + '/api/admin/passages/import-batch', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ groups: [] })
+  const unauthenticated = await fetch(baseUrl + '/api/admin/passages/import-batch-resumable', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ batchId: crypto.randomUUID(), groups: [] })
   });
   assert.equal(unauthenticated.status, 401, 'Grouped import must reject requests without a bearer token.');
 
@@ -137,18 +138,24 @@ try {
     }
   ];
 
-  const first = await postImport(token, firstGroups);
+  const firstBatchId = crypto.randomUUID();
+  const first = await postImport(token, firstBatchId, firstGroups);
   const firstBody = await first.json();
   assert.equal(first.status, 201, JSON.stringify(firstBody));
   assert.equal(firstBody.imported, 3, 'Two candidates from one source and the same source identity in another profile must all insert.');
   assert.equal(firstBody.skipped, 0);
   assert.equal(firstBody.rejected, 0);
 
-  const retry = await postImport(token, firstGroups);
+  const retry = await postImport(token, firstBatchId, firstGroups);
   const retryBody = await retry.json();
   assert.equal(retry.status, 201, JSON.stringify(retryBody));
   assert.equal(retryBody.imported, 0, 'Exact retry must not create duplicate passages.');
   assert.equal(retryBody.skipped, 3, 'Every already-imported candidate must be recognized independently.');
+  const batchStatus = await fetch(baseUrl + '/api/admin/passages/import-batches/' + firstBatchId, { headers: { authorization: 'Bearer ' + token } });
+  assert.equal(batchStatus.status, 200, 'The owning admin can recover the persisted batch status.');
+  const batchStatusBody = await batchStatus.json();
+  assert.equal(batchStatusBody.files.length, 3, 'D1 must retain one checkpoint per candidate.');
+  assert.ok(batchStatusBody.files.every(file => ['imported','skipped'].includes(file.status)), 'Every successful candidate must have a terminal checkpoint.');
 
   const partialGroup = [{
     examId: Number(cgl.id), language: cgl.language, format: 'paragraph', difficulty: 'standard',
@@ -159,7 +166,7 @@ try {
       candidate('delta')
     ]
   }];
-  const partial = await postImport(token, partialGroup);
+  const partial = await postImport(token, crypto.randomUUID(), partialGroup);
   const partialBody = await partial.json();
   assert.equal(partial.status, 207, JSON.stringify(partialBody));
   assert.equal(partialBody.imported, 2);
@@ -180,6 +187,7 @@ try {
       'two candidates from one source file both inserted',
       'same source identity imported independently into another profile',
       'exact retry recognized all three existing candidates without duplication',
+      'D1 persisted per-candidate terminal checkpoints and owner-scoped recovery endpoint returned them',
       'partial failure did not stop later candidates',
       'rejected candidate did not consume a passage number',
       'passage numbering remained independent per profile'
