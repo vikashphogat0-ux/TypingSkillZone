@@ -209,6 +209,11 @@ try {
   assert.equal(resumableFirst.status, 201, JSON.stringify(resumableFirstBody));
   assert.equal(resumableFirstBody.imported, 2, 'First resumable import must create both candidates.');
 
+  // Simulate a worker crash after passage INSERT committed but before the
+  // separate candidate checkpoint UPDATE completed.
+  executeD1(
+    `UPDATE passage_import_batch_files SET status='pending',passage_id=NULL WHERE batch_id=${sqlString(resumableBatchId)}`
+  );
   const resumableRetry = await postImport(token, resumableGroup, resumableBatchId);
   const resumableRetryBody = await resumableRetry.json();
   assert.equal(resumableRetry.status, 201, JSON.stringify(resumableRetryBody));
@@ -234,7 +239,7 @@ try {
       'rejected candidate did not consume a passage number',
       'passage numbering remained independent per profile',
       'resumable batch registration persisted two candidate checkpoints',
-      'resumable import retry returned existing passages without duplicates',
+      'resumable import retry recovered passage rows after simulated checkpoint interruption without duplicates',
       'batch status reported completed imported checkpoints'
     ],
     inserted: passageRows.length
