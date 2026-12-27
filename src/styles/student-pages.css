@@ -272,3 +272,16 @@
 .student-empty p,
 .student-muted { color: #53647D; }
 .student-muted { font-size: 12px; }
+
+/* Compact panel headers on narrow phones to prevent action controls from forcing page overflow. */
+@media (max-width: 360px) {
+  .student-panel-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .student-panel-header .btn {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+}
