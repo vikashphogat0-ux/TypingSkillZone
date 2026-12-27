@@ -37,6 +37,7 @@ function lifecycleDb() {
       })
     },
     result: null,
+    historyRows: [],
     passageDeleted: false
   };
 
@@ -199,6 +200,18 @@ function lifecycleDb() {
           return { meta: { changes: 1, last_row_id: 1 } };
         },
         async all() {
+          if (sql.includes('FROM results r') && state.historyRows.length) {
+            const [, profileId, , , cursorCreatedAt, , cursorId, pageLimit] = this.values;
+            const ordered = state.historyRows
+              .filter(row => profileId == null || row.examination_profile_id === profileId)
+              .filter(row => cursorCreatedAt == null || row.created_at < cursorCreatedAt
+                || (row.created_at === cursorCreatedAt && row.id < cursorId))
+              .sort((left, right) => right.created_at.localeCompare(left.created_at) || right.id - left.id);
+            return { results: ordered.slice(0, pageLimit).map(row => ({
+              ...row, typed_text: null, input_metrics: null, reference_text_snapshot: null,
+              passage_language_snapshot: null, attempt_rules_snapshot: null
+            })) };
+          }
           if (sql.includes('FROM results r') && state.result) {
             return {
               results: [{
@@ -459,4 +472,41 @@ test('completion eligibility uses the same D1 clock that is persisted for saved-
   assert.equal(body.remainingSeconds, 1);
   assert.equal(db.state.session.status, 'active');
   assert.equal(db.state.session.ended_at, undefined);
+});
+
+
+test('result history uses stable cursor pagination and remains scoped to the authenticated student', async () => {
+  const db = lifecycleDb();
+  db.state.historyRows = [
+    { id: 103, student_id: 7, examination_profile_id: 3, created_at: '2026-12-10 10:00:00', examination_code: 'DELHI_POLICE_HCM_EN' },
+    { id: 102, student_id: 7, examination_profile_id: 3, created_at: '2026-12-10 10:00:00', examination_code: 'DELHI_POLICE_HCM_EN' },
+    { id: 101, student_id: 7, examination_profile_id: 3, created_at: '2026-12-09 10:00:00', examination_code: 'DELHI_POLICE_HCM_EN' }
+  ];
+
+  const first = await authorizedRequest('/api/results?limit=2&profileId=3', { method: 'GET' }, db);
+  assert.equal(first.status, 200);
+  const firstBody = await first.json();
+  assert.deepEqual(firstBody.results.map(row => row.id), [103, 102]);
+  assert.equal(firstBody.hasMore, true);
+  assert.ok(firstBody.nextCursor);
+
+  const second = await authorizedRequest('/api/results?limit=2&profileId=3&cursor=' + encodeURIComponent(firstBody.nextCursor), { method: 'GET' }, db);
+  assert.equal(second.status, 200);
+  const secondBody = await second.json();
+  assert.deepEqual(secondBody.results.map(row => row.id), [101]);
+  assert.equal(secondBody.hasMore, false);
+  assert.equal(secondBody.nextCursor, null);
+
+  const historyQuery = db.state.statements.filter(entry => entry.sql.includes('FROM results r')).at(-1);
+  assert.ok(historyQuery);
+  assert.match(historyQuery.sql, /r\.student_id = \?/);
+  assert.match(historyQuery.sql, /r\.examination_profile_id = \?/);
+  assert.match(historyQuery.sql, /r\.created_at DESC, r\.id DESC/);
+});
+
+test('result history rejects malformed cursors', async () => {
+  const db = lifecycleDb();
+  const response = await authorizedRequest('/api/results?cursor=not-a-valid-cursor', { method: 'GET' }, db);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /Invalid result-history cursor/);
 });

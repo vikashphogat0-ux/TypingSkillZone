@@ -79,7 +79,7 @@ jobs:
       - name: Install Playwright for browser smoke checks
         run: |
           npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
 
       - name: Run Chromium smoke checks across all website pages
         run: node scripts/browser-smoke.mjs

@@ -172,9 +172,11 @@ try {
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ profiles: [{ id: 31, exam_id: 41, language: 'English', progress: 20 }] })
   }));
-  await studentDashboard.route('**/api/results?limit=100', route => route.fulfill({
+  const studentResultRequests = [];
+  studentDashboard.on('request', request => { if (new URL(request.url()).pathname === '/api/results') studentResultRequests.push(request.url()); });
+  await studentDashboard.route(/\/api\/results(?:\?.*)?$/, route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, created_at: new Date().toISOString() }] })
+    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, historical_integrity: 'verified', created_at: new Date().toISOString() }], hasMore: false })
   }));
   await studentDashboard.route('**/api/exams', route => route.fulfill({
     status: 200, contentType: 'application/json',
@@ -183,7 +185,12 @@ try {
   const studentErrors = [];
   studentDashboard.on('pageerror', error => studentErrors.push(error.message));
   await studentDashboard.goto(`${baseURL}/dashboard.html`, { waitUntil: 'load' });
-  await studentDashboard.waitForFunction(() => document.querySelector('#stats-grid .stat-card .stat-value')?.textContent === '1', null, { timeout: 5000 });
+  await studentDashboard.waitForFunction(() => document.querySelectorAll('#stats-grid .stat-card .stat-value').length === 6, null, { timeout: 10000 });
+  const firstStat = await studentDashboard.locator('#stats-grid .stat-card .stat-value').first().textContent();
+  if (firstStat?.trim() !== '1') {
+    const diagnostic = await studentDashboard.evaluate(() => ({ stats: document.querySelector('#stats-grid')?.textContent, notice: document.querySelector('#dashboard-data-notice')?.textContent, activity: document.querySelector('#activity-list')?.textContent }));
+    failures.push(`dashboard.html: expected one verified saved attempt, received ${firstStat?.trim() || 'no value'}; resultRequests=${JSON.stringify(studentResultRequests)}; state=${JSON.stringify(diagnostic)}`);
+  }
   const studentState = await studentDashboard.evaluate(() => ({
     welcome: document.querySelector('#welcome-name')?.textContent,
     profile: document.querySelector('#profiles-grid')?.textContent,
@@ -207,17 +214,28 @@ try {
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ profiles: [{ id: 31, exam_id: 41, exam_code: 'SMOKE', exam_name: 'Stored Examination Name', language: 'English', progress: 20 }] })
   }));
-  await catalogueOutageDashboard.route('**/api/results?limit=100', route => route.fulfill({
+  await catalogueOutageDashboard.route(/\/api\/results(?:\?.*)?$/, route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', exam_name: 'Stored Examination Name', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, created_at: new Date().toISOString() }] })
+    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', exam_name: 'Stored Examination Name', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, historical_integrity: 'verified', created_at: new Date().toISOString() }], hasMore: false })
   }));
-  await catalogueOutageDashboard.route('**/api/exams', route => route.fulfill({
+  await catalogueOutageDashboard.route('**/api/exams*', route => route.fulfill({
     status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Catalogue temporarily unavailable' })
   }));
   const outageErrors = [];
   catalogueOutageDashboard.on('pageerror', error => outageErrors.push(error.message));
   await catalogueOutageDashboard.goto(`${baseURL}/dashboard.html`, { waitUntil: 'load' });
-  await catalogueOutageDashboard.waitForFunction(() => document.querySelector('#stats-grid .stat-card .stat-value')?.textContent === '1', null, { timeout: 5000 });
+  await catalogueOutageDashboard.waitForFunction(() => document.querySelectorAll('#stats-grid .stat-card .stat-value').length === 6, null, { timeout: 10000 }).catch(async error => {
+    const diagnostic = await catalogueOutageDashboard.evaluate(() => ({
+      url: location.href,
+      stats: document.querySelector('#stats-grid')?.textContent,
+      notice: document.querySelector('#dashboard-data-notice')?.textContent,
+      profile: document.querySelector('#profiles-grid')?.textContent,
+      activity: document.querySelector('#activity-list')?.textContent
+    }));
+    throw new Error('Catalogue-outage dashboard did not finish rendering: ' + JSON.stringify(diagnostic) + '; ' + error.message);
+  });
+const outageTotalTests = await catalogueOutageDashboard.locator('#stats-grid .stat-card .stat-value').first().textContent();
+if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected one verified saved attempt during catalogue outage, received ${outageTotalTests?.trim() || 'no value'}`);
   const outageState = await catalogueOutageDashboard.evaluate(() => ({
     profile: document.querySelector('#profiles-grid')?.textContent,
     activity: document.querySelector('#activity-list')?.textContent,

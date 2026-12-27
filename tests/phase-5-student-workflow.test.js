@@ -33,7 +33,7 @@ test('results page forwards profile filters and API scopes them to the authentic
   assert.match(results, /resultsUrl\.searchParams\.set\('profileId',profileId\)/);
   assert.match(api, /c\.req\.query\('profileId'\) \?\? c\.req\.query\('examProfileId'\)/);
   assert.match(api, /WHERE r\.student_id = \?[\s\S]*?r\.examination_profile_id = \?/);
-  assert.match(api, /\.bind\(userId, profileId, profileId, limit\)\.all\(\)/);
+  assert.match(api, /\.bind\(userId, profileId, profileId,[\s\S]*?limit \+ 1\)\.all\(\)/);
 });
 
 test('Delhi Police HCM exam detail identifies marks-bearing qualification without inventing an accuracy threshold', async () => {
@@ -46,7 +46,7 @@ test('Delhi Police HCM exam detail identifies marks-bearing qualification withou
 test('dashboard keeps saved results visible when the public exam catalogue is unavailable', async () => {
   const dashboard = await read('src/components/dashboard.js');
   assert.match(dashboard, /Promise\.allSettled\(\[/);
-  assert.match(dashboard, /apiGet\('\/api\/results\?limit=100'\)/);
+  assert.match(dashboard, /apiGetAllResults\(\)/);
   assert.match(dashboard, /result\.exam_name \|\| examByCode\.get\(code\)\?\.name/);
   assert.match(dashboard, /profile\.exam_name \|\| profile\.exam_code/);
   assert.match(dashboard, /examState\.status === 'rejected'/);
