@@ -1668,7 +1668,7 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
         const sourceHash = file.sourceSha256?.toLowerCase() || null;
         let claimed = false;
         try {
-          const registration = await db.prepare(
+          await db.prepare(
             "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256) VALUES (?, ?, ?, ?, ?)"
           ).bind(batchId, clientFileId, group.examId, file.sourceFilename, sourceHash).run();
           let checkpoint = await db.prepare(
