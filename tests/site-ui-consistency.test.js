@@ -139,7 +139,9 @@ test('homepage keeps administrator controls out of normal student navigation', (
   const script = read('src/homepage.js');
   assert.doesNotMatch(page, /data-admin/);
   assert.doesNotMatch(page + script, /data-admin|api\/admin\/me/);
-  assert.match(script, /setAccountNavigation\(headerAccountState === undefined \? Boolean\(authToken\) : headerAccountState === 'true'\)/);
+  assert.match(script, /fetch\('\/api\/user\/profile'/);
+  assert.match(script, /setAccountNavigation\(true\)/);
+  assert.match(script, /clearExpiredSession/);
 });
 
 
