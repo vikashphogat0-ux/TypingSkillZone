@@ -565,8 +565,9 @@ async function savePassages(action='draft'){
    examId,group,chunks:Array.from({length:Math.ceil(group.items.length/IMPORT_BATCH_SIZE)},(_,index)=>group.items.slice(index*IMPORT_BATCH_SIZE,(index+1)*IMPORT_BATCH_SIZE))
   }));
   const rounds=Math.max(0,...profilePlans.map(plan=>plan.chunks.length));
-  let processed=0;
+  let processed=0,batchExpired=false;
   for(let round=0;round<rounds;round++){
+   if(batchExpired)break;
    const roundGroups=profilePlans.filter(plan=>plan.chunks[round]).map(plan=>{
     const chunk=plan.chunks[round],first=chunk[0].item;
     return {examId:plan.examId,group:plan.group,chunk,payload:{
@@ -577,6 +578,7 @@ async function savePassages(action='draft'){
     }};
    });
    for(let offset=0;offset<roundGroups.length;offset+=25){
+    if(batchExpired)break;
     const batch=roundGroups.slice(offset,offset+25);
     busy('Saving grouped passages · '+(++processed)+' of '+(rounds*Math.ceil(profilePlans.length/25))+' batch rounds');
     try{
@@ -595,9 +597,29 @@ async function savePassages(action='draft'){
       }
      });
     }catch(error){
-     batch.forEach(entry=>entry.chunk.forEach(({item,index})=>importRejected.push({index,filename:item.filename,error:error.message||'Profile batch failed'})));
+     if(error.status===410){
+      try{
+       const checkpointState=await api('/api/admin/passages/import-batches/'+encodeURIComponent(importBatchId));
+       const completedIds=new Set((checkpointState.files||[]).filter(file=>['imported','skipped'].includes(file.status)).map(file=>file.client_file_id));
+       const pendingCandidates=candidates.filter(item=>!completedIds.has(item.clientFileId));
+       candidates.forEach((item,index)=>{
+        if(completedIds.has(item.clientFileId))importSkipped.push({index,filename:item.filename,reason:'Recovered as already saved after the previous batch expired.'});
+        else importRejected.push({index,filename:item.filename,error:'Previous batch expired. Candidate retained for retry in a fresh batch.'});
+       });
+       if(pendingCandidates.length){
+        importBatchId=secureId();
+        pendingCandidates.forEach(item=>{item.clientFileId=secureId();item.status='Needs review';});
+       }else importBatchId=null;
+      }catch(reconcileError){
+       candidates.forEach((item,index)=>importRejected.push({index,filename:item.filename,error:'Previous batch expired and server checkpoint reconciliation failed: '+reconcileError.message}));
+      }
+      batchExpired=true;
+     }else{
+      batch.forEach(entry=>entry.chunk.forEach(({item,index})=>importRejected.push({index,filename:item.filename,error:error.message||'Profile batch failed'})));
+     }
     }
    }
+   if(batchExpired)break;
   }
   const failedIndexes=new Set(importRejected.map(item=>Number(item.index)));
   const failedCandidates=candidates.filter((item,index)=>failedIndexes.has(index)).map(item=>{
