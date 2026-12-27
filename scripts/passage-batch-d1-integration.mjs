@@ -155,6 +155,7 @@ try {
   assert.equal(batchStatus.status, 200, 'The owning admin can recover the persisted batch status.');
   const batchStatusBody = await batchStatus.json();
   assert.equal(batchStatusBody.files.length, 3, 'D1 must retain one checkpoint per candidate.');
+  assert.equal(Number(batchStatusBody.batch.expected_files), 3, 'D1 trigger must count each candidate exactly once, including across retries.');
   assert.ok(batchStatusBody.files.every(file => ['imported','skipped'].includes(file.status)), 'Every successful candidate must have a terminal checkpoint.');
 
   const partialGroup = [{
