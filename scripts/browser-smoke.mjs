@@ -901,7 +901,17 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) });
   });
   await passageStudio.goto(`${baseURL}/admin-passages.html`, { waitUntil: 'load' });
-  await passageStudio.locator('#passage-exam option[value="701"]').waitFor({ state: 'attached', timeout: 10000 });
+  await passageStudio.locator('#passage-exam option[value="701"]').waitFor({ state: 'attached', timeout: 10000 }).catch(async error => {
+    const diagnostics = await passageStudio.evaluate(() => ({
+      url: location.href,
+      selectorExists: Boolean(document.querySelector('#passage-exam')),
+      selectorOptions: [...(document.querySelector('#passage-exam')?.options || [])].map(option => ({ value: option.value, text: option.textContent })),
+      message: document.querySelector('#passage-message')?.textContent || '',
+      messageHidden: document.querySelector('#passage-message')?.hidden,
+      bodyText: document.body.innerText.slice(0, 1000)
+    }));
+    throw new Error('Passage Studio profile selector did not initialise: ' + JSON.stringify({ diagnostics, pageErrors: studioErrors, cause: error.message }));
+  });
 
   const words = Array.from({ length: 720 }, (_, index) =>
     ['government', 'administration', 'education', 'technology', 'responsibility', 'development', 'citizenship', 'infrastructure', 'transparent', 'efficient'][index % 10]
