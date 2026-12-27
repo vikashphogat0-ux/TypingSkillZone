@@ -59,14 +59,6 @@ async function restoreImportDraft(){
   updateQueue();
   if(queue.length)msg('Recovered '+queue.filter(item=>!item.error).length+' pending passage candidate(s) from the previous session. Already-imported candidates were removed from the retry queue.','success');
  }catch(error){
-  if(error.status===410){
-   importBatchId=secureId();
-   queue.forEach(item=>{if(!item.error)item.clientFileId=secureId();});
-   await persistImportDraft();
-   updateQueue();
-   msg('The previous server recovery window expired. Pending candidates were retained locally and moved into a fresh batch. Save to continue.','warning');
-   return;
-  }
   updateQueue();
   msg('Local import queue restored. Server checkpoint status could not be refreshed yet; retrying will remain protected by the batch ID. '+error.message,'warning');
  }
