@@ -1,5 +1,6 @@
 import { formatPassageText, splitSourceParagraphs } from './passage-formatting.js';
 import { extractPassageZip, parsePassageManifest, resolveArchiveProfile } from './passage-batch-archive.js';
+import { savePassageImportDraft, loadPassageImportDraft, clearPassageImportDraft } from './passage-import-draft-store.js';
 import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
 import { getAhcTypingProfile } from '../ahc-typing-config.js';
@@ -21,7 +22,45 @@ function resolvePassageFont(language,choice='auto'){
  return /hindi|devanagari/i.test(String(language||''))?passageFontStacks['noto-sans-devanagari']:passageFontStacks['ibm-plex-mono'];
 }
 const MAX_SOURCE_FILES=20,MAX_PASSAGE_CANDIDATES=100,IMPORT_BATCH_SIZE=10;
-let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1,manifestMapping=null;
+let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1,manifestMapping=null,importBatchId=null;
+const secureId=()=>{
+ if(crypto.randomUUID)return crypto.randomUUID();
+ const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+ const hex=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+ return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+};
+const ensureImportIdentity=items=>{
+ if(!importBatchId)importBatchId=secureId();
+ items.forEach(item=>{if(!item.clientFileId&&!item.error)item.clientFileId=secureId();});
+};
+const persistImportDraft=async()=>{
+ if(!queue.length){await clearPassageImportDraft();return;}
+ ensureImportIdentity(queue);
+ await savePassageImportDraft(importBatchId,queue);
+};
+async function restoreImportDraft(){
+ const draft=await loadPassageImportDraft();
+ if(!draft?.queue?.length||!draft.batchId)return;
+ importBatchId=draft.batchId;queue=draft.queue;
+ try{
+  const status=await api('/api/admin/passages/import-batches/'+encodeURIComponent(importBatchId));
+  const checkpoints=new Map((status.files||[]).map(file=>[file.client_file_id,file]));
+  queue=queue.filter(item=>{
+   const saved=checkpoints.get(item.clientFileId);
+   if(!saved)return true;
+   if(['imported','skipped'].includes(saved.status))return false;
+   if(saved.status==='failed'){item.serverError=saved.error_message||'Previous attempt failed; review and retry.';item.status='Needs review';}
+   return true;
+  });
+  if(!queue.length){importBatchId=null;await clearPassageImportDraft();}
+  else await persistImportDraft();
+  updateQueue();
+  if(queue.length)msg('Recovered '+queue.filter(item=>!item.error).length+' pending passage candidate(s) from the previous session. Already-imported candidates were removed from the retry queue.','success');
+ }catch(error){
+  updateQueue();
+  msg('Local import queue restored. Server checkpoint status could not be refreshed yet; retrying will remain protected by the batch ID. '+error.message,'warning');
+ }
+}
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
 function applyProfileFontRule(){
@@ -401,13 +440,13 @@ async function queueFiles(fileList){
     const detected=detectFormat(itemText);
     const detectedTitle=String(segment.title||'').trim();
     const mapped=resolveArchiveProfile(file,manifestMapping,exams);
-    const item={filename:file.relativePath||file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:mapped.examId||(mapped.needsManualAssignment&&file.relativePath?null:Number(currentExam()?.id)||null),profileMappingError:mapped.mappingError||(mapped.needsManualAssignment&&file.relativePath?'Folder path has no exact active profile code; assign manually.':''),mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
+    const item={clientFileId:secureId(),filename:file.relativePath||file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:mapped.examId||(mapped.needsManualAssignment&&file.relativePath?null:Number(currentExam()?.id)||null),profileMappingError:mapped.mappingError||(mapped.needsManualAssignment&&file.relativePath?'Folder path has no exact active profile code; assign manually.':''),mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
     queue.push(item);
     if(activeIndex<0)selectQueue(queue.length-1);
    }
   }catch(error){queue.push({filename:file.name,sourceBatchId,size:file.size,error:error.message,sourceContent:'',status:'Extraction failed'});}
  }
- busy('Ready to review');updateQueue();
+ busy('Ready to review');ensureImportIdentity(queue);await persistImportDraft();updateQueue();
  const candidates=queue.filter(item=>!item.error).length;
  const sourceCount=new Set(queue.map(item=>item.sourceBatchId||item.filename)).size;
  msg('Extraction finished: '+candidates+' passage candidate(s) from '+sourceCount+' source file(s). Review each title and passage separately before saving.','success');
@@ -473,7 +512,7 @@ function metaPayload(){
 }
 function itemPayload(item){
  const titleMode=item.titleMode==='manual'?'manual':'auto';
- return {title:titleMode==='manual'?(item.title||$('#passage-title').value.trim()):undefined,titleMode,originalContent:item.sourceContent,
+ return {clientFileId:item.clientFileId,title:titleMode==='manual'?(item.title||$('#passage-title').value.trim()):undefined,titleMode,originalContent:item.sourceContent,
   content:item.examContent||applyFormatToText(item.sourceContent,item.format||format()),
   sourceFilename:item.filename||'manual-entry.txt',sourceMimeType:item.mimeType||'text/plain',
   sourceSha256:item.sha256||undefined,sourceFormat:item.sourceFormat||'manual',
@@ -504,6 +543,8 @@ async function savePassages(action='draft'){
   if(!candidates.length){msg('No valid passage candidates are ready. Resolve the extraction errors shown in the queue.','error');return;}
   const invalid=candidates.filter(item=>!item.sourceContent?.trim()||item.sourceContent.trim().length<40||(item.titleMode==='manual'&&!(item.title||$('#passage-title').value.trim())));
   if(invalid.length){msg('Resolve empty or invalid passage candidates. Each passage needs at least 40 source characters and its own title.','error');return;}
+  ensureImportIdentity(candidates);
+  await persistImportDraft();
   const groups=new Map();
   candidates.forEach((item,index)=>{
    const examId=Number(item.targetExamId||meta.examId);
@@ -531,7 +572,7 @@ async function savePassages(action='draft'){
     const batch=roundGroups.slice(offset,offset+25);
     busy('Saving grouped passages · '+(++processed)+' of '+(rounds*Math.ceil(profilePlans.length/25))+' batch rounds');
     try{
-     const result=await api('/api/admin/passages/import-batch',{method:'POST',body:JSON.stringify({groups:batch.map(entry=>entry.payload)})});
+     const result=await api('/api/admin/passages/import-batch-resumable',{method:'POST',body:JSON.stringify({batchId:importBatchId,groups:batch.map(entry=>entry.payload)})});
      const details=result.groups||[];
      batch.forEach((entry,index)=>{
       const detail=details[index]||{};
@@ -559,6 +600,7 @@ async function savePassages(action='draft'){
    return item;
   });
   queue=queue.length?[...queued.filter(item=>item.error),...failedCandidates]:failedCandidates;
+  if(queue.length)await persistImportDraft();else{importBatchId=null;await clearPassageImportDraft();}
   activeIndex=-1;
   if(queue.length){
    const firstValid=queue.findIndex(item=>!item.error);
@@ -800,6 +842,9 @@ function bind(){
   msg(editing?'Source replacement approved. The previous snapshot will be retained.':'Manual original source entry enabled.');
  });
  $('#source-edit-cancel').addEventListener('click',clearSourceEdit);
+ $('#passage-source-content').addEventListener('input',()=>{if(activeIndex>=0){syncCurrent();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error.message,'warning'));}});
+ $('#passage-content').addEventListener('input',()=>{if(activeIndex>=0){syncCurrent();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error.message,'warning'));}});
+ $('#passage-title').addEventListener('input',()=>{if(activeIndex>=0){syncCurrent();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error.message,'warning'));}});
  $('#passage-save-draft').addEventListener('click',async()=>{try{await savePassages('draft');}catch(e){msg(e.message,'error');}});
  $('#passage-publish').addEventListener('click',async()=>{if(!confirm('Save and publish? The passage becomes visible only to matching distribution targets.'))return;try{await savePassages('publish');}catch(e){msg(e.message,'error');}});
  $('#passage-schedule').addEventListener('click',async()=>{try{await savePassages('schedule');}catch(e){msg(e.message,'error');}});
@@ -825,7 +870,7 @@ function bind(){
 async function init(){
  if(!token){location.replace('/login?redirect='+encodeURIComponent('/admin/passages'));return;}
  bind();
- try{await loadExams();await Promise.all([loadLibrary(),loadGroups()]);updateQueue();setConfig(defaults);radio('continuous');renderPreview();validate();}
+ try{await loadExams();await restoreImportDraft();await Promise.all([loadLibrary(),loadGroups()]);updateQueue();setConfig(defaults);radio('continuous');renderPreview();validate();}
  catch(e){msg('Passage Studio could not initialise: '+e.message,'error');}
 }
 init();
