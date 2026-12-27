@@ -360,9 +360,12 @@ function updateQueue(){
 async function queueFiles(fileList){
  let files=[...fileList];if(!files.length)return;
  const zipFiles=files.filter(file=>/\\.zip$/i.test(file.name));
-  let expandedBytes=0;
+  let expandedBytes=0,archiveBytes=0;
  for(const archive of zipFiles){
+  archiveBytes+=archive.size;
+  if(archiveBytes>50*1024*1024)throw new Error('Combined ZIP archives exceed the 50 MB batch limit.');
   const expanded=await extractPassageZip(archive);expandedBytes+=expanded.expandedBytes;
+  if(expandedBytes>200*1024*1024)throw new Error('Expanded ZIP contents exceed 200 MB.');
   files.push(...expanded.files);
  }
  files=files.filter(file=>!/\\.zip$/i.test(file.name));
