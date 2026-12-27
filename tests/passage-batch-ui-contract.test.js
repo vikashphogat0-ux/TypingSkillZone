@@ -8,7 +8,7 @@ const script = await readFile(new URL('../src/components/admin-passages.js', imp
 test('existing Passage Studio explains exact per-file profile assignment', () => {
   assert.match(html, /Assign each source file to its exact examination profile/);
   assert.match(script, /queue-profile-assignment/);
-  assert.match(script, /Assign '\+f\.filename\+' to examination profile/);
+  assert.match(script, /Assign '\\+f\\.filename\\+' to examination profile/);
 });
 
 test('uploaded source files retain a destination profile and can be reassigned', () => {
@@ -31,7 +31,6 @@ test('existing single-profile edit path remains available', () => {
   assert.ok(script.includes("'/api/admin/passages/'+editing.id"));
 });
 
-
 test('profile assignment loads candidate settings before applying destination profile constraints', () => {
   const start = script.indexOf('function selectQueue(index)');
   const end = script.indexOf('function syncCurrent()', start);
@@ -39,9 +38,8 @@ test('profile assignment loads candidate settings before applying destination pr
   assert.ok(selectQueue.indexOf('setConfig(item.config||defaults)') < selectQueue.indexOf('applyProfileFontRule()'));
 });
 
-
 test('Passage Studio wires ZIP input and optional CSV manifest to exact profile resolution', () => {
-  assert.match(html, /\\.zip/);
+  assert.match(html, /\.zip/i);
   assert.match(html, /passage-manifest/);
   assert.match(script, /extractPassageZip/);
   assert.match(script, /parsePassageManifest/);
