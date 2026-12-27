@@ -4,15 +4,15 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('production deploy is manual and requires release confirmation plus verified D1 migrations', async () => {
+test('production deploy is limited to main pushes, blocks implicit migrations and retains manual release safeguards', async () => {
   const workflow = await read('.github/workflows/deploy-production.yml');
   const trigger = workflow.match(/^on:\s*\n([\s\S]*?)^permissions:/m)?.[1] ?? '';
+  assert.match(trigger, /push:\s*\n\s+branches: \[main\]/);
   assert.match(trigger, /^\s+workflow_dispatch:/m);
-  assert.doesNotMatch(trigger, /^\s+push:/m);
   assert.doesNotMatch(trigger, /^\s+pull_request:/m);
   assert.match(workflow, /inputs\.confirm == 'release'/);
   assert.match(workflow, /inputs\.d1_migrations_verified == true/);
-  assert.match(workflow, /Run complete test suite/);
+  for (const step of ['Execute complete local D1 migration chain','Verify the exact seven-group active exam catalogue','Audit every website page and local asset','Run complete unit, parser and regression suite','Run browser smoke checks across website pages','Block implicit D1 migration deployment']) assert.ok(workflow.includes(step), step);
   assert.match(workflow, /run: npm test/);
 });
 

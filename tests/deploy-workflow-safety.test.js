@@ -7,25 +7,24 @@ const workflow = await readFile(
   'utf8'
 );
 
-test('production Worker deployment is manual and cannot run on pushes or pull requests', () => {
+test('production Worker deployment is automatic only from main pushes and never from pull requests', () => {
   const triggerBlock = workflow.match(/^on:\s*\n([\s\S]*?)^permissions:/m)?.[1] ?? '';
+  assert.match(triggerBlock, /push:\s*\n\s+branches: \[main\]/);
   assert.match(triggerBlock, /^\s+workflow_dispatch:/m);
-  assert.doesNotMatch(triggerBlock, /^\s+push:/m);
   assert.doesNotMatch(triggerBlock, /^\s+pull_request:/m);
 });
 
-test('production deployment requires explicit release confirmation and verified D1 migrations', () => {
+test('manual production dispatch requires explicit release confirmation and verified D1 migrations', () => {
   assert.match(workflow, /confirm:\s*\n\s+description: Type release to deploy the production Worker/);
   assert.match(workflow, /d1_migrations_verified:/);
   assert.match(workflow, /default: false/);
-  assert.match(
-    workflow,
-    /if:\s*\$\{\{\s*github\.event_name == 'workflow_dispatch' && inputs\.confirm == 'release' && inputs\.d1_migrations_verified == true\s*\}\}/
-  );
+  assert.match(workflow, /github\.event_name == 'push'/);
+  assert.match(workflow, /inputs\.confirm == 'release'/);
+  assert.match(workflow, /inputs\.d1_migrations_verified == true/);
 });
 
-test('guarded workflow runs complete tests, validates production bindings and smoke-tests live API', () => {
-  assert.match(workflow, /Run complete test suite/);
+test('guarded workflow runs full local D1, catalogue, site, test and browser checks before deploy', () => {
+  for (const step of ['Execute complete local D1 migration chain','Exercise grouped passage imports against isolated local D1','Verify the exact seven-group active exam catalogue','Audit every website page and local asset','Run complete unit, parser and regression suite','Run browser smoke checks across website pages','Block implicit D1 migration deployment']) assert.ok(workflow.includes(step), step);
   assert.match(workflow, /run: npm test/);
   assert.match(workflow, /Validate Worker entrypoint and production bindings/);
   assert.match(workflow, /Deploy production Worker/);
