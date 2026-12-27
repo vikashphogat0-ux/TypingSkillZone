@@ -50,3 +50,14 @@ test('same source file may produce multiple distinct passage candidates without 
   assert.match(route, /source_sha256 = \? AND source_content = \?/);
   assert.match(route, /file\.originalContent/);
 });
+
+
+test('rejected candidates do not consume the next passage number', () => {
+  const routeStart = source.indexOf("app.post('/api/admin/passages/import-batch'");
+  const routeEnd = source.indexOf("app.post('/api/admin/passages/bulk-status'", routeStart);
+  const route = source.slice(routeStart, routeEnd);
+  const perFileCatch = route.slice(route.indexOf("} catch (error) {", route.indexOf("for (const [fileIndex")), route.indexOf("groupResults.push"));
+  assert.match(perFileCatch, /rejected\.push/);
+  assert.doesNotMatch(perFileCatch, /nextNumber\s*=/);
+  assert.match(route, /created\.push\(passage\);\s*nextNumber = candidateNumber \+ 1;/);
+});
