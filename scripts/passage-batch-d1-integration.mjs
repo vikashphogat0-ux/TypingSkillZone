@@ -199,6 +199,28 @@ try {
   const registrationBody = await registration.json();
   assert.equal(registration.status, 200, JSON.stringify(registrationBody));
   assert.equal(registrationBody.files.length, 2, 'Batch initialization must register every candidate checkpoint.');
+  const registrationRetry = await createImportBatch(token, {
+    batchId: resumableBatchId,
+    expectedFiles: resumableCandidates.length,
+    files: resumableCandidates.map(file => ({
+      clientFileId: file.clientFileId,
+      examId: Number(cgl.id),
+      sourceFilename: file.sourceFilename,
+      sourceSha256: file.sourceSha256
+    }))
+  });
+  assert.equal(registrationRetry.status, 200, 'Re-registering the same batch and candidate metadata must be idempotent.');
+  const registrationConflict = await createImportBatch(token, {
+    batchId: resumableBatchId,
+    expectedFiles: resumableCandidates.length,
+    files: resumableCandidates.map((file, index) => ({
+      clientFileId: file.clientFileId,
+      examId: Number(cgl.id),
+      sourceFilename: index === 0 ? 'tampered-source.txt' : file.sourceFilename,
+      sourceSha256: file.sourceSha256
+    }))
+  });
+  assert.equal(registrationConflict.status, 409, 'A candidate ID must not be rebound to different source metadata.');
 
   const resumableGroup = [{
     examId: Number(cgl.id), language: cgl.language, format: 'paragraph', difficulty: 'standard',
@@ -238,7 +260,8 @@ try {
       'partial failure did not stop later candidates',
       'rejected candidate did not consume a passage number',
       'passage numbering remained independent per profile',
-      'resumable batch registration persisted two candidate checkpoints',
+      'resumable batch registration persisted two candidate checkpoints and exact re-registration was idempotent',
+      'candidate ID metadata rebinding was rejected',
       'resumable import retry recovered passage rows after simulated checkpoint interruption without duplicates',
       'batch status reported completed imported checkpoints'
     ],
