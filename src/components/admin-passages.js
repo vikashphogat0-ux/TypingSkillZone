@@ -345,7 +345,7 @@ function updateQueue(){
   assignment.disabled=Boolean(f.error);
   assignment.addEventListener('change',()=>{
    f.targetExamId=Number(assignment.value)||null;
-   if(i===activeIndex&&f.targetExamId){$('#passage-exam').value=String(f.targetExamId);$('#passage-language').value=exams.find(exam=>Number(exam.id)===f.targetExamId)?.language||'';applyProfileFontRule();applyExamFormatRules();updateExamGuidance();renderPreview();}
+   if(f.targetExamId)selectQueue(i);
    updateQueue();
   });
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
