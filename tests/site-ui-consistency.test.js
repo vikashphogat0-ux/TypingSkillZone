@@ -264,3 +264,9 @@ test('closed student and admin mobile drawers are inert and hidden from screen r
   assert.match(dashboard, /dashboardSidebar\.inert=false;dashboardSidebar\.setAttribute\('aria-hidden','false'\)/);
   for (const script of [student, admin, dashboard]) assert.match(script, /addEventListener\('resize'/);
 });
+
+
+test('legacy dashboard keeps a direct route to the examination catalogue', () => {
+  const html = read('dashboard.html');
+  assert.match(html, /href="\/exams" class="nav-link" data-page="exams"[\s\S]*?<span>Examinations<\/span>/);
+});
