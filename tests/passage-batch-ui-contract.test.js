@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../admin-passages.html', import.meta.url), 'utf8');
 const script = await readFile(new URL('../src/components/admin-passages.js', import.meta.url), 'utf8');
+const draftStore = await readFile(new URL('../src/components/passage-import-draft-store.js', import.meta.url), 'utf8');
 
 test('existing Passage Studio explains exact per-file profile assignment', () => {
   assert.match(html, /Assign each source file to its exact examination profile/);
@@ -63,7 +64,8 @@ test('Passage Studio persists candidate source and stable IDs in browser Indexed
   assert.match(script, /const ensureImportIdentity=items=>/);
   assert.match(script, /clientFileId=secureId\(\)/);
   assert.match(script, /await persistImportDraft\(\);[\s\S]+import-batch-resumable/);
-  assert.match(script, /indexedDB/);
+  assert.match(draftStore, /indexedDB/);
+  assert.match(draftStore, /savePassageImportDraft/);
 });
 
 test('Passage Studio restores the local queue and reconciles server checkpoints after refresh', () => {
