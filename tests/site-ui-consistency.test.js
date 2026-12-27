@@ -121,19 +121,18 @@ test('homepage routes authenticated users to examinations instead of registratio
   const page = read('index.html');
   const script = read('src/homepage.js');
   assert.match(page, /data-home-primary-cta/);
-  assert.match(page, /href="\/admin" data-admin hidden/);
   assert.match(script, /fetch\('\/api\/user\/profile'/);
   assert.match(script, /primaryCta\.href = authenticated \? '\/exams' : '\/register'/);
   assert.match(script, /authenticated \? 'Choose your examination ' : 'Start timed practice '/);
   assert.match(script, /clearExpiredSession/);
 });
 
-test('homepage member and admin navigation uses the same role-aware session state', () => {
+test('homepage keeps administrator controls out of normal student navigation', () => {
   const page = read('index.html');
   const script = read('src/homepage.js');
-  assert.equal((page.match(/data-admin hidden/g) || []).length, 2);
-  assert.match(script, /adminRoles\.includes\(role\)/);
-  assert.match(script, /setAccountNavigation\(\{ authenticated: true, admin:/);
+  assert.doesNotMatch(page, /data-admin/);
+  assert.doesNotMatch(page + script, /data-admin|api\/admin\/me/);
+  assert.match(script, /setAccountNavigation\(true\)/);
 });
 
 
