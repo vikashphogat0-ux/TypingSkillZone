@@ -30,3 +30,11 @@ test('existing single-profile edit path remains available', () => {
   assert.match(script, /if\(editing\)/);
   assert.match(script, /\/api\/admin\/passages\/\+editing\.id/);
 });
+
+
+test('profile assignment loads candidate settings before applying destination profile constraints', () => {
+  const start = source.indexOf('function selectQueue(index)');
+  const end = source.indexOf('function syncCurrent()', start);
+  const selectQueue = source.slice(start, end);
+  assert.ok(selectQueue.indexOf('setConfig(item.config||defaults)') < selectQueue.indexOf('applyProfileFontRule()'));
+});
