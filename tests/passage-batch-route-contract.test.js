@@ -93,3 +93,13 @@ test('batch recovery endpoint scopes checkpoint reads to the authenticated admin
   assert.match(route, /WHERE batch_id = \? AND created_by = \?/);
   assert.match(route, /SELECT f\.client_file_id[\s\S]+FROM passage_import_batch_files/);
 });
+
+
+test('only failed candidates without a passage can be rebound to corrected source metadata', () => {
+  const start = source.indexOf("app.post('/api/admin/passages/import-batch-resumable'");
+  const end = source.indexOf("app.get('/api/admin/passages/import-batches/:batchId'", start);
+  const route = source.slice(start, end);
+  assert.match(route, /checkpointMismatch\(\) && checkpoint\?\.status === 'failed' && !checkpoint\.passage_id/);
+  assert.match(route, /status = 'pending'[\s\S]+status = 'failed' AND passage_id IS NULL/);
+  assert.match(route, /checkpoint\.content_fingerprint !== contentFingerprint/);
+});
