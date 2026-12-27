@@ -147,3 +147,14 @@ test('student mobile navigation has accessible focus and dismissal behavior', ()
   assert.match(shell, /!event\.shiftKey&&document\.activeElement===last/);
   assert.match(shell, /else link\.removeAttribute\('aria-current'\)/);
 });
+
+
+test('public practice messaging consistently describes timed exam practice', () => {
+  const home = read('index.html');
+  const detail = read('exam-detail.html');
+  assert.match(home, /Timed test/);
+  assert.match(home, /Timed practice &amp; mock tests/);
+  assert.doesNotMatch(home, /Practice mode/);
+  assert.doesNotMatch(detail, /Start free practice/);
+  assert.match(detail, /Start timed practice/);
+});
