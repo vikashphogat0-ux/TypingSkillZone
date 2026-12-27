@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.cwd();
@@ -270,4 +270,15 @@ test('closed student and admin mobile drawers are inert and hidden from screen r
 test('legacy dashboard keeps a direct route to the examination catalogue', () => {
   const html = read('dashboard.html');
   assert.match(html, /href="\/exams" class="nav-link" data-page="exams"[\s\S]*?<span>Examinations<\/span>/);
+});
+
+
+test('all root HTML pages have descriptions and no retired profile-creation or free-practice journey copy', () => {
+  const pages = readdirSync(root).filter(file => file.endsWith('.html'));
+  assert.ok(pages.length >= 30, 'audit the complete root page set');
+  for (const page of pages) {
+    const html = read(page);
+    assert.match(html, /<meta\s+name="description"\s+content="[^"]+"/i, page + ' needs a page-specific description');
+    assert.doesNotMatch(html, /Complete your profile|Profile Setup|Start free practice|Free practice|Add a profile|Manage profiles/i, page + ' contains retired journey copy');
+  }
 });
