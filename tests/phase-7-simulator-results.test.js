@@ -55,3 +55,15 @@ test('active typing suppresses live errors but retains the current-word cursor',
   assert.doesNotMatch(activeBranch, /classList\.remove\([^)]*'current'/);
   assert.match(engine, /Never expose live correctness or error feedback during an active attempt/);
 });
+
+
+test('final transcript comparison still renders word-level errors for profiles that suppress live feedback', async () => {
+  const engine = await read('src/components/typing-test-engine.js');
+  const start = engine.indexOf('function updatePassageWordStates');
+  const end = engine.indexOf('function updateStats', start);
+  assert.ok(start >= 0 && end > start, 'word-state renderer and stats renderer must remain distinct');
+  const renderer = engine.slice(start, end);
+  assert.match(renderer, /if\(state\.status!=='finished'\)[\s\S]*?return;[\s\S]*?const states=liveWordAligner/);
+  assert.doesNotMatch(renderer, /showErrorsLive|wordHighlightingEnabled/);
+  assert.match(renderer, /entry\.status==='correct'\?'correct':entry\.status==='partial'\?'partial':'error'/);
+});
