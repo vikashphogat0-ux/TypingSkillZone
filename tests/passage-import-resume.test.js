@@ -45,7 +45,7 @@ test('checkpoint status endpoint is scoped to the authenticated admin owner', as
   const route = source.slice(start, end);
   assert.match(route, /authMiddleware, adminMiddleware/);
   assert.match(route, /WHERE batch_id = \? AND created_by = \?/);
-  assert.match(route, /FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = \\?/);
+  assert.match(route, /FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = [?]/);
 });
 
 test('browser draft storage uses IndexedDB and restores server-verified import state', async () => {
