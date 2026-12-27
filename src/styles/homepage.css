@@ -1109,7 +1109,7 @@
 
 /* Accessibility and responsive corrections from the site-wide design audit. */
 .home-page .home-eyebrow,
-.home-page .home-kicker,
+.home-page .home-kicker:not(.home-kicker--light),
 .home-page .home-text-link { color: #0E56D9; }
 .home-page .home-preview__label,
 .home-page .home-preview__passage-head,

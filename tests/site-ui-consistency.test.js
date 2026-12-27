@@ -343,3 +343,14 @@ test('all exam profiles receive a contrast-safe dynamic breadcrumb label', () =>
   const detail = read('src/styles/exam-detail.css');
   assert.match(detail, /body\.exam-detail-page #exam-breadcrumb-name\s*\{\s*color:\s*#5E6C80/i);
 });
+
+
+test('homepage dark-section kicker keeps its light contrast variant', () => {
+  const home = read('src/styles/homepage.css');
+  assert.match(home, /\.home-page \.home-kicker:not\(\.home-kicker--light\)/);
+});
+
+test('about workspace illustration exposes its accessible label through an image role', () => {
+  const about = read('about.html');
+  assert.match(about, /class="about-hero-visual" role="img" aria-label="Typing practice workspace illustration"/);
+});
