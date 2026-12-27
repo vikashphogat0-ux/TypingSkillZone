@@ -6,17 +6,21 @@ const html = await readFile(new URL('../admin-passages.html', import.meta.url), 
 const script = await readFile(new URL('../src/components/admin-passages.js', import.meta.url), 'utf8');
 const draftStore = await readFile(new URL('../src/components/passage-import-draft-store.js', import.meta.url), 'utf8');
 
-test('existing Passage Studio explains exact per-file profile assignment', () => {
-  assert.match(html, /Assign each source file to its exact examination profile/);
-  assert.match(script, /queue-profile-assignment/);
-  assert.match(script, /Assign '\+f\.filename\+' to examination profile/);
+test('Passage Studio groups active destination profiles by examination category', () => {
+  assert.match(html, /passage-profile-categories/);
+  assert.match(html, /Choose destination profiles/);
+  assert.match(script, /function profileCategory\(exam\)/);
+  assert.match(script, /function renderDestinationProfiles\(\)/);
+  assert.match(script, /selectedProfileIds/);
+  assert.doesNotMatch(script, /queue-profile-assignment/);
 });
 
-test('uploaded source files retain a destination profile and can be reassigned', () => {
-  assert.match(script, /targetExamId:mapped\.examId\|\|\(mapped\.needsManualAssignment&&file\.relativePath\?null:Number\(currentExam\(\)\?\.id\)\|\|null\)/);
-  assert.match(script, /f\.targetExamId=Number\(assignment\.value\)\|\|null/);
-  assert.match(script, /if\(f\.targetExamId\)selectQueue\(i\)/);
-  assert.match(script, /queue\.filter\(item=>item\.sourceBatchId===f\.sourceBatchId\)/);
+test('one extracted source queue fans out into independent profile-specific candidates', () => {
+  assert.match(script, /fanOutPassageCandidates\(rawCandidates,exams,\[\.\.\.selectedProfileIds\]/);
+  assert.match(script, /targetExamId:profile\.id/);
+  assert.match(script, /profileClientIds/);
+  assert.match(script, /nextNumberByExam/);
+  assert.match(script, /validateExamPassageRules\(exam,item\.examContent,item\.format/);
 });
 
 test('save groups candidates by destination profile and uses grouped API', () => {
@@ -39,14 +43,16 @@ test('profile assignment loads candidate settings before applying destination pr
   assert.ok(selectQueue.indexOf('setConfig(item.config||defaults)') < selectQueue.indexOf('applyProfileFontRule()'));
 });
 
-test('Passage Studio wires ZIP input and optional CSV manifest to exact profile resolution', () => {
+test('Passage Studio accepts one source file or ZIP and applies bounded archive extraction', () => {
   assert.ok(html.includes('accept=".txt,.docx,.doc,.pdf,.html,.htm,.rtf,.md,.csv,.zip'));
-  assert.match(html, /passage-manifest/);
+  assert.match(html, /Upload one source file or ZIP/);
+  assert.doesNotMatch(html, /passage-manifest/);
   assert.match(script, /extractPassageZip/);
   assert.ok(script.includes('file=>/\\.zip$/i.test'));
-  assert.match(script, /parsePassageManifest/);
-  assert.match(script, /resolveArchiveProfile/);
-  assert.match(script, /Folder path has no exact active profile code; assign manually/);
+  assert.match(script, /files\.length!==1/);
+  assert.match(script, /PASSAGE_STUDIO_LIMITS\.archiveBytes/);
+  assert.match(script, /PASSAGE_STUDIO_LIMITS\.expandedBytes/);
+  assert.match(script, /PASSAGE_STUDIO_LIMITS\.fileBytes/);
 });
 
 test('idempotent server skips are reported separately and removed from retry queue', () => {

@@ -59,8 +59,9 @@ test('the four passage format controls expose paragraph separator and actual pap
   for (const id of ['format-paragraph-separator','exam-paper-brand-exam','exam-paper-title','exam-paper-record-id','exam-paper-word-count','exam-paper-character-count']) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
-  assert.match(controller, /MAX_PASSAGE_CANDIDATES=100/);
-  assert.match(controller, /IMPORT_BATCH_SIZE=10/);
+  assert.match(controller, /MAX_PASSAGE_CANDIDATES=PASSAGE_STUDIO_LIMITS\.sourcePassages/);
+  assert.match(controller, /IMPORT_BATCH_SIZE=PASSAGE_STUDIO_LIMITS\.passagesPerImportChunk/);
+  assert.match(controller, /fanOutPassageCandidates/);
   assert.match(controller, /formatPassageText/);
   assert.match(formatter, /format === 'normal'/);
   assert.match(formatter, /format === 'continuous'/);
@@ -95,4 +96,14 @@ test('passage typeface selection is saved with the profile and reused by the stu
   assert.match(controller, /fontFamily:passageFontStacks/);
   assert.match(controller, /fontFamily:passageFontStacks\[\$\('#format-font-family'\)\.value\]/);
   assert.match(testEngine, /fontStacks\[config\.fontFamily\]/);
+});
+
+
+test('multi-profile upload contract enforces a single-language fan-out and the 500 destination-record ceiling', () => {
+  assert.match(html, /id="passage-profile-categories"/);
+  assert.match(html, /type="file" accept=/);
+  assert.doesNotMatch(html, /id="passage-files" type="file" multiple/);
+  assert.match(controller, /Select destination profiles in one language per upload/);
+  assert.match(controller, /totalProfilePassages/);
+  assert.match(controller, /renderDestinationProfiles\(\)/);
 });
