@@ -60,3 +60,9 @@ test('browser draft storage uses IndexedDB and restores server-verified import s
   assert.match(ui, /clientFileId:secureId\(\)/);
   assert.match(ui, /Already-imported candidates were removed from the retry queue/);
 });
+
+test('full batch limits do not block idempotent re-registration of existing candidates', async () => {
+  const migration = await read('../migrations/0036_resumable_passage_import_batches.sql');
+  assert.match(migration, /expected_files FROM passage_import_batches WHERE batch_id = NEW\.batch_id\) >= 500[\s\S]*?NOT EXISTS/);
+  assert.match(migration, /WHERE batch_id = NEW\.batch_id AND client_file_id = NEW\.client_file_id/);
+});
