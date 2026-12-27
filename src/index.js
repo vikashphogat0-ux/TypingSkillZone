@@ -1633,6 +1633,21 @@ app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zV
       allCreated.push(...created);
     } catch (error) {
       const message = String(error?.message || 'Profile import failed');
+      const existingExam = await db.prepare('SELECT id FROM examinations WHERE id = ?').bind(group.examId).first();
+      for (const file of group.files) {
+        try {
+          const fingerprint = await passageContentFingerprint(file.originalContent);
+          await db.prepare(
+            "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256, content_fingerprint) VALUES (?, ?, ?, ?, ?, ?)"
+          ).bind(batchId, file.clientFileId, existingExam?.id ?? null, file.sourceFilename, file.sourceSha256?.toLowerCase() || null, fingerprint).run();
+          await db.prepare(
+            "UPDATE passage_import_batch_files SET status = 'failed', error_message = ?, lease_until = NULL, lease_token = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND status = 'pending' AND passage_id IS NULL"
+          ).bind(message.slice(0, 500), batchId, file.clientFileId).run();
+        } catch {
+          // Preserve the original group failure in the response. A later retry
+          // can register the candidate again if checkpoint storage was unavailable.
+        }
+      }
       groupResults.push({ examId: group.examId, imported: 0, skipped: 0, rejected: group.files.length, passages: [], skippedFiles: [], rejectedFiles: group.files.map((file, index) => ({ index, filename: file.sourceFilename, error: message })) });
     }
   }
