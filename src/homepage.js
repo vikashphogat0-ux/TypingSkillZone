@@ -71,38 +71,15 @@
     }
   };
 
-  const clearExpiredSession = () => {
-    ['tsz_authenticated', 'tsz_auth_token', 'tsz_user_name', 'tsz_user_email'].forEach((key) => {
-      try { localStorage.removeItem(key); } catch {}
-    });
-  };
-
   const authToken = (() => {
     try { return localStorage.getItem('tsz_auth_token'); } catch { return null; }
   })();
 
+  // The shared header validates the token once and broadcasts authoritative account state.
   setAccountNavigation(Boolean(authToken));
-
-  if (authToken) {
-    fetch('/api/user/profile', {
-      headers: { Authorization: 'Bearer ' + authToken, Accept: 'application/json' },
-      credentials: 'same-origin'
-    })
-      .then(async (response) => {
-        if (response.status === 401 || response.status === 403) {
-          clearExpiredSession();
-          setAccountNavigation(false);
-          return null;
-        }
-        if (!response.ok) return null;
-        await response.json().catch(() => ({}));
-        setAccountNavigation(true);
-      })
-      .catch(() => {
-        // Keep the token-based member navigation during transient network failures.
-        // The protected destination will perform its own authoritative session check.
-      });
-  }
+  document.addEventListener('tsz-account-state', (event) => {
+    setAccountNavigation(Boolean(event.detail?.authenticated));
+  });
 
   const year = document.getElementById('home-year');
   if (year) year.textContent = String(new Date().getFullYear());
