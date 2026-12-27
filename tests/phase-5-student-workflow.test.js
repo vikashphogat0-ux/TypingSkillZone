@@ -93,7 +93,7 @@ test('registration sends a verified student directly to the examination choice w
   assert.doesNotMatch(registration, /data-step="3"/);
   assert.match(registration, /2: document\.getElementById\('verify-step'\),\s*3: document\.getElementById\('success-step'\)/);
   assert.match(registration, /localStorage\.setItem\('tsz_authenticated',\s*'true'\);\s*localStorage\.setItem\('tsz_auth_token',\s*result\.token\);\s*localStorage\.setItem\('tsz_user_name',\s*result\.user\.name\);\s*localStorage\.setItem\('tsz_user_email',\s*result\.user\.email\);\s*showStep\(3\)/);
-  assert.match(registration, /Choose your examination to begin timed practice/);
+  assert.match(registration, /Choose an examination to begin timed practice/);
 });
 
 
