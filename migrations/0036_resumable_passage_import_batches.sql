@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS passage_import_batch_files (
   passage_id INTEGER,
   error_message TEXT,
   lease_until TEXT,
+  lease_token TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (batch_id) REFERENCES passage_import_batches(batch_id) ON DELETE CASCADE,
