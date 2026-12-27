@@ -380,7 +380,11 @@
   };
   mobileMenu?.setAttribute('aria-controls','sidebar');
   syncDashboardSidebarAccessibility();
-  window.addEventListener('resize',syncDashboardSidebarAccessibility,{passive:true});
+  const handleDashboardSidebarResize=()=>{
+    if(!window.matchMedia?.('(max-width:1024px)').matches&&isDashboardSidebarOpen())closeSidebar(false);
+    else syncDashboardSidebarAccessibility();
+  };
+  window.addEventListener('resize',handleDashboardSidebarResize,{passive:true});
   mobileMenu?.addEventListener('click',()=>isDashboardSidebarOpen()?closeSidebar():openSidebar());
   dashboardOverlay?.addEventListener('click',()=>closeSidebar());
   dashboardSidebar?.querySelectorAll('.sidebar-nav a').forEach(link=>link.addEventListener('click',()=>closeSidebar(false)));
