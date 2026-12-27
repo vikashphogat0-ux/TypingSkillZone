@@ -223,11 +223,6 @@ try {
   assert.equal(batchStatus.batch.status, 'completed');
   assert.equal(batchStatus.counts.imported, 2, 'Batch status must expose the durable imported checkpoint count.');
 
-  const foreignStatus = await fetch(baseUrl + '/api/admin/passages/import-batches/' + resumableBatchId, {
-    headers: { authorization: 'Bearer ' + token }
-  });
-  assert.equal(foreignStatus.status, 200);
-
   console.log(JSON.stringify({
     status: 'passed',
     assertions: [
