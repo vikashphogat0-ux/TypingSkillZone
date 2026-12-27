@@ -338,6 +338,41 @@ const passageImportSchema = z.object({
   )).min(1).max(10)
 }).strict();
 
+const passageBatchImportSchema = z.object({
+  groups: z.array(z.object({
+    examId: z.number().int().positive(),
+    language: z.string().trim().min(2).max(40),
+    month: z.number().int().min(1).max(12).optional(),
+    year: z.number().int().min(2000).max(2200).optional(),
+    estimatedDurationSeconds: z.number().int().min(1).max(86400).optional(),
+    format: z.enum(passageFormats).default('continuous'),
+    formatterConfig: formatterConfigSchema,
+    difficulty: z.enum(['easy', 'standard', 'hard']).default('standard'),
+  files: z.array(z.object({
+    title: z.string().trim().min(2).max(180).optional(),
+    titleMode: z.enum(['auto', 'manual']).default('manual'),
+    originalContent: z.string().min(40).max(250000),
+    content: z.string().min(40).max(250000),
+    sourceFilename: z.string().trim().min(1).max(255),
+    sourceMimeType: z.string().trim().max(120).optional(),
+    sourceSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+    sourceFormat: z.enum(passageSourceFormats).default('txt'),
+    format: z.enum(passageFormats).optional(),
+    formatterConfig: formatterConfigSchema.optional(),
+    difficulty: z.enum(['easy', 'standard', 'hard']).optional()
+  }).strict().refine(
+    (file) => file.titleMode === 'auto' || Boolean(file.title && file.title.trim().length >= 2),
+    { message: 'A custom title is required when automatic title generation is disabled.' }
+  )).min(1).max(10)
+  }).strict().refine((group) => group.files.length <= 10, {
+    message: 'Each profile group is limited to 10 files per import request.'
+  })).min(1).max(25)
+}).strict().refine((data) => new Set(data.groups.map((group) => group.examId)).size === data.groups.length, {
+  message: 'Each examination profile must appear only once in a batch.'
+});
+
+
+
 const passageAssignmentSchema = z.object({
   targets: z.array(z.object({
     type: z.enum(['student','profile','exam','institute','batch','group','plan']),
@@ -1457,6 +1492,106 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
     }
   }
   return c.json({ success: rejected.length === 0, imported: created.length, rejected, passages: created }, rejected.length ? 207 : 201);
+});
+
+app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zValidator('json', passageBatchImportSchema), async (c) => {
+  const db = c.get('db');
+  const data = c.req.valid('json');
+  const groupResults = [];
+  const allCreated = [];
+  for (const group of data.groups) {
+    const created = [];
+    const rejected = [];
+    const skipped = [];
+    try {
+      const exam = await db.prepare(
+        'SELECT id, language, name, code, profile_configuration FROM examinations WHERE id = ?'
+      ).bind(group.examId).first();
+      if (!exam) throw new Error('Examination profile not found.');
+      if (!isApprovedExamProfileCode(exam.code)) throw new Error('This examination profile is not approved for passage imports.');
+      if (String(exam.language || '').trim().toLowerCase() !== group.language.trim().toLowerCase()) {
+        throw new Error('Passage language must match the examination profile language.');
+      }
+      if (String(exam.code || '').startsWith('AIIMS_CRE_')) {
+        exam.profile_configuration = exam.profile_configuration || '{}';
+      }
+      const highest = await db.prepare(
+        'SELECT MAX(passage_number) AS last_number FROM passages WHERE exam_id = ?'
+      ).bind(group.examId).first();
+      let nextNumber = Number(highest?.last_number || 0) + 1;
+      for (const [fileIndex, file] of group.files.entries()) {
+        let candidateNumber = nextNumber;
+        try {
+          if (file.sourceSha256) {
+            const existing = await db.prepare(
+              'SELECT id, passage_number, title, status FROM passages WHERE exam_id = ? AND source_sha256 = ? AND source_content = ? LIMIT 1'
+            ).bind(group.examId, file.sourceSha256.toLowerCase(), file.originalContent).first();
+            if (existing) {
+              skipped.push({ index: fileIndex, filename: file.sourceFilename, passageId: Number(existing.id), passageNumber: Number(existing.passage_number), reason: 'This source file was already imported into this profile.' });
+              continue;
+            }
+          }
+          const fileFormat = file.format || group.format;
+          const fileConfig = file.formatterConfig || group.formatterConfig;
+          const validationError = validateExamPassageRules(exam, file.content, fileFormat, fileConfig);
+          if (validationError) throw new Error(validationError);
+          let passage = null;
+          while (!passage && candidateNumber <= 100000) {
+            const occupied = await db.prepare(
+              'SELECT id FROM passages WHERE exam_id = ? AND passage_number = ? LIMIT 1'
+            ).bind(group.examId, candidateNumber).first();
+            if (occupied) { candidateNumber += 1; continue; }
+            const generatedTitle = String(exam.name || exam.code || 'Examination').trim() +
+              ' - Passage ' + String(candidateNumber).padStart(2, '0');
+            try {
+              passage = await insertPassage(db, {
+                examId: group.examId,
+                passageNumber: candidateNumber,
+                title: generatedTitle,
+                content: file.content,
+                originalContent: file.originalContent,
+                sourceFilename: file.sourceFilename,
+                sourceMimeType: file.sourceMimeType,
+                sourceSha256: file.sourceSha256?.toLowerCase(),
+                sourceFormat: file.sourceFormat,
+                language: group.language,
+                month: group.month,
+                year: group.year,
+                format: fileFormat,
+                formatterConfig: fileConfig,
+                difficulty: file.difficulty || group.difficulty,
+                estimatedDurationSeconds: group.estimatedDurationSeconds,
+                status: 'draft',
+                displayOrder: candidateNumber
+              }, c.get('user').userId, exam, candidateNumber);
+            } catch (insertError) {
+              const message = String(insertError?.message || insertError);
+              const numberConflict = /passage_number|passages_exam_id_passage_number/i.test(message) &&
+                /(unique|duplicate|constraint)/i.test(message);
+              if (!numberConflict) throw insertError;
+              candidateNumber += 1;
+            }
+          }
+          if (!passage) throw new Error('No unused passage number remains for this profile.');
+          created.push(passage);
+          nextNumber = candidateNumber + 1;
+        } catch (error) {
+          // Failed candidates do not consume passage numbers; only a successful
+          // insert advances nextNumber below. The next valid file may reuse this slot.
+          rejected.push({ index: fileIndex, filename: file.sourceFilename, error: String(error?.message || 'Import failed') });
+        }
+      }
+      groupResults.push({ examId: group.examId, examCode: exam.code, examName: exam.name, imported: created.length, skipped: skipped.length, rejected: rejected.length, passages: created, skippedFiles: skipped, rejectedFiles: rejected });
+      allCreated.push(...created);
+    } catch (error) {
+      const message = String(error?.message || 'Profile import failed');
+      groupResults.push({ examId: group.examId, imported: 0, skipped: 0, rejected: group.files.length, passages: [], skippedFiles: [], rejectedFiles: group.files.map((file, index) => ({ index, filename: file.sourceFilename, error: message })) });
+    }
+  }
+  const imported = allCreated.length;
+  const rejected = groupResults.reduce((sum, group) => sum + group.rejected, 0);
+  const skipped = groupResults.reduce((sum, group) => sum + group.skipped, 0);
+  return c.json({ success: rejected === 0, imported, skipped, rejected, groups: groupResults }, rejected ? 207 : 201);
 });
 
 app.post('/api/admin/passages/bulk-status', authMiddleware, adminMiddleware, zValidator('json', passageBulkStatusSchema), async (c) => {

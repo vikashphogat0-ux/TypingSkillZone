@@ -1,4 +1,5 @@
 import { formatPassageText, splitSourceParagraphs } from './passage-formatting.js';
+import { extractPassageZip, parsePassageManifest, resolveArchiveProfile } from './passage-batch-archive.js';
 import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
 import { getAhcTypingProfile } from '../ahc-typing-config.js';
@@ -20,7 +21,7 @@ function resolvePassageFont(language,choice='auto'){
  return /hindi|devanagari/i.test(String(language||''))?passageFontStacks['noto-sans-devanagari']:passageFontStacks['ibm-plex-mono'];
 }
 const MAX_SOURCE_FILES=20,MAX_PASSAGE_CANDIDATES=100,IMPORT_BATCH_SIZE=10;
-let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1;
+let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1,manifestMapping=null;
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
 function applyProfileFontRule(){
@@ -41,8 +42,10 @@ function applyProfileFontRule(){
  const existing=currentItem()?.config?.fontFamily||select.value;
  const fontFamily=allowed.includes(existing)?existing:defaultFont;
  select.value=fontFamily;select.disabled=locked;
- queue.forEach(item=>{if(item&&!item.error){const current=item.config?.fontFamily;item.config={...(item.config||defaults),fontFamily:allowed.includes(current)?current:fontFamily};}});
- if(currentItem()&&!currentItem().error)currentItem().config={...(currentItem().config||defaults),fontFamily};
+ if(currentItem()&&!currentItem().error){
+  const current=currentItem().config?.fontFamily;
+  currentItem().config={...(currentItem().config||defaults),fontFamily:allowed.includes(current)?current:fontFamily};
+ }
 }
 const textSource=()=>$('#passage-source-content').value||'';
 const examText=()=>$('#passage-content').value||'';
@@ -331,26 +334,50 @@ function updateQueue(){
   const number=previewPassageNumber(i);
   const title=f.titleMode==='manual'?(f.title||f.segmentLabel):generatedPassageTitle(number);
   const sourceMeta=f.csvMetadata||{};
-  info.textContent=f.error||f.serverError||(['Assigned #'+number,title,sourceMeta.sourcePassageNumber?'CSV no. '+sourceMeta.sourcePassageNumber:'',sourceMeta.language||'',metrics(f.examContent||'').words+' words',f.status].filter(Boolean).join(' · '));
+  info.textContent=f.error||f.serverError||([f.profileMappingError||'', 'Assigned #'+number,title,sourceMeta.sourcePassageNumber?'CSV no. '+sourceMeta.sourcePassageNumber:'',sourceMeta.language||'',metrics(f.examContent||'').words+' words',f.status].filter(Boolean).join(' · '));
   const preview=document.createElement('span');preview.className='queue-file-preview';
   const excerpt=String(f.examContent||'').replace(/\s+/gu,' ').trim();
   preview.textContent=excerpt?(excerpt.length>190?excerpt.slice(0,190)+'…':excerpt):'No passage preview available';
   main.append(name,info,preview);
+  const assignment=document.createElement('select');assignment.className='queue-profile-assignment';assignment.setAttribute('aria-label','Assign '+f.filename+' to examination profile');
+  assignment.add(new Option('Assign profile…',''));
+  exams.forEach(exam=>assignment.add(new Option(exam.name+' · '+exam.code,String(exam.id))));
+  assignment.value=String(f.targetExamId||(f.profileMappingError?'':currentExam()?.id||''));
+  assignment.disabled=Boolean(f.error);
+  assignment.addEventListener('change',()=>{
+   f.targetExamId=Number(assignment.value)||null;
+   queue.filter(item=>item.sourceBatchId===f.sourceBatchId).forEach(item=>{item.targetExamId=f.targetExamId;});
+   if(f.targetExamId)selectQueue(i);
+   updateQueue();
+  });
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
   const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>selectQueue(i));
   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove file');
   remove.addEventListener('click',()=>{queue.splice(i,1);if(activeIndex>=queue.length)activeIndex=queue.length-1;if(activeIndex>=0)selectQueue(activeIndex);else clearEditor(false);updateQueue();});
-  row.append(icon,main,state,open,remove);root.append(row);
+  row.append(icon,main,assignment,state,open,remove);root.append(row);
  });
 }
 async function queueFiles(fileList){
- const files=[...fileList];if(!files.length)return;
+ let files=[...fileList];if(!files.length)return;
+ const zipFiles=files.filter(file=>/\.zip$/i.test(file.name));
+  let expandedBytes=0,archiveBytes=0;
+ for(const archive of zipFiles){
+  archiveBytes+=archive.size;
+  if(archiveBytes>50*1024*1024)throw new Error('Combined ZIP archives exceed the 50 MB batch limit.');
+  const expanded=await extractPassageZip(archive);expandedBytes+=expanded.expandedBytes;
+  if(expandedBytes>200*1024*1024)throw new Error('Expanded ZIP contents exceed 200 MB.');
+  files.push(...expanded.files);
+ }
+ files=files.filter(file=>!/\.zip$/i.test(file.name));
+ if(files.length>500)throw new Error('A batch may contain at most 500 source files.');
+ if(expandedBytes>200*1024*1024)throw new Error('Expanded ZIP contents exceed 200 MB.');
+ if(!files.length)throw new Error('No supported source files were found in the selected ZIP archive(s).');
  const existingSources=new Set(queue.map(item=>item.sourceBatchId||item.filename).filter(Boolean));
  if(existingSources.size+files.length>MAX_SOURCE_FILES){msg('A bulk import can contain up to '+MAX_SOURCE_FILES+' source files at once. Save or clear the current queue first.','error');return;}
  const extract=await getParser();
  for(const file of files){
   const sourceBatchId=crypto.randomUUID?.()||'batch-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-  if(file.size>8*1024*1024){queue.push({filename:file.name,sourceBatchId,size:file.size,error:'Exceeds the 8 MB limit',sourceContent:'',status:'Rejected'});continue;}
+  if(file.size>10*1024*1024){queue.push({filename:file.name,sourceBatchId,size:file.size,error:'Exceeds the 10 MB limit',sourceContent:'',status:'Rejected'});continue;}
   busy('Extracting '+file.name);msg('Extracting '+file.name+' locally in the browser…');
   try{
    const parsed=await extract.extractPassageFile(file);
@@ -373,7 +400,8 @@ async function queueFiles(fileList){
     }
     const detected=detectFormat(itemText);
     const detectedTitle=String(segment.title||'').trim();
-    const item={filename:file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
+    const mapped=resolveArchiveProfile(file,manifestMapping,exams);
+    const item={filename:file.relativePath||file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:mapped.examId||(mapped.needsManualAssignment&&file.relativePath?null:Number(currentExam()?.id)||null),profileMappingError:mapped.mappingError||(mapped.needsManualAssignment&&file.relativePath?'Folder path has no exact active profile code; assign manually.':''),mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
     queue.push(item);
     if(activeIndex<0)selectQueue(queue.length-1);
    }
@@ -388,13 +416,14 @@ function selectQueue(index){
  syncCurrent();
  const item=queue[index];if(!item||item.error)return;
  activeIndex=index;editing=null;sourceApproved=false;$('#passage-exam').disabled=false;
+ if(item.targetExamId)$('#passage-exam').value=String(item.targetExamId);
+ $('#passage-language').value=currentExam()?.language||'';
  $('#passage-source-content').value=item.sourceContent;$('#passage-content').value=item.examContent;
  $('#passage-title-auto').checked=item.titleMode!=='manual';$('#passage-title').value=item.titleMode==='manual'?item.title:generatedPassageTitle(previewPassageNumber(index));$('#passage-title').readOnly=$('#passage-title-auto').checked;
  $('#source-edit-approval').hidden=true;$('#source-change-reason').value='';
  $('#passage-language').value=currentExam()?.language||'';
- applyProfileFontRule();
  $('#passage-duration').value='';
- radio(item.format);setConfig(item.config||defaults);updateSourceLock();setSourceMeta(item);renderStructuredReview(item);renderMetrics();renderPreview();updateQueue();setStep(1);
+ radio(item.format);setConfig(item.config||defaults);applyProfileFontRule();updateSourceLock();setSourceMeta(item);renderStructuredReview(item);renderMetrics();renderPreview();updateQueue();setStep(1);
 }
 function syncCurrent(){
  if(!currentItem())return;
@@ -457,7 +486,7 @@ async function savePassages(action='draft'){
   if(new Date(at).getTime()<=Date.now())throw new Error('Choose a future publication date.');
  }
  if(!validate()){msg('Resolve the validation errors before saving.','error');return;}
- syncCurrent();const meta=metaPayload();let saved=[],importRejected=[];
+ syncCurrent();const meta=metaPayload();let saved=[],importRejected=[],importSkipped=[];
  if(editing){
   const payload={title:$('#passage-title').value.trim(),content:examText(),language:meta.language,format:meta.format,formatterConfig:meta.formatterConfig,difficulty:meta.difficulty,month:meta.month??null,year:meta.year??null,estimatedDurationSeconds:meta.estimatedDurationSeconds??null};
   if(action==='draft')payload.status='draft';
@@ -475,15 +504,50 @@ async function savePassages(action='draft'){
   if(!candidates.length){msg('No valid passage candidates are ready. Resolve the extraction errors shown in the queue.','error');return;}
   const invalid=candidates.filter(item=>!item.sourceContent?.trim()||item.sourceContent.trim().length<40||(item.titleMode==='manual'&&!(item.title||$('#passage-title').value.trim())));
   if(invalid.length){msg('Resolve empty or invalid passage candidates. Each passage needs at least 40 source characters and its own title.','error');return;}
-  for(let offset=0;offset<candidates.length;offset+=IMPORT_BATCH_SIZE){
-   const batch=candidates.slice(offset,offset+IMPORT_BATCH_SIZE);
-   busy('Saving passages '+(offset+1)+'–'+Math.min(offset+batch.length,candidates.length)+' of '+candidates.length);
-   try{
-    const result=await api('/api/admin/passages/import',{method:'POST',body:JSON.stringify({...meta,files:batch.map(itemPayload)})});
-    saved.push(...(result.passages||[]));
-    importRejected.push(...(result.rejected||[]).map(entry=>({...entry,index:offset+Number(entry.index)})));
-   }catch(error){
-    batch.forEach((item,index)=>importRejected.push({index:offset+index,filename:item.filename,error:error.message||'Batch import failed'}));
+  const groups=new Map();
+  candidates.forEach((item,index)=>{
+   const examId=Number(item.targetExamId||meta.examId);
+   const exam=exams.find(entry=>Number(entry.id)===examId);
+   if(!exam){importRejected.push({index,filename:item.filename,error:'Assign this file to a valid examination profile.'});return;}
+   if(!groups.has(examId))groups.set(examId,{exam,items:[]});
+   groups.get(examId).items.push({item,index});
+  });
+  const profilePlans=[...groups.entries()].map(([examId,group])=>({
+   examId,group,chunks:Array.from({length:Math.ceil(group.items.length/IMPORT_BATCH_SIZE)},(_,index)=>group.items.slice(index*IMPORT_BATCH_SIZE,(index+1)*IMPORT_BATCH_SIZE))
+  }));
+  const rounds=Math.max(0,...profilePlans.map(plan=>plan.chunks.length));
+  let processed=0;
+  for(let round=0;round<rounds;round++){
+   const roundGroups=profilePlans.filter(plan=>plan.chunks[round]).map(plan=>{
+    const chunk=plan.chunks[round],first=chunk[0].item;
+    return {examId:plan.examId,group:plan.group,chunk,payload:{
+     examId:plan.examId,language:plan.group.exam.language,month:meta.month,year:meta.year,
+     estimatedDurationSeconds:meta.estimatedDurationSeconds,format:first.format||format(),
+     formatterConfig:first.config||config(),difficulty:first.difficulty||meta.difficulty,
+     files:chunk.map(({item})=>itemPayload(item))
+    }};
+   });
+   for(let offset=0;offset<roundGroups.length;offset+=25){
+    const batch=roundGroups.slice(offset,offset+25);
+    busy('Saving grouped passages · '+(++processed)+' of '+(rounds*Math.ceil(profilePlans.length/25))+' batch rounds');
+    try{
+     const result=await api('/api/admin/passages/import-batch',{method:'POST',body:JSON.stringify({groups:batch.map(entry=>entry.payload)})});
+     const details=result.groups||[];
+     batch.forEach((entry,index)=>{
+      const detail=details[index]||{};
+      saved.push(...(detail.passages||[]));
+      for(const failure of detail.rejectedFiles||[]){
+       const target=entry.chunk[Number(failure.index)];
+       if(target)importRejected.push({index:target.index,filename:target.item.filename,error:failure.error||'Import failed'});
+      }
+      for(const skipped of detail.skippedFiles||[]){
+       const target=entry.chunk[Number(skipped.index)];
+       if(target)importSkipped.push({index:target.index,filename:target.item.filename,passageId:skipped.passageId,passageNumber:skipped.passageNumber,reason:skipped.reason||'Source already exists in this profile'});
+      }
+     });
+    }catch(error){
+     batch.forEach(entry=>entry.chunk.forEach(({item,index})=>importRejected.push({index,filename:item.filename,error:error.message||'Profile batch failed'})));
+    }
    }
   }
   const failedIndexes=new Set(importRejected.map(item=>Number(item.index)));
@@ -513,7 +577,7 @@ async function savePassages(action='draft'){
  if(!queue.length&&!importRejected.length){queue=[];activeIndex=-1;editing=null;sourceApproved=false;$('#passage-exam').disabled=false;clearEditor(false);}
  updateQueue();
  busy(action==='publish'?'Published':action==='schedule'?'Scheduled':importRejected.length?'Review rejected files':'Saved as draft');
- const summary=saved.length+' passage(s) '+(action==='publish'?'saved and published':action==='schedule'?'scheduled':'saved as draft')+'.'+(importRejected.length?' '+importRejected.length+' file(s) remain in the queue: '+importRejected.map(x=>x.filename+': '+x.error).join(' | '):'');
+ const summary=saved.length+' passage(s) '+(action==='publish'?'saved and published':action==='schedule'?'scheduled':'saved as draft')+'.'+(importSkipped.length?' '+importSkipped.length+' already-imported passage(s) were recognized and not duplicated.':'')+(importRejected.length?' '+importRejected.length+' file(s) remain in the queue: '+importRejected.map(x=>x.filename+': '+x.error).join(' | '):'');
  msg(summary,importRejected.length?'warning':'success');
  await loadLibrary();try{await refreshNextNumber();}catch(error){msg('Passages saved, but the next-number preview could not refresh: '+error.message,'warning');}setStep(importRejected.length?3:4);
 }
@@ -703,6 +767,8 @@ function manualSourceReady(){
 function bind(){
  const input=$('#passage-files'),drop=$('#passage-dropzone');
  input.addEventListener('change',async()=>{try{await queueFiles(input.files);}catch(e){msg(e.message,'error');}input.value='';});
+ const manifestInput=$('#passage-manifest');
+ if(manifestInput)manifestInput.addEventListener('change',async()=>{try{const file=manifestInput.files?.[0];manifestMapping=file?parsePassageManifest(await file.text()):null;msg(manifestMapping?'CSV manifest loaded: '+manifestMapping.size+' exact file mapping(s).':'Manifest cleared.','success');}catch(error){manifestMapping=null;msg(error.message,'error');}manifestInput.value='';});
  ['dragenter','dragover'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add('is-dragover');}));
  ['dragleave','drop'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('is-dragover');}));
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));
