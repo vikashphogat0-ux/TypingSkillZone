@@ -6,7 +6,7 @@
   --site-blue: #1769FF;
   --site-blue-hover: #0E56D9;
   --site-ink: #17243B;
-  --site-muted: #66758B;
+  --site-muted: #53647D;
   --site-bg: #F4F7FC;
   --site-border: #E3E9F2;
   --site-surface: #FFFFFF;
@@ -20,15 +20,15 @@ body:not(.home-page) {
   background: var(--site-bg);
   font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
 }
-body:not(.home-page) h1,
-body:not(.home-page) h2,
-body:not(.home-page) h3,
-body:not(.home-page) h4 {
+:where(body:not(.home-page)) h1,
+:where(body:not(.home-page)) h2,
+:where(body:not(.home-page)) h3,
+:where(body:not(.home-page)) h4 {
   color: var(--site-navy);
   font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
   letter-spacing: -.015em;
 }
-body:not(.home-page) p { color: var(--site-muted); }
+:where(body:not(.home-page)) p { color: var(--site-muted); }
 body:not(.home-page) a { transition: color .16s ease, background .16s ease, border-color .16s ease; }
 body:not(.home-page) a:focus-visible,
 body:not(.home-page) button:focus-visible,
@@ -41,7 +41,7 @@ body:not(.home-page) textarea:focus-visible {
 }
 body:not(.home-page) .container { max-width: 1240px; }
 body:not(.home-page) .btn {
-  min-height: 38px;
+  min-height: 40px;
   border-radius: 9px;
   font-weight: 600;
 }
@@ -375,7 +375,7 @@ body:has(.admin-layout):not([data-admin-verified='true']) .admin-layout{visibili
   --site-blue: #1769FF;
   --site-blue-hover: #0E56D9;
   --site-ink: #101C35;
-  --site-muted: #66758B;
+  --site-muted: #53647D;
   --site-bg: #F4F7FC;
   --site-border: #E3E9F2;
   --site-surface: #FFFFFF;
@@ -395,15 +395,15 @@ body:not(.home-page) {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-body:not(.home-page) h1,
-body:not(.home-page) h2,
-body:not(.home-page) h3,
-body:not(.home-page) h4 {
+:where(body:not(.home-page)) h1,
+:where(body:not(.home-page)) h2,
+:where(body:not(.home-page)) h3,
+:where(body:not(.home-page)) h4 {
   color: var(--site-navy);
   font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
   letter-spacing: -.025em;
 }
-body:not(.home-page) p { color: var(--site-muted); }
+:where(body:not(.home-page)) p { color: var(--site-muted); }
 body:not(.home-page) a { text-underline-offset: 3px; }
 body:not(.home-page) a:focus-visible,
 body:not(.home-page) button:focus-visible,
@@ -1441,7 +1441,7 @@ body:not(.home-page) button:disabled { cursor: not-allowed; }
   --site-blue: #1769FF;
   --site-blue-hover: #0E56D9;
   --site-ink: #17243B;
-  --site-muted: #66758B;
+  --site-muted: #53647D;
   --site-bg: #F4F7FC;
   --site-border: #E3E9F2;
   --site-surface: #FFFFFF;
@@ -1452,10 +1452,10 @@ body:not(.home-page) {
   color: var(--site-ink);
   background: var(--site-bg);
 }
-body:not(.home-page) h1,
-body:not(.home-page) h2,
-body:not(.home-page) h3,
-body:not(.home-page) h4 {
+:where(body:not(.home-page)) h1,
+:where(body:not(.home-page)) h2,
+:where(body:not(.home-page)) h3,
+:where(body:not(.home-page)) h4 {
   color: #17243B;
 }
 body:not(.home-page) p { color: #66758B; }
@@ -1815,3 +1815,28 @@ body:not(.home-page) footer.site-footer.minimal .copyright,
 body:not(.home-page) footer.site-footer.minimal p { color: #C8D3E3; }
 body:not(.home-page) footer.site-footer.minimal a { color: #DCE8FF; }
 body:not(.home-page) footer.site-footer.minimal a:hover { color: #FFFFFF; }
+
+
+/* Site-wide visual audit corrections: accessible muted text and predictable component overrides. */
+body:not(.home-page) .site-footer.minimal {
+  background: #0B1426;
+  border-top-color: rgba(255,255,255,.12);
+  color: #C8D3E3;
+}
+body:not(.home-page) .site-footer.minimal .copyright,
+body:not(.home-page) .site-footer.minimal p,
+body:not(.home-page) .site-footer.minimal small { color: #AEBBD0; }
+body:not(.home-page) .site-footer.minimal a { color: #C8D3E3; }
+body:not(.home-page) .site-footer.minimal a:hover { color: #FFFFFF; }
+body:not(.home-page) .auth-subtitle,
+body:not(.home-page) .auth-footer { color: #53647D; }
+body:not(.home-page) .dashboard-content .section-description,
+body:not(.home-page) .admin-content .section-description,
+body:not(.home-page) .dashboard-content .text-muted,
+body:not(.home-page) .admin-content .text-muted,
+body:not(.home-page) .dashboard-content .muted,
+body:not(.home-page) .admin-content .muted { color: #53647D; }
+body:not(.home-page) .sidebar-nav .nav-section-title,
+body:not(.home-page) .admin-sidebar-nav .nav-section-title,
+body:not(.home-page) .sidebar-footer .user-plan,
+body:not(.home-page) .admin-sidebar-footer .user-role { color: #AEBBD0; }

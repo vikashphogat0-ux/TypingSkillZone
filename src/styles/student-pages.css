@@ -261,3 +261,14 @@
   .passage-card-actions .btn { justify-content:center; }
   .passage-card-actions .btn:last-child { grid-column:1 / -1; }
 }
+
+
+.student-nav-label { color: #AEBBD0; font-size: 11px; }
+.student-user-email { color: #AEBBD0; font-size: 11px; }
+.student-page-heading p,
+.student-topbar-user,
+.student-card p,
+.student-card-meta,
+.student-empty p,
+.student-muted { color: #53647D; }
+.student-muted { font-size: 12px; }

@@ -244,3 +244,25 @@ body.exam-detail-page .exam-detail-config-note,
 body.exam-detail-page .exam-detail-notice strong,
 body.exam-detail-page .exam-detail-notice p,
 body.exam-detail-page .exam-detail-loading p { color: #5E6C80; }
+
+
+.exam-detail-page .exam-detail-breadcrumb { color: #53647D; }
+.exam-detail-page .exam-detail-breadcrumb span:last-child { color: #53647D; }
+.exam-detail-page .exam-detail-loading p,
+.exam-detail-page .exam-detail-error p,
+.exam-detail-page .exam-detail-panel-head small,
+.exam-detail-page .exam-detail-hero-metric span,
+.exam-detail-page .exam-detail-config-note,
+.exam-detail-page .exam-detail-metric-label,
+.exam-detail-page .exam-detail-metric-card small,
+.exam-detail-page .exam-detail-section-heading > p,
+.exam-detail-page .exam-detail-info-card > div:nth-child(2) p,
+.exam-detail-page .exam-detail-info-row dt,
+.exam-detail-page .exam-detail-optional-item span,
+.exam-detail-page .exam-detail-optional-item strong,
+.exam-detail-page .exam-detail-notice strong,
+.exam-detail-page .exam-detail-notice p,
+.exam-detail-page .exam-detail-button--secondary { color: #53647D; }
+.exam-detail-page .exam-detail-hero h1,
+.exam-detail-page .exam-detail-next h2 { color: #FFFFFF; }
+.exam-detail-page .exam-detail-next p { color: rgba(255,255,255,.78); }

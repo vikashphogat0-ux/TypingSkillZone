@@ -296,10 +296,10 @@
   margin-left: auto;
   padding: 5px 8px;
   border-radius: 5px;
-  color: #5874a3;
+  color: #0E56D9;
   background: #eaf1ff;
   font-family: "IBM Plex Mono", monospace;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: .7px;
 }
 .home-preview__body { padding: 20px; }
@@ -314,9 +314,9 @@
 .home-preview__label {
   display: block;
   margin-bottom: 7px;
-  color: #8794a8;
+  color: #53647D;
   font-family: "IBM Plex Mono", monospace;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: .8px;
 }
@@ -342,9 +342,9 @@
   display: flex;
   justify-content: space-between;
   margin-bottom: 12px;
-  color: #8b98ab;
+  color: #53647D;
   font-family: "IBM Plex Mono", monospace;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: .6px;
 }
@@ -389,8 +389,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 2px 0;
-  color: #8591a3;
-  font-size: 9px;
+  color: #53647D;
+  font-size: 11px;
 }
 .home-preview__footer span:first-child { display: inline-flex; align-items: center; gap: 6px; color: #5f7188; font-weight: 600; }
 .home-preview__footer i { width: 6px; height: 6px; border-radius: 50%; background: #1aaf73; }
@@ -447,7 +447,7 @@
 .home-proof-item strong,
 .home-proof-item small { display: block; }
 .home-proof-item strong { color: var(--home-navy); font-size: 13px; }
-.home-proof-item small { margin-top: 3px; color: #8390a3; font-size: 11px; }
+.home-proof-item small { margin-top: 3px; color: #53647D; font-size: 12px; }
 
 /* Shared sections */
 .home-section { padding: 88px 0; }
@@ -1126,3 +1126,10 @@
 /* Remaining homepage preview labels flagged by WCAG contrast checks. */
 .home-page .home-preview__demo { color: #425B7B; }
 .home-page .home-preview__footer > span:nth-child(2) { color: #66758B; }
+
+
+.home-page .home-section:not(.home-final-cta) .home-kicker { color: #0E56D9; }
+@media (max-width: 560px) {
+  .home-page .home-exam-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-page .home-exam-card { min-width: 0; width: 100%; }
+}

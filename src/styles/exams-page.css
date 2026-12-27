@@ -421,3 +421,6 @@ body.exams-page .exam-tile__language { color: #0E56D9; }
 
 /* Muted catalogue text on the pale page surface must meet WCAG AA. */
 body.exams-page .exams-loading { color: #5E6C80; }
+
+
+.exams-loading { color: #53647D; }

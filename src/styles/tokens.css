@@ -14,7 +14,7 @@
   --color-slate-200: #E3E9F2;
   --color-slate-300: #CBD5E1;
   --color-slate-400: #94A3B8;
-  --color-slate-500: #66758B;
+  --color-slate-500: #53647D;
   --color-slate-600: #475569;
   --color-slate-700: #334155;
   --color-slate-800: #1E293B;
@@ -40,7 +40,7 @@
   --color-surface-hover: var(--color-slate-50);
   --color-text-primary: var(--color-slate-900);
   --color-text-secondary: var(--color-slate-500);
-  --color-text-muted: var(--color-slate-500); /* 4.69:1 on white; WCAG AA for normal text */
+  --color-text-muted: var(--color-slate-500); /* 5.62:1 on the page surface; WCAG AA */
   --color-text-inverse: var(--color-white);
   --color-border: var(--color-slate-200);
   --color-border-strong: var(--color-slate-300);

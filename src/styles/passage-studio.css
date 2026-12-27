@@ -481,3 +481,74 @@ body:not(.home-page) .passage-studio {
   .passage-studio .panel-title,
   .passage-studio .library-heading { align-items: flex-start; flex-direction: column; }
 }
+
+
+body:not(.home-page) .passage-studio .studio-hero p:last-child { color: #53647D; font-size: 14px; }
+body:not(.home-page) .passage-studio .studio-kicker { color: #0E56D9; font-size: 11px; }
+body:not(.home-page) .passage-studio :is(
+  .studio-save-state,.studio-metric span,.studio-metric small,.workflow-step small,
+  .studio-step-tag,.soft-tag,.studio-section-heading p:not(.studio-kicker),
+  .library-heading p:not(.studio-kicker),.upload-dropzone small,.queue-header span,
+  .queue-empty,.queue-empty span,.queue-file-main small,.studio-form-grid input[readonly],
+  .state-chip--pending,.source-meta,.source-actions > span,.content-stats,.format-choice small,
+  .preview-toolbar span,.preview-paper-tag,.preview-footer,.validation-item,
+  .release-summary span,.release-footnote,.library-count,.studio-table th,
+  .passage-title-cell small,.passage-period,.studio-status--draft,.library-note,
+  .modal-title-row p:not(.studio-kicker),.assignment-target-list,.version-row small,
+  .assignment-existing-list,.structured-block-confidence
+) { color: #53647D; }
+body:not(.home-page) .passage-studio .approval-warning span { color: #755218; font-size: 11px; }
+body:not(.home-page) .passage-studio .studio-metric span,
+body:not(.home-page) .passage-studio .studio-metric small,
+body:not(.home-page) .passage-studio .workflow-step small,
+body:not(.home-page) .passage-studio .studio-step-tag,
+body:not(.home-page) .passage-studio .soft-tag { font-size: 11px; }
+body:not(.home-page) .passage-studio .studio-save-state { font-size: 12px; }
+body:not(.home-page) .passage-studio .studio-section-heading p:not(.studio-kicker),
+body:not(.home-page) .passage-studio .library-heading p:not(.studio-kicker) { font-size: 14px; }
+body:not(.home-page) .passage-studio .upload-dropzone small,
+body:not(.home-page) .passage-studio .library-note { font-size: 12px; }
+body:not(.home-page) .passage-studio .queue-header strong,
+body:not(.home-page) .passage-studio .queue-header span,
+body:not(.home-page) .passage-studio .queue-file-main strong,
+body:not(.home-page) .passage-studio .queue-file-main small,
+body:not(.home-page) .passage-studio .source-meta,
+body:not(.home-page) .passage-studio .source-actions > span,
+body:not(.home-page) .passage-studio .format-choice strong,
+body:not(.home-page) .passage-studio .format-choice small,
+body:not(.home-page) .passage-studio .preview-toolbar span,
+body:not(.home-page) .passage-studio .preview-footer,
+body:not(.home-page) .passage-studio .release-summary span,
+body:not(.home-page) .passage-studio .release-footnote,
+body:not(.home-page) .passage-studio .library-count,
+body:not(.home-page) .passage-studio .studio-table th,
+body:not(.home-page) .passage-studio .studio-table td,
+body:not(.home-page) .passage-studio .passage-title-cell strong,
+body:not(.home-page) .passage-studio .passage-title-cell small,
+body:not(.home-page) .passage-studio .passage-period,
+body:not(.home-page) .passage-studio .studio-status,
+body:not(.home-page) .passage-studio .assignment-target-list,
+body:not(.home-page) .passage-studio .version-row strong,
+body:not(.home-page) .passage-studio .version-row small,
+body:not(.home-page) .passage-studio .assignment-existing-list,
+body:not(.home-page) .passage-studio .structured-block-confidence { font-size: 11px; }
+body:not(.home-page) .passage-studio .studio-form-grid label,
+body:not(.home-page) .passage-studio .formatter-settings label,
+body:not(.home-page) .passage-studio .source-approval label,
+body:not(.home-page) .passage-studio .assignment-target-grid label { font-size: 12px; }
+body:not(.home-page) .passage-studio .studio-form-grid input,
+body:not(.home-page) .passage-studio .studio-form-grid select,
+body:not(.home-page) .passage-studio .formatter-settings input,
+body:not(.home-page) .passage-studio .formatter-settings select,
+body:not(.home-page) .passage-studio .source-approval input,
+body:not(.home-page) .passage-studio .assignment-target-grid input,
+body:not(.home-page) .passage-studio .assignment-target-grid select { font-size: 13px; }
+body:not(.home-page) .passage-studio .content-stats { font-size: 10px; }
+body:not(.home-page) .passage-studio .preview-paper-tag { font-size: 10px; }
+body:not(.home-page) .passage-studio .validation-item { font-size: 12px; }
+body:not(.home-page) .passage-studio .modal-title-row p:not(.studio-kicker) { font-size: 13px; }
+body:not(.home-page) .passage-studio .studio-table input[type="checkbox"] { width:20px; height:20px; min-width:24px; min-height:24px; }
+body:not(.home-page) .passage-studio .queue-file button { width:34px; height:34px; min-height:34px; color:#53647D; }
+body:not(.home-page) .passage-studio .passage-actions button { min-height:36px !important; padding:6px 10px !important; font-size:11px; }
+body:not(.home-page) .passage-studio .modal-close { width:38px; height:38px; flex-basis:38px; color:#53647D; }
+body:not(.home-page) .passage-studio .library-panel { overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
