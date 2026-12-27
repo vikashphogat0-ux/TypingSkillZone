@@ -22,7 +22,7 @@
 .student-topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;min-height:72px;padding:0 clamp(18px,3vw,36px);border-bottom:1px solid var(--student-border);background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}
 .student-topbar-title{margin:0;color:#1C3765;font:600 23px/1.2 'IBM Plex Sans Condensed',sans-serif}
 .student-topbar-right{display:flex;align-items:center;gap:12px}
-.student-topbar-user{color:#52647d;font-size:12px;font-weight:600}
+.student-topbar-user{color:#66758B;font-size:12px;font-weight:600}
 .student-mobile-menu{display:none;width:40px;height:40px;place-items:center;border:1px solid var(--student-border);border-radius:9px;background:#fff;color:#1C3765}
 .student-content{max-width:1440px;margin:0 auto;padding:30px clamp(18px,3vw,36px) 55px}
 .student-page-heading{margin-bottom:22px}
@@ -80,8 +80,8 @@
 :root {
   --student-navy: #101C35;
   --student-blue: #1769FF;
-  --student-bg: #F5F7FB;
-  --student-border: #E2E8F0;
+  --student-bg: #F4F7FC;
+  --student-border: #E3E9F2;
 }
 .student-layout {
   min-height: 100vh;
@@ -151,7 +151,7 @@
 }
 .student-panel {
   margin: 19px 0;
-  border: 1px solid #E0E7F1;
+  border: 1px solid #E3E9F2;
   border-radius: 17px;
   background: #fff;
   box-shadow: 0 3px 12px rgba(16,43,78,.035);
@@ -169,7 +169,7 @@
   min-height: 200px;
   gap: 13px;
   padding: 21px;
-  border: 1px solid #E0E7F1;
+  border: 1px solid #E3E9F2;
   border-radius: 17px;
   background: #fff;
   box-shadow: 0 2px 8px rgba(16,43,78,.025);
