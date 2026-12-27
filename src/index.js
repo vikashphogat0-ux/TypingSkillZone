@@ -1671,11 +1671,6 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
           const registration = await db.prepare(
             "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256) VALUES (?, ?, ?, ?, ?)"
           ).bind(batchId, clientFileId, group.examId, file.sourceFilename, sourceHash).run();
-          if (Number(registration.meta?.changes || 0) === 1) {
-            await db.prepare(
-              'UPDATE passage_import_batches SET expected_files = expected_files + 1, updated_at = datetime(\'now\') WHERE batch_id = ? AND created_by = ?'
-            ).bind(batchId, userId).run();
-          }
           let checkpoint = await db.prepare(
             'SELECT f.*, p.passage_number FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = ? AND f.client_file_id = ?'
           ).bind(batchId, clientFileId).first();
