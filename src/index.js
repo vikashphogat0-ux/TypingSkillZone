@@ -323,6 +323,7 @@ const passageImportSchema = z.object({
   files: z.array(z.object({
     title: z.string().trim().min(2).max(180).optional(),
     titleMode: z.enum(['auto', 'manual']).default('manual'),
+    clientFileId: z.string().uuid().optional(),
     originalContent: z.string().min(40).max(250000),
     content: z.string().min(40).max(250000),
     sourceFilename: z.string().trim().min(1).max(255),
@@ -339,6 +340,7 @@ const passageImportSchema = z.object({
 }).strict();
 
 const passageBatchImportSchema = z.object({
+  batchId: z.string().uuid().optional(),
   groups: z.array(z.object({
     examId: z.number().int().positive(),
     language: z.string().trim().min(2).max(40),
@@ -369,6 +371,13 @@ const passageBatchImportSchema = z.object({
   })).min(1).max(25)
 }).strict().refine((data) => new Set(data.groups.map((group) => group.examId)).size === data.groups.length, {
   message: 'Each examination profile must appear only once in a batch.'
+}).refine((data) => !data.batchId || data.groups.every((group) => group.files.every((file) => Boolean(file.clientFileId))), {
+  message: 'Every passage candidate requires a stable client identifier when using a resumable batch.'
+}).refine((data) => {
+  const ids = data.groups.flatMap((group) => group.files.map((file) => file.clientFileId).filter(Boolean));
+  return new Set(ids).size === ids.length;
+}, {
+  message: 'Passage candidate identifiers must be unique within the import request.'
 });
 
 
@@ -501,6 +510,8 @@ function passageInsertValues(data, userId, exam, passageNumber) {
     sourceMimeType: data.sourceMimeType || null,
     sourceSha256: data.sourceSha256 || null,
     sourceFormat: data.sourceFormat || 'manual',
+    importBatchId: data.importBatchId || null,
+    importFileId: data.importFileId || null,
     month: data.month ?? null,
     year: data.year ?? null,
     createdBy: userId
@@ -510,15 +521,15 @@ function passageInsertValues(data, userId, exam, passageNumber) {
 async function insertPassage(db, data, userId, exam, passageNumber) {
   const value = passageInsertValues(data, userId, exam, passageNumber);
   const inserted = await db.prepare(
-    "INSERT INTO passages (exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, created_by, created_at, updated_at, source_content, source_filename, source_mime_type, source_sha256, source_format, month, year, character_count, paragraph_count, estimated_duration_seconds, formatter_config, source_version, scheduled_at, published_at) " +
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, CASE WHEN ? = 'published' THEN datetime('now') ELSE NULL END)"
+    "INSERT INTO passages (exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, created_by, created_at, updated_at, source_content, source_filename, source_mime_type, source_sha256, source_format, month, year, character_count, paragraph_count, estimated_duration_seconds, formatter_config, source_version, scheduled_at, published_at, import_batch_id, import_file_id) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, CASE WHEN ? = 'published' THEN datetime('now') ELSE NULL END, ?, ?)"
   ).bind(
     value.examId, value.passageNumber, value.title, value.content, value.language,
     value.format, value.difficulty, value.wordCount, value.status, value.displayOrder,
     value.createdBy, value.originalContent, value.sourceFilename, value.sourceMimeType,
     value.sourceSha256, value.sourceFormat, value.month, value.year, value.characterCount,
     value.paragraphCount, value.estimatedDurationSeconds, value.formatterConfig,
-    value.scheduledAt, value.status
+    value.scheduledAt, value.status, value.importBatchId, value.importFileId
   ).run();
   return await db.prepare(
     "SELECT p.*, e.code AS exam_code, e.name AS exam_name, e.profile_configuration AS exam_profile_configuration FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE p.id = ?"
@@ -1575,6 +1586,16 @@ const passageImportBatchCreateSchema = z.object({
 app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zValidator('json', passageBatchImportSchema), async (c) => {
   const db = c.get('db');
   const data = c.req.valid('json');
+  const batchId = data.batchId || null;
+  const userId = Number(c.get('user').userId);
+  if (batchId) {
+    const batch = await db.prepare(
+      'SELECT batch_id, status, expected_files, expires_at FROM passage_import_batches WHERE batch_id = ? AND created_by = ?'
+    ).bind(batchId, userId).first();
+    if (!batch) return c.json({ error: 'Resumable import batch not found.' }, 404);
+    const expiry = await db.prepare("SELECT datetime(?) <= datetime('now') AS expired").bind(batch.expires_at).first();
+    if (Number(expiry?.expired) === 1 || batch.status === 'expired') return c.json({ error: 'Resumable import batch has expired.' }, 410);
+  }
   const groupResults = [];
   const allCreated = [];
   for (const group of data.groups) {
@@ -1599,12 +1620,36 @@ app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zV
       let nextNumber = Number(highest?.last_number || 0) + 1;
       for (const [fileIndex, file] of group.files.entries()) {
         let candidateNumber = nextNumber;
+        let checkpoint = null;
         try {
+          if (batchId) {
+            checkpoint = await db.prepare(
+              'SELECT client_file_id, exam_id, source_filename, source_sha256, status, passage_id FROM passage_import_batch_files WHERE batch_id = ? AND client_file_id = ?'
+            ).bind(batchId, file.clientFileId).first();
+            if (!checkpoint || Number(checkpoint.exam_id) !== Number(group.examId) ||
+              checkpoint.source_filename !== file.sourceFilename ||
+              String(checkpoint.source_sha256 || '') !== String(file.sourceSha256 || '').toLowerCase()) {
+              throw new Error('Candidate does not match its registered batch checkpoint.');
+            }
+            const committed = await db.prepare(
+              'SELECT id, passage_number, title, status FROM passages WHERE import_batch_id = ? AND import_file_id = ? LIMIT 1'
+            ).bind(batchId, file.clientFileId).first();
+            if (committed) {
+              await db.prepare(
+                "UPDATE passage_import_batch_files SET status = 'imported', passage_id = ?, error_message = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ?"
+              ).bind(committed.id, batchId, file.clientFileId).run();
+              skipped.push({ index: fileIndex, filename: file.sourceFilename, passageId: Number(committed.id), passageNumber: Number(committed.passage_number), reason: 'This candidate was already imported by this batch.' });
+              continue;
+            }
+          }
           if (file.sourceSha256) {
             const existing = await db.prepare(
               'SELECT id, passage_number, title, status FROM passages WHERE exam_id = ? AND source_sha256 = ? AND source_content = ? LIMIT 1'
             ).bind(group.examId, file.sourceSha256.toLowerCase(), file.originalContent).first();
             if (existing) {
+              if (checkpoint) await db.prepare(
+                "UPDATE passage_import_batch_files SET status = 'skipped', passage_id = ?, error_message = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ?"
+              ).bind(existing.id, batchId, file.clientFileId).run();
               skipped.push({ index: fileIndex, filename: file.sourceFilename, passageId: Number(existing.id), passageNumber: Number(existing.passage_number), reason: 'This source file was already imported into this profile.' });
               continue;
             }
@@ -1640,8 +1685,10 @@ app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zV
                 difficulty: file.difficulty || group.difficulty,
                 estimatedDurationSeconds: group.estimatedDurationSeconds,
                 status: 'draft',
-                displayOrder: candidateNumber
-              }, c.get('user').userId, exam, candidateNumber);
+                displayOrder: candidateNumber,
+                importBatchId: batchId,
+                importFileId: batchId ? file.clientFileId : null
+              }, userId, exam, candidateNumber);
             } catch (insertError) {
               const message = String(insertError?.message || insertError);
               const numberConflict = /passage_number|passages_exam_id_passage_number/i.test(message) &&
@@ -1652,11 +1699,18 @@ app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zV
           }
           if (!passage) throw new Error('No unused passage number remains for this profile.');
           created.push(passage);
+          if (checkpoint) await db.prepare(
+            "UPDATE passage_import_batch_files SET status = 'imported', passage_id = ?, error_message = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ?"
+          ).bind(passage.id, batchId, file.clientFileId).run();
           nextNumber = candidateNumber + 1;
         } catch (error) {
           // Failed candidates do not consume passage numbers; only a successful
           // insert advances nextNumber below. The next valid file may reuse this slot.
-          rejected.push({ index: fileIndex, filename: file.sourceFilename, error: String(error?.message || 'Import failed') });
+          const message = String(error?.message || 'Import failed');
+          if (checkpoint) await db.prepare(
+            "UPDATE passage_import_batch_files SET status = 'failed', error_message = ?, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND status != 'imported'"
+          ).bind(message.slice(0, 500), batchId, file.clientFileId).run();
+          rejected.push({ index: fileIndex, filename: file.sourceFilename, error: message });
         }
       }
       groupResults.push({ examId: group.examId, examCode: exam.code, examName: exam.name, imported: created.length, skipped: skipped.length, rejected: rejected.length, passages: created, skippedFiles: skipped, rejectedFiles: rejected });
@@ -1669,7 +1723,17 @@ app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zV
   const imported = allCreated.length;
   const rejected = groupResults.reduce((sum, group) => sum + group.rejected, 0);
   const skipped = groupResults.reduce((sum, group) => sum + group.skipped, 0);
-  return c.json({ success: rejected === 0, imported, skipped, rejected, groups: groupResults }, rejected ? 207 : 201);
+  if (batchId) {
+    const state = await db.prepare(
+      "SELECT SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN status IN ('imported','skipped') THEN 1 ELSE 0 END) AS finished FROM passage_import_batch_files WHERE batch_id = ?"
+    ).bind(batchId).first();
+    const nextStatus = Number(state?.pending || 0) > 0 ? 'processing'
+      : Number(state?.failed || 0) > 0 && Number(state?.finished || 0) > 0 ? 'partial'
+      : Number(state?.failed || 0) > 0 ? 'failed' : 'completed';
+    await db.prepare("UPDATE passage_import_batches SET status = ?, updated_at = datetime('now') WHERE batch_id = ? AND created_by = ?")
+      .bind(nextStatus, batchId, userId).run();
+  }
+  return c.json({ success: rejected === 0, batchId, imported, skipped, rejected, groups: groupResults }, rejected ? 207 : 201);
 });
 
 app.post('/api/admin/passages/bulk-status', authMiddleware, adminMiddleware, zValidator('json', passageBulkStatusSchema), async (c) => {
