@@ -99,6 +99,9 @@ test('the requested navy and blue palette is applied to shared and page-specific
   const detail = read('src/styles/exam-detail.css');
   const about = read('src/styles/about.css');
   const passage = read('src/styles/passage-studio.css');
+  const adminProfiles = read('admin-exam-profiles.html');
+  const dashboard = read('dashboard.html');
+  const adminHome = read('admin.html');
   assert.match(tokens, /--color-navy-900:\s*#101C35/i);
   assert.match(tokens, /--color-blue-600:\s*#1769FF/i);
   assert.match(tokens, /--color-blue-50:\s*#EAF1FF/i);
@@ -114,6 +117,10 @@ test('the requested navy and blue palette is applied to shared and page-specific
   assert.match(detail, /#0B1426/);
   assert.match(about, /#101C35 0%,#1C3765 100%/);
   assert.match(passage, /#1769FF/);
+  assert.match(adminProfiles, /#17243B/);
+  assert.match(adminProfiles, /#1769FF/);
+  assert.match(dashboard, /linear-gradient\(180deg,#1C3765 0%,#101C35 100%\)/);
+  assert.match(adminHome, /#66758B/);
 });
 
 
