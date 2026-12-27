@@ -31,7 +31,7 @@ test('admin sign-in rejects non-admin roles before issuing a session', () => {
 test('public homepage only displays normal-user session state', () => {
   const homepage = read('src/homepage.js');
   const html = read('index.html');
-  assert.match(homepage, /tsz_authenticated/);
+  assert.match(homepage, /localStorage\.getItem\('tsz_auth_token'\)/);
   assert.doesNotMatch(homepage, /api\/admin\/me|data-admin/);
   assert.doesNotMatch(html, /data-admin|Admin logged in/);
 });
