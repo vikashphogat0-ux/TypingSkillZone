@@ -178,7 +178,7 @@ import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
           : native?.errorFormula
             ? 'Profile-specific error formula'
             : native ? 'Profile-specific scoring' : null;
-    const maxErrors = ahc ? 'Wrong/omitted-word marks formula' : aiims ? 'Full/half mistake penalty' : nativeErrorScoring || (exam.max_errors === null || exam.max_errors === undefined ? 'No configured limit' : String(exam.max_errors));
+    const maxErrors = ahc ? 'Wrong/omitted-word marks formula' : aiims ? 'Full/half mistake penalty' : delhiPoliceHcm ? 'Marks-based error deductions' : upPolice ? 'Accuracy-gated error scoring' : nativeErrorScoring || (exam.max_errors === null || exam.max_errors === undefined ? 'No configured limit' : String(exam.max_errors));
 
     document.title = name + ' typing practice | Typing Skill Zone';
     const description = String(exam.description || '').trim();
