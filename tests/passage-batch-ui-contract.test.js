@@ -8,7 +8,7 @@ const script = await readFile(new URL('../src/components/admin-passages.js', imp
 test('existing Passage Studio explains exact per-file profile assignment', () => {
   assert.match(html, /Assign each source file to its exact examination profile/);
   assert.match(script, /queue-profile-assignment/);
-  assert.match(script, /Assign '\\+f\\.filename\\+' to examination profile/);
+  assert.match(script, /Assign '\+f\.filename\+' to examination profile/);
 });
 
 test('uploaded source files retain a destination profile and can be reassigned', () => {
