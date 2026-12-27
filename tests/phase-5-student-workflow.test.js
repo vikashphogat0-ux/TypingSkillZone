@@ -54,3 +54,52 @@ test('dashboard keeps saved results visible when the public exam catalogue is un
   assert.doesNotMatch(dashboard, /Add an examination profile/);
   assert.match(dashboard, /Choose an examination to begin/);
 });
+
+
+test('dashboard does not confuse account details with examination-profile management', async () => {
+  const html = await read('dashboard.html');
+  const dashboard = await read('src/components/dashboard.js');
+  assert.match(html, /<h3 class="completion-title">Account details<\/h3>/);
+  assert.match(html, /Update account details/);
+  assert.match(html, /href="\/exams" class="btn btn-ghost btn-sm">Browse examinations/);
+  assert.doesNotMatch(html, /Manage Profiles|Complete Profile/);
+  assert.match(dashboard, /Optional account details can be updated at any time; they are not required to start timed practice/);
+  assert.doesNotMatch(dashboard, /Add your profile details to complete your account/);
+});
+
+test('mock test empty state directs students to the exam catalogue and automatic profile preparation', async () => {
+  const mock = await read('src/components/mock-exams.js');
+  assert.match(mock, /No examination profile is linked to this account yet/);
+  assert.match(mock, /profile is prepared automatically/);
+  assert.match(mock, /a\.href='\/exams'/);
+  assert.doesNotMatch(mock, /Create an examination profile/);
+});
+
+
+test('mock test cards omit unavailable generic speed, duration and word-count values', async () => {
+  const mock = await read('src/components/mock-exams.js');
+  assert.match(mock, /Number\(profile\.passing_wpm\)>0\?profile\.passing_wpm\+' WPM qualifying speed':null/);
+  assert.match(mock, /Number\(profile\.duration_minutes\)>0\?profile\.duration_minutes\+' minutes':null/);
+  assert.match(mock, /Number\(p\.word_count\)>0\?p\.word_count\+' words':null/);
+  assert.doesNotMatch(mock, /profile\.passing_wpm\+' WPM required'/);
+});
+
+
+test('registration sends a verified student directly to the examination choice without profile setup', async () => {
+  const registration = await read('register.html');
+  assert.doesNotMatch(registration, /id="profile-step"|id="profile-form"|id="skip-profile"|Optional details|Profile Setup/);
+  assert.match(registration, /data-step="1"/);
+  assert.match(registration, /data-step="2"/);
+  assert.doesNotMatch(registration, /data-step="3"/);
+  assert.match(registration, /2: document\.getElementById\('verify-step'\),\s*3: document\.getElementById\('success-step'\)/);
+  assert.match(registration, /localStorage\.setItem\('tsz_authenticated',\s*'true'\);\s*localStorage\.setItem\('tsz_auth_token',\s*result\.token\);\s*localStorage\.setItem\('tsz_user_name',\s*result\.user\.name\);\s*localStorage\.setItem\('tsz_user_email',\s*result\.user\.email\);\s*showStep\(3\)/);
+  assert.match(registration, /choose an examination to begin timed practice/i);
+});
+
+
+test('mock exam selection links back to the canonical examination catalogue', async () => {
+  const page = await read('mock-exams.html');
+  assert.match(page, /<h3>Choose an examination<\/h3>/);
+  assert.match(page, /href="\/exams" class="btn btn-outline btn-sm">Browse examinations<\/a>/);
+  assert.equal(page.includes('>Manage profiles</a>'), false);
+});

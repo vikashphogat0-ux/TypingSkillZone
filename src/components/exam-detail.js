@@ -71,9 +71,17 @@ import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
   function renderTags(exam) {
     const container = $('#exam-tags');
     container.replaceChildren();
+    const language = String(exam.language || '').trim();
+    const keyboard = String(exam.keyboard || '').trim();
+    const normalizedLanguage = language.toLocaleLowerCase();
+    const normalizedKeyboard = keyboard.toLocaleLowerCase();
+    const keyboardRepeatsLanguage = Boolean(normalizedLanguage && (
+      normalizedKeyboard === normalizedLanguage ||
+      normalizedKeyboard.startsWith(normalizedLanguage + ' (layout not specified)')
+    ));
     [
-      exam.language ? String(exam.language) : null,
-      exam.keyboard ? String(exam.keyboard) : null,
+      language || null,
+      keyboard && !keyboardRepeatsLanguage ? keyboard : null,
       exam.passage_format ? formatLabel(exam.passage_format) : null
     ].filter(Boolean).forEach(value => {
       const tag = document.createElement('span');
@@ -145,13 +153,32 @@ import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
     const code = String(exam.code || examCode).toUpperCase();
     const ahc = exam.ahc_typing_config || null;
     const aiims = exam.aiims_cre_config || null;
+    const native = exam.native_exam_config || null;
+    const upPolice = exam.up_police_typing_config || null;
     const delhiPoliceHcm = getDelhiPoliceHcmProfile(exam);
     const durationMinutes = ahc ? Number(ahc.duration_seconds) / 60 : aiims ? Number(aiims.duration_seconds) / 60 : Number(exam.duration_minutes);
     const duration = Number.isFinite(durationMinutes) && durationMinutes > 0 ? durationMinutes + ' minutes' : 'Not configured';
-    const configuredSpeed = ahc ? ahc.minimum_net_wpm : aiims ? aiims.minimum_net_wpm : exam.passing_wpm;
-    const speed = configuredSpeed === null || configuredSpeed === undefined || configuredSpeed === 0 ? (aiims ? 'No WPM threshold' : 'Not configured') : String(configuredSpeed) + ' WPM';
-    const accuracy = delhiPoliceHcm ? 'Marks-bearing qualification' : ahc ? 'Marks-based qualification' : aiims ? 'Keystroke and speed gates' : Number(exam.passing_accuracy) > 0 ? String(exam.passing_accuracy) + '%' : 'Not configured';
-    const maxErrors = ahc ? 'Wrong/omitted-word marks formula' : aiims ? 'Full/half mistake penalty' : exam.max_errors === null || exam.max_errors === undefined ? 'No configured limit' : String(exam.max_errors);
+    const nativeKdpH = Number(native?.minimumKeystrokesPerHour || 0);
+    const nativeWpm = Number(native?.minimumNetWpm ?? native?.minimumWpm ?? exam.passing_wpm ?? 0);
+    const configuredSpeed = ahc ? ahc.minimum_net_wpm : aiims ? aiims.minimum_net_wpm : nativeKdpH > 0 ? nativeKdpH : nativeWpm;
+    const speed = nativeKdpH > 0 && nativeWpm > 0
+      ? nativeWpm + ' WPM · ' + nativeKdpH.toLocaleString('en-IN') + ' KDPH'
+      : nativeKdpH > 0
+        ? nativeKdpH.toLocaleString('en-IN') + ' correct KDPH'
+        : configuredSpeed === null || configuredSpeed === undefined || configuredSpeed === 0
+          ? (aiims ? 'No WPM threshold' : 'Not configured')
+          : String(configuredSpeed) + ' WPM';
+    const accuracy = delhiPoliceHcm ? 'Marks-bearing qualification' : ahc ? 'Marks-based qualification' : aiims ? 'Keystroke and speed gates' : upPolice ? 'Speed and accuracy gates' : nativeKdpH > 0 ? (nativeWpm > 0 ? 'Speed and correct-keystroke gates' : 'Correct-keystroke speed gate') : Number(exam.passing_accuracy) > 0 ? String(exam.passing_accuracy) + '% accuracy gate' : native ? 'Profile-specific qualification rules' : 'Not configured';
+    const nativeErrorScoring = native?.errorLimitsByCategory
+      ? 'Category-specific error percentage'
+      : native?.maximumErrorPercentage != null
+        ? String(native.maximumErrorPercentage) + '% profile error limit'
+        : native?.errorAllowancePercentage != null
+          ? 'Configured error allowance and deduction'
+          : native?.errorFormula
+            ? 'Profile-specific error formula'
+            : native ? 'Profile-specific scoring' : null;
+    const maxErrors = ahc ? 'Wrong/omitted-word marks formula' : aiims ? 'Full/half mistake penalty' : delhiPoliceHcm ? 'Marks-based error deductions' : upPolice ? 'Accuracy-gated error scoring' : nativeErrorScoring || (exam.max_errors === null || exam.max_errors === undefined ? 'No configured limit' : String(exam.max_errors));
 
     document.title = name + ' typing practice | Typing Skill Zone';
     const description = String(exam.description || '').trim();
@@ -172,6 +199,13 @@ import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
     setText('#exam-speed', speed);
     setText('#exam-accuracy', accuracy);
     setText('#exam-max-errors', maxErrors);
+    const dedicatedQualificationRules = Boolean(
+      ahc || aiims || delhiPoliceHcm || exam.up_police_typing_config || exam.native_exam_config
+    );
+    setText('#exam-accuracy-label', dedicatedQualificationRules ? 'Qualification gate' : 'Minimum accuracy');
+    setText('#exam-accuracy-help', dedicatedQualificationRules ? 'Configured qualification conditions' : 'Qualification threshold');
+    setText('#exam-max-errors-label', dedicatedQualificationRules ? 'Error scoring' : 'Maximum errors');
+    setText('#exam-max-errors-help', dedicatedQualificationRules ? 'Configured mistake and deduction method' : 'Configured error limit');
 
     renderTags(exam);
     renderPairs('#exam-language-details', [

@@ -18,7 +18,7 @@ function contrastRatio(foreground, background) {
 
 test('manifest references only the committed scalable application icon', () => {
   const manifest = JSON.parse(read('manifest.json'));
-  assert.equal(manifest.theme_color, '#020923');
+  assert.equal(manifest.theme_color, '#101C35');
   assert.equal(manifest.background_color, '#F4F7FC');
   assert.equal(manifest.icons.length, 1);
   assert.deepEqual(manifest.icons[0], {
@@ -51,4 +51,12 @@ test('existing English, condensed, mono and Devanagari font stacks remain intact
   assert.match(tokens, /--font-sans-condensed:\s*'IBM Plex Sans Condensed'/);
   assert.match(tokens, /--font-mono:\s*'IBM Plex Mono'/);
   assert.match(tokens, /--font-devanagari:\s*'Noto Sans Devanagari'/);
+});
+
+
+test('primary brand blue meets WCAG AA contrast when used as normal text on white', () => {
+  const tokens = read('src/styles/tokens.css');
+  const primary = tokens.match(/--color-blue-600:\s*(#[0-9A-F]{6})/i);
+  assert.ok(primary, 'primary brand blue must be a concrete six-digit color');
+  assert.ok(contrastRatio(primary[1], '#FFFFFF') >= 4.5, 'primary blue must reach 4.5:1 on white');
 });

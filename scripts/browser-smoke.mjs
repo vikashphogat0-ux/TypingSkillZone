@@ -792,25 +792,24 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
     await registration.locator('.otp-input').nth(index).fill(digit);
   }
   await registration.locator('#verify-submit').click();
-  await registration.locator('#profile-step').waitFor({ state: 'visible', timeout: 5000 });
+  await registration.locator('#success-step').waitFor({ state: 'visible', timeout: 5000 });
   const verifiedSession = await registration.evaluate(() => ({
     token: localStorage.getItem('tsz_auth_token'),
     authenticated: localStorage.getItem('tsz_authenticated'),
     name: localStorage.getItem('tsz_user_name'),
     email: localStorage.getItem('tsz_user_email'),
-    profileVisible: getComputedStyle(document.querySelector('#profile-step')).display !== 'none'
+    successVisible: getComputedStyle(document.querySelector('#success-step')).display !== 'none',
+    examHref: document.querySelector('#success-step a[href="/exams"]')?.getAttribute('href') || null,
+    profileStepCount: document.querySelectorAll('#profile-step, #profile-form, #skip-profile').length
   }));
   if (verifiedSession.token !== 'browser-smoke-verified-token'
     || verifiedSession.authenticated !== 'true'
     || verifiedSession.name !== 'Smoke User'
     || verifiedSession.email !== 'smoke@example.com'
-    || !verifiedSession.profileVisible) {
-    failures.push('register.html: successful OTP did not persist the verified session and advance to profile (' + JSON.stringify(verifiedSession) + ')');
-  }
-  await registration.locator('#skip-profile').click();
-  await registration.locator('#success-step').waitFor({ state: 'visible', timeout: 3000 });
-  if (await registration.evaluate(() => getComputedStyle(document.querySelector('#success-step')).display === 'none')) {
-    failures.push('register.html: skipping optional profile setup did not complete registration');
+    || !verifiedSession.successVisible
+    || verifiedSession.examHref !== '/exams'
+    || verifiedSession.profileStepCount !== 0) {
+    failures.push('register.html: successful OTP did not persist the verified session and route directly to examination selection (' + JSON.stringify(verifiedSession) + ')');
   }
 
   await registration.close();

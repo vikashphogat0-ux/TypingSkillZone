@@ -32,19 +32,36 @@
 
   const toggle = mount.querySelector('.site-nav-toggle');
   const nav = mount.querySelector('.site-navigation');
-  const closeMenu = () => {
+  const focusableSelector = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  const isMenuOpen = () => Boolean(nav?.classList.contains('is-open'));
+  const closeMenu = (restoreFocus = true) => {
+    const wasOpen = isMenuOpen();
     nav?.classList.remove('is-open');
     toggle?.setAttribute('aria-expanded', 'false');
     toggle?.setAttribute('aria-label', 'Open navigation');
+    if (wasOpen && restoreFocus) toggle?.focus();
   };
-  toggle?.addEventListener('click', () => {
-    const open = nav.classList.toggle('is-open');
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
-  });
-  nav?.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+  const openMenu = () => {
+    if (!nav) return;
+    nav.classList.add('is-open');
+    toggle?.setAttribute('aria-expanded', 'true');
+    toggle?.setAttribute('aria-label', 'Close navigation');
+    nav.querySelector(focusableSelector)?.focus();
+  };
+  toggle?.addEventListener('click', () => isMenuOpen() ? closeMenu() : openMenu());
+  nav?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => closeMenu(false)));
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeMenu();
+    if (event.key === 'Escape' && isMenuOpen()) {
+      event.preventDefault();
+      closeMenu();
+      return;
+    }
+    if (event.key !== 'Tab' || !isMenuOpen() || !nav) return;
+    const focusable = [...nav.querySelectorAll(focusableSelector)].filter(node => node.getClientRects().length);
+    if (!focusable.length) { event.preventDefault(); return; }
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
 
   const clearSession = () => {
@@ -63,25 +80,42 @@
     setVisibility('[data-member]', false);
     setVisibility('[data-admin]', false);
   };
+  const notifyAccountState = (authenticated) => {
+    mount.dataset.accountAuthenticated = String(Boolean(authenticated));
+    document.dispatchEvent(new CustomEvent('tsz-account-state', {
+      detail: { authenticated: Boolean(authenticated) }
+    }));
+  };
 
   if (!token) {
     applyGuestState();
+    notifyAccountState(false);
   } else {
     setVisibility('[data-guest]', false);
     setVisibility('[data-member]', true);
     setVisibility('[data-admin]', false);
-    fetch('/api/user/profile', { headers: { Authorization: 'Bearer ' + token } })
+    fetch('/api/user/profile', {
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      credentials: 'same-origin'
+    })
       .then(async response => {
-        if (!response.ok) throw new Error('Session expired');
+        if (response.status === 401 || response.status === 403) {
+          clearSession();
+          applyGuestState();
+          notifyAccountState(false);
+          return null;
+        }
+        if (!response.ok) return null;
         return response.json();
       })
       .then(data => {
+        if (!data) return;
         const adminRoles = ['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER'];
         if (adminRoles.includes(String(data.user?.role || '').toUpperCase())) setVisibility('[data-admin]', true);
+        notifyAccountState(true);
       })
       .catch(() => {
-        clearSession();
-        applyGuestState();
+        // A transient network failure must not sign the user out or hide valid session links.
       });
   }
 })();

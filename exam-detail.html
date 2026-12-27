@@ -45,7 +45,7 @@
             <p class="exam-detail-description" id="exam-description"></p>
             <div class="exam-detail-tags" id="exam-tags"></div>
             <div class="exam-detail-actions">
-              <a class="exam-detail-button exam-detail-button--primary" id="exam-practice-link" href="/register">Start free practice <span aria-hidden="true">→</span></a>
+              <a class="exam-detail-button exam-detail-button--primary" id="exam-practice-link" href="/register">Start timed practice <span aria-hidden="true">→</span></a>
               <a class="exam-detail-button exam-detail-button--secondary" href="/exams">All examinations</a>
             </div>
           </div>
@@ -84,15 +84,15 @@
           </article>
           <article class="exam-detail-metric-card">
             <span class="exam-detail-metric-icon exam-detail-metric-icon--green" aria-hidden="true">✓</span>
-            <span class="exam-detail-metric-label">Minimum accuracy</span>
+            <span class="exam-detail-metric-label" id="exam-accuracy-label">Minimum accuracy</span>
             <strong id="exam-accuracy">—</strong>
-            <small>Qualification threshold</small>
+            <small id="exam-accuracy-help">Qualification threshold</small>
           </article>
           <article class="exam-detail-metric-card">
             <span class="exam-detail-metric-icon exam-detail-metric-icon--amber" aria-hidden="true">!</span>
-            <span class="exam-detail-metric-label">Maximum errors</span>
+            <span class="exam-detail-metric-label" id="exam-max-errors-label">Maximum errors</span>
             <strong id="exam-max-errors">—</strong>
-            <small>Configured error limit</small>
+            <small id="exam-max-errors-help">Configured error limit</small>
           </article>
         </section>
 

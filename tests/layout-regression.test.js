@@ -105,3 +105,43 @@ test('admin mobile shell uses a full-width content view with a separate drawer o
   assert.match(css, /@media\s*\(max-width:\s*850px\)[\s\S]*?\.admin-layout > \.admin-main\s*\{[^}]*width:\s*100%/);
   assert.match(css, /\.admin-layout > \.admin-sidebar-overlay\.open\s*\{[^}]*pointer-events:\s*auto/);
 });
+
+
+test('admin mobile drawer exposes control state and traps focus until dismissed', () => {
+  const html = read('admin.html');
+  const script = read('src/components/admin-nav.js');
+  assert.match(html, /id="admin-mobile-menu-btn"[^>]*aria-expanded="false"/);
+  assert.match(script, /setAttribute\('aria-controls',\s*'admin-sidebar'\)/);
+  assert.match(script, /setAttribute\('aria-label',\s*'Close menu'\)/);
+  assert.match(script, /setAttribute\('aria-label',\s*'Open menu'\)/);
+  assert.match(script, /sidebar\.querySelector\(focusableSelector\)\?\.focus\(\)/);
+  assert.match(script, /event\.key === 'Escape' && isSidebarOpen\(\)/);
+  assert.match(script, /event\.shiftKey && document\.activeElement === first/);
+  assert.match(script, /!event\.shiftKey && document\.activeElement === last/);
+  assert.match(script, /link\.addEventListener\('click', \(\) => closeSidebar\(false\)\)/);
+});
+
+
+test('legacy dashboard mobile drawer receives the same accessible focus behavior', () => {
+  const html = read('dashboard.html');
+  const script = read('src/components/dashboard.js');
+  assert.match(html, /id="mobile-menu-btn"[^>]*aria-expanded="false"/);
+  assert.match(script, /setAttribute\('aria-controls','sidebar'\)/);
+  assert.match(script, /setAttribute\('aria-label','Close menu'\)/);
+  assert.match(script, /setAttribute\('aria-label','Open menu'\)/);
+  assert.match(script, /dashboardSidebar\.querySelector\(dashboardFocusable\)\?\.focus\(\)/);
+  assert.match(script, /event\.key==='Escape'/);
+  assert.match(script, /event\.shiftKey&&document\.activeElement===first/);
+  assert.match(script, /!event\.shiftKey&&document\.activeElement===last/);
+  assert.match(script, /querySelectorAll\('\.sidebar-nav a'\)\.forEach\(link=>link\.addEventListener\('click',\(\)=>closeSidebar\(false\)\)/);
+});
+
+
+test('student navigation highlights result history on result-detail and legacy alias routes', () => {
+  const shell = read('src/components/student-shell.js');
+  assert.match(shell, /path\.startsWith\('\/results\/'\)\?'\/results'/);
+  assert.match(shell, /'\/dashboard\/results':'\/results'/);
+  assert.match(shell, /'\/dashboard\/analytics':'\/analytics'/);
+  assert.match(shell, /'\/dashboard\/profile':'\/profile'/);
+  assert.match(shell, /const active=href===canonicalPath/);
+});

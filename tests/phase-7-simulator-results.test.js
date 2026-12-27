@@ -4,21 +4,26 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('exam profiles that disable live error feedback suppress counters and correctness highlighting', async () => {
+test('active typing suppresses live counters and correctness highlighting for every exam profile', async () => {
   const engine = await read('src/components/typing-test-engine.js');
   const html = await read('test.html');
-  assert.match(engine, /if\(testConfig&&!testConfig.showErrorsLive\)[\s\S]*?elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true/);
-  assert.match(engine, /testConfig\.showErrorsLive\)\{[\s\S]*?item\.hidden=true/);
+  const start = engine.indexOf("if(state.status!=='finished')");
+  const end = engine.indexOf('const states=liveWordAligner', start);
+  const activeBranch = engine.slice(start, end);
+  assert.match(activeBranch, /remove\('correct','error','partial','extra','typing-error'\)/);
+  assert.match(activeBranch, /elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true/);
+  assert.match(activeBranch, /return;/);
   assert.match(html, /id="typing-live-status" data-errors="0" hidden/);
   assert.doesNotMatch(html, /id="typing-live-status"[^>]*>0 correct/);
 });
 
-test('live correctness highlighting remains conditional on the selected exam profile', async () => {
+test('result-time word error treatment is available after active-test feedback is suppressed', async () => {
   const engine = await read('src/components/typing-test-engine.js');
-  assert.match(engine, /if\(testConfig&&!testConfig.showErrorsLive\)[\s\S]*?return;[\s\S]*?const states=liveWordAligner\?\.getWordStates/);
+  assert.match(engine, /if\(state\.status!=='finished'\)[\s\S]*?elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true[\s\S]*?return;/);
+  assert.match(engine, /Live-feedback restrictions end with the attempt/);
   assert.match(engine, /if\(elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=false/);
+  assert.match(engine, /const states=liveWordAligner\?\.getWordStates/);
 });
-
 test('result history table has a named keyboard-reachable scroll region', async () => {
   const html = await read('results.html');
   assert.match(html, /class="table-wrapper result-history-table-wrap" role="region" aria-label="Saved typing result history" tabindex="0"/);
@@ -30,4 +35,55 @@ test('detailed result report returns to the passage library, not the generic exa
   assert.match(html, /<a href="\/passages"[^>]*id="result-detail-passages"/);
   assert.match(controller, /passagesLink\.href='\/passages\?examCode='/);
   assert.match(controller, /retake\.href='\/test\/'/);
+});
+
+
+test('active typing hides all performance metrics until the final result is ready', async () => {
+  const engine = await read('src/components/typing-test-engine.js');
+  const html = await read('test.html');
+  assert.match(html, /id="test-stats"[^>]*hidden/);
+  assert.match(engine, /testStats:\$\('test-stats'\)/);
+  assert.match(engine, /function applyTypingMode\(\)[\s\S]*?elements\.testStats\)elements\.testStats\.hidden=true/);
+  assert.match(engine, /if\(state\.status!=='finished'\)return;[\s\S]*?elements\.testStats\)elements\.testStats\.hidden=false/);
+  assert.match(html, /#test-stats\[hidden\]\s*\{\s*display:none !important;\s*\}/);
+  assert.match(html, /#test-stats:not\(\[hidden\]\)\s*\{\s*display:flex !important;\s*\}/);
+  assert.match(html, /\.test-layout\[data-display-mode\] #test-stats:not\(\[hidden\]\)\s*\{\s*display:flex !important;\s*\}/);
+  assert.match(html, /Gross WPM/);
+  assert.match(engine, /final-net-wpm/);
+});
+
+test('active typing suppresses live errors but retains the current-word cursor', async () => {
+  const engine = await read('src/components/typing-test-engine.js');
+  const start = engine.indexOf("if(state.status!=='finished')");
+  const end = engine.indexOf('const states=liveWordAligner', start);
+  const activeBranch = engine.slice(start, end);
+  assert.match(activeBranch, /remove\('correct','error','partial','extra','typing-error'\)/);
+  assert.match(activeBranch, /elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true/);
+  assert.match(activeBranch, /getCurrentExpectedIndex/);
+  assert.match(activeBranch, /classList\.add\('current','current-word'\)/);
+  assert.match(activeBranch, /scrollIntoView/);
+  assert.doesNotMatch(activeBranch, /classList\.add\('correct'|classList\.add\('error'/);
+  assert.match(engine, /Never expose live correctness or error feedback during an active attempt/);
+});
+
+
+test('final transcript comparison still renders word-level errors for profiles that suppress live feedback', async () => {
+  const engine = await read('src/components/typing-test-engine.js');
+  const start = engine.indexOf('function updatePassageWordStates');
+  const end = engine.indexOf('function updateStats', start);
+  assert.ok(start >= 0 && end > start, 'word-state renderer and stats renderer must remain distinct');
+  const renderer = engine.slice(start, end);
+  assert.match(renderer, /if\(state\.status!=='finished'\)[\s\S]*?return;[\s\S]*?const states=liveWordAligner/);
+  assert.doesNotMatch(renderer, /showErrorsLive|wordHighlightingEnabled/);
+  assert.match(renderer, /entry\.status==='correct'\?'correct':entry\.status==='partial'\?'partial':'error'/);
+});
+
+
+test('profiles that hide live errors still reveal the final submitted error count', async () => {
+  const engine = await read('src/components/typing-test-engine.js');
+  const updateStart = engine.indexOf('function updateStats');
+  const updateEnd = engine.indexOf('async function startTimer', updateStart);
+  const update = engine.slice(updateStart, updateEnd);
+  assert.doesNotMatch(engine, /elements\.errors\.closest\('\.stat-item'\)[\s\S]*?hidden=true/);
+  assert.match(update, /state\.status!=='finished'\)return;[\s\S]*?elements\.errors\.textContent=String\(result\.errorCount\)/);
 });

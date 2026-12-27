@@ -40,7 +40,7 @@ let lastActivePassageWordIndex=-1;
 const elements={
  layout,header:$('test-header'),examName:$('test-exam-name'),passageTitle:$('test-passage-title'),keyboardLayout:$('test-keyboard-layout'),
  passageArea:$('passage-area'),paperNotice:$('paper-to-screen-notice'),
- timerValue:$('timer-value'),timerLabel:$('timer-label'),grossWpm:$('gross-wpm'),netWpm:$('net-wpm'),accuracy:$('accuracy'),errors:$('errors'),
+ timerValue:$('timer-value'),timerLabel:$('timer-label'),testStats:$('test-stats'),grossWpm:$('gross-wpm'),netWpm:$('net-wpm'),accuracy:$('accuracy'),errors:$('errors'),
  submitTest:$('submit-test-btn'),downloadPaper:$('download-paper-reference'),downloadPaperActive:$('download-paper-reference-active'),
  displayModeBadge:$('passage-display-mode-badge'),wordProgress:$('word-progress'),
  liveWordStatus:$('typing-live-status'),typedWordCount:$('typed-word-count'),
@@ -143,14 +143,11 @@ function setModalConfig(){
  elements.backspaceHint.lastChild.textContent=testConfig.backspaceAllowed?' allowed':' disabled';
  elements.pasteHint.hidden=false;
  elements.pasteHint.lastChild.textContent=testConfig.pasteDisabled?' disabled':' allowed';
- if(!testConfig.showErrorsLive){
-  const item=elements.errors.closest('.stat-item');if(item)item.hidden=true;
-  const divider=elements.errors.closest('.stat-item')?.previousElementSibling;if(divider?.classList.contains('stat-divider'))divider.hidden=true;
- }
 }
 
 function applyTypingMode(){
  mode=requestedMock?'mock':'exam';
+ if(elements.testStats)elements.testStats.hidden=true;
  if(elements.timerLabel)elements.timerLabel.textContent='Time remaining';
  elements.timerValue.textContent=formatTime(testConfig.duration);
  const values=document.querySelectorAll('.config-list dd');
@@ -301,22 +298,32 @@ function normalizeLiveWord(value){
 }
 function updatePassageWordStates(){
  if(!passageWordElements.length)return;
- // Exam profiles that suppress live error feedback must not leak correctness
- // through the status counter or colored reference-word states.
- if(testConfig&&!testConfig.showErrorsLive){
-  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
+ // Never expose live correctness or error feedback during an active attempt.
+ // The result view may render the configured error treatment after submission.
+ if(state.status!=='finished'){
+  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error'));
   if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
   if(elements.wordProgress)elements.wordProgress.hidden=false;
-  lastActivePassageWordIndex=-1;
+  const referenceCursor=liveWordAligner?.getCurrentExpectedIndex?.()??liveCompletedWords.length;
+  const activeIndex=referenceCursor<passageWordElements.length?referenceCursor:-1;
+  if(lastActivePassageWordIndex!==activeIndex){
+   if(lastActivePassageWordIndex>=0&&passageWordElements[lastActivePassageWordIndex]){
+    passageWordElements[lastActivePassageWordIndex].classList.remove('current','current-word','typing-error');
+   }
+   if(activeIndex>=0){
+    passageWordElements[activeIndex].classList.add('current','current-word');
+    if(displayMode!=='paper-to-screen')passageWordElements[activeIndex].scrollIntoView({block:'center',behavior:'smooth'});
+   }
+   lastActivePassageWordIndex=activeIndex;
+  }
+  if(elements.wordProgress){
+   const position=activeIndex>=0?activeIndex+1:passageWordElements.length;
+   elements.wordProgress.textContent='Word '+Math.max(1,position)+' of '+Math.max(1,passageWordElements.length);
+  }
   return;
  }
- if((testConfig?.aiimsCre&&!testConfig.aiimsCreConfig?.wordHighlightingEnabled)||(testConfig?.ahcTyping&&!testConfig.ahcTypingConfig?.wordHighlightingEnabled)){
-  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
-  if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
-  if(elements.wordProgress)elements.wordProgress.hidden=true;
-  lastActivePassageWordIndex=-1;
-  return;
- }
+ // Live-feedback restrictions end with the attempt. The completed result always
+ // renders the transcript comparison and word-level error treatment.
  if(elements.liveWordStatus)elements.liveWordStatus.hidden=false;
  if(elements.wordProgress)elements.wordProgress.hidden=false;
  const states=liveWordAligner?.getWordStates?.()||[];
@@ -497,14 +504,15 @@ function updateStats(){
  elements.progressFill.style.width=progress+'%';
  elements.progressText.textContent=Math.round(progress)+'% complete';
  updatePassageWordStates();
- // During the attempt, keep the configured live-feedback policy. Always show
- // the final metrics once the attempt has been submitted.
+ // Keep performance metrics out of the active test. Reveal the same metrics
+ // only after the attempt is finished and the final result has been calculated.
  if(state.status!=='finished')return;
+ if(elements.testStats)elements.testStats.hidden=false;
  const result=calculateResults();
  elements.grossWpm.textContent=String(result.grossWPM);
  elements.netWpm.textContent=String(result.netWPM);
  elements.accuracy.textContent=result.accuracy+'%';
- if(testConfig.showErrorsLive)elements.errors.textContent=String(result.errorCount);
+ elements.errors.textContent=String(result.errorCount);
  elements.accuracy.className='stat-value'+(result.accuracy<testConfig.minAccuracy?' danger':result.accuracy<Math.min(100,testConfig.minAccuracy+5)?' warning':' success');
 }
 async function startTimer(){
