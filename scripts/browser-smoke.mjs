@@ -936,6 +936,68 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
     if (groups.some(group => !(group.files?.[0]?.originalContent || '').includes('administration'))) failures.push('admin-passages.html: original extracted source content was not preserved in grouped payload');
   }
   if (publishRequests.length) failures.push('admin-passages.html: Save drafts unexpectedly invoked a publish endpoint');
+  // ZIP folder hierarchy is also an exact profile-mapping source.
+  await passageStudio.reload({ waitUntil: 'load' });
+  await passageStudio.locator('#passage-exam option[value="701"]').waitFor({ state: 'attached', timeout: 10000 });
+  const crc32 = data => {
+    let crc = 0xffffffff;
+    for (const byte of data) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit += 1) crc = (crc & 1) ? (0xedb88320 ^ (crc >>> 1)) : (crc >>> 1);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  };
+  const makeStoredZip = entries => {
+    const locals = [], centrals = [];
+    let offset = 0;
+    for (const entry of entries) {
+      const name = Buffer.from(entry.path, 'utf8');
+      const data = Buffer.from(entry.body, 'utf8');
+      const checksum = crc32(data);
+      const local = Buffer.alloc(30 + name.length + data.length);
+      local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4);
+      local.writeUInt32LE(checksum, 14); local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 22);
+      local.writeUInt16LE(name.length, 26); name.copy(local, 30); data.copy(local, 30 + name.length);
+      locals.push(local);
+      const central = Buffer.alloc(46 + name.length);
+      central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6);
+      central.writeUInt32LE(checksum, 16); central.writeUInt32LE(data.length, 20); central.writeUInt32LE(data.length, 24);
+      central.writeUInt16LE(name.length, 28); central.writeUInt32LE(offset, 42); name.copy(central, 46);
+      centrals.push(central);
+      offset += local.length;
+    }
+    const centralBytes = Buffer.concat(centrals);
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10);
+    end.writeUInt32LE(centralBytes.length, 12); end.writeUInt32LE(offset, 16);
+    return Buffer.concat([...locals, centralBytes, end]);
+  };
+  const zipText = words.join(' ').repeat(4);
+  const zipBytes = makeStoredZip([
+    { path: 'AIIMS_CRE_DEO_GRADE_A_EN/deo.txt', body: zipText },
+    { path: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN/ldc.txt', body: zipText.replace(/government/g, 'public-service') }
+  ]);
+  const beforeZipRequests = groupedRequests.length;
+  await passageStudio.locator('#passage-files').setInputFiles({
+    name: 'multi-profile-passages.zip', mimeType: 'application/zip', buffer: zipBytes
+  });
+  await passageStudio.waitForFunction(() => document.querySelectorAll('#upload-queue .queue-file').length === 2, null, { timeout: 15000 });
+  const zipAssignments = await passageStudio.locator('.queue-profile-assignment').evaluateAll(nodes => nodes.map(node => node.value));
+  if (JSON.stringify(zipAssignments) !== JSON.stringify(['701', '702'])) {
+    failures.push('admin-passages.html: ZIP folder names did not map both files to their exact profile IDs (' + JSON.stringify(zipAssignments) + ')');
+  }
+  await passageStudio.locator('.queue-file').nth(1).locator('button', { hasText: 'Open' }).click();
+  await passageStudio.locator('.queue-file').nth(0).locator('button', { hasText: 'Open' }).click();
+  await passageStudio.locator('#passage-save-draft').click();
+  await passageStudio.waitForFunction(() => document.querySelector('#passage-message')?.textContent?.includes('saved as draft'), null, { timeout: 15000 }).catch(() => {});
+  if (groupedRequests.length !== beforeZipRequests + 1) {
+    failures.push('admin-passages.html: ZIP batch did not submit exactly one additional grouped import request');
+  } else {
+    const zipGroups = groupedRequests[groupedRequests.length - 1].groups || [];
+    if (JSON.stringify(zipGroups.map(group => Number(group.examId)).sort((a, b) => a - b)) !== JSON.stringify([701, 702])) {
+      failures.push('admin-passages.html: ZIP grouped import did not preserve both folder destination profiles');
+    }
+  }
   if (studioErrors.length) failures.push('admin-passages.html: browser workflow JavaScript errors: ' + studioErrors.join(' | '));
   await passageStudio.close();
 
