@@ -879,6 +879,13 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
   await passageStudio.route('**/api/admin/passages/groups', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ groups: [] })
   }));
+  await passageStudio.route('**/api/admin/passages/import-batches', async route => {
+    const payload = route.request().postDataJSON();
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ success: true, batchId: payload.batchId, status: 'pending', expectedFiles: payload.expectedFiles, files: payload.files.map(file => ({ ...file, status: 'pending' })) })
+    });
+  });
   await passageStudio.route('**/api/admin/passages/import-batch', async route => {
     const payload = route.request().postDataJSON();
     groupedRequests.push(payload);
