@@ -95,10 +95,17 @@ export async function extractPassageZip(file, options = {}) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let eocd = -1;
-  for (let i = Math.max(0, bytes.length - 65557); i <= bytes.length - 22; i += 1) {
-    if (view.getUint32(i, true) === 0x06054b50) eocd = i;
+  let sawEndSignature = false;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i -= 1) {
+    if (view.getUint32(i, true) !== 0x06054b50) continue;
+    sawEndSignature = true;
+    const candidateCommentLength = view.getUint16(i + 20, true);
+    if (i + 22 + candidateCommentLength === bytes.length) { eocd = i; break; }
   }
-  if (eocd < 0) throw new Error('ZIP central directory was not found.');
+  if (eocd < 0) {
+    if (sawEndSignature) throw new Error('ZIP end record comment length or trailing data is invalid.');
+    throw new Error('ZIP central directory was not found.');
+  }
   const diskNumber = view.getUint16(eocd + 4, true);
   const directoryDisk = view.getUint16(eocd + 6, true);
   const diskCount = view.getUint16(eocd + 8, true);
