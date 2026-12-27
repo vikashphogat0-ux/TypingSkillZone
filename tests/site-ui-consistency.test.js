@@ -229,3 +229,24 @@ test('student page sidebars use the same canonical routes for every workspace an
     assert.doesNotMatch(nav, /href="\/dashboard\/(?:results|analytics|profile)"/, page + ' must use canonical routes');
   }
 });
+
+
+test('student workspace pages expose one consistent canonical navigation set', () => {
+  const pages = [
+    'practice.html','passages.html','mock-exams.html','results.html',
+    'analytics.html','profile.html','subscription.html','result-detail.html'
+  ];
+  const expectedRoutes = [
+    '/dashboard','/practice','/passages','/mock-exams','/exams',
+    '/results','/analytics','/profile','/subscription'
+  ];
+  for (const page of pages) {
+    const html = read(page);
+    const nav = html.match(/<nav class="student-nav">[\s\S]*?<\/nav>/)?.[0] || '';
+    assert.ok(nav, page + ' must contain the student navigation');
+    for (const route of expectedRoutes) {
+      assert.ok(nav.includes('href="' + route + '"'), page + ' is missing ' + route);
+    }
+    assert.doesNotMatch(nav, /\/dashboard\/(results|analytics|profile)/);
+  }
+});
