@@ -352,6 +352,12 @@
   const dashboardSidebar=$('#sidebar'),dashboardOverlay=$('#sidebar-overlay'),mobileMenu=$('#mobile-menu-btn');
   const dashboardFocusable='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   const isDashboardSidebarOpen=()=>Boolean(dashboardSidebar?.classList.contains('open'));
+  const syncDashboardSidebarAccessibility=()=>{
+    if(!dashboardSidebar)return;
+    if(window.matchMedia?.('(max-width:1024px)').matches){
+      const hidden=!isDashboardSidebarOpen();dashboardSidebar.inert=hidden;dashboardSidebar.setAttribute('aria-hidden',String(hidden));
+    }else{dashboardSidebar.inert=false;dashboardSidebar.setAttribute('aria-hidden','false');}
+  };
   const closeSidebar=(restoreFocus=true)=>{
     const wasOpen=isDashboardSidebarOpen();
     dashboardSidebar?.classList.remove('open');
@@ -359,18 +365,22 @@
     mobileMenu?.setAttribute('aria-expanded','false');
     mobileMenu?.setAttribute('aria-label','Open menu');
     document.body.style.overflow='';
+    syncDashboardSidebarAccessibility();
     if(wasOpen&&restoreFocus)mobileMenu?.focus();
   };
   const openSidebar=()=>{
     if(!dashboardSidebar)return;
     dashboardSidebar.classList.add('open');
     dashboardOverlay?.classList.add('open');
+    syncDashboardSidebarAccessibility();
     mobileMenu?.setAttribute('aria-expanded','true');
     mobileMenu?.setAttribute('aria-label','Close menu');
     document.body.style.overflow='hidden';
     dashboardSidebar.querySelector(dashboardFocusable)?.focus();
   };
   mobileMenu?.setAttribute('aria-controls','sidebar');
+  syncDashboardSidebarAccessibility();
+  window.addEventListener('resize',syncDashboardSidebarAccessibility,{passive:true});
   mobileMenu?.addEventListener('click',()=>isDashboardSidebarOpen()?closeSidebar():openSidebar());
   dashboardOverlay?.addEventListener('click',()=>closeSidebar());
   dashboardSidebar?.querySelectorAll('.sidebar-nav a').forEach(link=>link.addEventListener('click',()=>closeSidebar(false)));
