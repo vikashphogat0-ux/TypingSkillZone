@@ -512,7 +512,7 @@ function updateStats(){
  elements.grossWpm.textContent=String(result.grossWPM);
  elements.netWpm.textContent=String(result.netWPM);
  elements.accuracy.textContent=result.accuracy+'%';
- if(testConfig.showErrorsLive)elements.errors.textContent=String(result.errorCount);
+ elements.errors.textContent=String(result.errorCount);
  elements.accuracy.className='stat-value'+(result.accuracy<testConfig.minAccuracy?' danger':result.accuracy<Math.min(100,testConfig.minAccuracy+5)?' warning':' success');
 }
 async function startTimer(){
