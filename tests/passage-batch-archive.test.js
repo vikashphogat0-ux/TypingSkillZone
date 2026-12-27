@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePassageManifest, resolveArchiveProfile } from '../src/components/passage-batch-archive.js';
+import { extractPassageZip, parsePassageManifest, resolveArchiveProfile } from '../src/components/passage-batch-archive.js';
 
 const profiles = [
   { id: 7, code: 'AIIMS_LDC_EN', active: true },
@@ -25,4 +25,38 @@ test('folder and manifest mappings require exact active profile codes', () => {
   });
   assert.equal(resolveArchiveProfile({ name: 'x.txt' }, null, profiles).needsManualAssignment, true);
   assert.equal(resolveArchiveProfile({ name: 'x.txt' }, new Map([['x.txt','UNKNOWN']]), profiles).needsManualAssignment, true);
+});
+
+
+function storedZip(path, body) {
+  const name = new TextEncoder().encode(path);
+  const data = new TextEncoder().encode(body);
+  const local = new Uint8Array(30 + name.length + data.length);
+  const lv = new DataView(local.buffer);
+  lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true);
+  lv.setUint16(26, name.length, true); local.set(name, 30); local.set(data, 30 + name.length);
+  const central = new Uint8Array(46 + name.length);
+  const cv = new DataView(central.buffer);
+  cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+  cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+  cv.setUint16(28, name.length, true); cv.setUint32(42, 0, true); central.set(name, 46);
+  const end = new Uint8Array(22); const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, 1, true); ev.setUint16(10, 1, true);
+  ev.setUint32(12, central.length, true); ev.setUint32(16, local.length, true);
+  const all = new Uint8Array(local.length + central.length + end.length);
+  all.set(local); all.set(central, local.length); all.set(end, local.length + central.length);
+  return { size: all.length, arrayBuffer: async () => all.buffer };
+}
+
+test('ZIP extracts supported stored files and preserves folder profile codes', async () => {
+  const result = await extractPassageZip(storedZip('AIIMS_LDC_EN/passages/01.txt', 'A valid passage source with enough text.'));
+  assert.equal(result.files.length, 1);
+  assert.equal(result.files[0].relativePath, 'AIIMS_LDC_EN/passages/01.txt');
+  assert.equal(result.files[0].folderProfileCode, 'AIIMS_LDC_EN');
+  assert.equal(await result.files[0].text(), 'A valid passage source with enough text.');
+});
+
+test('ZIP rejects path traversal and malformed archives', async () => {
+  await assert.rejects(() => extractPassageZip(storedZip('../outside.txt', 'unsafe')), /unsafe path/);
+  await assert.rejects(() => extractPassageZip({ size: 4, arrayBuffer: async () => new Uint8Array([1,2,3,4]).buffer }), /central directory/);
 });
