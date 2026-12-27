@@ -97,5 +97,7 @@ test('native exam detail metrics show keystroke gates and profile-specific error
   assert.match(script, /Speed and correct-keystroke gates/);
   assert.match(script, /nativeErrorScoring/);
   assert.match(script, /Category-specific error percentage/);
+  assert.match(script, /Marks-based error deductions/);
+  assert.match(script, /Accuracy-gated error scoring/);
   assert.match(script, /Configured error allowance and deduction/);
 });
