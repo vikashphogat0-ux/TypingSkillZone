@@ -168,15 +168,38 @@ try {
       for (const viewport of responsiveWidths) {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await page.waitForTimeout(35);
-        const layout = await page.evaluate(() => ({
-          viewportWidth: window.innerWidth,
-          documentWidth: document.documentElement.scrollWidth,
-          bodyWidth: document.body.scrollWidth,
-          viewportMeta: document.querySelector('meta[name="viewport"]')?.content || ''
-        }));
+        const layout = await page.evaluate(() => {
+          const documentWidth = document.documentElement.scrollWidth;
+          const bodyWidth = document.body.scrollWidth;
+          const overflowingElements = documentWidth > window.innerWidth + 1 || bodyWidth > window.innerWidth + 1
+            ? [...document.body.querySelectorAll('*')].map(element => {
+                const rect = element.getBoundingClientRect();
+                const style = getComputedStyle(element);
+                return {
+                  selector: element.tagName.toLowerCase()
+                    + (element.id ? '#' + element.id : '')
+                    + (typeof element.className === 'string' && element.className.trim()
+                      ? '.' + element.className.trim().split(/\\s+/).join('.') : ''),
+                  left: Math.round(rect.left),
+                  right: Math.round(rect.right),
+                  width: Math.round(rect.width),
+                  position: style.position,
+                  overflowX: style.overflowX
+                };
+              }).filter(element => element.right > window.innerWidth + 1 && element.width > 0)
+                .sort((a, b) => b.right - a.right).slice(0, 10)
+            : [];
+          return {
+            viewportWidth: window.innerWidth,
+            documentWidth,
+            bodyWidth,
+            viewportMeta: document.querySelector('meta[name="viewport"]')?.content || '',
+            overflowingElements
+          };
+        });
         responsiveResults[viewport.label] = layout;
         if (layout.documentWidth > viewport.width + 1 || layout.bodyWidth > viewport.width + 1) {
-          failures.push(`${filename}: ${viewport.label} layout overflows horizontally (viewport=${viewport.width}, document=${layout.documentWidth}, body=${layout.bodyWidth})`);
+          failures.push(`${filename}: ${viewport.label} layout overflows horizontally (viewport=${viewport.width}, document=${layout.documentWidth}, body=${layout.bodyWidth}, elements=${JSON.stringify(layout.overflowingElements)})`);
         }
         if (!/width=device-width/i.test(layout.viewportMeta)) {
           failures.push(`${filename}: ${viewport.label} viewport meta is missing width=device-width`);
