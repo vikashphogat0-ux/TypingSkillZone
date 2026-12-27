@@ -922,12 +922,12 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
   );
   const longPassage = Array.from({ length: 12 }, (_, paragraph) =>
     words.slice(paragraph * 60, (paragraph + 1) * 60).join(' ')
-  ).join('\\n\\n');
+  ).join('\n\n');
   const sourceOne = { name: 'deo-grade-a.txt', mimeType: 'text/plain', buffer: Buffer.from(longPassage) };
   const sourceTwo = { name: 'ldc-udc.txt', mimeType: 'text/plain', buffer: Buffer.from(longPassage.replace(/government/g, 'public-service')) };
   await passageStudio.locator('#passage-manifest').setInputFiles({
     name: 'profiles.csv', mimeType: 'text/csv',
-    buffer: Buffer.from('filename,profile_code\\ndeo-grade-a.txt,AIIMS_CRE_DEO_GRADE_A_EN\\nldc-udc.txt,AIIMS_CRE_LDC_UDC_JAA_SAA_EN\\n')
+    buffer: Buffer.from('filename,profile_code\ndeo-grade-a.txt,AIIMS_CRE_DEO_GRADE_A_EN\nldc-udc.txt,AIIMS_CRE_LDC_UDC_JAA_SAA_EN\n')
   });
   await passageStudio.locator('#passage-files').setInputFiles([sourceOne, sourceTwo]);
   await passageStudio.waitForFunction(() => document.querySelectorAll('#upload-queue .queue-file').length === 2, null, { timeout: 15000 });
