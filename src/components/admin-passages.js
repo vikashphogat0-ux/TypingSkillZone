@@ -62,7 +62,7 @@ async function restoreImportDraft(){
    if(saved.status==='failed'){item.serverError=saved.error_message||'Previous attempt failed; review and retry.';item.status='Needs review';}
    return true;
   });
-  if(!queue.length){importBatchId=null;await clearPassageImportDraft();}
+  if(!queue.length){importBatchId=null;await clearPassageImportDraft(draftOwnerId);}
   else await persistImportDraft();
   updateQueue();
   if(queue.length)msg('Recovered '+queue.filter(item=>!item.error).length+' pending passage candidate(s) from the previous session. Already-imported candidates were removed from the retry queue.','success');
@@ -491,7 +491,7 @@ function clearEditor(clearMetadata=true){
  renderMetrics();renderPreview();
 }
 function newPassage(){
- queue=[];importBatchId=null;clearPassageImportDraft().catch(()=>{});selected.clear();$('#passage-exam').disabled=false;clearEditor();refreshTitle();
+ queue=[];importBatchId=null;clearPassageImportDraft(draftOwnerId).catch(()=>{});selected.clear();$('#passage-exam').disabled=false;clearEditor();refreshTitle();
  updateQueue();busy('New workspace');msg('New passage workspace ready. Use the protected Original Source panel for manual entry.');setStep(1);
 }
 function sourceToggle(){
@@ -632,7 +632,7 @@ async function savePassages(action='draft'){
    return item;
   });
   queue=queue.length?[...queued.filter(item=>item.error),...failedCandidates]:failedCandidates;
-  if(queue.length)await persistImportDraft();else{importBatchId=null;await clearPassageImportDraft();}
+  if(queue.length)await persistImportDraft();else{importBatchId=null;await clearPassageImportDraft(draftOwnerId);}
   activeIndex=-1;
   if(queue.length){
    const firstValid=queue.findIndex(item=>!item.error);
