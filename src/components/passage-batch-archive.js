@@ -121,7 +121,7 @@ export async function extractPassageZip(file, options = {}) {
     if (((unixMode & 0xf000) === 0xa000)) throw new Error('ZIP symbolic links are not supported.');
     if (!SUPPORTED.test(name)) continue;
     if (files.length >= PASSAGE_ARCHIVE_LIMITS.files) throw new Error('ZIP contains more than 500 supported source files.');
-    if (uncompressedSize > 8 * 1024 * 1024) throw new Error('ZIP entry exceeds the 10 MB per-file limit: ' + name);
+    if (uncompressedSize > 10 * 1024 * 1024) throw new Error('ZIP entry exceeds the 10 MB per-file limit: ' + name);
     expandedBytes += uncompressedSize;
     if (expandedBytes > PASSAGE_ARCHIVE_LIMITS.expandedBytes) throw new Error('Expanded ZIP contents exceed 200 MB.');
     if (localOffset + 30 > directoryStart || view.getUint32(localOffset, true) !== 0x04034b50) {
@@ -148,7 +148,7 @@ export async function extractPassageZip(file, options = {}) {
         const result = await reader.read();
         if (result.done) break;
         actualSize += result.value.byteLength;
-        if (actualSize > uncompressedSize || actualSize > 8 * 1024 * 1024) {
+        if (actualSize > uncompressedSize || actualSize > 10 * 1024 * 1024) {
           await reader.cancel();
           throw new Error('ZIP entry expanded beyond its declared or permitted size: ' + name);
         }
