@@ -10,12 +10,47 @@ const showNotice=(text,kind='info')=>{const n=$('#student-notice');if(n){n.hidde
  catch(error){if(error.status===401||error.status===403){['tsz_authenticated','tsz_auth_token','tsz_user_name','tsz_user_email'].forEach(k=>{try{localStorage.removeItem(k);}catch{}});location.replace('/login?redirect='+encodeURIComponent(location.pathname+location.search));return;}showNotice(error.message,'error');}
 })();
 const path=location.pathname.replace(/\/$/,'')||'/dashboard';
-document.querySelectorAll('.student-nav a').forEach(link=>{const href=link.dataset.route;const active=href===path||(href==='/practice'&&path==='/practice')||(href==='/passages'&&path==='/passages');link.classList.toggle('active',active);if(active)link.setAttribute('aria-current','page');});
+document.querySelectorAll('.student-nav a').forEach(link=>{
+ const href=link.dataset.route;
+ const active=href===path;
+ link.classList.toggle('active',active);
+ if(active)link.setAttribute('aria-current','page');
+ else link.removeAttribute('aria-current');
+});
 const sidebar=$('#student-sidebar'),overlay=$('#student-sidebar-overlay'),menu=$('#student-menu');
-const close=()=>{sidebar?.classList.remove('open');overlay?.classList.remove('open');menu?.setAttribute('aria-expanded','false');document.body.style.overflow='';};
-menu?.addEventListener('click',()=>{sidebar?.classList.add('open');overlay?.classList.add('open');menu.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';});
-overlay?.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
-document.querySelectorAll('.student-nav a').forEach(a=>a.addEventListener('click',close));
+const focusableSelector='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+const isMenuOpen=()=>Boolean(sidebar?.classList.contains('open'));
+const close=(restoreFocus=true)=>{
+ const wasOpen=isMenuOpen();
+ sidebar?.classList.remove('open');
+ overlay?.classList.remove('open');
+ menu?.setAttribute('aria-expanded','false');
+ menu?.setAttribute('aria-label','Open menu');
+ document.body.style.overflow='';
+ if(wasOpen&&restoreFocus)menu?.focus();
+};
+const open=()=>{
+ if(!sidebar)return;
+ sidebar.classList.add('open');
+ overlay?.classList.add('open');
+ menu?.setAttribute('aria-expanded','true');
+ menu?.setAttribute('aria-label','Close menu');
+ document.body.style.overflow='hidden';
+ sidebar.querySelector(focusableSelector)?.focus();
+};
+menu?.setAttribute('aria-controls','student-sidebar');
+menu?.addEventListener('click',()=>isMenuOpen()?close():open());
+overlay?.addEventListener('click',()=>close());
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&isMenuOpen()){event.preventDefault();close();return;}
+ if(event.key!=='Tab'||!isMenuOpen()||!sidebar)return;
+ const focusable=[...sidebar.querySelectorAll(focusableSelector)].filter(node=>node.getClientRects().length);
+ if(!focusable.length){event.preventDefault();return;}
+ const first=focusable[0],last=focusable[focusable.length-1];
+ if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+ else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+});
+document.querySelectorAll('.student-nav a').forEach(link=>link.addEventListener('click',()=>close(false)));
 $('#student-logout')?.addEventListener('click',async()=>{
  const button=$('#student-logout');button.disabled=true;button.textContent='Signing out…';
  try{await api('/api/auth/logout',{method:'POST'});}catch{}
