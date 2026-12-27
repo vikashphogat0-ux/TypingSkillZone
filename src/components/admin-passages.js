@@ -555,6 +555,7 @@ async function savePassages(action='draft'){
    groups.get(examId).items.push({item,index});
   });
   if(!activeBatchId)activeBatchId=crypto.randomUUID();
+  await persistPassageQueue();
   const registeredCandidates=[...groups.entries()].flatMap(([examId,group])=>group.items.map(({item})=>({
    clientFileId:item.clientFileId,examId,sourceFilename:item.filename||'manual-entry.txt',sourceSha256:item.sha256||undefined
   })));
@@ -562,6 +563,10 @@ async function savePassages(action='draft'){
    await api('/api/admin/passages/import-batches',{method:'POST',body:JSON.stringify({
     batchId:activeBatchId,expectedFiles:registeredCandidates.length,files:registeredCandidates
    })});
+  }
+  if(importRejected.length){
+   importRejected.forEach(failure=>{const item=candidates[Number(failure.index)];if(item)item.serverError=failure.error;});
+   updateQueue();msg('Assign every passage candidate to an active examination profile before starting a resumable batch.','error');return;
   }
   const profilePlans=[...groups.entries()].map(([examId,group])=>({
    examId,group,chunks:Array.from({length:Math.ceil(group.items.length/IMPORT_BATCH_SIZE)},(_,index)=>group.items.slice(index*IMPORT_BATCH_SIZE,(index+1)*IMPORT_BATCH_SIZE))
