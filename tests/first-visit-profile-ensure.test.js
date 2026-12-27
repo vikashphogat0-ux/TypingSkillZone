@@ -40,8 +40,8 @@ test('profile ensure reuses the current active profile and creates only a missin
 });
 
 test('admin and student browser sessions remain isolated during sign-in and admin authorization', () => {
-  assert.match(loginPage, /isAdminLogin \? 'tsz_admin_' : 'tsz_'/);
-  assert.match(loginPage, /isAdminLogin \? 'tsz_admin_auth_token' : 'tsz_auth_token'/);
+  assert.match(loginPage, /const sessionPrefix = isAdminLogin \? 'tsz_admin_' : 'tsz_'/);
+  assert.match(loginPage, /localStorage\.setItem\(sessionPrefix \+ 'auth_token', result\.token\)/);
   assert.match(adminGuard, /tsz_admin_auth_token/);
   assert.doesNotMatch(adminGuard, /getItem\('tsz_auth_token'\)/);
   assert.doesNotMatch(adminGuard, /removeItem\('tsz_auth_token'\)/);
