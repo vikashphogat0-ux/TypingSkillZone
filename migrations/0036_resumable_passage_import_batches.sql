@@ -50,10 +50,6 @@ WHEN (SELECT expected_files FROM passage_import_batches WHERE batch_id = NEW.bat
     SELECT 1 FROM passage_import_batch_files
     WHERE batch_id = NEW.batch_id AND client_file_id = NEW.client_file_id
   )
-  AND NOT EXISTS (
-    SELECT 1 FROM passage_import_batch_files
-    WHERE batch_id = NEW.batch_id AND client_file_id = NEW.client_file_id
-  )
 BEGIN
   SELECT RAISE(ABORT, 'Import batch candidate limit of 500 exceeded.');
 END;
