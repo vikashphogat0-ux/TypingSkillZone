@@ -42,6 +42,7 @@ test('Passage Studio wires ZIP input and optional CSV manifest to exact profile 
   assert.ok(html.includes('accept=".txt,.docx,.doc,.pdf,.html,.htm,.rtf,.md,.csv,.zip'));
   assert.match(html, /passage-manifest/);
   assert.match(script, /extractPassageZip/);
+  assert.ok(script.includes('file=>/\\\\.zip$/i.test'));
   assert.match(script, /parsePassageManifest/);
   assert.match(script, /resolveArchiveProfile/);
   assert.match(script, /Folder path has no exact active profile code; assign manually/);
