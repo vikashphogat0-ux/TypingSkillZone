@@ -305,9 +305,25 @@ function updatePassageWordStates(){
  // Never expose live correctness or error feedback during an active attempt.
  // The result view may render the configured error treatment after submission.
  if(state.status!=='finished'){
-  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
+  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error'));
   if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
-  lastActivePassageWordIndex=-1;
+  if(elements.wordProgress)elements.wordProgress.hidden=false;
+  const referenceCursor=liveWordAligner?.getCurrentExpectedIndex?.()??liveCompletedWords.length;
+  const activeIndex=referenceCursor<passageWordElements.length?referenceCursor:-1;
+  if(lastActivePassageWordIndex!==activeIndex){
+   if(lastActivePassageWordIndex>=0&&passageWordElements[lastActivePassageWordIndex]){
+    passageWordElements[lastActivePassageWordIndex].classList.remove('current','current-word','typing-error');
+   }
+   if(activeIndex>=0){
+    passageWordElements[activeIndex].classList.add('current','current-word');
+    if(displayMode!=='paper-to-screen')passageWordElements[activeIndex].scrollIntoView({block:'center',behavior:'smooth'});
+   }
+   lastActivePassageWordIndex=activeIndex;
+  }
+  if(elements.wordProgress){
+   const position=activeIndex>=0?activeIndex+1:passageWordElements.length;
+   elements.wordProgress.textContent='Word '+Math.max(1,position)+' of '+Math.max(1,passageWordElements.length);
+  }
   return;
  }
  // Exam profiles that suppress live error feedback must not leak correctness
