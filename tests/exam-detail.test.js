@@ -60,10 +60,10 @@ test('shared header covers the public route set and every supported admin role',
   }
 });
 
-test('homepage communicates the seven-step preparation journey without sample dashboard metrics', async () => {
+test('homepage communicates the five-step direct timed-practice journey without sample dashboard metrics', async () => {
   const home = await readProjectFile('index.html');
   const stepCount = (home.match(/class="home-step"/g) || []).length;
-  assert.equal(stepCount, 7);
+  assert.equal(stepCount, 5);
   assert.match(home, /Master Government Typing Exams/);
   const dashboard = await readProjectFile('dashboard.html');
   assert.doesNotMatch(dashboard, /Priya Sharma|id="completion-percentage">85%/);
