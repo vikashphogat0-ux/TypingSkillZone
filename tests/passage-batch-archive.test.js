@@ -107,3 +107,36 @@ test('ZIP extracts deflate-compressed files and verifies decompressed size and c
   assert.equal(result.files[0].folderProfileCode, 'AHC_RO_ARO_EN');
   assert.equal(await result.files[0].text(), body);
 });
+
+function mutateZip(zip, mutate, append = []) {
+  return {
+    size: zip.size + append.length,
+    arrayBuffer: async () => {
+      const bytes = new Uint8Array(await zip.arrayBuffer()).slice();
+      mutate(bytes, new DataView(bytes.buffer));
+      const result = new Uint8Array(bytes.length + append.length);
+      result.set(bytes);
+      result.set(append, bytes.length);
+      return result.buffer;
+    }
+  };
+}
+
+test('ZIP rejects mismatched local CRC and size metadata', async () => {
+  const source = storedZip('valid.txt', 'valid passage source with enough characters');
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => view.setUint32(14, 123, true))), /checksum or size metadata/);
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => view.setUint32(18, 999, true))), /checksum or size metadata/);
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => view.setUint32(22, 999, true))), /checksum or size metadata/);
+});
+
+test('ZIP rejects malformed extra fields, nonzero disk starts and trailing data', async () => {
+  const source = storedZip('valid.txt', 'valid passage source with enough characters');
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => view.setUint16(28, 1, true))), /extra field header is malformed/);
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => {
+    const end = bytes.length - 22;
+    const central = view.getUint32(end + 16, true);
+    view.setUint16(central + 34, 1, true);
+  })), /split across disks/);
+  await assert.rejects(() => extractPassageZip(mutateZip(source, () => {}, [0])), /comment length or trailing data/);
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => view.setUint16(bytes.length - 2, 1, true))), /comment length or trailing data/);
+});
