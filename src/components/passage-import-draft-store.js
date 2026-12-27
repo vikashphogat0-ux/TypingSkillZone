@@ -1,7 +1,7 @@
 const DB_NAME='tsz-passage-import-drafts';
 const DB_VERSION=1;
 const STORE='drafts';
-const DRAFT_KEY='active';
+const draftKey=ownerId=>'admin:'+String(ownerId||'unknown');
 const DRAFT_TTL_MS=7*24*60*60*1000;
 function openDraftDb(){
  return new Promise((resolve,reject)=>{
@@ -23,18 +23,19 @@ async function withDraftStore(mode,action){
   tx.onabort=()=>reject(tx.error||new Error('Local import recovery storage was interrupted.'));
  });}finally{db.close();}
 }
-export async function savePassageImportDraft(batchId,queue){
- return withDraftStore('readwrite',store=>store.put({key:DRAFT_KEY,batchId,queue,updatedAt:Date.now()}));
+export async function savePassageImportDraft(batchId,queue,ownerId){
+ return withDraftStore('readwrite',store=>store.put({key:draftKey(ownerId),batchId,queue,updatedAt:Date.now()}));
 }
-export async function loadPassageImportDraft(){
- const draft=await withDraftStore('readonly',store=>store.get(DRAFT_KEY));
+export async function loadPassageImportDraft(ownerId){
+ const key=draftKey(ownerId);
+ const draft=await withDraftStore('readonly',store=>store.get(key));
  if(!draft)return null;
  if(!Number.isFinite(Number(draft.updatedAt))||Date.now()-Number(draft.updatedAt)>DRAFT_TTL_MS){
-  await clearPassageImportDraft();
+  await clearPassageImportDraft(ownerId);
   return null;
  }
  return draft;
 }
-export async function clearPassageImportDraft(){
- return withDraftStore('readwrite',store=>store.delete(DRAFT_KEY));
+export async function clearPassageImportDraft(ownerId){
+ return withDraftStore('readwrite',store=>store.delete(draftKey(ownerId)));
 }
