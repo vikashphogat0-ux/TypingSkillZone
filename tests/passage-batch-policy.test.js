@@ -43,6 +43,21 @@ test('batch limits reject oversized files, candidate counts and expanded archive
   assert.throws(() => resolvePassageBatch([{ examId: 11, sizeBytes: 150 * 1024 * 1024 }, { examId: 11, sizeBytes: 60 * 1024 * 1024 }], profiles), /200 MB/);
 });
 
+test('profile and source-file ceilings are enforced before grouping', () => {
+  const manyProfiles = Array.from({ length: 26 }, (_, index) => ({
+    id: 100 + index, code: 'PROFILE_' + index, name: 'Profile ' + index, language: 'English'
+  }));
+  assert.throws(() => resolvePassageBatch(
+    manyProfiles.map(profile => ({ examId: profile.id })), manyProfiles
+  ), /25 examination profiles/);
+  assert.throws(() => resolvePassageBatch(
+    Array.from({ length: 501 }, () => ({ examId: 11 })), profiles
+  ), /500 source files/);
+  assert.throws(() => resolvePassageBatch([
+    { examId: 11, candidateCount: 600 }, { examId: 12, candidateCount: 401 }
+  ], profiles), /1000 passage candidates/);
+});
+
 test('duplicate profile IDs or codes are rejected rather than ambiguously resolved', () => {
   assert.throws(() => resolvePassageBatch([{ examId: 11 }], [profiles[0], { ...profiles[1], code: profiles[0].code }]), /must be unique/);
 });
