@@ -48,7 +48,7 @@ function renderRoles(roles){
 async function load(){
  const [rolesData,profileData]=await Promise.all([
   api('/api/admin/roles'),
-  api('/api/user/profile')
+  api('/api/admin/me')
  ]);
  renderRoles(rolesData.roles||[]);
  const currentRole=profileData.user?.role;

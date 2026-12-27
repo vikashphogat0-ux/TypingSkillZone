@@ -86,3 +86,11 @@ test('every admin module sends missing admin sessions to the dedicated admin log
     assert.ok(!source.includes("location.replace('/login?redirect='"), path + ' must not redirect administrators to student sign-in');
   }
 });
+
+test('admin roles uses the administrator identity endpoint instead of the student-only profile endpoint', () => {
+  const roles = read('src/components/admin-roles.js');
+  const worker = read('src/index.js');
+  assert.ok(roles.includes("api('/api/admin/me')"));
+  assert.ok(!roles.includes("api('/api/user/profile')"));
+  assert.ok(worker.includes("app.get('/api/admin/me', authMiddleware, adminMiddleware"));
+});
