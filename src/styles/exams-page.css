@@ -4,7 +4,7 @@
   min-height: 100vh;
   flex-direction: column;
   color: #17243B;
-  background: #F5F7FB;
+  background: #F4F7FC;
 }
 .exams-main { flex: 1 0 auto; }
 .exams-shell {
@@ -272,7 +272,7 @@
 .catalogue-footer {
   flex: 0 0 auto;
   margin-top: 38px;
-  border-top: 1px solid #E2E8F0;
+  border-top: 1px solid #E3E9F2;
   background: #FFFFFF;
 }
 .catalogue-footer__main {
