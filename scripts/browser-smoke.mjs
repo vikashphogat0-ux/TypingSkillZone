@@ -938,6 +938,22 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
   });
   await passageStudio.locator('#passage-files').setInputFiles([sourceOne, sourceTwo]);
   await passageStudio.waitForFunction(() => document.querySelectorAll('#upload-queue .queue-file').length === 2, null, { timeout: 15000 });
+  await passageStudio.waitForFunction(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('typing-skill-zone-passage-studio', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const record = await new Promise((resolve, reject) => {
+      const tx = db.transaction('queue', 'readonly');
+      const request = tx.objectStore('queue').get('active');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return record?.items?.length === 2;
+  }, null, { timeout: 10000 });
+  await passageStudio.reload({ waitUntil: 'load' });
+  await passageStudio.waitForFunction(() => document.querySelectorAll('#upload-queue .queue-file').length === 2, null, { timeout: 15000 });
   const assignmentValues = await passageStudio.locator('.queue-profile-assignment').evaluateAll(nodes => nodes.map(node => node.value));
   if (JSON.stringify(assignmentValues) !== JSON.stringify(['701', '702'])) {
     failures.push('admin-passages.html: CSV manifest did not map each uploaded file to its exact configured profile (' + JSON.stringify(assignmentValues) + ')');
