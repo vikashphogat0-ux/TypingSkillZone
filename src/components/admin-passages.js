@@ -1,5 +1,6 @@
 import { formatPassageText, splitSourceParagraphs } from './passage-formatting.js';
-import { extractPassageZip, parsePassageManifest, resolveArchiveProfile } from './passage-batch-archive.js';
+import { fanOutPassageCandidates, PASSAGE_STUDIO_LIMITS } from './passage-studio-workflow.js';
+import { extractPassageZip } from './passage-batch-archive.js';
 import { savePassageImportDraft, loadPassageImportDraft, clearPassageImportDraft } from './passage-import-draft-store.js';
 import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
@@ -29,8 +30,9 @@ function resolvePassageFont(language,choice='auto'){
  if(choice&&choice!=='auto'&&passageFontStacks[choice])return passageFontStacks[choice];
  return /hindi|devanagari/i.test(String(language||''))?passageFontStacks['noto-sans-devanagari']:passageFontStacks['ibm-plex-mono'];
 }
-const MAX_SOURCE_FILES=20,MAX_PASSAGE_CANDIDATES=100,IMPORT_BATCH_SIZE=10;
-let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1,manifestMapping=null,importBatchId=null;
+const MAX_SOURCE_FILES=1,MAX_PASSAGE_CANDIDATES=PASSAGE_STUDIO_LIMITS.sourcePassages,IMPORT_BATCH_SIZE=PASSAGE_STUDIO_LIMITS.passagesPerImportChunk;
+let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1,importBatchId=null;
+const selectedProfileIds=new Set(),nextNumberByExam=new Map();
 const secureId=()=>{
  if(crypto.randomUUID)return crypto.randomUUID();
  const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
@@ -73,6 +75,16 @@ async function restoreImportDraft(){
 }
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
+function profileCategory(exam){const code=String(exam.code||'').toUpperCase();if(code.startsWith('AIIMS_CRE_'))return 'AIIMS CRE';if(code.startsWith('AHC_'))return 'Allahabad High Court';if(code.startsWith('CAPF_'))return 'CAPF HCM';if(code.startsWith('DELHI_POLICE_HCM_'))return 'Delhi Police HCM';if(code.startsWith('SSC_'))return 'SSC';if(code.startsWith('RRB_'))return 'RRB NTPC';if(code.startsWith('UP_POLICE_'))return 'UP Police';return 'Other approved profiles';}
+function renderDestinationProfiles(){
+ const root=$('#passage-profile-categories');if(!root)return;const active=exams.filter(exam=>String(exam.status||'').toLowerCase()==='active');const categories=new Map();
+ active.forEach(exam=>{const category=profileCategory(exam);if(!categories.has(category))categories.set(category,[]);categories.get(category).push(exam);});root.replaceChildren();
+ for(const [category,items] of categories){const section=document.createElement('details');section.className='profile-category';section.open=true;const summary=document.createElement('summary');summary.textContent=category+' · '+items.length+' profiles';section.append(summary);const list=document.createElement('div');list.className='profile-category-list';
+  items.forEach(exam=>{const label=document.createElement('label');label.className='profile-option';const input=document.createElement('input');input.type='checkbox';input.value=String(exam.id);input.checked=selectedProfileIds.has(String(exam.id));input.disabled=queue.length>0;
+   input.addEventListener('change',()=>{if(input.checked)selectedProfileIds.add(String(exam.id));else selectedProfileIds.delete(String(exam.id));const chosen=exams.filter(item=>selectedProfileIds.has(String(item.id)));const languages=new Set(chosen.map(item=>String(item.language||'').trim().toLowerCase()));if(chosen.length>PASSAGE_STUDIO_LIMITS.profiles||languages.size>1){selectedProfileIds.delete(String(exam.id));input.checked=false;msg(chosen.length>PASSAGE_STUDIO_LIMITS.profiles?'Select no more than '+PASSAGE_STUDIO_LIMITS.profiles+' profiles per import.':'Select profiles of one language per upload. English and Hindi passages must be imported separately.','error');}else msg(chosen.length+' destination profile(s) selected. One upload will be formatted independently for each profile.','info');renderDestinationProfiles();});
+   const text=document.createElement('span');text.textContent=exam.name+' · '+exam.code+' · '+exam.language;label.append(input,text);list.append(label);});section.append(list);root.append(section);}
+ const status=$('#passage-profile-selection-summary');if(status)status.textContent=selectedProfileIds.size?selectedProfileIds.size+' profile(s) selected':'Select one or more active profiles';
+}
 function applyProfileFontRule(){
  const exam=currentExam(),aiims=getAiimsCreProfile(exam),ahc=getAhcTypingProfile(exam),delhiHcm=getDelhiPoliceHcmProfile(exam),upPolice=getUpPoliceTypingProfile(exam),native=getNativeExamProfile(exam),select=$('#format-font-family');
  const allowedFormats=native?.passageFormats||aiims?.passageFormats||ahc?.passageFormats||delhiHcm?.passageFormats||upPolice?.passageFormats;
@@ -122,6 +134,8 @@ function detectFormat(text){
  return {lines:raw?raw.split('\n').length:0,paragraphs:paragraphs.length,tabs,format:detected};
 }
 function nextPassageNumber(){
+ const examId=Number($('#passage-exam').value||0),known=nextNumberByExam.get(examId);
+ if(Number.isSafeInteger(known)&&known>0)return known;
  if(Number.isSafeInteger(nextNumberHint)&&nextNumberHint>0)return nextNumberHint;
  const examId=Number($('#passage-exam').value||0);
  const existing=passages.filter(p=>Number(p.exam_id)===examId).map(p=>Number(p.passage_number)||0);
@@ -132,10 +146,10 @@ async function refreshNextNumber(){
  if(!exam){nextNumberHint=1;return;}
  try{
   const data=await api('/api/admin/passages/next-number?examId='+encodeURIComponent(exam.id));
-  nextNumberHint=Number(data.nextNumber)||1;
+  nextNumberHint=Number(data.nextNumber)||1;nextNumberByExam.set(Number(exam.id),nextNumberHint);
  }catch(error){
   const existing=passages.filter(p=>Number(p.exam_id)===Number(exam.id)).map(p=>Number(p.passage_number)||0);
-  nextNumberHint=Math.max(0,...existing)+1;
+  nextNumberHint=Math.max(0,...existing)+1;nextNumberByExam.set(Number(exam.id),nextNumberHint);
   refreshTitle();
   msg('Next passage number preview is based on the currently loaded library. Saving still uses the database sequence.','warning');
   return false;
@@ -144,8 +158,9 @@ async function refreshNextNumber(){
  return true;
 }
 function previewPassageNumber(index=activeIndex){
- const first=Number($('#passage-number').value)||nextPassageNumber();
- const preceding=index<0?0:queue.slice(0,index).filter(item=>!item.error).length;
+ const item=index<0?null:queue[index],examId=Number(item?.targetExamId||currentExam()?.id||0);
+ const first=Number($('#passage-number').value)||nextNumberByExam.get(examId)||nextPassageNumber();
+ const preceding=index<0?0:queue.slice(0,index).filter(candidate=>!candidate.error&&Number(candidate.targetExamId)===examId).length;
  return first+preceding;
 }
 function generatedPassageTitle(number){
@@ -388,17 +403,8 @@ function updateQueue(){
   const excerpt=String(f.examContent||'').replace(/\s+/gu,' ').trim();
   preview.textContent=excerpt?(excerpt.length>190?excerpt.slice(0,190)+'…':excerpt):'No passage preview available';
   main.append(name,info,preview);
-  const assignment=document.createElement('select');assignment.className='queue-profile-assignment';assignment.setAttribute('aria-label','Assign '+f.filename+' to examination profile');
-  assignment.add(new Option('Assign profile…',''));
-  exams.forEach(exam=>assignment.add(new Option(exam.name+' · '+exam.code,String(exam.id))));
-  assignment.value=String(f.targetExamId||(f.profileMappingError?'':currentExam()?.id||''));
-  assignment.disabled=Boolean(f.error);
-  assignment.addEventListener('change',()=>{
-   f.targetExamId=Number(assignment.value)||null;
-   queue.filter(item=>item.sourceBatchId===f.sourceBatchId).forEach(item=>{item.targetExamId=f.targetExamId;});
-   if(f.targetExamId)selectQueue(i);
-   updateQueue();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error.message,'warning'));
-  });
+  const assignment=document.createElement('span');assignment.className='queue-profile-assignment';
+  const assigned=exams.find(exam=>Number(exam.id)===Number(f.targetExamId));assignment.textContent=assigned?assigned.name+' · '+assigned.language:'Profile not assigned';
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
   const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>selectQueue(i));
   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove file');
@@ -408,31 +414,36 @@ function updateQueue(){
 }
 async function queueFiles(fileList){
  let files=[...fileList];if(!files.length)return;
+ if(queue.length)throw new Error('Finish or clear the current import before starting another source upload.');
+ if(files.length!==1)throw new Error('Upload one source file or one ZIP archive per batch.');
+ if(!selectedProfileIds.size)throw new Error('Select at least one active destination profile before uploading.');
+ const selectedProfiles=exams.filter(exam=>selectedProfileIds.has(String(exam.id)));
+ if(new Set(selectedProfiles.map(exam=>String(exam.language||'').trim().toLowerCase())).size!==1)throw new Error('Select destination profiles in one language per upload.');
  const zipFiles=files.filter(file=>/\.zip$/i.test(file.name));
-  let expandedBytes=0,archiveBytes=0;
+ let expandedBytes=0,archiveBytes=0;
  for(const archive of zipFiles){
   archiveBytes+=archive.size;
-  if(archiveBytes>50*1024*1024)throw new Error('Combined ZIP archives exceed the 50 MB batch limit.');
+  if(archiveBytes>PASSAGE_STUDIO_LIMITS.archiveBytes)throw new Error('ZIP archive exceeds the 50 MB limit.');
   const expanded=await extractPassageZip(archive);expandedBytes+=expanded.expandedBytes;
   if(expandedBytes>200*1024*1024)throw new Error('Expanded ZIP contents exceed 200 MB.');
   files.push(...expanded.files);
  }
  files=files.filter(file=>!/\.zip$/i.test(file.name));
- if(files.length>500)throw new Error('A batch may contain at most 500 source files.');
+ if(files.length>PASSAGE_STUDIO_LIMITS.sourceFiles)throw new Error('A ZIP may expand to one source file only in this workflow.');
  if(expandedBytes>200*1024*1024)throw new Error('Expanded ZIP contents exceed 200 MB.');
  if(!files.length)throw new Error('No supported source files were found in the selected ZIP archive(s).');
  const existingSources=new Set(queue.map(item=>item.sourceBatchId||item.filename).filter(Boolean));
- if(existingSources.size+files.length>MAX_SOURCE_FILES){msg('A bulk import can contain up to '+MAX_SOURCE_FILES+' source files at once. Save or clear the current queue first.','error');return;}
+ if(existingSources.size+files.length>MAX_SOURCE_FILES){msg('Upload one source file or one ZIP archive per import batch.','error');return;}
  const extract=await getParser();
  for(const file of files){
   const sourceBatchId=crypto.randomUUID?.()||'batch-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-  if(file.size>10*1024*1024){queue.push({filename:file.name,sourceBatchId,size:file.size,error:'Exceeds the 10 MB limit',sourceContent:'',status:'Rejected'});continue;}
+  if(file.size>PASSAGE_STUDIO_LIMITS.fileBytes){queue.push({filename:file.name,sourceBatchId,size:file.size,error:'Exceeds the 8 MB per-file limit',sourceContent:'',status:'Rejected'});continue;}
   busy('Extracting '+file.name);msg('Extracting '+file.name+' locally in the browser…');
   try{
    const parsed=await extract.extractPassageFile(file);
    const structuredBlocks=parsed.structuredBlocks||[];
    const segments=extract.splitPassageBlocks?extract.splitPassageBlocks(structuredBlocks):[{label:'',title:'',blocks:structuredBlocks}];
-   if(queue.length+segments.length>MAX_PASSAGE_CANDIDATES)throw new Error('This import would exceed '+MAX_PASSAGE_CANDIDATES+' passage candidates. Save the current queue and import the remaining files separately.');
+   if(queue.filter(item=>!item.error).length+segments.length>MAX_PASSAGE_CANDIDATES)throw new Error('This source exceeds '+MAX_PASSAGE_CANDIDATES+' extracted passage candidates. Split the source into smaller uploads.');
    const digest=await fileHash(file);
    for(let segmentIndex=0;segmentIndex<segments.length;segmentIndex+=1){
     const segment=segments[segmentIndex],blocks=segment.blocks||structuredBlocks;
@@ -449,12 +460,17 @@ async function queueFiles(fileList){
     }
     const detected=detectFormat(itemText);
     const detectedTitle=String(segment.title||'').trim();
-    const mapped=resolveArchiveProfile(file,manifestMapping,exams);
-    const item={clientFileId:secureId(),filename:file.relativePath||file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:mapped.examId||(mapped.needsManualAssignment&&file.relativePath?null:Number(currentExam()?.id)||null),profileMappingError:mapped.mappingError||(mapped.needsManualAssignment&&file.relativePath?'Folder path has no exact active profile code; assign manually.':''),mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
+    const item={clientFileId:secureId(),filename:file.relativePath||file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:null,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
     queue.push(item);
     if(activeIndex<0)selectQueue(queue.length-1);
    }
   }catch(error){queue.push({filename:file.name,sourceBatchId,size:file.size,error:error.message,sourceContent:'',status:'Extraction failed'});}
+ }
+ const rawCandidates=queue.filter(item=>!item.error);
+ if(rawCandidates.length){
+  const fanOut=fanOutPassageCandidates(rawCandidates,exams,[...selectedProfileIds],{idFactory:secureId});
+  queue=[...queue.filter(item=>item.error),...fanOut.groups.flatMap(group=>group.items)];
+  for(const group of fanOut.groups){try{const next=await api('/api/admin/passages/next-number?examId='+encodeURIComponent(group.examId));nextNumberByExam.set(Number(group.examId),Number(next.nextNumber)||1);}catch{nextNumberByExam.set(Number(group.examId),1);}}
  }
  busy('Ready to review');ensureImportIdentity(queue);await persistImportDraft();updateQueue();
  const candidates=queue.filter(item=>!item.error).length;
@@ -467,12 +483,13 @@ function selectQueue(index){
  activeIndex=index;editing=null;sourceApproved=false;$('#passage-exam').disabled=false;
  if(item.targetExamId)$('#passage-exam').value=String(item.targetExamId);
  $('#passage-language').value=currentExam()?.language||'';
+ $('#passage-exam').value=String(item.targetExamId||'');$('#passage-number').value='';
  $('#passage-source-content').value=item.sourceContent;$('#passage-content').value=item.examContent;
  $('#passage-title-auto').checked=item.titleMode!=='manual';$('#passage-title').value=item.titleMode==='manual'?item.title:generatedPassageTitle(previewPassageNumber(index));$('#passage-title').readOnly=$('#passage-title-auto').checked;
  $('#source-edit-approval').hidden=true;$('#source-change-reason').value='';
  $('#passage-language').value=currentExam()?.language||'';
  $('#passage-duration').value='';
- radio(item.format);setConfig(item.config||defaults);applyProfileFontRule();updateSourceLock();setSourceMeta(item);renderStructuredReview(item);renderMetrics();renderPreview();updateQueue();setStep(1);
+ radio(item.format);setConfig(item.config||defaults);applyProfileFontRule();updateSourceLock();setSourceMeta(item);renderStructuredReview(item);renderMetrics();renderPreview();updateQueue();refreshNextNumber().catch(error=>msg('Passage number preview unavailable: '+error.message,'warning'));setStep(1);
 }
 function syncCurrent(){
  if(!currentItem())return;
@@ -535,7 +552,9 @@ async function savePassages(action='draft'){
   if(new Date(at).getTime()<=Date.now())throw new Error('Choose a future publication date.');
  }
  if(!validate()){msg('Resolve the validation errors before saving.','error');return;}
- syncCurrent();const meta=metaPayload();let saved=[],importRejected=[],importSkipped=[];
+ syncCurrent();
+ if(queue.length){const invalid=queue.filter(item=>!item.error).map(item=>{const exam=exams.find(profile=>Number(profile.id)===Number(item.targetExamId));if(!exam)return item.filename+': destination profile is missing.';if(String(item.sourceContent||'').trim().length<40)return item.filename+': source text is shorter than 40 characters.';if(item.csvMetadata?.language&&String(item.csvMetadata.language).trim().toLowerCase()!==String(exam.language).trim().toLowerCase())return item.filename+': source language does not match '+exam.name+'.';const issue=validateExamPassageRules(exam,item.examContent,item.format,item.config||defaults);return issue?item.filename+' ('+exam.name+'): '+issue:null;}).filter(Boolean);if(invalid.length)throw new Error('Profile-specific validation failed: '+invalid.join(' | '));}
+ const meta=metaPayload();let saved=[],importRejected=[],importSkipped=[];
  if(editing){
   const payload={title:$('#passage-title').value.trim(),content:examText(),language:meta.language,format:meta.format,formatterConfig:meta.formatterConfig,difficulty:meta.difficulty,month:meta.month??null,year:meta.year??null,estimatedDurationSeconds:meta.estimatedDurationSeconds??null};
   if(action==='draft')payload.status='draft';
@@ -657,7 +676,7 @@ async function savePassages(action='draft'){
 }
 function statusPill(status){const x=document.createElement('span');x.className='studio-status studio-status--'+status;x.textContent=status;return x;}
 async function loadExams(){
- const data=await api('/api/admin/exams');exams=data.exams||[];
+ const data=await api('/api/admin/exams');exams=data.exams||[];renderDestinationProfiles();
  const main=$('#passage-exam'),filter=$('#passage-exam-filter');
  main.replaceChildren(new Option('Select examination',''));filter.replaceChildren(new Option('All examinations','0'));
  const ahcGroup=document.createElement('optgroup');ahcGroup.label='Allahabad High Court · TypingSkillZone practice';
@@ -841,8 +860,6 @@ function manualSourceReady(){
 function bind(){
  const input=$('#passage-files'),drop=$('#passage-dropzone');
  input.addEventListener('change',async()=>{try{await queueFiles(input.files);}catch(e){msg(e.message,'error');}input.value='';});
- const manifestInput=$('#passage-manifest');
- if(manifestInput)manifestInput.addEventListener('change',async()=>{try{const file=manifestInput.files?.[0];manifestMapping=file?parsePassageManifest(await file.text()):null;msg(manifestMapping?'CSV manifest loaded: '+manifestMapping.size+' exact file mapping(s).':'Manifest cleared.','success');}catch(error){manifestMapping=null;msg(error.message,'error');}manifestInput.value='';});
  ['dragenter','dragover'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add('is-dragover');}));
  ['dragleave','drop'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('is-dragover');}));
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));

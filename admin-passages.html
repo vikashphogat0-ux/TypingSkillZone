@@ -43,14 +43,15 @@
 <div class="studio-section-heading"><div><p class="studio-kicker">01 / SOURCE INGESTION</p><h3>Import and detect</h3><p>Upload up to 20 files per batch. The detector separates individual passages, captures their titles and assigns a sequence number to each one. Review candidates before saving drafts.</p></div><span class="studio-step-tag">Step 1 of 4</span></div>
 <div class="studio-ingest-grid">
 <div class="studio-panel upload-panel">
-<div class="panel-title"><div><span class="panel-icon">↑</span><strong>Upload source files</strong></div><span class="soft-tag">20 files · 100 passages · 10 MB each</span></div>
+<div class="panel-title"><div><span class="panel-icon">◎</span><strong>Choose destination profiles</strong></div><span class="soft-tag" id="passage-profile-selection-summary">Select active profiles</span></div>
+<div class="passage-profile-categories" id="passage-profile-categories" aria-label="Destination examination profiles"><p class="field-hint">Loading active exam categories…</p></div>
+<div class="panel-title"><div><span class="panel-icon">↑</span><strong>Upload one source file or ZIP</strong></div><span class="soft-tag">8 MB file · 50 MB ZIP · 500 total profile passages</span></div>
 <label class="upload-dropzone" id="passage-dropzone" for="passage-files">
-<input id="passage-files" type="file" multiple accept=".txt,.docx,.doc,.pdf,.html,.htm,.rtf,.md,.csv,.zip,text/plain,text/html,application/pdf,application/rtf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/zip">
+<input id="passage-files" type="file" accept=".txt,.docx,.doc,.pdf,.html,.htm,.rtf,.md,.csv,.zip,text/plain,text/html,application/pdf,application/rtf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/zip">
 <span class="upload-cloud">⇧</span><strong>Drop files here or browse</strong><span>TXT · DOCX · DOC · PDF · HTML · RTF · MD · CSV · ZIP</span><small>CSV: one data row becomes one passage. Required column: content; recommended: passage_number, title, language, script, source_reference.</small><small>Scanned PDFs without selectable text are rejected with a clear message; OCR is not silently assumed.</small>
-<small>ZIP: upload a folder-preserving archive (max 50 MB combined, 200 MB expanded; 10 MB per file). First folder name may be an exact examination profile code. Current queue limits remain 20 source files and 100 passage candidates.</small>
+<small>ZIP: maximum 50 MB compressed and 200 MB expanded; each extracted source file must be 8 MB or smaller. Scanned PDFs without selectable text are rejected; OCR is not assumed.</small>
 </label>
-<div class="form-field form-field--full"><label for="passage-manifest">Optional CSV profile manifest</label><input id="passage-manifest" type="file" accept=".csv,text/csv"><small class="field-hint">Columns: filename (or path) and profile_code. Exact profile codes only; unmatched files stay available for manual assignment.</small></div>
-<div class="queue-header"><strong>Import queue</strong><span id="queue-count">0 candidates</span></div><p class="field-hint">Assign each source file to its exact examination profile before saving. The studio applies that profile’s language, format and font rules.</p><div class="upload-queue" id="upload-queue"><div class="queue-empty"><span>▤</span><strong>No source files yet</strong><small>Choose one or more files to begin.</small></div></div>
+<div class="queue-header"><strong>Profile-specific passage previews</strong><span id="queue-count">0 candidates</span></div><p class="field-hint">One upload is distributed to every selected profile. Each profile receives independent passage numbering, formatter settings and draft records.</p><div class="upload-queue" id="upload-queue"><div class="queue-empty"><span>▤</span><strong>No source files yet</strong><small>Choose one or more files to begin.</small></div></div>
 </div>
 <div class="studio-panel metadata-panel">
 <div class="panel-title"><div><span class="panel-icon">◎</span><strong>Passage metadata</strong></div><span class="soft-tag">Required before save</span></div>
