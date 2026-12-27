@@ -140,3 +140,11 @@ test('ZIP rejects malformed extra fields, nonzero disk starts and trailing data'
   await assert.rejects(() => extractPassageZip(mutateZip(source, () => {}, [0])), /comment length or trailing data/);
   await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => view.setUint16(bytes.length - 2, 1, true))), /comment length or trailing data/);
 });
+
+test('ZIP accepts valid comments containing end-record signature bytes', async () => {
+  const source = storedZip('valid.txt', 'valid passage source with enough characters');
+  const comment = [0x41, 0x50, 0x4b, 0x05, 0x06, 0x42, 0x43];
+  const withComment = mutateZip(source, (bytes, view) => view.setUint16(bytes.length - 2, comment.length, true), comment);
+  const result = await extractPassageZip(withComment);
+  assert.equal(result.files.length, 1);
+});
