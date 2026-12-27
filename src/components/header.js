@@ -85,6 +85,7 @@
     setVisibility('[data-admin]', false);
   };
   const notifyAccountState = (authenticated) => {
+    mount.dataset.accountAuthenticated = String(Boolean(authenticated));
     document.dispatchEvent(new CustomEvent('tsz-account-state', {
       detail: { authenticated: Boolean(authenticated) }
     }));
