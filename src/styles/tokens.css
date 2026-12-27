@@ -50,7 +50,7 @@
   --color-warning-bg: var(--color-amber-50);
   --color-danger: var(--color-red-600);
   --color-danger-bg: var(--color-red-50);
-  --color-focus: var(--color-blue-50);
+  --color-focus: var(--color-blue-600); /* High-contrast keyboard focus indicator */
 
   /* ---- Typography ---- */
   --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
