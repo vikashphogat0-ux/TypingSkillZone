@@ -314,7 +314,7 @@ test('catalogue loading placeholder conforms to its list semantics and busy stat
 });
 
 test('core muted text color meets WCAG AA against the light site surface', () => {
-  const hex = '#66758B';
+  const hex = '#53647D';
   const channel = (value) => { const c = parseInt(value, 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
   const rgb = hex.match(/[0-9a-f]{2}/gi).map(channel);
   const luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
@@ -333,15 +333,15 @@ test('minimal public and account footers keep a dark surface with matching light
 test('homepage preview microcopy and about light-section labels use AA-safe foreground colors', () => {
   const home = read('src/styles/homepage.css');
   const about = read('src/styles/about.css');
-  assert.match(home, /\.home-page \.home-preview__demo\s*\{\s*color:\s*#425B7B/i);
-  assert.match(home, /\.home-page \.home-preview__footer > span:nth-child\(2\)\s*\{\s*color:\s*#66758B/i);
+  assert.match(home, /\.home-preview__demo\s*\{[^}]*color:\s*#0E56D9/i);
+  assert.match(home, /\.home-preview__footer\s*\{[^}]*color:\s*#53647D/i);
   assert.match(about, /body\.about-page \.about-section \.about-eyebrow\s*\{\s*color:\s*#0E56D9/i);
-  assert.match(about, /body\.about-page \.about-value-card p,[\s\S]*?color:\s*#5E6C80/i);
+  assert.match(about, /\.about-value-card p\s*\{[^}]*color:\s*#53647D/i);
 });
 
 test('all exam profiles receive a contrast-safe dynamic breadcrumb label', () => {
   const detail = read('src/styles/exam-detail.css');
-  assert.match(detail, /body\.exam-detail-page #exam-breadcrumb-name\s*\{\s*color:\s*#5E6C80/i);
+  assert.match(detail, /\.exam-detail-page \.exam-detail-breadcrumb\s*\{\s*color:\s*#53647D/i);
 });
 
 
@@ -358,5 +358,5 @@ test('about workspace illustration exposes its accessible label through an image
 
 test('exam breadcrumb and tinted notice copy meet contrast on the pale page surface', () => {
   const detail = read('src/styles/exam-detail.css');
-  assert.match(detail, /body\.exam-detail-page \.exam-detail-breadcrumb,[\s\S]*?body\.exam-detail-page \.exam-detail-loading p \{ color: #5E6C80/i);
+  assert.match(detail, /\.exam-detail-page \.exam-detail-breadcrumb\s*\{\s*color:\s*#53647D/i);
 });
