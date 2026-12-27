@@ -1717,6 +1717,13 @@ app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zV
       allCreated.push(...created);
     } catch (error) {
       const message = String(error?.message || 'Profile import failed');
+      if (batchId) {
+        for (const file of group.files) {
+          if (file.clientFileId) await db.prepare(
+            "UPDATE passage_import_batch_files SET status = 'failed', error_message = ?, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND status = 'pending'"
+          ).bind(message.slice(0, 500), batchId, file.clientFileId).run();
+        }
+      }
       groupResults.push({ examId: group.examId, imported: 0, skipped: 0, rejected: group.files.length, passages: [], skippedFiles: [], rejectedFiles: group.files.map((file, index) => ({ index, filename: file.sourceFilename, error: message })) });
     }
   }
