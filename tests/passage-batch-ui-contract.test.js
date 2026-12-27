@@ -38,3 +38,13 @@ test('profile assignment loads candidate settings before applying destination pr
   const selectQueue = script.slice(start, end);
   assert.ok(selectQueue.indexOf('setConfig(item.config||defaults)') < selectQueue.indexOf('applyProfileFontRule()'));
 });
+
+
+test('Passage Studio wires ZIP input and optional CSV manifest to exact profile resolution', () => {
+  assert.match(html, /\\.zip/);
+  assert.match(html, /passage-manifest/);
+  assert.match(script, /extractPassageZip/);
+  assert.match(script, /parsePassageManifest/);
+  assert.match(script, /resolveArchiveProfile/);
+  assert.match(script, /Folder path has no exact active profile code; assign manually/);
+});
