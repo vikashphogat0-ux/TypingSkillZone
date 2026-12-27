@@ -32,6 +32,23 @@ function safePath(path) {
     normalized.split('/').every(part => part && part !== '.' && part !== '..');
 }
 
+function validateExtraFields(bytes, start, length, label) {
+  const end = start + length;
+  if (end > bytes.length || end < start) throw new Error('ZIP ' + label + ' extra fields are truncated.');
+  let cursor = start;
+  while (cursor < end) {
+    if (cursor + 4 > end) throw new Error('ZIP ' + label + ' extra field header is malformed.');
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const id = view.getUint16(cursor, true);
+    const size = view.getUint16(cursor + 2, true);
+    cursor += 4;
+    if (cursor + size > end) throw new Error('ZIP ' + label + ' extra field data is truncated.');
+    if (id === 0x0001) throw new Error('ZIP64 archives are not supported yet.');
+    cursor += size;
+  }
+  if (cursor !== end) throw new Error('ZIP ' + label + ' extra fields are malformed.');
+}
+
 export function parsePassageManifest(csvText) {
   const rows = [];
   let row = [], cell = '', quoted = false;
@@ -78,16 +95,25 @@ export async function extractPassageZip(file, options = {}) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let eocd = -1;
-  for (let i = Math.max(0, bytes.length - 65557); i <= bytes.length - 22; i += 1) {
-    if (view.getUint32(i, true) === 0x06054b50) eocd = i;
+  let sawEndSignature = false;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i -= 1) {
+    if (view.getUint32(i, true) !== 0x06054b50) continue;
+    sawEndSignature = true;
+    const candidateCommentLength = view.getUint16(i + 20, true);
+    if (i + 22 + candidateCommentLength === bytes.length) { eocd = i; break; }
   }
-  if (eocd < 0) throw new Error('ZIP central directory was not found.');
+  if (eocd < 0) {
+    if (sawEndSignature) throw new Error('ZIP end record comment length or trailing data is invalid.');
+    throw new Error('ZIP central directory was not found.');
+  }
   const diskNumber = view.getUint16(eocd + 4, true);
   const directoryDisk = view.getUint16(eocd + 6, true);
   const diskCount = view.getUint16(eocd + 8, true);
   const count = view.getUint16(eocd + 10, true);
   const directorySize = view.getUint32(eocd + 12, true);
+  const commentLength = view.getUint16(eocd + 20, true);
   let cursor = view.getUint32(eocd + 16, true);
+  if (eocd + 22 + commentLength !== bytes.length) throw new Error('ZIP end record comment length or trailing data is invalid.');
   if (diskNumber !== 0 || directoryDisk !== 0 || diskCount !== count) throw new Error('Multi-disk ZIP archives are not supported.');
   if (count === 0xffff || directorySize === 0xffffffff || cursor === 0xffffffff) {
     throw new Error('ZIP64 archives are not supported yet.');
@@ -110,10 +136,15 @@ export async function extractPassageZip(file, options = {}) {
     const nameLength = view.getUint16(cursor + 28, true);
     const extraLength = view.getUint16(cursor + 30, true);
     const commentLength = view.getUint16(cursor + 32, true);
+    const diskStart = view.getUint16(cursor + 34, true);
     const externalAttributes = view.getUint32(cursor + 38, true);
     const localOffset = view.getUint32(cursor + 42, true);
+    const entryEnd = cursor + 46 + nameLength + extraLength + commentLength;
+    if (entryEnd > directoryEnd || entryEnd < cursor) throw new Error('ZIP central directory entry exceeds its declared bounds.');
     const name = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
-    cursor += 46 + nameLength + extraLength + commentLength;
+    validateExtraFields(bytes, cursor + 46 + nameLength, extraLength, 'central directory');
+    cursor = entryEnd;
+    if (diskStart !== 0) throw new Error('ZIP entries split across disks are not supported.');
     if (name.endsWith('/')) continue;
     if (!safePath(name)) throw new Error('ZIP contains an unsafe path.');
     if ((flags & 1) !== 0) throw new Error('Encrypted ZIP entries are not supported.');
@@ -129,11 +160,24 @@ export async function extractPassageZip(file, options = {}) {
     }
     const localFlags = view.getUint16(localOffset + 6, true);
     const localMethod = view.getUint16(localOffset + 8, true);
+    const localCrc = view.getUint32(localOffset + 14, true);
+    const localCompressedSize = view.getUint32(localOffset + 18, true);
+    const localUncompressedSize = view.getUint32(localOffset + 22, true);
     const localNameLength = view.getUint16(localOffset + 26, true);
     const localExtraLength = view.getUint16(localOffset + 28, true);
-    const localName = decoder.decode(bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength));
+    const localNameEnd = localOffset + 30 + localNameLength;
+    const localHeaderEnd = localNameEnd + localExtraLength;
+    if (localHeaderEnd > directoryStart || localHeaderEnd < localOffset) throw new Error('ZIP local file header exceeds its declared bounds.');
+    const localName = decoder.decode(bytes.subarray(localOffset + 30, localNameEnd));
+    validateExtraFields(bytes, localNameEnd, localExtraLength, 'local header');
     if (localFlags !== flags || localMethod !== method || localName !== name) throw new Error('ZIP local and central directory metadata do not match.');
-    const start = localOffset + 30 + localNameLength + localExtraLength;
+    // When bit 3 is clear, the local header must carry the same integrity
+    // metadata as the central directory. With a data descriptor, zero values
+    // are permitted and the central directory remains authoritative.
+    if ((flags & 0x0008) === 0 && (localCrc !== expectedCrc || localCompressedSize !== compressedSize || localUncompressedSize !== uncompressedSize)) {
+      throw new Error('ZIP local and central directory checksum or size metadata do not match.');
+    }
+    const start = localHeaderEnd;
     const end = start + compressedSize;
     if (end > directoryStart || end < start) throw new Error('ZIP entry data is truncated or overlaps the central directory.');
     const compressed = bytes.slice(start, end);

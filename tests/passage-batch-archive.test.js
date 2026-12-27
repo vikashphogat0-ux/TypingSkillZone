@@ -45,7 +45,8 @@ function storedZip(path, body, corrupt = false) {
   const local = new Uint8Array(30 + name.length + data.length);
   const lv = new DataView(local.buffer);
   lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true);
-  lv.setUint32(14, checksum, true); lv.setUint16(26, name.length, true); local.set(name, 30); local.set(data, 30 + name.length);
+  lv.setUint32(14, checksum, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+  lv.setUint16(26, name.length, true); local.set(name, 30); local.set(data, 30 + name.length);
   if (corrupt) local[30 + name.length] ^= 0xff;
   const central = new Uint8Array(46 + name.length);
   const cv = new DataView(central.buffer);
@@ -106,4 +107,45 @@ test('ZIP extracts deflate-compressed files and verifies decompressed size and c
   assert.equal(result.files.length, 1);
   assert.equal(result.files[0].folderProfileCode, 'AHC_RO_ARO_EN');
   assert.equal(await result.files[0].text(), body);
+});
+
+function mutateZip(zip, mutate, append = []) {
+  return {
+    size: zip.size + append.length,
+    arrayBuffer: async () => {
+      const bytes = new Uint8Array(await zip.arrayBuffer()).slice();
+      mutate(bytes, new DataView(bytes.buffer));
+      const result = new Uint8Array(bytes.length + append.length);
+      result.set(bytes);
+      result.set(append, bytes.length);
+      return result.buffer;
+    }
+  };
+}
+
+test('ZIP rejects mismatched local CRC and size metadata', async () => {
+  const source = storedZip('valid.txt', 'valid passage source with enough characters');
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => view.setUint32(14, 123, true))), /checksum or size metadata/);
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => view.setUint32(18, 999, true))), /checksum or size metadata/);
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => view.setUint32(22, 999, true))), /checksum or size metadata/);
+});
+
+test('ZIP rejects malformed extra fields, nonzero disk starts and trailing data', async () => {
+  const source = storedZip('valid.txt', 'valid passage source with enough characters');
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => view.setUint16(28, 1, true))), /extra field header is malformed/);
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => {
+    const end = bytes.length - 22;
+    const central = view.getUint32(end + 16, true);
+    view.setUint16(central + 34, 1, true);
+  })), /split across disks/);
+  await assert.rejects(() => extractPassageZip(mutateZip(source, () => {}, [0])), /comment length or trailing data/);
+  await assert.rejects(() => extractPassageZip(mutateZip(source, (bytes, view) => view.setUint16(bytes.length - 2, 1, true))), /comment length or trailing data/);
+});
+
+test('ZIP accepts valid comments containing end-record signature bytes', async () => {
+  const source = storedZip('valid.txt', 'valid passage source with enough characters');
+  const comment = [0x41, 0x50, 0x4b, 0x05, 0x06, 0x42, 0x43];
+  const withComment = mutateZip(source, (bytes, view) => view.setUint16(bytes.length - 2, comment.length, true), comment);
+  const result = await extractPassageZip(withComment);
+  assert.equal(result.files.length, 1);
 });
