@@ -87,13 +87,12 @@ test('mock test cards omit unavailable generic speed, duration and word-count va
 
 test('registration sends a verified student directly to the examination choice without profile setup', async () => {
   const registration = await read('register.html');
-  const script = registration.slice(registration.indexOf('<script>'), registration.indexOf('</script>'));
   assert.doesNotMatch(registration, /id="profile-step"|id="profile-form"|id="skip-profile"|Optional details|Profile Setup/);
   assert.match(registration, /data-step="1"/);
   assert.match(registration, /data-step="2"/);
   assert.doesNotMatch(registration, /data-step="3"/);
-  assert.match(script, /2: document\.getElementById\('verify-step'\),\s*3: document\.getElementById\('success-step'\)/);
-  assert.match(script, /localStorage\.setItem\('tsz_auth_token',result\.token\);\s*localStorage\.setItem\('tsz_user_name',result\.user\.name\);\s*localStorage\.setItem\('tsz_user_email',result\.user\.email\);\s*showStep\(3\)/);
+  assert.match(registration, /2: document\.getElementById\('verify-step'\),\s*3: document\.getElementById\('success-step'\)/);
+  assert.match(registration, /localStorage\.setItem\('tsz_auth_token',result\.token\);\s*localStorage\.setItem\('tsz_user_name',result\.user\.name\);\s*localStorage\.setItem\('tsz_user_email',result\.user\.email\);\s*showStep\(3\)/);
   assert.match(registration, /Choose your examination to begin timed practice/);
 });
 
