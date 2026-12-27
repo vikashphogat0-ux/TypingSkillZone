@@ -28,17 +28,28 @@ test('folder and manifest mappings require exact active profile codes', () => {
 });
 
 
-function storedZip(path, body) {
+function crc32(data) {
+  let crc = 0xffffffff;
+  for (const byte of data) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc & 1) ? (0xedb88320 ^ (crc >>> 1)) : (crc >>> 1);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function storedZip(path, body, corrupt = false) {
   const name = new TextEncoder().encode(path);
   const data = new TextEncoder().encode(body);
+  const checksum = crc32(data);
   const local = new Uint8Array(30 + name.length + data.length);
   const lv = new DataView(local.buffer);
   lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true);
-  lv.setUint16(26, name.length, true); local.set(name, 30); local.set(data, 30 + name.length);
+  lv.setUint32(14, checksum, true); lv.setUint16(26, name.length, true); local.set(name, 30); local.set(data, 30 + name.length);
+  if (corrupt) local[30 + name.length] ^= 0xff;
   const central = new Uint8Array(46 + name.length);
   const cv = new DataView(central.buffer);
   cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
-  cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+  cv.setUint32(16, checksum, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
   cv.setUint16(28, name.length, true); cv.setUint32(42, 0, true); central.set(name, 46);
   const end = new Uint8Array(22); const ev = new DataView(end.buffer);
   ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, 1, true); ev.setUint16(10, 1, true);
@@ -59,4 +70,5 @@ test('ZIP extracts supported stored files and preserves folder profile codes', a
 test('ZIP rejects path traversal and malformed archives', async () => {
   await assert.rejects(() => extractPassageZip(storedZip('../outside.txt', 'unsafe')), /unsafe path/);
   await assert.rejects(() => extractPassageZip({ size: 4, arrayBuffer: async () => new Uint8Array([1,2,3,4]).buffer }), /central directory/);
+  await assert.rejects(() => extractPassageZip(storedZip('valid.txt', 'valid source text', true)), /checksum verification/);
 });
