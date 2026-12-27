@@ -1689,10 +1689,22 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
           let checkpoint = await db.prepare(
             'SELECT f.*, p.passage_number FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = ? AND f.client_file_id = ?'
           ).bind(batchId, clientFileId).first();
-          if (!checkpoint || Number(checkpoint.exam_id) !== Number(group.examId) ||
-              checkpoint.source_filename !== file.sourceFilename ||
-              (checkpoint.source_sha256 || null) !== sourceHash ||
-              checkpoint.content_fingerprint !== contentFingerprint) {
+          const checkpointMismatch = () => !checkpoint ||
+            Number(checkpoint.exam_id) !== Number(group.examId) ||
+            checkpoint.source_filename !== file.sourceFilename ||
+            (checkpoint.source_sha256 || null) !== sourceHash ||
+            checkpoint.content_fingerprint !== contentFingerprint;
+          if (checkpointMismatch() && checkpoint?.status === 'failed' && !checkpoint.passage_id) {
+            // A failed candidate has no committed passage; allow the admin to
+            // correct its source/profile and retry without leaving a dead checkpoint.
+            await db.prepare(
+              "UPDATE passage_import_batch_files SET exam_id = ?, source_filename = ?, source_sha256 = ?, content_fingerprint = ?, status = 'pending', error_message = NULL, lease_until = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND status = 'failed' AND passage_id IS NULL"
+            ).bind(group.examId, file.sourceFilename, sourceHash, contentFingerprint, batchId, clientFileId).run();
+            checkpoint = await db.prepare(
+              'SELECT f.*, p.passage_number FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = ? AND f.client_file_id = ?'
+            ).bind(batchId, clientFileId).first();
+          }
+          if (checkpointMismatch()) {
             throw new Error('This candidate ID is already bound to different source metadata. Create a new import candidate.');
           }
           if (['imported', 'skipped'].includes(checkpoint.status) && checkpoint.passage_id) {
