@@ -75,3 +75,18 @@ test('Passage Studio restores the local queue and reconciles server checkpoints 
   assert.match(script, /\['imported', 'skipped'\]\.includes\(saved\.status\)/);
   assert.match(script, /await restoreImportDraft\(\)/);
 });
+
+
+test('expired server batches are safely renewed while local candidates remain available', () => {
+  assert.match(script, /if\(error\.status===410\)/);
+  assert.match(script, /importBatchId=secureId\(\)/);
+  assert.match(script, /Pending candidates were retained locally/);
+});
+
+test('starting a new workspace clears the previous local recovery draft', () => {
+  const start = script.indexOf('function newPassage()');
+  const end = script.indexOf('function sourceToggle()', start);
+  const block = script.slice(start, end);
+  assert.match(block, /importBatchId=null/);
+  assert.match(block, /clearPassageImportDraft\(\)/);
+});
