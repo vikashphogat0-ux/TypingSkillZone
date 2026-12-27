@@ -204,14 +204,14 @@ test('public mobile navigation shells manage focus and Escape dismissal', () => 
 });
 
 
-test('registration clearly marks personal details optional and directs new students to examinations', () => {
+test('registration skips profile setup and directs verified students to examinations', () => {
   const html = read('register.html');
-  assert.match(html, /<span class="step-label">Optional details<\/span>/);
-  assert.match(html, /<h2 class="auth-title">Optional account details<\/h2>/);
-  assert.match(html, /These details are optional/);
-  assert.match(html, /Skip and explore examinations/);
+  assert.doesNotMatch(html, /Optional details|Optional account details|Skip and explore examinations|id="profile-step"/);
+  assert.match(html, /<span class="step-label">Details<\/span>/);
+  assert.match(html, /<span class="step-label">Verify<\/span>/);
   assert.match(html, /href="\/exams" class="btn btn-primary btn-lg">Choose your examination/);
   assert.match(html, /href="\/dashboard" class="btn btn-outline btn-lg">Go to Dashboard/);
+  assert.match(html, /Create your account, verify your email and choose an examination to begin timed practice/);
 });
 
 
