@@ -79,9 +79,10 @@ test('resumable passage insert and terminal checkpoint are committed in one D1 b
   const end = source.indexOf("app.get('/api/admin/passages/import-batches/:batchId'", start);
   const route = source.slice(start, end);
   assert.match(route, /lease_until = datetime\('now', '\+5 minutes'\)/);
-  assert.match(route, /INSERT INTO passages[\s\S]+SELECT[\s\S]+status = 'processing'/);
+  assert.match(route, /INSERT INTO passages[\s\S]+SELECT[\s\S]+lease_token = \?/);
   assert.match(route, /const results = await db\.batch\(\[insertStatement, checkpointStatement\]\)/);
   assert.match(route, /status = 'imported'[\s\S]+passage_id = \(SELECT id FROM passages/);
+  assert.match(route, /lease_token = NULL/);
   assert.match(route, /status = 'failed'/);
 });
 
