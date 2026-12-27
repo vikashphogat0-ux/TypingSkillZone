@@ -7,7 +7,7 @@ function render(profile,payload){
  const grid=$('#mock-grid');grid.replaceChildren();
  const items=payload.passages||[];$('#mock-count').textContent=items.length+' available passage(s)';
  $('#mock-profile-summary').textContent=profile.exam_name+' · '+profile.profile_language+' · '+profile.profile_keyboard+' · '+profile.duration_minutes+' minutes · '+profile.passing_wpm+' WPM required';
- if(!items.length){const empty=document.createElement('div');empty.className='student-empty';const h=document.createElement('h3');h.textContent='No published passages yet';const p=document.createElement('p');p.textContent='Your administrator has not published any passages for this examination profile.';const a=document.createElement('a');a.className='btn btn-outline btn-sm';a.href='/practice';a.textContent='Choose another profile';empty.append(h,p,a);grid.append(empty);return;}
+ if(!items.length){const empty=document.createElement('div');empty.className='student-empty';const h=document.createElement('h3');h.textContent='No published passages yet';const p=document.createElement('p');p.textContent='Your administrator has not published any passages for this examination profile.';const a=document.createElement('a');a.className='btn btn-outline btn-sm';a.href='/exams';a.textContent='Choose another examination';empty.append(h,p,a);grid.append(empty);return;}
  items.forEach(p=>{
   const card=document.createElement('article');card.className='student-card';
   const top=document.createElement('div');top.className='student-card-top';
@@ -29,7 +29,7 @@ async function load(profileId){
 async function init(){
  const data=await api('/api/student/profiles');profiles=(data.profiles||[]).filter(x=>x.status==='active');
  const select=$('#mock-profile-select');select.replaceChildren();
- if(!profiles.length){select.add(new Option('No active profile',''));show('Create an examination profile before starting a mock test.');$('#mock-grid').replaceChildren();return;}
+ if(!profiles.length){select.add(new Option('No active profile',''));show('No examination profile is linked to this account yet. Choose an examination from the catalogue to open its passage library; the profile is prepared automatically.');$('#mock-grid').replaceChildren();return;}
  profiles.forEach(p=>select.add(new Option(p.exam_name+' · '+p.language,p.id)));
  const requested=new URLSearchParams(location.search).get('profileId');
  const selected=profiles.find(p=>String(p.id)===requested)||profiles[0];select.value=String(selected.id);await load(selected.id);
