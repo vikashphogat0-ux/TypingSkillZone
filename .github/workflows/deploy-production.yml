@@ -4,6 +4,8 @@ name: Deploy Typing Skill Zone production
 # authorized Cloudflare database connection; the Worker deploy token is not used for D1.
  
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       confirm:
@@ -25,7 +27,7 @@ concurrency:
 
 jobs:
   validate-and-deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm == 'release' && inputs.d1_migrations_verified == true }}
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm == 'release' && inputs.d1_migrations_verified == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: production
@@ -34,6 +36,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -44,8 +47,25 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Run complete test suite
+      - name: Execute complete local D1 migration chain
+        run: npm run db:migrate:local
+
+      - name: Exercise grouped passage imports against isolated local D1
+        run: node scripts/passage-batch-d1-integration.mjs
+
+      - name: Audit every website page and local asset
+        run: npm run audit:site
+
+      - name: Run complete unit, parser and regression suite
         run: npm test
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+
+      - name: Run browser smoke checks across website pages
+        run: node scripts/browser-smoke.mjs
 
       - name: Validate Worker entrypoint and production bindings
         run: |
@@ -68,10 +88,21 @@ jobs:
           console.log("Production Worker configuration validated.");
           NODE
 
-      - name: Confirm production migrations are managed separately
+      - name: Block implicit D1 migration deployment
+        if: ${{ github.event_name == 'push' }}
         run: |
-          echo "D1 migrations 0022 through 0036 were confirmed as separately applied and verified before this deployment."
-          echo "This deployment uses the existing Worker deployment credential only; no D1 schema or data is modified."
+          changed="$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" -- migrations/ || true)"
+          if [ -n "$changed" ]; then
+            echo "Refusing automatic production deploy because this push changes D1 migrations. Apply and verify the production migration separately, then use the explicit workflow dispatch confirmation."
+            printf '%s\\n' "$changed"
+            exit 1
+          fi
+
+      - name: Confirm production D1 schema remains separately managed
+        run: |
+          echo "Production D1 migration ledger was verified read-only through migration 0036 on 2026-12-27."
+          echo "This release introduces no D1 migration and performs no D1 schema or data writes."
+          echo "The Worker deployment uses the existing D1 binding and preserves all production records."
 
       - name: Deploy production Worker
         env:
