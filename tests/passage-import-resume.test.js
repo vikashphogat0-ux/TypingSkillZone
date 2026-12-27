@@ -78,3 +78,13 @@ test('expired import claims cannot overwrite or commit over a newer worker lease
   assert.match(route, /lease_token = \?/);
   assert.match(route, /WHERE batch_id = \? AND client_file_id = \? AND lease_token = \?/);
 });
+
+test('batch remains processing while any candidate is pending or actively leased', async () => {
+  const source = await read('../src/index.js');
+  const start = source.indexOf("app.post('/api/admin/passages/import-batch-resumable'");
+  const end = source.indexOf("app.get('/api/admin/passages/import-batches/:batchId'", start);
+  const route = source.slice(start, end);
+  assert.match(route, /status IN \('pending','processing'\).*AS active/);
+  assert.match(route, /Number\(checkpointState\?\.active \|\| 0\) > 0 \? 'processing'/);
+  assert.match(route, /Number\(checkpointState\?\.failed \|\| 0\) > 0 \? 'failed'/);
+});
