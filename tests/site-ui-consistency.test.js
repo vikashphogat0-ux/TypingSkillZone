@@ -158,3 +158,15 @@ test('public practice messaging consistently describes timed exam practice', () 
   assert.doesNotMatch(detail, /Start free practice/);
   assert.match(detail, /Start timed practice/);
 });
+
+
+test('public informational pages follow the direct timed-practice journey', () => {
+  const about = read('about.html');
+  const home = read('index.html');
+  assert.match(about, /From exam selection to your next result/);
+  assert.doesNotMatch(about, /Complete your profile|Practise or take a mock test/);
+  assert.match(about, /Choose a published passage/);
+  assert.match(about, /Start timed practice/);
+  assert.match(about, /return to the same passage library/);
+  assert.match(home, /home-button--dark" href="\/exams">Explore examinations/);
+});
