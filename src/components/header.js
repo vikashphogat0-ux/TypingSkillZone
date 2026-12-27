@@ -84,25 +84,41 @@
     setVisibility('[data-member]', false);
     setVisibility('[data-admin]', false);
   };
+  const notifyAccountState = (authenticated) => {
+    document.dispatchEvent(new CustomEvent('tsz-account-state', {
+      detail: { authenticated: Boolean(authenticated) }
+    }));
+  };
 
   if (!token) {
     applyGuestState();
+    notifyAccountState(false);
   } else {
     setVisibility('[data-guest]', false);
     setVisibility('[data-member]', true);
     setVisibility('[data-admin]', false);
-    fetch('/api/user/profile', { headers: { Authorization: 'Bearer ' + token } })
+    fetch('/api/user/profile', {
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      credentials: 'same-origin'
+    })
       .then(async response => {
-        if (!response.ok) throw new Error('Session expired');
+        if (response.status === 401 || response.status === 403) {
+          clearSession();
+          applyGuestState();
+          notifyAccountState(false);
+          return null;
+        }
+        if (!response.ok) return null;
         return response.json();
       })
       .then(data => {
+        if (!data) return;
         const adminRoles = ['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER'];
         if (adminRoles.includes(String(data.user?.role || '').toUpperCase())) setVisibility('[data-admin]', true);
+        notifyAccountState(true);
       })
       .catch(() => {
-        clearSession();
-        applyGuestState();
+        // A transient network failure must not sign the user out or hide valid session links.
       });
   }
 })();
