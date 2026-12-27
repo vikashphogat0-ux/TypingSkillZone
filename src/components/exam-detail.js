@@ -71,9 +71,17 @@ import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
   function renderTags(exam) {
     const container = $('#exam-tags');
     container.replaceChildren();
+    const language = String(exam.language || '').trim();
+    const keyboard = String(exam.keyboard || '').trim();
+    const normalizedLanguage = language.toLocaleLowerCase();
+    const normalizedKeyboard = keyboard.toLocaleLowerCase();
+    const keyboardRepeatsLanguage = Boolean(normalizedLanguage && (
+      normalizedKeyboard === normalizedLanguage ||
+      normalizedKeyboard.startsWith(normalizedLanguage + ' (layout not specified)')
+    ));
     [
-      exam.language ? String(exam.language) : null,
-      exam.keyboard ? String(exam.keyboard) : null,
+      language || null,
+      keyboard && !keyboardRepeatsLanguage ? keyboard : null,
       exam.passage_format ? formatLabel(exam.passage_format) : null
     ].filter(Boolean).forEach(value => {
       const tag = document.createElement('span');
@@ -172,6 +180,13 @@ import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
     setText('#exam-speed', speed);
     setText('#exam-accuracy', accuracy);
     setText('#exam-max-errors', maxErrors);
+    const dedicatedQualificationRules = Boolean(
+      ahc || aiims || delhiPoliceHcm || exam.up_police_typing_config || exam.native_exam_config
+    );
+    setText('#exam-accuracy-label', dedicatedQualificationRules ? 'Qualification gate' : 'Minimum accuracy');
+    setText('#exam-accuracy-help', dedicatedQualificationRules ? 'Configured qualification conditions' : 'Qualification threshold');
+    setText('#exam-max-errors-label', dedicatedQualificationRules ? 'Error scoring' : 'Maximum errors');
+    setText('#exam-max-errors-help', dedicatedQualificationRules ? 'Configured mistake and deduction method' : 'Configured error limit');
 
     renderTags(exam);
     renderPairs('#exam-language-details', [
