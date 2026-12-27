@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS passage_import_batches (
   created_by INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending','processing','completed','partial','failed','expired')),
-  expected_files INTEGER NOT NULL CHECK (expected_files BETWEEN 1 AND 500),
+  expected_files INTEGER NOT NULL CHECK (expected_files BETWEEN 1 AND 1000),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   expires_at TEXT NOT NULL,
