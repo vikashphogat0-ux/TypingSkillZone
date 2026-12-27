@@ -156,7 +156,33 @@ try {
       }
       if (pageErrors.length) failures.push(`${filename}: JavaScript errors: ${pageErrors.join(' | ')}`);
       if (resourceErrors.length) failures.push(`${filename}: local asset errors: ${resourceErrors.join(' | ')}`);
-      results.push({ page: filename, status: response?.status() ?? null, title });
+
+      // Reflow every root page at tablet and narrow-mobile widths. Internal table
+      // wrappers may scroll, but the document itself must never overflow sideways.
+      const responsiveWidths = [
+        { label: 'tablet', width: 768, height: 1024 },
+        { label: 'mobile', width: 390, height: 844 },
+        { label: 'small-mobile', width: 320, height: 720 }
+      ];
+      const responsiveResults = {};
+      for (const viewport of responsiveWidths) {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await page.waitForTimeout(35);
+        const layout = await page.evaluate(() => ({
+          viewportWidth: window.innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          viewportMeta: document.querySelector('meta[name="viewport"]')?.content || ''
+        }));
+        responsiveResults[viewport.label] = layout;
+        if (layout.documentWidth > viewport.width + 1 || layout.bodyWidth > viewport.width + 1) {
+          failures.push(`${filename}: ${viewport.label} layout overflows horizontally (viewport=${viewport.width}, document=${layout.documentWidth}, body=${layout.bodyWidth})`);
+        }
+        if (!/width=device-width/i.test(layout.viewportMeta)) {
+          failures.push(`${filename}: ${viewport.label} viewport meta is missing width=device-width`);
+        }
+      }
+      results.push({ page: filename, status: response?.status() ?? null, title, responsive: responsiveResults });
     } catch (error) {
       failures.push(`${filename}: ${error.message}`);
     } finally {
