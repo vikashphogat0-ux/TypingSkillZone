@@ -385,7 +385,8 @@ function updateQueue(){
   assignment.add(new Option('Assign profile…',''));
   exams.forEach(exam=>assignment.add(new Option(exam.name+' · '+exam.code,String(exam.id))));
   assignment.value=String(f.targetExamId||(f.profileMappingError?'':currentExam()?.id||''));
-  assignment.disabled=Boolean(f.error);
+  assignment.disabled=Boolean(f.error||activeBatchId);
+  assignment.title=activeBatchId?'Profile assignments are locked until this resumable batch finishes.':'';
   assignment.addEventListener('change',()=>{
    f.targetExamId=Number(assignment.value)||null;
    queue.filter(item=>item.sourceBatchId===f.sourceBatchId).forEach(item=>{item.targetExamId=f.targetExamId;});
@@ -400,6 +401,7 @@ function updateQueue(){
  });
 }
 async function queueFiles(fileList){
+ if(activeBatchId){msg('Finish or clear the current resumable batch before adding more source files.','warning');return;}
  let files=[...fileList];if(!files.length)return;
  const zipFiles=files.filter(file=>/\.zip$/i.test(file.name));
   let expandedBytes=0,archiveBytes=0;
@@ -551,6 +553,7 @@ async function savePassages(action='draft'){
    const examId=Number(item.targetExamId||meta.examId);
    const exam=exams.find(entry=>Number(entry.id)===examId);
    if(!exam){importRejected.push({index,filename:item.filename,error:'Assign this file to a valid examination profile.'});return;}
+   if(item.status==='Imported'||item.status==='Already imported')return;
    if(!groups.has(examId))groups.set(examId,{exam,items:[]});
    groups.get(examId).items.push({item,index});
   });
@@ -561,9 +564,12 @@ async function savePassages(action='draft'){
   candidates.forEach(item=>{if(!item.clientFileId)item.clientFileId=crypto.randomUUID();});
   if(!activeBatchId)activeBatchId=crypto.randomUUID();
   await persistPassageQueue();
-  const registeredCandidates=[...groups.entries()].flatMap(([examId,group])=>group.items.map(({item})=>({
-   clientFileId:item.clientFileId,examId,sourceFilename:item.filename||'manual-entry.txt',sourceSha256:item.sha256||undefined
-  })));
+  const registeredCandidates=candidates.map(item=>({
+   clientFileId:item.clientFileId,
+   examId:Number(item.targetExamId||meta.examId),
+   sourceFilename:item.filename||'manual-entry.txt',
+   sourceSha256:item.sha256||undefined
+  }));
   if(registeredCandidates.length){
    await api('/api/admin/passages/import-batches',{method:'POST',body:JSON.stringify({
     batchId:activeBatchId,expectedFiles:registeredCandidates.length,files:registeredCandidates
