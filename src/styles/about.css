@@ -136,3 +136,12 @@ body.about-page .about-preview-passage small,
 body.about-page .about-preview-input small,
 body.about-page .about-preview-foot { color: #66758B; }
 body.about-page .about-preview-heading > span { color: #234F96; }
+
+/* About page small labels and light-section accents meet normal-text contrast. */
+body.about-page .about-section .about-eyebrow { color: #0E56D9; }
+body.about-page .about-section-head > p,
+body.about-page .about-value-card p,
+body.about-page .about-process-list p,
+body.about-page .about-trust-mark small { color: #5E6C80; }
+body.about-page .about-value-icon { color: #0E56D9; }
+body.about-page .about-preview-foot > span:nth-child(2) { color: #66758B; }

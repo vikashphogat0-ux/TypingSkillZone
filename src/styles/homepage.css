@@ -1122,3 +1122,7 @@
 @media (max-width: 560px) {
   .home-page .home-exam-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Remaining homepage preview labels flagged by WCAG contrast checks. */
+.home-page .home-preview__demo { color: #425B7B; }
+.home-page .home-preview__footer > span:nth-child(2) { color: #66758B; }

@@ -321,3 +321,25 @@ test('core muted text color meets WCAG AA against the light site surface', () =>
   const contrast = 1.05 / (luminance + 0.05);
   assert.ok(contrast >= 4.5, 'muted text must retain at least 4.5:1 contrast on white');
 });
+
+
+test('minimal public and account footers keep a dark surface with matching light text', () => {
+  const shared = read('src/styles/site-system.css');
+  assert.match(shared, /body:not\(\.home-page\) footer\.site-footer\.minimal\s*\{[^}]*background:\s*#0B1426/i);
+  assert.match(shared, /body:not\(\.home-page\) footer\.site-footer\.minimal \.copyright,[\s\S]*?color:\s*#C8D3E3/i);
+  assert.match(shared, /body:not\(\.home-page\) footer\.site-footer\.minimal a\s*\{\s*color:\s*#DCE8FF/i);
+});
+
+test('homepage preview microcopy and about light-section labels use AA-safe foreground colors', () => {
+  const home = read('src/styles/homepage.css');
+  const about = read('src/styles/about.css');
+  assert.match(home, /\.home-page \.home-preview__demo\s*\{\s*color:\s*#425B7B/i);
+  assert.match(home, /\.home-page \.home-preview__footer > span:nth-child\(2\)\s*\{\s*color:\s*#66758B/i);
+  assert.match(about, /body\.about-page \.about-section \.about-eyebrow\s*\{\s*color:\s*#0E56D9/i);
+  assert.match(about, /body\.about-page \.about-value-card p,[\s\S]*?color:\s*#5E6C80/i);
+});
+
+test('all exam profiles receive a contrast-safe dynamic breadcrumb label', () => {
+  const detail = read('src/styles/exam-detail.css');
+  assert.match(detail, /body\.exam-detail-page #exam-breadcrumb-name\s*\{\s*color:\s*#5E6C80/i);
+});

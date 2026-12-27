@@ -232,3 +232,6 @@ body.exam-detail-page .exam-detail-info-card > div:nth-child(2) p,
 body.exam-detail-page .exam-detail-info-row dt,
 body.exam-detail-page .exam-detail-config-note,
 body.exam-detail-page .exam-detail-notice p { color: #66758B; }
+
+/* Dynamic current-profile breadcrumb is rendered by ID; keep it readable on every exam page. */
+body.exam-detail-page #exam-breadcrumb-name { color: #5E6C80; }

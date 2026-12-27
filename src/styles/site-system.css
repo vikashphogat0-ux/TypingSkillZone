@@ -1803,3 +1803,15 @@ body:not(.home-page) .site-footer .site-brand__name span { color:#AFC8FF; }
   .analysis-report-summary-table { font-size:11px; }
   .result-detail-panel .student-panel-body { padding:12px; }
 }
+
+
+/* Minimal shared footer: dark surface and light text must remain a single contrast-safe pair. */
+body:not(.home-page) footer.site-footer.minimal {
+  color: #C8D3E3;
+  background: #0B1426;
+  border-top-color: rgba(255,255,255,.12);
+}
+body:not(.home-page) footer.site-footer.minimal .copyright,
+body:not(.home-page) footer.site-footer.minimal p { color: #C8D3E3; }
+body:not(.home-page) footer.site-footer.minimal a { color: #DCE8FF; }
+body:not(.home-page) footer.site-footer.minimal a:hover { color: #FFFFFF; }
