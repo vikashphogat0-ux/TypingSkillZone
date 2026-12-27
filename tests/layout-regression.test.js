@@ -120,3 +120,18 @@ test('admin mobile drawer exposes control state and traps focus until dismissed'
   assert.match(script, /!event\.shiftKey && document\.activeElement === last/);
   assert.match(script, /link\.addEventListener\('click', \(\) => closeSidebar\(false\)\)/);
 });
+
+
+test('legacy dashboard mobile drawer receives the same accessible focus behavior', () => {
+  const html = read('dashboard.html');
+  const script = read('src/components/dashboard.js');
+  assert.match(html, /id="mobile-menu-btn"[^>]*aria-expanded="false"/);
+  assert.match(script, /setAttribute\('aria-controls','sidebar'\)/);
+  assert.match(script, /setAttribute\('aria-label','Close menu'\)/);
+  assert.match(script, /setAttribute\('aria-label','Open menu'\)/);
+  assert.match(script, /dashboardSidebar\.querySelector\(dashboardFocusable\)\?\.focus\(\)/);
+  assert.match(script, /event\.key==='Escape'/);
+  assert.match(script, /event\.shiftKey&&document\.activeElement===first/);
+  assert.match(script, /!event\.shiftKey&&document\.activeElement===last/);
+  assert.match(script, /\.sidebar-nav a\)\.forEach\(link=>link\.addEventListener\('click',\(\)=>closeSidebar\(false\)\)/);
+});
