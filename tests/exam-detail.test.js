@@ -68,3 +68,23 @@ test('homepage communicates the five-step direct timed-practice journey without 
   const dashboard = await readProjectFile('dashboard.html');
   assert.doesNotMatch(dashboard, /Priya Sharma|id="completion-percentage">85%/);
 });
+
+
+test('exam detail metrics describe rule-based qualification and error scoring accurately', async () => {
+  const html = await readProjectFile('exam-detail.html');
+  const script = await readProjectFile('src/components/exam-detail.js');
+  for (const id of ['exam-accuracy-label','exam-accuracy-help','exam-max-errors-label','exam-max-errors-help']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(script, /dedicatedQualificationRules/);
+  assert.match(script, /Qualification gate/);
+  assert.match(script, /Error scoring/);
+  assert.match(script, /Configured mistake and deduction method/);
+});
+
+test('exam detail avoids repeating a language as an unconfigured keyboard tag', async () => {
+  const script = await readProjectFile('src/components/exam-detail.js');
+  assert.match(script, /keyboardRepeatsLanguage/);
+  assert.match(script, /normalizedKeyboard\.startsWith\(normalizedLanguage \+ ' \(layout not specified\)'\)/);
+  assert.match(script, /keyboard && !keyboardRepeatsLanguage/);
+});
