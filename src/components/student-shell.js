@@ -10,9 +10,14 @@ const showNotice=(text,kind='info')=>{const n=$('#student-notice');if(n){n.hidde
  catch(error){if(error.status===401||error.status===403){['tsz_authenticated','tsz_auth_token','tsz_user_name','tsz_user_email'].forEach(k=>{try{localStorage.removeItem(k);}catch{}});location.replace('/login?redirect='+encodeURIComponent(location.pathname+location.search));return;}showNotice(error.message,'error');}
 })();
 const path=location.pathname.replace(/\/$/,'')||'/dashboard';
+const canonicalPath=path.startsWith('/results/')?'/results':({
+ '/dashboard/results':'/results',
+ '/dashboard/analytics':'/analytics',
+ '/dashboard/profile':'/profile'
+}[path]||path);
 document.querySelectorAll('.student-nav a').forEach(link=>{
  const href=link.dataset.route;
- const active=href===path;
+ const active=href===canonicalPath;
  link.classList.toggle('active',active);
  if(active)link.setAttribute('aria-current','page');
  else link.removeAttribute('aria-current');
