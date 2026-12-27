@@ -21,7 +21,48 @@ function resolvePassageFont(language,choice='auto'){
  return /hindi|devanagari/i.test(String(language||''))?passageFontStacks['noto-sans-devanagari']:passageFontStacks['ibm-plex-mono'];
 }
 const MAX_SOURCE_FILES=20,MAX_PASSAGE_CANDIDATES=100,IMPORT_BATCH_SIZE=10;
-let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1,manifestMapping=null;
+let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1,manifestMapping=null,activeBatchId=null,queueHydrated=false,queueDbPromise=null;
+
+function openPassageQueueDb(){
+ if(!globalThis.indexedDB)return Promise.reject(new Error('IndexedDB is unavailable in this browser.'));
+ if(queueDbPromise)return queueDbPromise;
+ queueDbPromise=new Promise((resolve,reject)=>{
+  const request=indexedDB.open('typing-skill-zone-passage-studio',1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('queue'))db.createObjectStore('queue',{keyPath:'id'});};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('Could not open local passage queue storage.'));
+ });
+ return queueDbPromise;
+}
+async function persistPassageQueue(){
+ if(!queueHydrated)return;
+ const db=await openPassageQueueDb();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction('queue','readwrite');
+  tx.objectStore('queue').put({id:'active',batchId:activeBatchId,items:queue,updatedAt:new Date().toISOString()});
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not save the local passage queue.'));
+ });
+}
+async function restorePassageQueue(){
+ try{
+  const db=await openPassageQueueDb();
+  const record=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('queue','readonly'),request=tx.objectStore('queue').get('active');
+   request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);
+  });
+  if(record&&Array.isArray(record.items)){
+   queue=record.items;activeBatchId=record.batchId||null;
+   if(queue.length){const first=queue.findIndex(item=>!item.error);if(first>=0)activeIndex=first;}
+  }
+ }catch(error){msg('Local queue recovery is unavailable: '+error.message,'warning');}
+ queueHydrated=true;
+ if(activeIndex>=0)selectQueue(activeIndex);else updateQueue();
+}
+async function clearPersistedPassageQueue(){
+ activeBatchId=null;queue=[];
+ if(!queueHydrated)return;
+ try{const db=await openPassageQueueDb();await new Promise((resolve,reject)=>{const tx=db.transaction('queue','readwrite');tx.objectStore('queue').delete('active');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}catch(error){msg('Could not clear local queue storage: '+error.message,'warning');}
+}
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
 function applyProfileFontRule(){
@@ -320,6 +361,7 @@ function formatNow(){
  renderMetrics();renderPreview();msg((names[format()]||'Custom')+' format applied to Examination Text. Original Source is unchanged.','success');setStep(3);
 }
 function updateQueue(){
+ if(queueHydrated)persistPassageQueue().catch(error=>msg('Could not persist local queue: '+error.message,'warning'));
  const root=$('#upload-queue');root.replaceChildren();
  const sourceFiles=new Set(queue.map(item=>item.sourceBatchId||item.filename).filter(Boolean)).size;
  $('#queue-count').textContent=queue.length+' passage candidates · '+sourceFiles+' files';
@@ -401,7 +443,7 @@ async function queueFiles(fileList){
     const detected=detectFormat(itemText);
     const detectedTitle=String(segment.title||'').trim();
     const mapped=resolveArchiveProfile(file,manifestMapping,exams);
-    const item={filename:file.relativePath||file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:mapped.examId||(mapped.needsManualAssignment&&file.relativePath?null:Number(currentExam()?.id)||null),profileMappingError:mapped.mappingError||(mapped.needsManualAssignment&&file.relativePath?'Folder path has no exact active profile code; assign manually.':''),mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
+    const item={clientFileId:crypto.randomUUID(),filename:file.relativePath||file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:mapped.examId||(mapped.needsManualAssignment&&file.relativePath?null:Number(currentExam()?.id)||null),profileMappingError:mapped.mappingError||(mapped.needsManualAssignment&&file.relativePath?'Folder path has no exact active profile code; assign manually.':''),mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
     queue.push(item);
     if(activeIndex<0)selectQueue(queue.length-1);
    }
@@ -442,7 +484,7 @@ function clearEditor(clearMetadata=true){
  renderMetrics();renderPreview();
 }
 function newPassage(){
- queue=[];selected.clear();$('#passage-exam').disabled=false;clearEditor();refreshTitle();
+ activeBatchId=null;queue=[];selected.clear();$('#passage-exam').disabled=false;clearEditor();refreshTitle();
  updateQueue();busy('New workspace');msg('New passage workspace ready. Use the protected Original Source panel for manual entry.');setStep(1);
 }
 function sourceToggle(){
@@ -473,10 +515,10 @@ function metaPayload(){
 }
 function itemPayload(item){
  const titleMode=item.titleMode==='manual'?'manual':'auto';
- return {title:titleMode==='manual'?(item.title||$('#passage-title').value.trim()):undefined,titleMode,originalContent:item.sourceContent,
+ return {clientFileId:item.clientFileId,title:titleMode==='manual'?(item.title||$('#passage-title').value.trim()):undefined,titleMode,originalContent:item.sourceContent,
   content:item.examContent||applyFormatToText(item.sourceContent,item.format||format()),
   sourceFilename:item.filename||'manual-entry.txt',sourceMimeType:item.mimeType||'text/plain',
-  sourceSha256:item.sha256||undefined,sourceFormat:item.sourceFormat||'manual',
+  sourceSha256:item.sha256||undefined,sourceFormat:item.sourceFormat||'manual',clientFileId:item.clientFileId,
   format:item.format||format(),formatterConfig:item.config||config(),difficulty:item.difficulty||$('#passage-difficulty').value||'standard'};
 }
 async function savePassages(action='draft'){
@@ -500,7 +542,7 @@ async function savePassages(action='draft'){
   const queued=queue.slice();
   const candidates=queue.length
    ? queue.filter(item=>!item.error)
-   : [{filename:'manual-entry.txt',mimeType:'text/plain',sourceFormat:'manual',sourceContent:textSource(),examContent:examText(),title:$('#passage-title').value.trim(),titleMode:$('#passage-title-auto').checked?'auto':'manual',format:format(),config:config(),difficulty:$('#passage-difficulty').value}];
+   : [{clientFileId:crypto.randomUUID(),filename:'manual-entry.txt',mimeType:'text/plain',sourceFormat:'manual',sourceContent:textSource(),examContent:examText(),title:$('#passage-title').value.trim(),titleMode:$('#passage-title-auto').checked?'auto':'manual',format:format(),config:config(),difficulty:$('#passage-difficulty').value}];
   if(!candidates.length){msg('No valid passage candidates are ready. Resolve the extraction errors shown in the queue.','error');return;}
   const invalid=candidates.filter(item=>!item.sourceContent?.trim()||item.sourceContent.trim().length<40||(item.titleMode==='manual'&&!(item.title||$('#passage-title').value.trim())));
   if(invalid.length){msg('Resolve empty or invalid passage candidates. Each passage needs at least 40 source characters and its own title.','error');return;}
@@ -512,6 +554,15 @@ async function savePassages(action='draft'){
    if(!groups.has(examId))groups.set(examId,{exam,items:[]});
    groups.get(examId).items.push({item,index});
   });
+  if(!activeBatchId)activeBatchId=crypto.randomUUID();
+  const registeredCandidates=[...groups.entries()].flatMap(([examId,group])=>group.items.map(({item})=>({
+   clientFileId:item.clientFileId,examId,sourceFilename:item.filename||'manual-entry.txt',sourceSha256:item.sha256||undefined
+  })));
+  if(registeredCandidates.length){
+   await api('/api/admin/passages/import-batches',{method:'POST',body:JSON.stringify({
+    batchId:activeBatchId,expectedFiles:registeredCandidates.length,files:registeredCandidates
+   })});
+  }
   const profilePlans=[...groups.entries()].map(([examId,group])=>({
    examId,group,chunks:Array.from({length:Math.ceil(group.items.length/IMPORT_BATCH_SIZE)},(_,index)=>group.items.slice(index*IMPORT_BATCH_SIZE,(index+1)*IMPORT_BATCH_SIZE))
   }));
@@ -531,7 +582,7 @@ async function savePassages(action='draft'){
     const batch=roundGroups.slice(offset,offset+25);
     busy('Saving grouped passages · '+(++processed)+' of '+(rounds*Math.ceil(profilePlans.length/25))+' batch rounds');
     try{
-     const result=await api('/api/admin/passages/import-batch',{method:'POST',body:JSON.stringify({groups:batch.map(entry=>entry.payload)})});
+     const result=await api('/api/admin/passages/import-batch',{method:'POST',body:JSON.stringify({batchId:activeBatchId,groups:batch.map(entry=>entry.payload)})});
      const details=result.groups||[];
      batch.forEach((entry,index)=>{
       const detail=details[index]||{};
@@ -551,14 +602,14 @@ async function savePassages(action='draft'){
    }
   }
   const failedIndexes=new Set(importRejected.map(item=>Number(item.index)));
-  const failedCandidates=candidates.filter((item,index)=>failedIndexes.has(index)).map(item=>{
-   const globalIndex=candidates.indexOf(item);
-   const failure=importRejected.find(entry=>Number(entry.index)===globalIndex);
-   item.serverError=failure?.error||'Import failed; review this passage and retry.';
-   item.status='Needs review';
-   return item;
+  candidates.forEach((item,index)=>{
+   const failure=importRejected.find(entry=>Number(entry.index)===index);
+   item.serverError=failure?.error||'';
+   item.status=failure?'Needs review':(importSkipped.some(entry=>Number(entry.index)===index)?'Already imported':'Imported');
   });
-  queue=queue.length?[...queued.filter(item=>item.error),...failedCandidates]:failedCandidates;
+  const queueErrors=queued.filter(item=>item.error);
+  queue=importRejected.length?[...queueErrors,...candidates]:queueErrors;
+  if(!importRejected.length)activeBatchId=null;
   activeIndex=-1;
   if(queue.length){
    const firstValid=queue.findIndex(item=>!item.error);
@@ -773,7 +824,7 @@ function bind(){
  ['dragleave','drop'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('is-dragover');}));
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));
  $('#studio-open-upload').addEventListener('click',()=>input.click());
- $('#studio-new').addEventListener('click',()=>{queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
+ $('#studio-new').addEventListener('click',()=>{activeBatchId=null;queue=[];$('#passage-exam').disabled=false;clearEditor();updateQueue();msg('New passage workspace. Request source entry or upload files.');});
  $('#passage-exam').addEventListener('change',async()=>{
   $('#passage-language').value=currentExam()?.language||'';
  applyProfileFontRule();
@@ -825,7 +876,7 @@ function bind(){
 async function init(){
  if(!token){location.replace('/login?redirect='+encodeURIComponent('/admin/passages'));return;}
  bind();
- try{await loadExams();await Promise.all([loadLibrary(),loadGroups()]);updateQueue();setConfig(defaults);radio('continuous');renderPreview();validate();}
+ try{await loadExams();await restorePassageQueue();await Promise.all([loadLibrary(),loadGroups()]);updateQueue();setConfig(defaults);radio('continuous');renderPreview();validate();}
  catch(e){msg('Passage Studio could not initialise: '+e.message,'error');}
 }
 init();
