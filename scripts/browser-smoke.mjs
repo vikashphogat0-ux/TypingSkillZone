@@ -970,8 +970,8 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
   if (resetRequests.length) failures.push('reset-password.html: invalid form submitted a password-reset API request');
   await reset.close();
 
-  // End-to-end Passage Studio browser workflow: CSV manifest maps two uploaded sources
-  // to two distinct AIIMS profiles; draft save must submit one grouped API request.
+  // End-to-end Passage Studio browser workflow: select two profiles in one
+  // category, upload one source once, verify independent fan-out and draft save.
   const passageStudio = await browser.newPage();
   const studioErrors = [];
   const groupedRequests = [];
@@ -982,12 +982,12 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ success: true, user: { id: 1, name: 'Browser Smoke Admin', role: 'SUPER_ADMIN' } })
   }));
+  const studioProfiles = [
+    { id: 701, code: 'AIIMS_CRE_DEO_GRADE_A_EN', name: 'AIIMS CRE DEO Grade A', language: 'English', active: true, status: 'active', passage_format: 'paragraph', resolved_configuration: { aiims_cre_config: { passageFormats: ['paragraph', 'tabbed'] } } },
+    { id: 702, code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN', name: 'AIIMS CRE LDC UDC JAA SAA', language: 'English', active: true, status: 'active', passage_format: 'paragraph', resolved_configuration: { aiims_cre_config: { passageFormats: ['paragraph', 'tabbed'] } } }
+  ];
   await passageStudio.route('**/api/admin/exams', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ exams: [
-      { id: 701, code: 'AIIMS_CRE_DEO_GRADE_A_EN', name: 'AIIMS CRE DEO Grade A', language: 'English', active: true, status: 'active' },
-      { id: 702, code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN', name: 'AIIMS CRE LDC UDC JAA SAA', language: 'English', active: true, status: 'active' }
-    ] })
+    status: 200, contentType: 'application/json', body: JSON.stringify({ exams: studioProfiles })
   }));
   await passageStudio.route('**/api/admin/passages/next-number?*', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ nextNumber: 1 })
@@ -1008,22 +1008,16 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
     return route.fulfill({
       status: 201, contentType: 'application/json',
       body: JSON.stringify({
-        batchId: payload.batchId,
-        batchStatus: 'completed',
+        batchId: payload.batchId, batchStatus: 'completed',
         imported: (payload.groups || []).reduce((sum, group) => sum + (group.files || []).length, 0),
-        skipped: 0,
-        rejected: 0,
+        skipped: 0, rejected: 0,
         groups: (payload.groups || []).map((group, index) => ({
           examId: group.examId,
           passages: (group.files || []).map((file, fileIndex) => ({
-            id: 9000 + index * 100 + fileIndex,
-            exam_id: group.examId,
-            passage_number: fileIndex + 1,
-            title: file.title || 'Browser smoke passage',
-            status: 'draft'
+            id: 9000 + index * 100 + fileIndex, exam_id: group.examId,
+            passage_number: fileIndex + 1, title: file.title || 'Browser smoke passage', status: 'draft'
           })),
-          rejectedFiles: [],
-          skippedFiles: []
+          rejectedFiles: [], skippedFiles: []
         }))
       })
     });
@@ -1032,55 +1026,54 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
     publishRequests.push(route.request().url());
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }) });
   });
+  const selectBothStudioProfiles = async () => {
+    await passageStudio.locator('#passage-profile-categories summary').filter({ hasText: 'AIIMS CRE' }).click();
+    await passageStudio.locator('#passage-profile-categories input[value="701"]').check();
+    await passageStudio.locator('#passage-profile-categories input[value="702"]').check();
+  };
   await passageStudio.goto(`${baseURL}/admin-passages.html`, { waitUntil: 'load' });
-  await passageStudio.locator('#passage-exam option[value="701"]').waitFor({ state: 'attached', timeout: 10000 }).catch(async error => {
-    const diagnostics = await passageStudio.evaluate(() => ({
-      url: location.href,
-      selectorExists: Boolean(document.querySelector('#passage-exam')),
-      selectorOptions: [...(document.querySelector('#passage-exam')?.options || [])].map(option => ({ value: option.value, text: option.textContent })),
-      message: document.querySelector('#passage-message')?.textContent || '',
-      messageHidden: document.querySelector('#passage-message')?.hidden,
-      bodyText: document.body.innerText.slice(0, 1000)
-    }));
-    throw new Error('Passage Studio profile selector did not initialise: ' + JSON.stringify({ diagnostics, pageErrors: studioErrors, cause: error.message }));
-  });
+  await passageStudio.locator('#passage-profile-categories summary').waitFor({ state: 'visible', timeout: 10000 });
+  await selectBothStudioProfiles();
 
   const words = Array.from({ length: 720 }, (_, index) =>
     ['government', 'administration', 'education', 'technology', 'responsibility', 'development', 'citizenship', 'infrastructure', 'transparent', 'efficient'][index % 10]
   );
   const longPassage = Array.from({ length: 12 }, (_, paragraph) =>
     words.slice(paragraph * 60, (paragraph + 1) * 60).join(' ')
-  ).join('\n\n');
-  const sourceOne = { name: 'deo-grade-a.txt', mimeType: 'text/plain', buffer: Buffer.from(longPassage) };
-  const sourceTwo = { name: 'ldc-udc.txt', mimeType: 'text/plain', buffer: Buffer.from(longPassage.replace(/government/g, 'public-service')) };
-  await passageStudio.locator('#passage-manifest').setInputFiles({
-    name: 'profiles.csv', mimeType: 'text/csv',
-    buffer: Buffer.from('filename,profile_code\ndeo-grade-a.txt,AIIMS_CRE_DEO_GRADE_A_EN\nldc-udc.txt,AIIMS_CRE_LDC_UDC_JAA_SAA_EN\n')
-  });
-  await passageStudio.locator('#passage-files').setInputFiles([sourceOne, sourceTwo]);
+  ).join('\\n\\n');
+  const sourceOne = { name: 'shared-aiims-passage.txt', mimeType: 'text/plain', buffer: Buffer.from(longPassage) };
+  await passageStudio.locator('#passage-files').setInputFiles(sourceOne);
   await passageStudio.waitForFunction(() => document.querySelectorAll('#upload-queue .queue-file').length === 2, null, { timeout: 15000 });
-  const assignmentValues = await passageStudio.locator('.queue-profile-assignment').evaluateAll(nodes => nodes.map(node => node.value));
-  if (JSON.stringify(assignmentValues) !== JSON.stringify(['701', '702'])) {
-    failures.push('admin-passages.html: CSV manifest did not map each uploaded file to its exact configured profile (' + JSON.stringify(assignmentValues) + ')');
+  const assignedProfiles = await passageStudio.locator('.queue-profile-label').evaluateAll(nodes => nodes.map(node => node.textContent));
+  if (assignedProfiles.length !== 2 || !assignedProfiles.some(value => value.includes('AIIMS CRE DEO Grade A')) || !assignedProfiles.some(value => value.includes('AIIMS CRE LDC UDC JAA SAA'))) {
+    failures.push('admin-passages.html: one source upload did not create independent candidates for both selected destination profiles (' + JSON.stringify(assignedProfiles) + ')');
   }
+  const firstQueueItem = passageStudio.locator('.queue-file').first();
+  await firstQueueItem.locator('button', { hasText: 'Open' }).click();
+  const firstProfileId = await passageStudio.locator('#passage-exam').inputValue();
   await passageStudio.locator('.queue-file').nth(1).locator('button', { hasText: 'Open' }).click();
-  await passageStudio.locator('.queue-file').nth(0).locator('button', { hasText: 'Open' }).click();
+  const secondProfileId = await passageStudio.locator('#passage-exam').inputValue();
+  if (JSON.stringify([firstProfileId, secondProfileId].sort()) !== JSON.stringify(['701', '702'])) {
+    failures.push('admin-passages.html: profile-specific queue previews did not retain both destination IDs');
+  }
   await passageStudio.locator('#passage-save-draft').click();
   await passageStudio.waitForFunction(() => document.querySelector('#passage-message')?.textContent?.includes('saved as draft'), null, { timeout: 15000 }).catch(() => {});
   if (groupedRequests.length !== 1) {
-    failures.push('admin-passages.html: two-profile upload did not submit exactly one grouped import request (' + groupedRequests.length + ')');
+    failures.push('admin-passages.html: one-source multi-profile upload did not submit exactly one grouped import request (' + groupedRequests.length + ')');
   } else {
     const groups = groupedRequests[0].groups || [];
     const submittedIds = groups.map(group => Number(group.examId)).sort((a, b) => a - b);
-    if (JSON.stringify(submittedIds) !== JSON.stringify([701, 702])) failures.push('admin-passages.html: grouped import did not preserve both destination profile IDs (' + JSON.stringify(submittedIds) + ')');
-    if (groups.some(group => (group.files || []).length !== 1)) failures.push('admin-passages.html: grouped import did not preserve one source candidate per assigned profile');
-    if (groups.some(group => group.language !== 'English' || !group.formatterConfig || !group.format)) failures.push('admin-passages.html: grouped import omitted profile-specific language or formatter configuration');
+    if (JSON.stringify(submittedIds) !== JSON.stringify([701, 702])) failures.push('admin-passages.html: grouped import did not preserve both selected destination profile IDs (' + JSON.stringify(submittedIds) + ')');
+    if (groups.some(group => (group.files || []).length !== 1)) failures.push('admin-passages.html: one source candidate was not independently fanned out once per profile');
+    if (groups.some(group => group.language !== 'English' || !group.formatterConfig || group.format !== 'paragraph')) failures.push('admin-passages.html: grouped import omitted resolved profile-specific language, format or formatter configuration');
     if (groups.some(group => !(group.files?.[0]?.originalContent || '').includes('administration'))) failures.push('admin-passages.html: original extracted source content was not preserved in grouped payload');
   }
   if (publishRequests.length) failures.push('admin-passages.html: Save drafts unexpectedly invoked a publish endpoint');
-  // ZIP folder hierarchy is also an exact profile-mapping source.
+
+  // ZIP upload expands multiple source files once, then fans every candidate
+  // out to the already-selected profile set; archive folders do not assign profiles.
   await passageStudio.reload({ waitUntil: 'load' });
-  await passageStudio.locator('#passage-exam option[value="701"]').waitFor({ state: 'attached', timeout: 10000 });
+  await selectBothStudioProfiles();
   const crc32 = data => {
     let crc = 0xffffffff;
     for (const byte of data) {
@@ -1114,30 +1107,26 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
     end.writeUInt32LE(centralBytes.length, 12); end.writeUInt32LE(offset, 16);
     return Buffer.concat([...locals, centralBytes, end]);
   };
-  const zipText = words.join(' ').repeat(4);
   const zipBytes = makeStoredZip([
-    { path: 'AIIMS_CRE_DEO_GRADE_A_EN/deo.txt', body: zipText },
-    { path: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN/ldc.txt', body: zipText.replace(/government/g, 'public-service') }
+    { path: 'source-a/first.txt', body: longPassage },
+    { path: 'source-b/second.txt', body: longPassage.replace(/government/g, 'public-service') }
   ]);
   const beforeZipRequests = groupedRequests.length;
   await passageStudio.locator('#passage-files').setInputFiles({
-    name: 'multi-profile-passages.zip', mimeType: 'application/zip', buffer: zipBytes
+    name: 'multi-source.zip', mimeType: 'application/zip', buffer: zipBytes
   });
-  await passageStudio.waitForFunction(() => document.querySelectorAll('#upload-queue .queue-file').length === 2, null, { timeout: 15000 });
-  const zipAssignments = await passageStudio.locator('.queue-profile-assignment').evaluateAll(nodes => nodes.map(node => node.value));
-  if (JSON.stringify(zipAssignments) !== JSON.stringify(['701', '702'])) {
-    failures.push('admin-passages.html: ZIP folder names did not map both files to their exact profile IDs (' + JSON.stringify(zipAssignments) + ')');
-  }
-  await passageStudio.locator('.queue-file').nth(1).locator('button', { hasText: 'Open' }).click();
-  await passageStudio.locator('.queue-file').nth(0).locator('button', { hasText: 'Open' }).click();
+  await passageStudio.waitForFunction(() => document.querySelectorAll('#upload-queue .queue-file').length === 4, null, { timeout: 15000 });
   await passageStudio.locator('#passage-save-draft').click();
   await passageStudio.waitForFunction(() => document.querySelector('#passage-message')?.textContent?.includes('saved as draft'), null, { timeout: 15000 }).catch(() => {});
   if (groupedRequests.length !== beforeZipRequests + 1) {
-    failures.push('admin-passages.html: ZIP batch did not submit exactly one additional grouped import request');
+    failures.push('admin-passages.html: ZIP fan-out did not submit exactly one additional grouped import request');
   } else {
     const zipGroups = groupedRequests[groupedRequests.length - 1].groups || [];
     if (JSON.stringify(zipGroups.map(group => Number(group.examId)).sort((a, b) => a - b)) !== JSON.stringify([701, 702])) {
-      failures.push('admin-passages.html: ZIP grouped import did not preserve both folder destination profiles');
+      failures.push('admin-passages.html: ZIP grouped import did not preserve both selected destination profile IDs');
+    }
+    if (zipGroups.some(group => (group.files || []).length !== 2)) {
+      failures.push('admin-passages.html: each ZIP source was not fanned out to both selected profiles');
     }
   }
   if (studioErrors.length) failures.push('admin-passages.html: browser workflow JavaScript errors: ' + studioErrors.join(' | '));
