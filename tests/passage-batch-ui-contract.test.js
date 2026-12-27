@@ -70,7 +70,7 @@ test('Passage Studio persists candidate source and stable IDs in browser Indexed
 
 test('Passage Studio restores the local queue and reconciles server checkpoints after refresh', () => {
   assert.match(script, /async function restoreImportDraft\(\)/);
-  assert.match(script, /loadPassageImportDraft\(\)/);
+  assert.match(script, /loadPassageImportDraft\(draftOwnerId\)/);
   assert.match(script, /\/api\/admin\/passages\/import-batches\//);
   assert.match(script, /imported.*skipped.*includes\(saved\.status\)/);
   assert.match(script, /await restoreImportDraft\(\)/);
