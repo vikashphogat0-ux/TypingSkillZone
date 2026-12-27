@@ -1,20 +1,25 @@
-/* Shared exam-category cards on homepage and exam catalogue */
-.exam-category-list{display:flex;flex-direction:column;gap:22px}
-.exam-category{min-width:0;padding:22px;border:1px solid #E3E9F2;border-radius:18px;background:#fff;box-shadow:0 8px 26px rgba(16,28,53,.045)}
-.exam-category__header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px;padding-bottom:17px;border-bottom:1px solid #EDF1F6}
-.exam-category__identity{display:flex;min-width:0;align-items:center;gap:15px}
-.exam-category__logo{display:grid;width:64px;height:64px;flex:0 0 64px;place-items:center;padding:8px;border:1px solid #E4EAF2;border-radius:15px;background:#F8FAFD}
+/* Shared, collapsed-by-default exam category accordion on homepage and catalogue */
+.exam-category-list{display:flex;flex-direction:column;gap:14px}
+.exam-category{min-width:0;overflow:hidden;border:1px solid #E3E9F2;border-radius:17px;background:#fff;box-shadow:0 5px 18px rgba(16,28,53,.04);transition:border-color .18s ease,box-shadow .18s ease}
+.exam-category:hover,.exam-category.is-expanded{border-color:#C8D8EF;box-shadow:0 8px 24px rgba(16,28,53,.065)}
+.exam-category__toggle{display:flex;width:100%;min-height:92px;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;border:0;background:#fff;color:#17243B;text-align:left;cursor:pointer}
+.exam-category__toggle:hover{background:#F8FAFE}
+.exam-category__toggle:focus-visible{outline:3px solid rgba(23,105,255,.35);outline-offset:-3px}
+.exam-category__identity{display:flex;min-width:0;align-items:center;gap:16px}
+.exam-category__logo{display:grid;width:60px;height:60px;flex:0 0 60px;place-items:center;padding:7px;border:1px solid #E4EAF2;border-radius:14px;background:#F8FAFD}
 .exam-category__logo img{width:100%;height:100%;object-fit:contain}
 .exam-category__logo--multi{display:grid;grid-template-columns:repeat(2,1fr);gap:3px;padding:6px}
-.exam-category__eyebrow{display:block;margin-bottom:4px;color:#1769FF;font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
-.exam-category__identity h2{margin:0;color:#17243B;font-size:clamp(17px,2vw,21px);line-height:1.25}
-.exam-category__identity p{margin:5px 0 0;color:#53647D;font-size:13px;line-height:1.5}
-.exam-category__count{flex:0 0 auto;padding:7px 11px;border:1px solid #DCE6F5;border-radius:999px;color:#345477;background:#F3F7FD;font-size:11px;font-weight:700;white-space:nowrap}
-.exam-category__profiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.exam-profile-card{display:flex!important;min-width:0;min-height:126px;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:13px!important;padding:14px!important;border:1px solid #E2E8F0!important;border-radius:14px!important;color:#17243B!important;background:#fff!important;text-align:left!important;box-shadow:0 2px 8px rgba(16,43,78,.025)!important;text-decoration:none!important;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease!important}
+.exam-category__name{display:block;min-width:0;color:#17243B;font-size:clamp(16px,2vw,20px);font-weight:750;line-height:1.25}
+.exam-category__trailing{display:flex;flex:0 0 auto;align-items:center;gap:14px}
+.exam-category__count{padding:7px 11px;border:1px solid #DCE6F5;border-radius:999px;color:#345477;background:#F3F7FD;font-size:11px;font-weight:700;white-space:nowrap}
+.exam-category__chevron{width:11px;height:11px;border-right:2px solid #526985;border-bottom:2px solid #526985;transform:rotate(45deg) translateY(-3px);transition:transform .18s ease}
+.exam-category.is-expanded .exam-category__chevron{transform:rotate(225deg) translate(-2px,-1px)}
+.exam-category__profiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 20px 20px}
+.exam-category__profiles[hidden]{display:none}
+.exam-profile-card{display:flex!important;min-width:0;min-height:112px;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:13px!important;padding:13px!important;border:1px solid #E2E8F0!important;border-radius:13px!important;color:#17243B!important;background:#fff!important;text-align:left!important;box-shadow:0 2px 8px rgba(16,43,78,.025)!important;text-decoration:none!important;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease!important}
 .exam-profile-card::after{height:2px!important;background:#1769FF!important}
 .exam-profile-card:hover{transform:translateY(-2px)!important;border-color:#AFC8F5!important;box-shadow:0 10px 24px rgba(16,43,78,.085)!important}
-.exam-profile-card .exam-tile__icon{display:grid;width:58px;height:58px;flex:0 0 58px;place-items:center;overflow:hidden;border:1px solid #E4EAF2;border-radius:13px;background:#F8FAFD}
+.exam-profile-card .exam-tile__icon{display:grid;width:54px;height:54px;flex:0 0 54px;place-items:center;overflow:hidden;border:1px solid #E4EAF2;border-radius:12px;background:#F8FAFD}
 .exam-profile-card .exam-tile__icon img{width:100%;height:100%;padding:6px;object-fit:contain}
 .exam-profile-card .exam-tile__icon--multi{display:grid;grid-template-columns:repeat(2,1fr);gap:2px;padding:4px}
 .exam-profile-card__content{display:flex;min-width:0;flex:1;flex-direction:column;align-items:flex-start;gap:5px}
@@ -23,12 +28,8 @@
 .exam-profile-card .exam-tile__language{display:inline-flex;min-height:21px;align-items:center;margin:0;padding:2px 8px;border:1px solid #DCE8FA;border-radius:999px;color:#1555B5;background:#EFF5FF;font-size:10px;font-weight:700}
 .exam-profile-card__facts{display:flex;flex-wrap:wrap;gap:5px 10px;color:#53647D;font-size:10px;font-weight:600}
 .exam-profile-card__arrow{flex:0 0 auto;color:#7D91AB;font-size:17px}
-.exam-category__more{display:inline-flex;align-items:center;gap:7px;margin-top:16px;color:#1769FF;font-size:12px;font-weight:700;text-decoration:none}
-.category-filters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 17px}
-.category-filter{min-height:34px;padding:0 13px;border:1px solid #DCE4EF;border-radius:999px;color:#53647D;background:#fff;font:600 11px "IBM Plex Sans",sans-serif;cursor:pointer}
-.category-filter.is-active{border-color:#1769FF;color:#fff;background:#1769FF}
-.category-filter:focus-visible,.exam-profile-card:focus-visible{outline:3px solid rgba(23,105,255,.28);outline-offset:3px}
+.exam-profile-card:focus-visible{outline:3px solid rgba(23,105,255,.28);outline-offset:3px}
 @media(max-width:1050px){.exam-category__profiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:680px){.exam-category{padding:15px;border-radius:15px}.exam-category__header{align-items:flex-start;gap:10px}.exam-category__logo{width:52px;height:52px;flex-basis:52px;padding:6px}.exam-category__identity{gap:10px}.exam-category__identity p{font-size:12px}.exam-category__count{padding:6px 8px;font-size:10px}.exam-category__profiles{grid-template-columns:minmax(0,1fr);gap:9px}.exam-profile-card{min-height:106px;padding:12px!important}.exam-profile-card .exam-tile__icon{width:52px;height:52px;flex-basis:52px}}
-@media(max-width:380px){.exam-category{padding:12px}.exam-category__header{flex-direction:column}.exam-profile-card .exam-tile__name{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.exam-profile-card{transition:none!important}}
+@media(max-width:680px){.exam-category__toggle{min-height:78px;gap:10px;padding:12px 14px}.exam-category__identity{gap:11px}.exam-category__logo{width:50px;height:50px;flex-basis:50px;padding:6px}.exam-category__trailing{gap:10px}.exam-category__count{padding:6px 8px;font-size:10px}.exam-category__profiles{grid-template-columns:minmax(0,1fr);gap:9px;padding:0 12px 13px}.exam-profile-card{min-height:100px;padding:11px!important}.exam-profile-card .exam-tile__icon{width:48px;height:48px;flex-basis:48px}}
+@media(max-width:380px){.exam-category__toggle{padding:11px 10px}.exam-category__identity{gap:9px}.exam-category__logo{width:44px;height:44px;flex-basis:44px}.exam-category__name{font-size:15px}.exam-category__trailing{gap:8px}.exam-category__count{padding:5px 7px;font-size:9px}}
+@media(prefers-reduced-motion:reduce){.exam-category,.exam-category__chevron,.exam-profile-card{transition:none!important}}

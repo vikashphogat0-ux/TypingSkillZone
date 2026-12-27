@@ -55,12 +55,14 @@
   const empty = document.getElementById('exams-empty'), emptyTitle = document.getElementById('exams-empty-title');
   const emptyMessage = document.getElementById('exams-empty-message'), reset = document.getElementById('reset-exam-filters');
   let profiles = [], language = 'all', selected = new URLSearchParams(location.search).get('category') || 'all', term = '';
+  const expanded = new Set();
   const norm = v => String(v ?? '').trim().toLowerCase();
   const setActive = (selector, key, value) => document.querySelectorAll(selector).forEach(b => {
     const active = b.dataset[key] === value;
     b.classList.toggle('is-active', active); b.setAttribute('aria-pressed', String(active));
   });
   function render() {
+    expanded.clear();
     const q = norm(term), shown = profiles.filter(p => {
       const k = category(p), n = norm(p.name || p.code), c = norm(p.code), l = norm(p.language), cl = norm(cats[k]?.[0]);
       return (!q || n.includes(q) || c.includes(q) || l.includes(q) || cl.includes(q)) &&
@@ -69,12 +71,11 @@
     const groups = new Map(order.map(k => [k, []]));
     shown.forEach(p => groups.get(category(p))?.push(p));
     target.innerHTML = order.filter(k => groups.get(k).length).map(k =>
-      '<section class="exam-category" role="listitem" data-category="' + k + '" id="category-' + k + '" aria-labelledby="category-title-' + k + '">' +
-      '<header class="exam-category__header"><div class="exam-category__identity">' + categoryLogo(k) +
-      '<div><span class="exam-category__eyebrow">' + esc(cats[k][0]) + '</span><h2 id="category-title-' + k + '">' + esc(cats[k][1]) +
-      '</h2><p>' + esc(cats[k][3]) + '</p></div></div><span class="exam-category__count">' + groups.get(k).length + ' profiles</span></header>' +
-      '<div class="exam-category__profiles" role="list">' + groups.get(k).map(p => profileCard(p, k)).join('') + '</div>' +
-      '<a class="exam-category__more" href="/exams?category=' + k + '#category-' + k + '">View ' + esc(cats[k][0]) + ' examinations <span aria-hidden="true">&rarr;</span></a></section>'
+      '<section class="exam-category' + (expanded.has(k) ? ' is-expanded' : '') + '" role="listitem" data-category="' + k + '" id="category-' + k + '">' +
+      '<button class="exam-category__toggle" type="button" aria-expanded="' + String(expanded.has(k)) + '" aria-controls="profiles-' + k + '" aria-label="' + esc(cats[k][0]) + ', ' + groups.get(k).length + ' exam profiles, ' + (expanded.has(k) ? 'collapse' : 'expand') + '">' +
+      '<span class="exam-category__identity">' + categoryLogo(k) + '<span class="exam-category__name"><strong>' + esc(cats[k][0]) + '</strong></span></span>' +
+      '<span class="exam-category__trailing"><span class="exam-category__count">' + groups.get(k).length + ' exams</span><span class="exam-category__chevron" aria-hidden="true"></span></span></button>' +
+      '<div class="exam-category__profiles" id="profiles-' + k + '" role="list" ' + (expanded.has(k) ? '' : 'hidden') + '>' + groups.get(k).map(p => profileCard(p, k)).join('') + '</div></section>'
     ).join('');
     target.hidden = !shown.length;
     if (count) count.textContent = shown.length === profiles.length ? profiles.length + ' active profiles' : shown.length + ' of ' + profiles.length + ' profiles';
@@ -88,6 +89,27 @@
     }
     if (grid) grid.setAttribute('aria-busy', 'false');
   }
+  target.addEventListener('click', event => {
+    const button = event.target.closest('.exam-category__toggle');
+    if (!button || !target.contains(button)) return;
+    const section = button.closest('.exam-category');
+    const key = section?.dataset.category;
+    if (!key) return;
+    const panel = section.querySelector('.exam-category__profiles');
+    const opening = button.getAttribute('aria-expanded') !== 'true';
+    expanded.clear();
+    if (opening) expanded.add(key);
+    target.querySelectorAll('.exam-category').forEach(item => {
+      const itemKey = item.dataset.category;
+      const isOpen = opening && itemKey === key;
+      const toggle = item.querySelector('.exam-category__toggle');
+      const content = item.querySelector('.exam-category__profiles');
+      toggle.setAttribute('aria-expanded', String(isOpen));
+      toggle.setAttribute('aria-label', cats[itemKey][0] + ', ' + content.querySelectorAll('.exam-profile-card').length + ' exam profiles, ' + (isOpen ? 'collapse' : 'expand'));
+      content.hidden = !isOpen;
+      item.classList.toggle('is-expanded', isOpen);
+    });
+  });
   function makeFilters() {
     if (langs) {
       const values = [...new Set(profiles.map(p => String(p.language || '').trim()).filter(Boolean))].sort();

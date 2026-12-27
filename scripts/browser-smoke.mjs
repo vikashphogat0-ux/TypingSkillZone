@@ -528,30 +528,48 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
   catalogue.on('pageerror', error => catalogueErrors.push(error.message));
   await catalogue.goto(`${baseURL}/exams.html`, { waitUntil: 'load' });
   await catalogue.waitForFunction(() => document.querySelector('#exams-count')?.textContent === '3 active profiles', null, { timeout: 5000 });
-  if (await catalogue.locator('#exam-grid .exam-tile').count() !== 3) failures.push('exams.html: active profile catalogue did not render all API profiles');
+  const categoryButtons = catalogue.locator('#exam-grid .exam-category__toggle');
+  if (await categoryButtons.count() !== 3) failures.push('exams.html: active profile catalogue did not render all API categories');
+  if (await catalogue.locator('#exam-grid .exam-profile-card:visible').count() !== 0
+    || await catalogue.locator('#exam-grid .exam-category__toggle[aria-expanded="false"]').count() !== 3) {
+    failures.push('exams.html: profile cards should remain collapsed until a category is clicked');
+  }
+  await catalogue.locator('#category-ssc .exam-category__toggle').click();
+  if (await catalogue.locator('#category-ssc .exam-profile-card:visible').count() !== 1
+    || await catalogue.locator('#category-ssc .exam-category__toggle').getAttribute('aria-expanded') !== 'true') {
+    failures.push('exams.html: clicking a category did not expand only its own profile list');
+  }
   await catalogue.locator('#exam-search').fill('Railway');
-  if (await catalogue.locator('#exam-grid .exam-tile').count() !== 1
-    || !(await catalogue.locator('#exams-count').textContent()).includes('1 of 3')) {
-    failures.push('exams.html: search did not filter profile names and update the result count');
+  if (await catalogue.locator('#exam-grid .exam-category').count() !== 1
+    || !(await catalogue.locator('#exams-count').textContent()).includes('1 of 3')
+    || await catalogue.locator('#exam-grid .exam-profile-card:visible').count() !== 0) {
+    failures.push('exams.html: search did not filter categories while keeping profile lists collapsed');
+  }
+  await catalogue.locator('#category-railway .exam-category__toggle').click();
+  if (await catalogue.locator('#category-railway .exam-profile-card:visible').count() !== 1) {
+    failures.push('exams.html: searched category could not be expanded to reveal its matching profile');
   }
   await catalogue.locator('#exam-search').fill('');
   await catalogue.locator('#language-filters [data-language="hindi"]').click();
-  if (await catalogue.locator('#exam-grid .exam-tile').count() !== 1
-    || await catalogue.locator('#language-filters [data-language="hindi"]').getAttribute('aria-pressed') !== 'true') {
-    failures.push('exams.html: language filter did not restrict profiles and expose its selected state');
+  if (await catalogue.locator('#exam-grid .exam-category').count() !== 1
+    || await catalogue.locator('#language-filters [data-language="hindi"]').getAttribute('aria-pressed') !== 'true'
+    || await catalogue.locator('#exam-grid .exam-profile-card:visible').count() !== 0) {
+    failures.push('exams.html: language filter did not restrict categories while keeping profile lists collapsed');
   }
   await catalogue.locator('#exam-search').fill('SSC');
-  if (await catalogue.locator('#exam-grid .exam-tile').count() !== 0
+  if (await catalogue.locator('#exam-grid .exam-category').count() !== 0
     || await catalogue.locator('#exams-empty').isHidden()) {
     failures.push('exams.html: combined search and language filters did not expose the empty state');
   }
   await catalogue.locator('#reset-exam-filters').click();
-  if (await catalogue.locator('#exam-grid .exam-tile').count() !== 3
+  if (await catalogue.locator('#exam-grid .exam-category').count() !== 3
     || await catalogue.locator('#exam-search').inputValue() !== ''
-    || await catalogue.locator('#language-filters [data-language="all"]').getAttribute('aria-pressed') !== 'true') {
-    failures.push('exams.html: clear-filters control did not restore the complete catalogue and selected state');
+    || await catalogue.locator('#language-filters [data-language="all"]').getAttribute('aria-pressed') !== 'true'
+    || await catalogue.locator('#exam-grid .exam-profile-card:visible').count() !== 0) {
+    failures.push('exams.html: clear-filters control did not restore the collapsed category overview');
   }
-  const unsafeProfile = catalogue.locator('#exam-grid .exam-tile').filter({ hasText: '<img src=x onerror=alert(1)>' });
+  await catalogue.locator('#category-other .exam-category__toggle').click();
+  const unsafeProfile = catalogue.locator('#exam-grid .exam-profile-card').filter({ hasText: '<img src=x onerror=alert(1)>' });
   const unsafeName = await unsafeProfile.locator('.exam-tile__name').textContent();
   if (await unsafeProfile.count() !== 1 || unsafeName !== '<img src=x onerror=alert(1)>' || await unsafeProfile.locator('img[onerror], img[src="x"]').count() !== 0) {
     failures.push('exams.html: profile names were not rendered as escaped text');
