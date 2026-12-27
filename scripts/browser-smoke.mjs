@@ -921,8 +921,10 @@ if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected on
   if (JSON.stringify(assignmentValues) !== JSON.stringify(['701', '702'])) {
     failures.push('admin-passages.html: CSV manifest did not map each uploaded file to its exact configured profile (' + JSON.stringify(assignmentValues) + ')');
   }
+  await passageStudio.locator('.queue-file').nth(1).locator('button', { hasText: 'Open' }).click();
+  await passageStudio.locator('.queue-file').nth(0).locator('button', { hasText: 'Open' }).click();
   await passageStudio.locator('#passage-save-draft').click();
-  await passageStudio.waitForFunction(() => document.querySelector('#studio-message')?.textContent?.includes('saved as draft'), null, { timeout: 15000 }).catch(() => {});
+  await passageStudio.waitForFunction(() => document.querySelector('#passage-message')?.textContent?.includes('saved as draft'), null, { timeout: 15000 }).catch(() => {});
   if (groupedRequests.length !== 1) {
     failures.push('admin-passages.html: two-profile upload did not submit exactly one grouped import request (' + groupedRequests.length + ')');
   } else {
