@@ -76,7 +76,8 @@
   })();
 
   // The shared header validates the token once and broadcasts authoritative account state.
-  setAccountNavigation(Boolean(authToken));
+  const headerAccountState = document.getElementById('header-container')?.dataset.accountAuthenticated;
+  setAccountNavigation(headerAccountState === undefined ? Boolean(authToken) : headerAccountState === 'true');
   document.addEventListener('tsz-account-state', (event) => {
     setAccountNavigation(Boolean(event.detail?.authenticated));
   });
