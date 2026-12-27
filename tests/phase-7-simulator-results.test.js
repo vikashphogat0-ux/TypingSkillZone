@@ -71,3 +71,16 @@ test('final transcript comparison still renders word-level errors for profiles t
   assert.doesNotMatch(renderer, /showErrorsLive|wordHighlightingEnabled/);
   assert.match(renderer, /entry\.status==='correct'\?'correct':entry\.status==='partial'\?'partial':'error'/);
 });
+
+
+test('profiles that hide live errors still reveal the final submitted error count', async () => {
+  const engine = await read('src/components/typing-test-engine.js');
+  const configStart = engine.indexOf('function applyExamConfiguration');
+  const configEnd = engine.indexOf('function applyTypingMode', configStart);
+  const config = engine.slice(configStart, configEnd);
+  const updateStart = engine.indexOf('function updateStats');
+  const updateEnd = engine.indexOf('async function startTimer', updateStart);
+  const update = engine.slice(updateStart, updateEnd);
+  assert.doesNotMatch(config, /elements\.errors\.closest\('\.stat-item'\)[\s\S]*?hidden=true/);
+  assert.match(update, /state\.status!=='finished'\)return;[\s\S]*?elements\.errors\.textContent=String\(result\.errorCount\)/);
+});
