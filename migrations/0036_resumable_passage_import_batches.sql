@@ -1,0 +1,40 @@
+-- Durable checkpoints for resumable Passage Studio imports.
+-- Source bytes remain in browser IndexedDB; D1 stores bounded metadata and outcomes.
+CREATE TABLE IF NOT EXISTS passage_import_batches (
+  batch_id TEXT PRIMARY KEY,
+  created_by INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending','processing','completed','partial','failed','expired')),
+  expected_files INTEGER NOT NULL DEFAULT 0 CHECK (expected_files BETWEEN 0 AND 500),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  expires_at TEXT NOT NULL,
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_passage_import_batches_owner_updated
+  ON passage_import_batches(created_by, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_passage_import_batches_expiry
+  ON passage_import_batches(expires_at, status);
+
+CREATE TABLE IF NOT EXISTS passage_import_batch_files (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  batch_id TEXT NOT NULL,
+  client_file_id TEXT NOT NULL,
+  exam_id INTEGER,
+  source_filename TEXT NOT NULL,
+  source_sha256 TEXT,
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending','imported','skipped','failed')),
+  passage_id INTEGER,
+  error_message TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (batch_id) REFERENCES passage_import_batches(batch_id) ON DELETE CASCADE,
+  FOREIGN KEY (exam_id) REFERENCES examinations(id) ON DELETE SET NULL,
+  FOREIGN KEY (passage_id) REFERENCES passages(id) ON DELETE SET NULL,
+  UNIQUE (batch_id, client_file_id)
+);
+CREATE INDEX IF NOT EXISTS idx_passage_import_batch_files_status
+  ON passage_import_batch_files(batch_id, status, id);
+CREATE INDEX IF NOT EXISTS idx_passage_import_batch_files_passage
+  ON passage_import_batch_files(passage_id);
