@@ -48,7 +48,8 @@ const open=()=>{
 };
 menu?.setAttribute('aria-controls','student-sidebar');
 syncSidebarAccessibility();
-window.addEventListener('resize',syncSidebarAccessibility,{passive:true});
+const handleSidebarResize=()=>{if(!window.matchMedia?.('(max-width:780px)').matches&&isMenuOpen())close(false);else syncSidebarAccessibility();};
+window.addEventListener('resize',handleSidebarResize,{passive:true});
 menu?.addEventListener('click',()=>isMenuOpen()?close():open());
 overlay?.addEventListener('click',()=>close());
 document.addEventListener('keydown',event=>{
