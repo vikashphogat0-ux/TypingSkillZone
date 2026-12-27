@@ -31,3 +31,21 @@ test('detailed result report returns to the passage library, not the generic exa
   assert.match(controller, /passagesLink\.href='\/passages\?examCode='/);
   assert.match(controller, /retake\.href='\/test\/'/);
 });
+
+
+test('active typing hides all performance metrics until the final result is ready', async () => {
+  const engine = await read('src/components/typing-test-engine.js');
+  const html = await read('test.html');
+  assert.match(html, /id="test-stats"[^>]*hidden/);
+  assert.match(engine, /testStats:\$\('test-stats'\)/);
+  assert.match(engine, /function applyTypingMode\(\)[\s\S]*?elements\.testStats\)elements\.testStats\.hidden=true/);
+  assert.match(engine, /if\(state\.status!=='finished'\)return;[\s\S]*?elements\.testStats\)elements\.testStats\.hidden=false/);
+  assert.match(engine, /Gross WPM/);
+  assert.match(engine, /final-net-wpm/);
+});
+
+test('active typing suppresses correctness highlighting and live error status for every exam profile', async () => {
+  const engine = await read('src/components/typing-test-engine.js');
+  assert.match(engine, /function updatePassageWordStates\(\)[\s\S]*?if\(state\.status!=='finished'\)[\s\S]*?elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=true[\s\S]*?return;/);
+  assert.match(engine, /Never expose live correctness or error feedback during an active attempt/);
+});
