@@ -1658,6 +1658,7 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
       for (const [fileIndex, file] of group.files.entries()) {
         const clientFileId = file.clientFileId;
         const sourceHash = file.sourceSha256?.toLowerCase() || null;
+        let claimed = false;
         try {
           await db.prepare(
             "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256) VALUES (?, ?, ?, ?, ?)"
@@ -1683,6 +1684,7 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
             ).bind(batchId, clientFileId).first();
             throw new Error(checkpoint?.status === 'processing' ? 'This candidate is currently being imported by another request. Retry after a short wait.' : 'This candidate cannot be claimed for import.');
           }
+          claimed = true;
 
           if (sourceHash) {
             const existing = await db.prepare(
@@ -1752,9 +1754,11 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
           ).bind(insertedPassageId).first();
           created.push(passage);
         } catch (error) {
-          await db.prepare(
-            "UPDATE passage_import_batch_files SET status = 'failed', error_message = ?, lease_until = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND status IN ('pending','processing','failed')"
-          ).bind(String(error?.message || 'Import failed').slice(0, 500), batchId, clientFileId).run();
+          if (claimed) {
+            await db.prepare(
+              "UPDATE passage_import_batch_files SET status = 'failed', error_message = ?, lease_until = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND status = 'processing'"
+            ).bind(String(error?.message || 'Import failed').slice(0, 500), batchId, clientFileId).run();
+          }
           rejected.push({ index: fileIndex, filename: file.sourceFilename, error: String(error?.message || 'Import failed') });
         }
       }
