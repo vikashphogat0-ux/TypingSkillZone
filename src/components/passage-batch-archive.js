@@ -124,7 +124,7 @@ export async function extractPassageZip(file, options = {}) {
     if (uncompressedSize > 8 * 1024 * 1024) throw new Error('ZIP entry exceeds the 10 MB per-file limit: ' + name);
     expandedBytes += uncompressedSize;
     if (expandedBytes > PASSAGE_ARCHIVE_LIMITS.expandedBytes) throw new Error('Expanded ZIP contents exceed 200 MB.');
-    if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50) {
+    if (localOffset + 30 > directoryStart || view.getUint32(localOffset, true) !== 0x04034b50) {
       throw new Error('ZIP local file header is invalid.');
     }
     const localFlags = view.getUint16(localOffset + 6, true);
@@ -135,7 +135,7 @@ export async function extractPassageZip(file, options = {}) {
     if (localFlags !== flags || localMethod !== method || localName !== name) throw new Error('ZIP local and central directory metadata do not match.');
     const start = localOffset + 30 + localNameLength + localExtraLength;
     const end = start + compressedSize;
-    if (end > bytes.length) throw new Error('ZIP entry data is truncated.');
+    if (end > directoryStart || end < start) throw new Error('ZIP entry data is truncated or overlaps the central directory.');
     const compressed = bytes.slice(start, end);
     let content;
     if (method === 0) content = compressed;
