@@ -48,7 +48,11 @@
   };
   openButton?.setAttribute('aria-controls', 'admin-sidebar');
   syncSidebarAccessibility();
-  window.addEventListener('resize', syncSidebarAccessibility, { passive: true });
+  const handleSidebarResize = () => {
+    if (!window.matchMedia?.('(max-width:850px)').matches && isSidebarOpen()) closeSidebar(false);
+    else syncSidebarAccessibility();
+  };
+  window.addEventListener('resize', handleSidebarResize, { passive: true });
   openButton?.addEventListener('click', () => isSidebarOpen() ? closeSidebar() : openSidebar());
   overlay?.addEventListener('click', () => closeSidebar());
   document.addEventListener('keydown', event => {
