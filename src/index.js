@@ -1633,10 +1633,9 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
   const data = c.req.valid('json');
   const userId = Number(c.get('user').userId);
   const batchId = data.batchId;
-  const requestedCount = data.groups.reduce((sum, group) => sum + group.files.length, 0);
   await db.prepare(
-    "INSERT OR IGNORE INTO passage_import_batches (batch_id, created_by, expected_files, expires_at) VALUES (?, ?, ?, datetime('now', '+7 days'))"
-  ).bind(batchId, userId, requestedCount).run();
+    "INSERT OR IGNORE INTO passage_import_batches (batch_id, created_by, expected_files, expires_at) VALUES (?, ?, 0, datetime('now', '+7 days'))"
+  ).bind(batchId, userId).run();
   const ownedBatch = await db.prepare(
     'SELECT batch_id, status FROM passage_import_batches WHERE batch_id = ? AND created_by = ?'
   ).bind(batchId, userId).first();
@@ -1660,9 +1659,14 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
         const sourceHash = file.sourceSha256?.toLowerCase() || null;
         let claimed = false;
         try {
-          await db.prepare(
+          const registration = await db.prepare(
             "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256) VALUES (?, ?, ?, ?, ?)"
           ).bind(batchId, clientFileId, group.examId, file.sourceFilename, sourceHash).run();
+          if (Number(registration.meta?.changes || 0) === 1) {
+            await db.prepare(
+              'UPDATE passage_import_batches SET expected_files = expected_files + 1, updated_at = datetime(\'now\') WHERE batch_id = ? AND created_by = ?'
+            ).bind(batchId, userId).run();
+          }
           let checkpoint = await db.prepare(
             'SELECT f.*, p.passage_number FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = ? AND f.client_file_id = ?'
           ).bind(batchId, clientFileId).first();
