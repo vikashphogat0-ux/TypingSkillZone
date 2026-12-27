@@ -25,17 +25,25 @@ function parseObject(value, label) {
 
 function profileFormatter(profile) {
   const root = parseObject(profile.profile_configuration ?? profile.profileConfiguration, 'Profile configuration');
+  const resolved = parseObject(profile.resolved_configuration ?? profile.resolvedConfiguration, 'Resolved profile configuration');
+  const native = parseObject(resolved.native_exam_config, 'Native profile configuration');
+  const aiims = parseObject(resolved.aiims_cre_config, 'AIIMS CRE profile configuration');
+  const ahc = parseObject(resolved.ahc_typing_config, 'AHC profile configuration');
+  const delhi = parseObject(resolved.delhi_police_hcm_config, 'Delhi Police HCM profile configuration');
+  const upPolice = parseObject(resolved.up_police_typing_config, 'UP Police profile configuration');
   const formatter = root.passageFormatter ?? root.passage_formatter ?? root.passageStudio?.formatter ?? {};
   const nested = parseObject(formatter, 'Passage formatter configuration');
+  const profileRules = [native, aiims, ahc, delhi, upPolice].find(rule => Array.isArray(rule.passageFormats) && rule.passageFormats.length) || {};
   const allowed = Array.isArray(nested.allowedFormats) && nested.allowedFormats.length
     ? nested.allowedFormats.map(value => String(value).toLowerCase())
-    : null;
-  const format = String(nested.format ?? nested.defaultFormat ?? profile.passage_format ?? profile.passageFormat ?? 'continuous').toLowerCase();
-  if (allowed && !allowed.includes(format)) {
-    throw new Error('The configured default passage format is not allowed for profile ' + (profile.code || profile.name || profile.id) + '.');
-  }
+    : Array.isArray(profileRules.passageFormats) && profileRules.passageFormats.length
+      ? profileRules.passageFormats.map(value => String(value).toLowerCase())
+      : null;
+  const requestedFormat = String(nested.format ?? nested.defaultFormat ?? profile.passage_format ?? profile.passageFormat ?? 'continuous').toLowerCase();
+  const format = allowed && !allowed.includes(requestedFormat) ? allowed[0] : requestedFormat;
   const formatterConfig = parseObject(nested.formatterConfig ?? nested.config ?? {}, 'Formatter settings');
-  if (nested.fontFamily != null && formatterConfig.fontFamily == null) formatterConfig.fontFamily = nested.fontFamily;
+  const resolvedFont = nested.fontFamily ?? profileRules.defaultFontFamily ?? (String(profile.language || '').toLowerCase() === 'hindi' ? 'mangal' : null);
+  if (resolvedFont != null && formatterConfig.fontFamily == null) formatterConfig.fontFamily = resolvedFont;
   return { format, formatterConfig, allowedFormats: allowed };
 }
 

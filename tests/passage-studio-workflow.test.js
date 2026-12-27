@@ -70,3 +70,17 @@ test('profile formatter uses extracted passage body while retaining original sou
   assert.equal(result.groups[0].items[0].passageText, 'PASSAGE BODY');
   assert.equal(result.groups[0].items[0].examContent, 'PASSAGE BODY');
 });
+
+
+test('resolved exam-profile rules constrain the default format and font before fan-out', () => {
+  const profiles = [{
+    id: 9, name: 'AIIMS CRE English', code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN', language: 'English',
+    status: 'active', passage_format: 'continuous',
+    resolved_configuration: { aiims_cre_config: { passageFormats: ['paragraph', 'tabbed'] } }
+  }];
+  const result = fanOutPassageCandidates([{ sourceContent: 'A clean passage body with enough content for formatter testing.', passageText: 'A clean passage body with enough content for formatter testing.' }], profiles, [9], { idFactory: () => 'aiims-id' });
+  assert.equal(result.groups[0].items[0].format, 'paragraph');
+  const hindiProfiles = [{ id: 10, name: 'Hindi profile', code: 'AIIMS_CRE_TEST_HI', language: 'Hindi', status: 'active', resolved_configuration: { aiims_cre_config: { passageFormats: ['paragraph'] } } }];
+  const hindi = fanOutPassageCandidates([{ sourceContent: 'यह हिंदी अभ्यास के लिए पर्याप्त लंबा अनुच्छेद है।', passageText: 'यह हिंदी अभ्यास के लिए पर्याप्त लंबा अनुच्छेद है।' }], hindiProfiles, [10], { idFactory: () => 'hindi-id' });
+  assert.equal(hindi.groups[0].items[0].config.fontFamily, 'mangal');
+});
