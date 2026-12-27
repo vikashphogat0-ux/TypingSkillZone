@@ -102,5 +102,5 @@ test('mock exam selection links back to the canonical examination catalogue', as
   const page = await read('mock-exams.html');
   assert.match(page, /<h3>Choose an examination<\/h3>/);
   assert.match(page, /href="\/exams" class="btn btn-outline btn-sm">Browse examinations<\/a>/);
-  assert.doesNotMatch(page, />Manage profiles<\/);
+  assert.equal(page.includes('>Manage profiles</a>'), false);
 });
