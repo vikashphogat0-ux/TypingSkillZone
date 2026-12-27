@@ -33,15 +33,12 @@
     if (event.key === 'Escape') closeMenu();
   });
 
-  const setAccountNavigation = ({ authenticated, admin = false }) => {
+  const setAccountNavigation = (authenticated) => {
     document.querySelectorAll('[data-guest]').forEach((element) => {
       element.hidden = authenticated;
     });
     document.querySelectorAll('[data-member]').forEach((element) => {
       element.hidden = !authenticated;
-    });
-    document.querySelectorAll('[data-admin]').forEach((element) => {
-      element.hidden = !authenticated || !admin;
     });
 
     const primaryCta = document.querySelector('[data-home-primary-cta]');
@@ -65,7 +62,7 @@
     try { return localStorage.getItem('tsz_auth_token'); } catch { return null; }
   })();
 
-  setAccountNavigation({ authenticated: Boolean(authToken) });
+  setAccountNavigation(Boolean(authToken));
 
   if (authToken) {
     fetch('/api/user/profile', {
@@ -75,18 +72,12 @@
       .then(async (response) => {
         if (response.status === 401 || response.status === 403) {
           clearExpiredSession();
-          setAccountNavigation({ authenticated: false });
+          setAccountNavigation(false);
           return null;
         }
         if (!response.ok) return null;
-        const payload = await response.json().catch(() => ({}));
-        const role = String(payload.user?.role || '').toUpperCase();
-        const adminRoles = [
-          'SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER',
-          'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER'
-        ];
-        setAccountNavigation({ authenticated: true, admin: adminRoles.includes(role) });
-        return payload;
+        await response.json().catch(() => ({}));
+        setAccountNavigation(true);
       })
       .catch(() => {
         // Keep the token-based member navigation during transient network failures.
