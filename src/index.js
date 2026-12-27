@@ -1494,6 +1494,84 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
   return c.json({ success: rejected.length === 0, imported: created.length, rejected, passages: created }, rejected.length ? 207 : 201);
 });
 
+
+app.post('/api/admin/passages/import-batches', authMiddleware, adminMiddleware, zValidator('json', passageImportBatchCreateSchema), async (c) => {
+  const db = c.get('db');
+  const userId = Number(c.get('user').userId);
+  const { batchId, expectedFiles, files } = c.req.valid('json');
+  await db.prepare(
+    "INSERT OR IGNORE INTO passage_import_batches (batch_id, created_by, status, expected_files, expires_at) VALUES (?, ?, 'pending', ?, datetime('now', '+7 days'))"
+  ).bind(batchId, userId, expectedFiles).run();
+
+  const batch = await db.prepare(
+    'SELECT batch_id, created_by, status, expected_files, expires_at FROM passage_import_batches WHERE batch_id = ?'
+  ).bind(batchId).first();
+  if (!batch || Number(batch.created_by) !== userId) return c.json({ error: 'Import batch not found.' }, 404);
+  if (Number(batch.expected_files) !== expectedFiles) return c.json({ error: 'Batch identifier is already registered with a different candidate count.' }, 409);
+  const expired = await db.prepare("SELECT datetime(?) <= datetime('now') AS expired").bind(batch.expires_at).first();
+  if (Number(expired?.expired) === 1 || batch.status === 'expired') return c.json({ error: 'This import batch has expired. Start a new batch.' }, 410);
+
+  for (let offset = 0; offset < files.length; offset += 25) {
+    const statements = files.slice(offset, offset + 25).map((file) => db.prepare(
+      "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256) VALUES (?, ?, ?, ?, ?)"
+    ).bind(batchId, file.clientFileId, file.examId, file.sourceFilename, file.sourceSha256?.toLowerCase() || null));
+    await db.batch(statements);
+  }
+
+  const registered = await db.prepare(
+    'SELECT client_file_id, exam_id, source_filename, source_sha256, status, passage_id, error_message FROM passage_import_batch_files WHERE batch_id = ? ORDER BY id'
+  ).bind(batchId).all();
+  const rows = registered.results || [];
+  if (rows.length !== expectedFiles) return c.json({ error: 'Batch registration is incomplete; retry with the same batch identifier.', registered: rows.length, expectedFiles }, 409);
+  const byId = new Map(rows.map((row) => [row.client_file_id, row]));
+  for (const file of files) {
+    const row = byId.get(file.clientFileId);
+    if (!row || Number(row.exam_id) !== file.examId || row.source_filename !== file.sourceFilename ||
+      String(row.source_sha256 || '') !== String(file.sourceSha256 || '').toLowerCase()) {
+      return c.json({ error: 'A candidate identifier is already registered with different source metadata.' }, 409);
+    }
+  }
+  return c.json({ success: true, batchId, status: batch.status, expectedFiles, files: rows }, 200);
+});
+
+app.get('/api/admin/passages/import-batches/:batchId', authMiddleware, adminMiddleware, async (c) => {
+  const db = c.get('db');
+  const userId = Number(c.get('user').userId);
+  const batchId = c.req.param('batchId');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(batchId)) {
+    return c.json({ error: 'Invalid import batch identifier.' }, 400);
+  }
+  const batch = await db.prepare(
+    'SELECT batch_id, status, expected_files, created_at, updated_at, expires_at FROM passage_import_batches WHERE batch_id = ? AND created_by = ?'
+  ).bind(batchId, userId).first();
+  if (!batch) return c.json({ error: 'Import batch not found.' }, 404);
+  const files = await db.prepare(
+    'SELECT client_file_id, exam_id, source_filename, source_sha256, status, passage_id, error_message, updated_at FROM passage_import_batch_files WHERE batch_id = ? ORDER BY id'
+  ).bind(batchId).all();
+  const rows = files.results || [];
+  const counts = rows.reduce((total, row) => {
+    total[row.status] = (total[row.status] || 0) + 1;
+    return total;
+  }, {});
+  return c.json({ success: true, batch, counts, files: rows });
+});
+
+
+const passageImportBatchCreateSchema = z.object({
+  batchId: z.string().uuid(),
+  expectedFiles: z.number().int().min(1).max(1000),
+  files: z.array(z.object({
+    clientFileId: z.string().uuid(),
+    examId: z.number().int().positive(),
+    sourceFilename: z.string().trim().min(1).max(255),
+    sourceSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional()
+  }).strict()).min(1).max(1000)
+}).strict().refine((data) => data.expectedFiles === data.files.length, {
+  message: 'Expected candidate count must match the registered candidate list.'
+}).refine((data) => new Set(data.files.map((file) => file.clientFileId)).size === data.files.length, {
+  message: 'Candidate identifiers must be unique within a batch.'
+});
+
 app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zValidator('json', passageBatchImportSchema), async (c) => {
   const db = c.get('db');
   const data = c.req.valid('json');
