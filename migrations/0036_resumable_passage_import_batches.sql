@@ -39,3 +39,19 @@ CREATE INDEX IF NOT EXISTS idx_passage_import_batch_files_status
   ON passage_import_batch_files(batch_id, status, id);
 CREATE INDEX IF NOT EXISTS idx_passage_import_batch_files_passage
   ON passage_import_batch_files(passage_id);
+
+-- Keep expected candidate counts correct under retries and concurrent requests.
+CREATE TRIGGER IF NOT EXISTS trg_passage_import_batch_files_limit
+BEFORE INSERT ON passage_import_batch_files
+WHEN (SELECT expected_files FROM passage_import_batches WHERE batch_id = NEW.batch_id) >= 500
+BEGIN
+  SELECT RAISE(ABORT, 'Import batch candidate limit of 500 exceeded.');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_passage_import_batch_files_count
+AFTER INSERT ON passage_import_batch_files
+BEGIN
+  UPDATE passage_import_batches
+  SET expected_files = expected_files + 1, updated_at = datetime('now')
+  WHERE batch_id = NEW.batch_id;
+END;
