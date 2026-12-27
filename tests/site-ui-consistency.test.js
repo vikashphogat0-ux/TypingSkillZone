@@ -285,3 +285,39 @@ test('all root HTML pages have descriptions and no retired profile-creation or f
     assert.doesNotMatch(html, /Complete your profile|Profile Setup|Start free practice|Free practice|Add a profile|Manage profiles/i, page + ' contains retired journey copy');
   }
 });
+
+
+test('dark page hero and CTA text outranks shared global heading and paragraph rules', () => {
+  const about = read('src/styles/about.css');
+  const catalogue = read('src/styles/exams-page.css');
+  const detail = read('src/styles/exam-detail.css');
+  assert.match(about, /body\.about-page \.about-hero h1\s*\{\s*color:\s*#FFFFFF/i);
+  assert.match(about, /body\.about-page \.about-bottom h2\s*\{\s*color:\s*#FFFFFF/i);
+  assert.match(catalogue, /body\.exams-page \.exams-heading h1\s*\{\s*color:\s*#FFFFFF/i);
+  assert.match(catalogue, /body\.exams-page \.catalogue-footer__group h2\s*\{\s*color:\s*#FFFFFF/i);
+  assert.match(detail, /body\.exam-detail-page \.exam-detail-next h2\s*\{\s*color:\s*#FFFFFF/i);
+  assert.match(detail, /body\.exam-detail-page \.exam-detail-next p\s*\{\s*color:\s*rgba\(255,255,255,\.88\)/i);
+});
+
+test('homepage exam grid responsive rules outrank the premium desktop grid selector', () => {
+  const home = read('src/styles/homepage.css');
+  assert.match(home, /@media\s*\(max-width:\s*860px\)[\s\S]*?\.home-page \.home-exam-grid\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(home, /@media\s*\(max-width:\s*560px\)[\s\S]*?\.home-page \.home-exam-grid\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*\}/);
+});
+
+test('catalogue loading placeholder conforms to its list semantics and busy state', () => {
+  const page = read('exams.html');
+  const script = read('src/components/exam-catalogue.js');
+  assert.match(page, /id="exam-grid"[^>]*role="list"[^>]*aria-busy="true"/);
+  assert.match(page, /class="exams-loading" role="listitem" aria-live="polite"/);
+  assert.match(script, /grid\.setAttribute\('aria-busy', 'false'\)/);
+});
+
+test('core muted text color meets WCAG AA against the light site surface', () => {
+  const hex = '#66758B';
+  const channel = (value) => { const c = parseInt(value, 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const rgb = hex.match(/[0-9a-f]{2}/gi).map(channel);
+  const luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  const contrast = 1.05 / (luminance + 0.05);
+  assert.ok(contrast >= 4.5, 'muted text must retain at least 4.5:1 contrast on white');
+});

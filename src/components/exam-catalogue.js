@@ -152,11 +152,13 @@
 
       // Keep the database/API display_order; do not introduce a second client-side ordering.
       createLanguageFilters();
+      grid.setAttribute('aria-busy', 'false');
       grid.innerHTML = '';
       renderProfiles();
     } catch (error) {
       console.error('Examination catalogue request failed:', error);
       count.textContent = 'Profiles unavailable';
+      grid.setAttribute('aria-busy', 'false');
       grid.innerHTML = '';
       grid.hidden = true;
       empty.hidden = false;

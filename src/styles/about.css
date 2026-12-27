@@ -120,3 +120,19 @@
   .about-trust > div:first-child > p,
   .about-bottom p { font-size: 14px; }
 }
+
+
+/* Keep light text intact on the dark branded hero and CTA despite shared type rules. */
+body.about-page .about-hero h1 { color: #FFFFFF; }
+body.about-page .about-hero p { color: rgba(255,255,255,.88); }
+body.about-page .about-hero .about-eyebrow,
+body.about-page .about-hero h1 em { color: #C7D9FF; }
+body.about-page .about-bottom h2 { color: #FFFFFF; }
+body.about-page .about-bottom p { color: rgba(255,255,255,.88); }
+body.about-page .about-bottom .about-eyebrow { color: #C7D9FF; }
+body.about-page .about-window-bar strong,
+body.about-page .about-preview-heading small,
+body.about-page .about-preview-passage small,
+body.about-page .about-preview-input small,
+body.about-page .about-preview-foot { color: #66758B; }
+body.about-page .about-preview-heading > span { color: #234F96; }

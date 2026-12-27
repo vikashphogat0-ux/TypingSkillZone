@@ -213,3 +213,22 @@
 @media (max-width: 620px) {
   .exam-detail-description { font-size: 14px; }
 }
+
+
+/* Exam detail contrast corrections for metadata and dark branded surfaces. */
+body.exam-detail-page .exam-detail-hero .exam-detail-description,
+body.exam-detail-page .exam-detail-hero .exam-detail-code { color: rgba(255,255,255,.88); }
+body.exam-detail-page .exam-detail-next h2 { color: #FFFFFF; }
+body.exam-detail-page .exam-detail-next p { color: rgba(255,255,255,.88); }
+body.exam-detail-page .exam-detail-next .exam-detail-eyebrow { color: #C7D9FF; }
+body.exam-detail-page .exam-detail-breadcrumb,
+body.exam-detail-page .exam-detail-breadcrumb span:last-child,
+body.exam-detail-page .exam-detail-panel-head small,
+body.exam-detail-page .exam-detail-hero-metric span,
+body.exam-detail-page .exam-detail-metric-label,
+body.exam-detail-page .exam-detail-metric-card small,
+body.exam-detail-page .exam-detail-optional-item span,
+body.exam-detail-page .exam-detail-info-card > div:nth-child(2) p,
+body.exam-detail-page .exam-detail-info-row dt,
+body.exam-detail-page .exam-detail-config-note,
+body.exam-detail-page .exam-detail-notice p { color: #66758B; }

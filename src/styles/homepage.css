@@ -1105,3 +1105,20 @@
   .home-faq-item summary { font-size: 14px; }
   .home-faq-item p { font-size: 14px; }
 }
+
+
+/* Accessibility and responsive corrections from the site-wide design audit. */
+.home-page .home-eyebrow,
+.home-page .home-kicker,
+.home-page .home-text-link { color: #0E56D9; }
+.home-page .home-preview__label,
+.home-page .home-preview__passage-head,
+.home-page .home-proof-item small { color: #66758B; }
+.home-page .home-footer__bottom { color: rgba(255,255,255,.76); }
+.home-page .home-footer__bottom a { color: #DCE8FF; }
+@media (max-width: 860px) {
+  .home-page .home-exam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .home-page .home-exam-grid { grid-template-columns: minmax(0, 1fr); }
+}
