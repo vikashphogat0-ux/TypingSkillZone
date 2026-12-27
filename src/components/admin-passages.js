@@ -1,4 +1,5 @@
 import { formatPassageText, splitSourceParagraphs } from './passage-formatting.js';
+import { extractPassageZip, parsePassageManifest, resolveArchiveProfile } from './passage-batch-archive.js';
 import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
 import { getAhcTypingProfile } from '../ahc-typing-config.js';
@@ -20,7 +21,7 @@ function resolvePassageFont(language,choice='auto'){
  return /hindi|devanagari/i.test(String(language||''))?passageFontStacks['noto-sans-devanagari']:passageFontStacks['ibm-plex-mono'];
 }
 const MAX_SOURCE_FILES=20,MAX_PASSAGE_CANDIDATES=100,IMPORT_BATCH_SIZE=10;
-let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1;
+let exams=[],passages=[],queue=[],activeIndex=-1,editing=null,sourceApproved=false,sourceReason='',selected=new Set(),assignPassageIds=[],targets=[],parser=null,nextNumberHint=1,manifestMapping=null;
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
 const currentExam=()=>exams.find(e=>String(e.id)===$('#passage-exam').value);
 function applyProfileFontRule(){
@@ -357,7 +358,18 @@ function updateQueue(){
  });
 }
 async function queueFiles(fileList){
- const files=[...fileList];if(!files.length)return;
+ let files=[...fileList];if(!files.length)return;
+ const zipFiles=files.filter(file=>/\\.zip$/i.test(file.name));
+ const ordinaryFiles=files.filter(file=>!/\\.zip$/i.test(file.name));
+ let expandedBytes=0;
+ for(const archive of zipFiles){
+  const expanded=await extractPassageZip(archive);expandedBytes+=expanded.expandedBytes;
+  files.push(...expanded.files);
+ }
+ files=files.filter(file=>!/\\.zip$/i.test(file.name));
+ if(files.length>500)throw new Error('A batch may contain at most 500 source files.');
+ if(expandedBytes>200*1024*1024)throw new Error('Expanded ZIP contents exceed 200 MB.');
+ if(!files.length)throw new Error('No supported source files were found in the selected ZIP archive(s).');
  const existingSources=new Set(queue.map(item=>item.sourceBatchId||item.filename).filter(Boolean));
  if(existingSources.size+files.length>MAX_SOURCE_FILES){msg('A bulk import can contain up to '+MAX_SOURCE_FILES+' source files at once. Save or clear the current queue first.','error');return;}
  const extract=await getParser();
@@ -386,7 +398,8 @@ async function queueFiles(fileList){
     }
     const detected=detectFormat(itemText);
     const detectedTitle=String(segment.title||'').trim();
-    const item={filename:file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:Number(currentExam()?.id)||null,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
+    const mapped=resolveArchiveProfile(file,manifestMapping,exams);
+    const item={filename:file.relativePath||file.name,sourceBatchId,segmentIndex,segmentCount:segments.length,size:file.size,targetExamId:mapped.examId||Number(currentExam()?.id)||null,profileMappingError:mapped.mappingError||'',mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,sourceContent:composedSource,structuredBlocks:blocks,titleMode:detectedTitle?'manual':'auto',title:detectedTitle,segmentLabel:detectedTitle,format:detected.format,config:{...defaults,fontFamily:'auto'},examContent:applyFormatToText(itemText,detected.format,defaults),csvMetadata:parsed.sourceFormat==='csv'?{sourcePassageNumber:segment.passageNumber,language:segment.language,script:segment.script,sourceReference:segment.sourceReference,rowNumber:segment.sourceRowNumber}:null,difficulty:'standard',sha256:digest,status:parsed.warnings?.length?'Review extraction warnings':'Extracted · review required',extractionWarnings:parsed.warnings||[]};
     queue.push(item);
     if(activeIndex<0)selectQueue(queue.length-1);
    }
@@ -752,6 +765,8 @@ function manualSourceReady(){
 function bind(){
  const input=$('#passage-files'),drop=$('#passage-dropzone');
  input.addEventListener('change',async()=>{try{await queueFiles(input.files);}catch(e){msg(e.message,'error');}input.value='';});
+ const manifestInput=$('#passage-manifest');
+ if(manifestInput)manifestInput.addEventListener('change',async()=>{try{const file=manifestInput.files?.[0];manifestMapping=file?parsePassageManifest(await file.text()):null;msg(manifestMapping?'CSV manifest loaded: '+manifestMapping.size+' exact file mapping(s).':'Manifest cleared.','success');}catch(error){manifestMapping=null;msg(error.message,'error');}manifestInput.value='';});
  ['dragenter','dragover'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add('is-dragover');}));
  ['dragleave','drop'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('is-dragover');}));
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));
