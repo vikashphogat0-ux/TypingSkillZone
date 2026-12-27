@@ -602,6 +602,14 @@ async function hashPasswordResetToken(token, secret) {
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+async function passageContentFingerprint(value) {
+  const digest = new Uint8Array(await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(String(value ?? ''))
+  ));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 function randomOpaqueToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   let binary = '';
@@ -1672,17 +1680,19 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
       for (const [fileIndex, file] of group.files.entries()) {
         const clientFileId = file.clientFileId;
         const sourceHash = file.sourceSha256?.toLowerCase() || null;
+        const contentFingerprint = await passageContentFingerprint(file.originalContent);
         let claimed = false;
         try {
           await db.prepare(
-            "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256) VALUES (?, ?, ?, ?, ?)"
-          ).bind(batchId, clientFileId, group.examId, file.sourceFilename, sourceHash).run();
+            "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256, content_fingerprint) VALUES (?, ?, ?, ?, ?, ?)"
+          ).bind(batchId, clientFileId, group.examId, file.sourceFilename, sourceHash, contentFingerprint).run();
           let checkpoint = await db.prepare(
             'SELECT f.*, p.passage_number FROM passage_import_batch_files f LEFT JOIN passages p ON p.id = f.passage_id WHERE f.batch_id = ? AND f.client_file_id = ?'
           ).bind(batchId, clientFileId).first();
           if (!checkpoint || Number(checkpoint.exam_id) !== Number(group.examId) ||
               checkpoint.source_filename !== file.sourceFilename ||
-              (checkpoint.source_sha256 || null) !== sourceHash) {
+              (checkpoint.source_sha256 || null) !== sourceHash ||
+              checkpoint.content_fingerprint !== contentFingerprint) {
             throw new Error('This candidate ID is already bound to different source metadata. Create a new import candidate.');
           }
           if (['imported', 'skipped'].includes(checkpoint.status) && checkpoint.passage_id) {
