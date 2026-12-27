@@ -1524,8 +1524,8 @@ app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zV
         try {
           if (file.sourceSha256) {
             const existing = await db.prepare(
-              'SELECT id, passage_number, title, status FROM passages WHERE exam_id = ? AND source_sha256 = ? LIMIT 1'
-            ).bind(group.examId, file.sourceSha256.toLowerCase()).first();
+              'SELECT id, passage_number, title, status FROM passages WHERE exam_id = ? AND source_sha256 = ? AND source_content = ? LIMIT 1'
+            ).bind(group.examId, file.sourceSha256.toLowerCase(), file.originalContent).first();
             if (existing) {
               skipped.push({ index: fileIndex, filename: file.sourceFilename, passageId: Number(existing.id), passageNumber: Number(existing.passage_number), reason: 'This source file was already imported into this profile.' });
               continue;
