@@ -51,7 +51,7 @@ test('mixed-language and inactive profile selections fail closed', () => {
 test('the 500 ceiling is applied to total profile-specific passage records', () => {
   assert.equal(PASSAGE_STUDIO_LIMITS.totalProfilePassages, 500);
   assert.throws(() => fanOutPassageCandidates(
-    Array.from({ length: 21 }, () => ({ sourceContent: 'A'.repeat(50) })),
+    Array.from({ length: 167 }, () => ({ sourceContent: 'A'.repeat(50) })),
     profiles, [11, 12, 13]
   ), /batch limit is 500/);
   const accepted = fanOutPassageCandidates(
