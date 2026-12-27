@@ -497,30 +497,41 @@ async function savePassages(action='draft'){
    if(!groups.has(examId))groups.set(examId,{exam,items:[]});
    groups.get(examId).items.push({item,index});
   });
+  const profilePlans=[...groups.entries()].map(([examId,group])=>({
+   examId,group,chunks:Array.from({length:Math.ceil(group.items.length/IMPORT_BATCH_SIZE)},(_,index)=>group.items.slice(index*IMPORT_BATCH_SIZE,(index+1)*IMPORT_BATCH_SIZE))
+  }));
+  const rounds=Math.max(0,...profilePlans.map(plan=>plan.chunks.length));
   let processed=0;
-  for(const [examId,group] of groups){
-   for(let offset=0;offset<group.items.length;offset+=IMPORT_BATCH_SIZE){
-    const chunk=group.items.slice(offset,offset+IMPORT_BATCH_SIZE);
-    const first=chunk[0].item;
-    const payloadGroup={examId,language:group.exam.language,month:meta.month,year:meta.year,
+  for(let round=0;round<rounds;round++){
+   const roundGroups=profilePlans.filter(plan=>plan.chunks[round]).map(plan=>{
+    const chunk=plan.chunks[round],first=chunk[0].item;
+    return {examId:plan.examId,group:plan.group,chunk,payload:{
+     examId:plan.examId,language:plan.group.exam.language,month:meta.month,year:meta.year,
      estimatedDurationSeconds:meta.estimatedDurationSeconds,format:first.format||format(),
      formatterConfig:first.config||config(),difficulty:first.difficulty||meta.difficulty,
-     files:chunk.map(({item})=>itemPayload(item))};
-    busy('Saving '+group.exam.name+' · '+(++processed)+' of '+groups.size+' profile groups');
+     files:chunk.map(({item})=>itemPayload(item))
+    }};
+   });
+   for(let offset=0;offset<roundGroups.length;offset+=25){
+    const batch=roundGroups.slice(offset,offset+25);
+    busy('Saving grouped passages · '+(++processed)+' of '+(rounds*Math.ceil(profilePlans.length/25))+' batch rounds');
     try{
-     const result=await api('/api/admin/passages/import-batch',{method:'POST',body:JSON.stringify({groups:[payloadGroup]})});
-     const detail=(result.groups||[])[0]||{};
-     saved.push(...(detail.passages||[]));
-     for(const entry of detail.rejectedFiles||[]){
-      const target=chunk[Number(entry.index)];
-      if(target)importRejected.push({index:target.index,filename:target.item.filename,error:entry.error||'Import failed'});
-     }
-     for(const entry of detail.skippedFiles||[]){
-      const target=chunk[Number(entry.index)];
-      if(target)importRejected.push({index:target.index,filename:target.item.filename,error:entry.reason||'Source already exists'});
-     }
+     const result=await api('/api/admin/passages/import-batch',{method:'POST',body:JSON.stringify({groups:batch.map(entry=>entry.payload)})});
+     const details=result.groups||[];
+     batch.forEach((entry,index)=>{
+      const detail=details[index]||{};
+      saved.push(...(detail.passages||[]));
+      for(const failure of detail.rejectedFiles||[]){
+       const target=entry.chunk[Number(failure.index)];
+       if(target)importRejected.push({index:target.index,filename:target.item.filename,error:failure.error||'Import failed'});
+      }
+      for(const skipped of detail.skippedFiles||[]){
+       const target=entry.chunk[Number(skipped.index)];
+       if(target)importRejected.push({index:target.index,filename:target.item.filename,error:skipped.reason||'Source already exists in this profile'});
+      }
+     });
     }catch(error){
-     chunk.forEach(({item,index})=>importRejected.push({index,filename:item.filename,error:error.message||'Profile batch failed'}));
+     batch.forEach(entry=>entry.chunk.forEach(({item,index})=>importRejected.push({index,filename:item.filename,error:error.message||'Profile batch failed'})));
     }
    }
   }
