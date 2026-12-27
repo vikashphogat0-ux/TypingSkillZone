@@ -392,7 +392,7 @@
   color: #53647D;
   font-size: 11px;
 }
-.home-preview__footer span:first-child { display: inline-flex; align-items: center; gap: 6px; color: #5f7188; font-weight: 600; }
+.home-preview__footer span:first-child { display: inline-flex; align-items: center; gap: 6px; color: #53647D; font-weight: 600; }
 .home-preview__footer i { width: 6px; height: 6px; border-radius: 50%; background: #1aaf73; }
 .home-visual-note {
   position: absolute;
