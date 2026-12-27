@@ -58,22 +58,22 @@ test('idempotent server skips are reported separately and removed from retry que
 });
 
 test('Passage Studio persists the candidate queue in IndexedDB and restores it after refresh', () => {
-  assert.match(source, /indexedDB\.open\('typing-skill-zone-passage-studio'/);
-  assert.match(source, /objectStore\('queue'\)\.put/);
-  assert.match(source, /async function restorePassageQueue/);
-  assert.match(source, /await restorePassageQueue\(\)/);
-  assert.match(source, /batchId:activeBatchId,items:queue/);
+  assert.match(script, /indexedDB\.open\('typing-skill-zone-passage-studio'/);
+  assert.match(script, /objectStore\('queue'\)\.put/);
+  assert.match(script, /async function restorePassageQueue/);
+  assert.match(script, /await restorePassageQueue\(\)/);
+  assert.match(script, /batchId:activeBatchId,items:queue/);
 });
 
 test('Passage Studio assigns stable candidate IDs and registers a resumable batch before import', () => {
-  assert.match(source, /clientFileId:crypto\.randomUUID\(\)/);
-  assert.match(source, /api\('\/api\/admin\/passages\/import-batches'/);
-  assert.match(source, /expectedFiles:registeredCandidates\.length/);
-  assert.match(source, /body:JSON\.stringify\(\{batchId:activeBatchId,groups:/);
-  assert.match(source, /clientFileId:item\.clientFileId/);
+  assert.match(script, /clientFileId:crypto\.randomUUID\(\)/);
+  assert.match(script, /api\('\/api\/admin\/passages\/import-batches'/);
+  assert.match(script, /expectedFiles:registeredCandidates\.length/);
+  assert.match(script, /body:JSON\.stringify\(\{batchId:activeBatchId,groups:/);
+  assert.match(script, /clientFileId:item\.clientFileId/);
 });
 
 test('partial resumable imports retain the full candidate queue for safe retries', () => {
-  assert.match(source, /queue=importRejected\.length\?\[\.\.\.queueErrors,\.\.\.candidates\]:queueErrors/);
-  assert.match(source, /if\(!importRejected\.length\)activeBatchId=null/);
+  assert.match(script, /queue=importRejected\.length\?\[\.\.\.queueErrors,\.\.\.candidates\]:queueErrors/);
+  assert.match(script, /if\(!importRejected\.length\)activeBatchId=null/);
 });
