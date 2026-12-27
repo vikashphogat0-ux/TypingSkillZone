@@ -133,5 +133,5 @@ test('legacy dashboard mobile drawer receives the same accessible focus behavior
   assert.match(script, /event\.key==='Escape'/);
   assert.match(script, /event\.shiftKey&&document\.activeElement===first/);
   assert.match(script, /!event\.shiftKey&&document\.activeElement===last/);
-  assert.match(script, /\.sidebar-nav a\)\.forEach\(link=>link\.addEventListener\('click',\(\)=>closeSidebar\(false\)\)/);
+  assert.match(script, /querySelectorAll\('\.sidebar-nav a'\)\.forEach\(link=>link\.addEventListener\('click',\(\)=>closeSidebar\(false\)\)/);
 });
