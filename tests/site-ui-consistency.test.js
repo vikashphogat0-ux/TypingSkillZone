@@ -302,7 +302,7 @@ test('dark page hero and CTA text outranks shared global heading and paragraph r
 test('homepage exam grid responsive rules outrank the premium desktop grid selector', () => {
   const home = read('src/styles/homepage.css');
   assert.match(home, /@media\s*\(max-width:\s*860px\)[\s\S]*?\.home-page \.home-exam-grid\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
-  assert.match(home, /@media\s*\(max-width:\s*560px\)[\s\S]*?\.home-page \.home-exam-grid\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*\}/);
+  assert.match(home, /@media\s*\(max-width:\s*560px\)[\s\S]*?\.home-page \.home-exam-grid\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*;?\s*\}/);
 });
 
 test('catalogue loading placeholder conforms to its list semantics and busy state', () => {
