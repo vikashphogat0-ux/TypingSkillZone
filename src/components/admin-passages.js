@@ -55,7 +55,7 @@ async function restorePassageQueue(){
   }
  }catch(error){msg('Local queue recovery is unavailable: '+error.message,'warning');}
  queueHydrated=true;
- const first=queue.findIndex(item=>!item.error);
+ const first=queue.findIndex(item=>!item.error&&item.status!=='Imported'&&item.status!=='Already imported');
  if(first>=0)selectQueue(first);else updateQueue();
 }
 async function clearPersistedPassageQueue(){
@@ -394,7 +394,7 @@ function updateQueue(){
    updateQueue();
   });
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
-  const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>selectQueue(i));
+  const open=document.createElement('button');open.type='button';open.textContent='Open';open.disabled=f.status==='Imported'||f.status==='Already imported';open.title=open.disabled?'This candidate is already saved. Edit it from the passage library.':'';open.addEventListener('click',()=>selectQueue(i));
   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove file');remove.disabled=Boolean(activeBatchId);remove.title=activeBatchId?'Candidates are locked until this resumable batch finishes.':'';
   remove.addEventListener('click',()=>{queue.splice(i,1);if(activeIndex>=queue.length)activeIndex=queue.length-1;if(activeIndex>=0)selectQueue(activeIndex);else clearEditor(false);updateQueue();});
   row.append(icon,main,assignment,state,open,remove);root.append(row);
@@ -624,7 +624,7 @@ async function savePassages(action='draft'){
   if(!importRejected.length)activeBatchId=null;
   activeIndex=-1;
   if(queue.length){
-   const firstValid=queue.findIndex(item=>!item.error);
+   const firstValid=queue.findIndex(item=>!item.error&&item.status!=='Imported'&&item.status!=='Already imported');
    if(firstValid>=0)selectQueue(firstValid);
    else clearEditor(false);
   }else{
