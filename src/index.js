@@ -1809,10 +1809,12 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
   const imported = allCreated.length;
   const rejected = groupResults.reduce((sum, group) => sum + group.rejected, 0);
   const skipped = groupResults.reduce((sum, group) => sum + group.skipped, 0);
-  const remaining = await db.prepare(
-    "SELECT COUNT(*) AS count FROM passage_import_batch_files WHERE batch_id = ? AND status IN ('pending','processing','failed')"
+  const checkpointState = await db.prepare(
+    "SELECT SUM(CASE WHEN status IN ('pending','processing') THEN 1 ELSE 0 END) AS active, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed, SUM(CASE WHEN status IN ('imported','skipped') THEN 1 ELSE 0 END) AS finished FROM passage_import_batch_files WHERE batch_id = ?"
   ).bind(batchId).first();
-  const batchStatus = Number(remaining?.count || 0) === 0 ? 'completed' : (imported || skipped ? 'partial' : 'failed');
+  const batchStatus = Number(checkpointState?.active || 0) > 0 ? 'processing'
+    : Number(checkpointState?.failed || 0) > 0 && Number(checkpointState?.finished || 0) > 0 ? 'partial'
+    : Number(checkpointState?.failed || 0) > 0 ? 'failed' : 'completed';
   await db.prepare(
     "UPDATE passage_import_batches SET status = ?, updated_at = datetime('now') WHERE batch_id = ? AND created_by = ?"
   ).bind(batchStatus, batchId, userId).run();
