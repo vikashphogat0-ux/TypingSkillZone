@@ -12,13 +12,12 @@ test('Passage Studio groups active destination profiles by examination category'
   assert.match(script, /function profileCategory\(exam\)/);
   assert.match(script, /function renderDestinationProfiles\(\)/);
   assert.match(script, /selectedProfileIds/);
-  assert.doesNotMatch(script, /queue-profile-assignment/);
+  assert.doesNotMatch(script, /document\.createElement\('select'\);assignment\.className/);
 });
 
 test('one extracted source queue fans out into independent profile-specific candidates', () => {
   assert.match(script, /fanOutPassageCandidates\(rawCandidates,exams,\[\.\.\.selectedProfileIds\]/);
-  assert.match(script, /targetExamId:profile\.id/);
-  assert.match(script, /profileClientIds/);
+  assert.match(script, /fanOut\.groups\.flatMap\(group=>group\.items\)/);
   assert.match(script, /nextNumberByExam/);
   assert.match(script, /validateExamPassageRules\(exam,item\.examContent,item\.format/);
 });

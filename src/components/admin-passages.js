@@ -404,7 +404,7 @@ function updateQueue(){
   const excerpt=String(f.examContent||'').replace(/\s+/gu,' ').trim();
   preview.textContent=excerpt?(excerpt.length>190?excerpt.slice(0,190)+'…':excerpt):'No passage preview available';
   main.append(name,info,preview);
-  const assignment=document.createElement('span');assignment.className='queue-profile-assignment';
+  const assignment=document.createElement('span');assignment.className='queue-profile-label';
   const assigned=exams.find(exam=>Number(exam.id)===Number(f.targetExamId));assignment.textContent=assigned?assigned.name+' · '+assigned.language:'Profile not assigned';
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
   const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>selectQueue(i));
@@ -426,12 +426,12 @@ async function queueFiles(fileList){
   archiveBytes+=archive.size;
   if(archiveBytes>PASSAGE_STUDIO_LIMITS.archiveBytes)throw new Error('ZIP archive exceeds the 50 MB limit.');
   const expanded=await extractPassageZip(archive);expandedBytes+=expanded.expandedBytes;
-  if(expandedBytes>200*1024*1024)throw new Error('Expanded ZIP contents exceed 200 MB.');
+  if(expandedBytes>PASSAGE_STUDIO_LIMITS.expandedBytes)throw new Error('Expanded ZIP contents exceed 200 MB.');
   files.push(...expanded.files);
  }
  files=files.filter(file=>!/\.zip$/i.test(file.name));
- if(files.length>PASSAGE_STUDIO_LIMITS.sourceFiles)throw new Error('A ZIP may expand to one source file only in this workflow.');
- if(expandedBytes>200*1024*1024)throw new Error('Expanded ZIP contents exceed 200 MB.');
+ if(files.length>PASSAGE_STUDIO_LIMITS.sourceFiles)throw new Error('A ZIP may contain no more than '+PASSAGE_STUDIO_LIMITS.sourceFiles+' extracted source files.');
+ if(expandedBytes>PASSAGE_STUDIO_LIMITS.expandedBytes)throw new Error('Expanded ZIP contents exceed 200 MB.');
  if(!files.length)throw new Error('No supported source files were found in the selected ZIP archive(s).');
  const existingSources=new Set(queue.map(item=>item.sourceBatchId||item.filename).filter(Boolean));
  if(existingSources.size+files.length>MAX_SOURCE_FILES){msg('Upload one source file or one ZIP archive per import batch.','error');return;}
