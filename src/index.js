@@ -1682,6 +1682,7 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
         const sourceHash = file.sourceSha256?.toLowerCase() || null;
         const contentFingerprint = await passageContentFingerprint(file.originalContent);
         let claimed = false;
+        const leaseToken = crypto.randomUUID();
         try {
           await db.prepare(
             "INSERT OR IGNORE INTO passage_import_batch_files (batch_id, client_file_id, exam_id, source_filename, source_sha256, content_fingerprint) VALUES (?, ?, ?, ?, ?, ?)"
@@ -1712,8 +1713,8 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
             continue;
           }
           const claim = await db.prepare(
-            "UPDATE passage_import_batch_files SET status = 'processing', lease_until = datetime('now', '+5 minutes'), error_message = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND (status IN ('pending','failed') OR (status = 'processing' AND lease_until <= datetime('now')))"
-          ).bind(batchId, clientFileId).run();
+            "UPDATE passage_import_batch_files SET status = 'processing', lease_until = datetime('now', '+5 minutes'), lease_token = ?, error_message = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND (status IN ('pending','failed') OR (status = 'processing' AND lease_until <= datetime('now')))"
+          ).bind(leaseToken, batchId, clientFileId).run();
           if (Number(claim.meta?.changes || 0) !== 1) {
             checkpoint = await db.prepare(
               'SELECT status FROM passage_import_batch_files WHERE batch_id = ? AND client_file_id = ?'
@@ -1728,8 +1729,8 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
             ).bind(group.examId, sourceHash, file.originalContent).first();
             if (existing) {
               await db.prepare(
-                "UPDATE passage_import_batch_files SET status = 'skipped', passage_id = ?, lease_until = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND status = 'processing'"
-              ).bind(existing.id, batchId, clientFileId).run();
+                "UPDATE passage_import_batch_files SET status = 'skipped', passage_id = ?, lease_until = NULL, lease_token = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND lease_token = ?"
+              ).bind(existing.id, batchId, clientFileId, leaseToken).run();
               skipped.push({ index: fileIndex, filename: file.sourceFilename, passageId: Number(existing.id), passageNumber: Number(existing.passage_number), reason: 'This source file was already imported into this profile.', status: 'skipped' });
               continue;
             }
@@ -1762,17 +1763,17 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
               status: 'draft', displayOrder: candidateNumber
             }, userId, exam, candidateNumber);
             const insertSql = "INSERT INTO passages (exam_id, passage_number, title, content, language, format, difficulty, word_count, status, display_order, created_by, created_at, updated_at, source_content, source_filename, source_mime_type, source_sha256, source_format, month, year, character_count, paragraph_count, estimated_duration_seconds, formatter_config, source_version, scheduled_at, published_at) " +
-              "SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, datetime('now'), datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NULL WHERE EXISTS (SELECT 1 FROM passage_import_batch_files WHERE batch_id = ? AND client_file_id = ? AND status = 'processing')";
+              "SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, datetime('now'), datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NULL WHERE EXISTS (SELECT 1 FROM passage_import_batch_files WHERE batch_id = ? AND client_file_id = ? AND lease_token = ?)";
             const insertStatement = db.prepare(insertSql).bind(
               value.examId, value.passageNumber, value.title, value.content, value.language,
               value.format, value.difficulty, value.wordCount, value.displayOrder, value.createdBy,
               value.originalContent, value.sourceFilename, value.sourceMimeType, value.sourceSha256,
               value.sourceFormat, value.month, value.year, value.characterCount, value.paragraphCount,
-              value.estimatedDurationSeconds, value.formatterConfig, value.scheduledAt, batchId, clientFileId
+              value.estimatedDurationSeconds, value.formatterConfig, value.scheduledAt, batchId, clientFileId, leaseToken
             );
             const checkpointStatement = db.prepare(
-              "UPDATE passage_import_batch_files SET status = 'imported', passage_id = (SELECT id FROM passages WHERE exam_id = ? AND passage_number = ?), lease_until = NULL, error_message = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND status = 'processing'"
-            ).bind(group.examId, candidateNumber, batchId, clientFileId);
+              "UPDATE passage_import_batch_files SET status = 'imported', passage_id = (SELECT id FROM passages WHERE exam_id = ? AND passage_number = ?), lease_until = NULL, lease_token = NULL, error_message = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND lease_token = ?"
+            ).bind(group.examId, candidateNumber, batchId, clientFileId, leaseToken);
             const results = await db.batch([insertStatement, checkpointStatement]);
             if (Number(results?.[0]?.meta?.changes || 0) === 1 && Number(results?.[1]?.meta?.changes || 0) === 1) {
               const saved = await db.prepare(
@@ -1792,8 +1793,8 @@ app.post('/api/admin/passages/import-batch-resumable', authMiddleware, adminMidd
         } catch (error) {
           if (claimed) {
             await db.prepare(
-              "UPDATE passage_import_batch_files SET status = 'failed', error_message = ?, lease_until = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND status = 'processing'"
-            ).bind(String(error?.message || 'Import failed').slice(0, 500), batchId, clientFileId).run();
+              "UPDATE passage_import_batch_files SET status = 'failed', error_message = ?, lease_until = NULL, lease_token = NULL, updated_at = datetime('now') WHERE batch_id = ? AND client_file_id = ? AND lease_token = ?"
+            ).bind(String(error?.message || 'Import failed').slice(0, 500), batchId, clientFileId, leaseToken).run();
           }
           rejected.push({ index: fileIndex, filename: file.sourceFilename, error: String(error?.message || 'Import failed') });
         }
