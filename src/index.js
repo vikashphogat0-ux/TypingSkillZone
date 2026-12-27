@@ -1576,7 +1576,8 @@ app.post('/api/admin/passages/import-batch', authMiddleware, adminMiddleware, zV
           created.push(passage);
           nextNumber = candidateNumber + 1;
         } catch (error) {
-          nextNumber = Math.min(100001, Math.max(nextNumber, candidateNumber + 1));
+          // Failed candidates do not consume passage numbers; only a successful
+          // insert advances nextNumber below. The next valid file may reuse this slot.
           rejected.push({ index: fileIndex, filename: file.sourceFilename, error: String(error?.message || 'Import failed') });
         }
       }
