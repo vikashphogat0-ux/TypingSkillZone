@@ -5,7 +5,7 @@
   --home-blue: #1769FF;
   --home-blue-dark: #0E56D9;
   --home-ink: #17243B;
-  --home-muted: #66758B;
+  --home-muted: #53647D;
   --home-soft: #f4f7fc;
   --home-line: #E3E9F2;
   --home-white: #FFFFFF;
@@ -281,7 +281,7 @@
   gap: 13px;
   min-height: 49px;
   padding: 0 18px;
-  color: #66758B;
+  color: #53647D;
   background: #f9fbff;
   border-bottom: 1px solid #e7edf6;
   font-size: 11px;
@@ -849,7 +849,7 @@
   --home-blue: #1769FF;
   --home-blue-dark: #0E56D9;
   --home-ink: #101C35;
-  --home-muted: #66758B;
+  --home-muted: #53647D;
   --home-soft: #F4F7FC;
   --home-line: #E3E9F2;
 }
@@ -864,7 +864,7 @@
 .home-brand__mark { filter: drop-shadow(0 5px 10px rgba(23,105,255,.16)); }
 .home-navigation { gap: clamp(16px, 2vw, 28px); }
 .home-navigation > a,
-.home-nav-login { font-size: 13px; color: #66758B; }
+.home-nav-login { font-size: 13px; color: #53647D; }
 .home-button { min-height: 46px; border-radius: 11px; font-weight: 700; }
 .home-button--primary {
   background: linear-gradient(135deg, #1769FF 0%, #0E56D9 100%);
@@ -1007,7 +1007,7 @@
   --home-blue: #1769FF;
   --home-blue-dark: #0E56D9;
   --home-ink: #17243B;
-  --home-muted: #66758B;
+  --home-muted: #53647D;
   --home-soft: #F4F7FC;
   --home-line: #E3E9F2;
   --home-white: #FFFFFF;
@@ -1113,7 +1113,7 @@
 .home-page .home-text-link { color: #0E56D9; }
 .home-page .home-preview__label,
 .home-page .home-preview__passage-head,
-.home-page .home-proof-item small { color: #66758B; }
+.home-page .home-proof-item small { color: #53647D; }
 .home-page .home-footer__bottom { color: rgba(255,255,255,.76); }
 .home-page .home-footer__bottom a { color: #DCE8FF; }
 @media (max-width: 860px) {
@@ -1125,7 +1125,7 @@
 
 /* Remaining homepage preview labels flagged by WCAG contrast checks. */
 .home-page .home-preview__demo { color: #425B7B; }
-.home-page .home-preview__footer > span:nth-child(2) { color: #66758B; }
+.home-page .home-preview__footer > span:nth-child(2) { color: #53647D; }
 
 
 .home-page .home-section:not(.home-final-cta) .home-kicker { color: #0E56D9; }

@@ -109,7 +109,7 @@ test('the requested navy and blue palette is applied to shared and page-specific
   assert.match(tokens, /--color-blue-50:\s*#EAF1FF/i);
   assert.match(tokens, /--color-slate-50:\s*#F4F7FC/i);
   assert.match(tokens, /--color-slate-200:\s*#E3E9F2/i);
-  assert.match(tokens, /--color-slate-500:\s*#66758B/i);
+  assert.match(tokens, /--color-slate-500:\s*#53647D/i);
   assert.match(tokens, /--color-slate-900:\s*#17243B/i);
   assert.match(shared, /background:\s*rgba\(16,\s*28,\s*53/);
   assert.match(shared, /background:\s*#0B1426/);

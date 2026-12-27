@@ -36,6 +36,8 @@ test('homepage preview labels and light-section kicker use accessible contrast a
   const css = read('src/styles/homepage.css');
   assert.match(css, /\.home-preview__label\s*\{[^}]*color:\s*#53647D[^}]*font-size:\s*11px/is);
   assert.match(css, /\.home-preview__passage-head\s*\{[^}]*color:\s*#53647D[^}]*font-size:\s*11px/is);
+  assert.match(css, /--home-muted:\s*#53647D/i);
+  assert.doesNotMatch(css, /#66758B/i);
   assert.match(css, /\.home-page \.home-section:not\(\.home-final-cta\) \.home-kicker\s*\{\s*color:\s*#0E56D9/i);
   assert.ok(contrastRatio('#0E56D9', '#EAF1FF') >= 4.5);
 });
