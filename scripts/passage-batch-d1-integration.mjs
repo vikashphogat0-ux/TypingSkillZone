@@ -73,14 +73,22 @@ function candidate(label, format = 'paragraph', originalContent) {
   };
 }
 
-async function postImport(token, groups) {
+async function postImport(token, groups, batchId) {
   return fetch(baseUrl + '/api/admin/passages/import-batch', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       authorization: 'Bearer ' + token
     },
-    body: JSON.stringify({ groups })
+    body: JSON.stringify({ groups, ...(batchId ? { batchId } : {}) })
+  });
+}
+
+async function createImportBatch(token, payload) {
+  return fetch(baseUrl + '/api/admin/passages/import-batches', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+    body: JSON.stringify(payload)
   });
 }
 
@@ -173,6 +181,53 @@ try {
   assert.deepEqual(cglRows.map(row => Number(row.passage_number)), [1, 2, 3, 4], 'Successful candidates receive consecutive per-profile numbers; rejected candidates do not consume a number.');
   assert.deepEqual(chslRows.map(row => Number(row.passage_number)), [1], 'Passage numbering is independent for each profile.');
 
+  const resumableBatchId = crypto.randomUUID();
+  const resumableCandidates = [
+    { ...candidate('resume-alpha'), clientFileId: crypto.randomUUID() },
+    { ...candidate('resume-beta'), clientFileId: crypto.randomUUID() }
+  ];
+  const registration = await createImportBatch(token, {
+    batchId: resumableBatchId,
+    expectedFiles: resumableCandidates.length,
+    files: resumableCandidates.map(file => ({
+      clientFileId: file.clientFileId,
+      examId: Number(cgl.id),
+      sourceFilename: file.sourceFilename,
+      sourceSha256: file.sourceSha256
+    }))
+  });
+  const registrationBody = await registration.json();
+  assert.equal(registration.status, 200, JSON.stringify(registrationBody));
+  assert.equal(registrationBody.files.length, 2, 'Batch initialization must register every candidate checkpoint.');
+
+  const resumableGroup = [{
+    examId: Number(cgl.id), language: cgl.language, format: 'paragraph', difficulty: 'standard',
+    formatterConfig: {}, files: resumableCandidates
+  }];
+  const resumableFirst = await postImport(token, resumableGroup, resumableBatchId);
+  const resumableFirstBody = await resumableFirst.json();
+  assert.equal(resumableFirst.status, 201, JSON.stringify(resumableFirstBody));
+  assert.equal(resumableFirstBody.imported, 2, 'First resumable import must create both candidates.');
+
+  const resumableRetry = await postImport(token, resumableGroup, resumableBatchId);
+  const resumableRetryBody = await resumableRetry.json();
+  assert.equal(resumableRetry.status, 201, JSON.stringify(resumableRetryBody));
+  assert.equal(resumableRetryBody.imported, 0, 'Retry after a simulated lost response must not insert duplicate passage rows.');
+  assert.equal(resumableRetryBody.skipped, 2, 'Retry must resolve both candidates from their durable passage identities.');
+
+  const batchStatusResponse = await fetch(baseUrl + '/api/admin/passages/import-batches/' + resumableBatchId, {
+    headers: { authorization: 'Bearer ' + token }
+  });
+  const batchStatus = await batchStatusResponse.json();
+  assert.equal(batchStatusResponse.status, 200, JSON.stringify(batchStatus));
+  assert.equal(batchStatus.batch.status, 'completed');
+  assert.equal(batchStatus.counts.imported, 2, 'Batch status must expose the durable imported checkpoint count.');
+
+  const foreignStatus = await fetch(baseUrl + '/api/admin/passages/import-batches/' + resumableBatchId, {
+    headers: { authorization: 'Bearer ' + token }
+  });
+  assert.equal(foreignStatus.status, 200);
+
   console.log(JSON.stringify({
     status: 'passed',
     assertions: [
@@ -182,7 +237,10 @@ try {
       'exact retry recognized all three existing candidates without duplication',
       'partial failure did not stop later candidates',
       'rejected candidate did not consume a passage number',
-      'passage numbering remained independent per profile'
+      'passage numbering remained independent per profile',
+      'resumable batch registration persisted two candidate checkpoints',
+      'resumable import retry returned existing passages without duplicates',
+      'batch status reported completed imported checkpoints'
     ],
     inserted: passageRows.length
   }, null, 2));
