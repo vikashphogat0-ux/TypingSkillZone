@@ -101,3 +101,11 @@ test('native exam detail metrics show keystroke gates and profile-specific error
   assert.match(script, /Accuracy-gated error scoring/);
   assert.match(script, /Configured error allowance and deduction/);
 });
+
+
+test('exam detail prefers profile-specific paste policy over the legacy database flag', async () => {
+  const script = await readProjectFile('src/components/exam-detail.js');
+  assert.match(script, /const pasteDisabled = aiims\?\.pasteDisabled \?\? native\?\.pasteDisabled \?\? exam\.paste_disabled;/);
+  assert.match(script, /const pasteAllowed = pasteDisabled === undefined \? undefined : !\(/);
+  assert.match(script, /\['Paste', displayBoolean\(pasteAllowed\)\]/);
+});

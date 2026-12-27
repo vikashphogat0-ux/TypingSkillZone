@@ -219,14 +219,16 @@ import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
       ['Timed-test mode selection', inputPolicy.userMayChoose ? 'Paper-to-screen or screen-to-screen' : 'Fixed to ' + inputModeLabel(inputPolicy.examMode)]
     ]);
     renderPairs('#exam-evaluation-details', getEvaluationPresentation(exam));
+    const pasteDisabled = aiims?.pasteDisabled ?? native?.pasteDisabled ?? exam.paste_disabled;
+    const pasteAllowed = pasteDisabled === undefined ? undefined : !(
+      pasteDisabled === true || pasteDisabled === 1 || pasteDisabled === '1' ||
+      String(pasteDisabled).toLowerCase() === 'true'
+    );
     renderPairs('#exam-keyboard-details', [
       ['Backspace', displayBoolean(exam.backspace_allowed)],
       ['Delete', displayBoolean(exam.delete_allowed)],
       ['Arrow keys', displayBoolean(exam.arrow_keys_allowed)],
-      ['Paste', displayBoolean(exam.paste_disabled === undefined ? undefined : !(
-        exam.paste_disabled === true || exam.paste_disabled === 1 || exam.paste_disabled === '1' ||
-        String(exam.paste_disabled).toLowerCase() === 'true'
-      ))]
+      ['Paste', displayBoolean(pasteAllowed)]
     ]);
     renderAdditionalDetails(exam);
     updatePracticeLinks(exam);
