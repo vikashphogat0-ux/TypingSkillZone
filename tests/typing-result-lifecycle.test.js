@@ -406,7 +406,7 @@ test('Delhi Police HCM retype passes are included in server-authoritative result
     method: 'PATCH',
     body: JSON.stringify({
       typedText: repeatedTranscript,
-      inputMetrics: { retypePasses: 1, displayMode: 'paper-to-screen' },
+      inputMetrics: { textInputEvents: 800, backspacePresses: 0, deletePresses: 0, enterPresses: 0, tabPresses: 0, retypePasses: 1, displayMode: 'paper-to-screen' },
       status: 'completed'
     })
   }, db);
