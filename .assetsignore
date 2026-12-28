@@ -31,3 +31,7 @@ src/components/passage-extractors.js
 
 # Git worktrees store a .git pointer file instead of a .git directory.
 .git
+
+docs/
+reports/
+coverage/
