@@ -121,7 +121,7 @@
           <div class="topbar-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="search" class="form-input" id="dashboard-search" placeholder="Filter profiles and recent activity" aria-label="Filter examination profiles and recent activity" aria-describedby="dashboard-search-status" autocomplete="off">
-            <span id="dashboard-search-status" class="sr-only" aria-live="polite"></span>
+            <span id="dashboard-search-status" class="dashboard-search-feedback" aria-live="polite"></span>
           </div>
 
 
@@ -168,7 +168,7 @@
         <div class="dashboard-mobile-search">
           <label class="sr-only" for="dashboard-search-mobile">Filter examination profiles and recent activity</label>
           <input type="search" id="dashboard-search-mobile" class="form-input" placeholder="Filter profiles and recent activity" aria-describedby="dashboard-mobile-search-status" autocomplete="off">
-          <span id="dashboard-mobile-search-status" class="sr-only" aria-live="polite"></span>
+          <span id="dashboard-mobile-search-status" class="dashboard-search-feedback" aria-live="polite"></span>
         </div>
 
         <!-- Optional account details -->
@@ -981,7 +981,7 @@
   .stat-icon svg { display:block; width:22px; height:22px; }
   .stat-icon-profile { background:#EAF1FF; color:#1769FF; }
   .profile-card { --profile-color:#1769FF; min-width:0; }
-  .profile-progress-circle { display:grid; place-items:center; border-radius:50%; background:conic-gradient(var(--profile-color,#1769FF) var(--progress,0%),#E7EDF5 0); }
+  .profile-progress-circle { position:relative; display:grid; place-items:center; border-radius:50%; background:conic-gradient(var(--profile-color,#1769FF) var(--progress,0%),#E7EDF5 0); }
   .profile-progress-circle::before { content:""; position:absolute; inset:5px; border-radius:50%; background:#fff; }
   .profile-progress-circle .progress-text { z-index:1; }
   .profile-meta .meta-item { min-width:0; }
@@ -1016,5 +1016,13 @@
     .dashboard-layout *, .dashboard-layout *::before, .dashboard-layout *::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; }
   }
 </style>
-\n</body>
+\n<style id="dashboard-search-feedback">
+  .dashboard-search-feedback { display:block; margin-top:5px; color:#66758B; font-size:10px; line-height:1.4; }
+  .dashboard-search-feedback[hidden] { display:none; }
+  .dashboard-mobile-search .dashboard-search-feedback { font-size:11px; }
+  .activity-report-link { flex:0 0 auto; color:#1769FF; font-size:11px; font-weight:600; text-decoration:none; }
+  .activity-report-link:hover { text-decoration:underline; }
+  .activity-integrity { color:#7A5B2B; font-size:11px; }
+</style>
+</body>
 </html>

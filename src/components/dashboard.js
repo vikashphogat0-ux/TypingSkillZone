@@ -70,6 +70,7 @@
   let dashboardVerifiedResults = [];
   let dashboardHistoryTruncated = false;
   let dashboardChartPeriod = $('#chart-period')?.value || 'month';
+  let chartResizeObserver = null;
 
   async function loadDashboard() {
     try {
@@ -122,7 +123,7 @@
         profileCount: profiles.length
       });
       renderProfiles(profiles, verifiedResults, examById, !profilesAvailable);
-      renderActivity(verifiedResults, examByCode);
+      renderActivity(recentResults, examByCode);
       renderDashboardCharts(verifiedResults, dashboardChartPeriod);
       renderMistakeBreakdown(verifiedResults);
       renderWeekly(buildWeeklyActivity(verifiedResults));
@@ -136,7 +137,7 @@
         showNotice('Some dashboard data could not be loaded: ' + unavailable.join(', ') + '. Available account and practice data are still shown.', 'warning');
       } else if (dashboardHistoryTruncated) {
         showNotice('All-time totals are complete. Charts and recent activity use your latest 250 saved results; open Results to browse the full history.', 'info');
-      } else if (!profiles.length && !verifiedResults.length) {
+      } else if (!profiles.length && !recentResults.length) {
         showNotice('Your account is ready. Choose an examination to begin organising practice.', 'info');
       } else {
         notice && (notice.hidden = true);
@@ -238,7 +239,7 @@
       progress.appendChild(progressText); head.append(info, progress);
       const meta = document.createElement('div'); meta.className = 'profile-meta';
       const facts = [
-        ['Stored progress', number(profile.progress) + '%'],
+        ['Profile progress', progressValue + '%'],
         ['Latest net speed', latest ? number(latest.net_wpm) + ' WPM' : '—'],
         ['Latest accuracy', latest ? number(latest.accuracy) + '%' : '—']
       ];
@@ -291,8 +292,17 @@
       const meta = document.createElement('div'); meta.className = 'activity-meta';
       const speed = document.createElement('span'); speed.className = 'activity-speed'; speed.textContent = number(result.net_wpm) + ' WPM';
       const accuracy = document.createElement('span'); accuracy.className = 'activity-accuracy';
-      accuracy.textContent = (Number.isFinite(Number(result.accuracy)) ? Number(result.accuracy).toFixed(1) + '%' : '—') + ' accuracy';
-      meta.append(speed, accuracy); content.append(main, meta);
+      accuracy.textContent = result.accuracy === null || result.accuracy === undefined || !Number.isFinite(Number(result.accuracy))
+        ? 'Accuracy unavailable'
+        : Number(result.accuracy).toFixed(1) + '% accuracy';
+      if (result.historical_integrity === 'verified') {
+        meta.append(speed, accuracy);
+      } else {
+        const legacy = document.createElement('span'); legacy.className = 'activity-integrity';
+        legacy.textContent = 'Historical score not revalidated';
+        meta.appendChild(legacy);
+      }
+      content.append(main, meta);
       const timestamp = dateValue(result.created_at);
       const time = document.createElement('time'); time.className = 'activity-time';
       if (Number.isFinite(timestamp)) {
@@ -301,7 +311,16 @@
       } else {
         time.textContent = 'Date unavailable';
       }
-      row.append(content, time); list.appendChild(row);
+      if (result.id) {
+        const report = document.createElement('a');
+        report.className = 'activity-report-link';
+        report.href = '/results/' + encodeURIComponent(result.id);
+        report.textContent = 'View report';
+        row.append(content, time, report);
+      } else {
+        row.append(content, time);
+      }
+      list.appendChild(row);
     }
   }
 
@@ -570,9 +589,12 @@
         return visible;
       }).length;
       const searchStatus = dashboardSearch.parentElement?.querySelector('[aria-live="polite"]');
-      if (searchStatus) searchStatus.textContent = query
-        ? (matches ? matches + ' matching dashboard items.' : 'No matching profiles or recent activity.')
-        : 'Dashboard filters cleared.';
+      if (searchStatus) {
+        searchStatus.hidden = !query;
+        searchStatus.textContent = query
+          ? (matches ? matches + ' matching dashboard items.' : 'No matching profiles or recent activity.')
+          : '';
+      }
       dashboardSearches.filter(input => input !== dashboardSearch).forEach(input => {
         if (input.value !== dashboardSearch.value) input.value = dashboardSearch.value;
       });
@@ -595,8 +617,8 @@
     });
   };
   if (typeof ResizeObserver !== 'undefined') {
-    const chartObserver = new ResizeObserver(redrawDashboardCharts);
-    document.querySelectorAll('.chart-container').forEach(container => chartObserver.observe(container));
+    chartResizeObserver = new ResizeObserver(redrawDashboardCharts);
+    document.querySelectorAll('.chart-container').forEach(container => chartResizeObserver.observe(container));
   } else {
     window.addEventListener('resize', redrawDashboardCharts, { passive: true });
   }

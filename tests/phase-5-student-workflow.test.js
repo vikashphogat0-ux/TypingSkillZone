@@ -137,7 +137,7 @@ test('dashboard renders stat icons, real progress rings and responsive charts', 
   assert.match(html, /profile-progress-circle::before/);
   assert.match(dashboard, /devicePixelRatio/);
   assert.match(dashboard, /ResizeObserver/);
-  assert.match(dashboard, /renderMistakeBreakdown\(verifiedResults\)/);
+  assert.match(dashboard, /renderMistakeBreakdown\(verifiedResults\)/);\n  assert.match(dashboard, /renderActivity\(recentResults, examByCode\)/);\n  assert.match(dashboard, /Historical score not revalidated/);\n  assert.match(dashboard, /activity-report-link/);
 });
 
 test('dashboard logout revokes the current server session before clearing local credentials', async () => {
