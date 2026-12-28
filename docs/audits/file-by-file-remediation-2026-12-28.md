@@ -274,3 +274,34 @@ The timed-test completion/recovery contract and the clean student result-return 
 ## Remaining release gate
 
 The audited code and regression checks are ready for promotion. Deployment is not considered complete until the CI-triggered production workflow succeeds and the live domain, D1 health, all 41 profile counts, frontend routes, private-asset blocking and post-deploy API checks pass.
+
+## Final backend, evaluator, simulator and frontend source audit — 2026-12-28
+
+### Backend and security
+- Mapped all 79 Worker route registrations and checked the route-level authentication boundaries: public health/auth/catalogue routes, student-owned practice/result routes, protected account-profile routes, admin-only routes and institute administration.
+- Confirmed `/api/user/profile` GET/PUT are covered by `authMiddleware` and `studentMiddleware`; added `tests/user-profile-auth-coverage.test.js` so this cannot regress.
+- Reviewed `src/middleware/auth.js`: JWT signature/expiry validation, database-backed session hash and revocation checks, active-account validation, current database role resolution, student-role guard and admin permission checks.
+- Reviewed `src/db.js` and `wrangler.toml`: request-time adapter only binds the existing D1 database; schema creation remains migration-only; Worker and assets share the existing D1 binding.
+- The local asset security smoke test confirms the four required browser assets are served and ten private repository/server paths are blocked.
+
+### Exam policy, evaluator and timed simulator
+- Reviewed `src/up-police-typing-config.js`, `src/practice-profile-policy.js` and `src/timed-session-policy.js`. Officially specified requirements remain distinct from provisional simulator defaults; unspecified SI/ASI values do not become qualification gates through administrator overrides.
+- Separated the display presentation (`highlighted` / `screen-to-screen`) from the exam input policy (`screen-to-screen` / `paper-to-screen`). The server maps display metadata back to the required input mode before accepting a session update.
+- Reviewed `src/typing-evaluator.js`: Unicode code-point stroke counts, grapheme-aware character edit distance, word-level alignment, split/merge/transposition diagnostics, spacing classification and linear-space long-passage alignment.
+- Confirmed the canonical timed-test page is `frontend/app/test.js`; it starts the configured timed attempt, begins paper-to-screen timing on first input, hides live speed/error metrics, applies profile keyboard restrictions and retains the completed transcript during result recovery.
+- The complete regression matrix covers exact text, invisible formatting characters, omissions, insertions, near-miss spelling, case/punctuation, split/merged words, transpositions, Hindi stroke counts, qualification gates and timed-session lifecycle.
+
+### Passage Studio, page-size and styling
+- Reviewed `src/components/passage-extractors.js` as the source for the generated browser parser bundle. The parser build is transactional and the extraction suite covers TXT, RTF, PDF, DOCX, legacy DOC, Markdown, passage markers, structured headings and CSV quoting.
+- Corrected the clean administrator overview and Passage Studio library to request the Worker-supported maximum of 500 passages, and aligned the overview label with the actual loaded page size. Added regression assertions for both.
+- Reviewed `frontend/styles/app.css`: repeated selectors occur in distinct responsive media contexts; no duplicate selector rules were found within the same context. They are responsive overrides, not duplicate same-context patches, so no risky stylesheet rewrite was justified.
+- The administrator stylesheet remains lazy-loaded only for admin routes; the public shell does not globally load administrator CSS.
+- Legacy pages and components were not deleted solely by filename. Existing route aliases and parser build dependencies remain mapped; removing them requires a separate verified route/dependency retirement rather than breaking reachable functionality.
+
+### Release-candidate verification
+- Full CI run #1726 passed on the audited pre-release revision: fresh local D1 migration chain, browser parser build, private-asset security, grouped passage import integration, exact 41-profile catalogue, complete website asset audit, full regression suite, D1/static asset binding checks, Chromium page smoke checks and clean frontend interaction smoke checks.
+- Passage Studio Quality run #1991 passed on the same revision.
+- The latest production D1 checks remain read-only: migrations through 0041, exactly 41 unique active profiles across the seven approved groups, no duplicate codes, and existing user/student/passage/session/result records preserved.
+- No production D1 writes, schema reset, drop, truncate or restore were performed during this audit.
+- This commit is the explicit `[deploy]` `[ci-release]` candidate. Production promotion must wait for CI on this exact commit, then the deployment workflow repeats the full release gate and verifies live D1 health, all 41 profiles, frontend routes and private-asset blocking before the release is considered complete.
+
