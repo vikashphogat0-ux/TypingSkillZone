@@ -130,3 +130,13 @@ test("student workspace pages share navigation, active route state and sign-out"
  assert.match(profile,/field\("Email address","email",u\.email,"email",true\)/);
  assert.match(profile,/readonly aria-readonly="true"/);
 });
+
+test("timed result recovery handles lost completion responses and duplicate result saves",()=>{
+ const test=read("../frontend/app/test.js");
+ assert.match(test,/sessionCompleted:false/);
+ assert.match(test,/async function sessionWasCompleted\(transcript\)/);
+ assert.match(test,/saved\?\.status==="completed"&&String\(saved\.typed_text\?\?""\)===transcript/);
+ assert.match(test,/error\.payload\?\.resultId/);
+ assert.match(test,/state\.status==="awaiting-result"/);
+ assert.match(test,/Retry result/);
+});
