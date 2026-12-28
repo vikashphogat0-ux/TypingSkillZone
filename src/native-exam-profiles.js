@@ -726,7 +726,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     rawErrors = counts.affectedWords;
     errorAllowancePercentage = Number(profile.errorAllowancePercentage) || 0;
     const grossWords = typedKeystrokes / 5;
-    const allowedErrors = grossWords * errorAllowancePercentage / 100;
+    const allowedErrors = counts.typedWords * errorAllowancePercentage / 100;
     ignoredErrors = Math.min(rawErrors, allowedErrors);
     excessErrors = Math.max(0, rawErrors - allowedErrors);
     penaltyWords = excessErrors * profile.excessErrorPenaltyWords;
