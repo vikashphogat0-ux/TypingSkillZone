@@ -125,7 +125,7 @@ test('UP Police profile registry, API, test engine and D1 migration are connecte
   const engine=await readFile(new URL('../src/components/typing-test-engine.js',import.meta.url),'utf8');
   const policy=await readFile(new URL('../src/practice-profile-policy.js',import.meta.url),'utf8');
   const migration=await readFile(new URL('../migrations/0026_document_scoped_exam_profiles.sql',import.meta.url),'utf8');
-  const asiAccountsMigration=await readFile(new URL('../migrations/0039_reconcile_up_police_asi_accountant_passage_target.sql',import.meta.url),'utf8');
+  const asiAccountsMigration=await readFile(new URL('../migrations/0041_reconcile_up_police_asi_accountant_passage_target.sql',import.meta.url),'utf8');
   assert.match(api,/getUpPoliceTypingProfile\(normalized\)/);
   assert.match(api,/evaluateUpPoliceTyping/);
   assert.match(engine,/getUpPoliceTypingProfile/);
