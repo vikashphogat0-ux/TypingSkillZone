@@ -305,8 +305,8 @@ test('RRB qualification uses the configured minimum attempted words and speed wi
   const profile = getNativeExamProfile('RRB_NTPC_2025_CEN06_CBTST_EN');
   assert.equal(profile.requireFullPassageCompletion,false);
   const partialPassage = evaluateNativeExamTyping({
-    analysis: analysis({referenceWords:400,typedWords:299,unattemptedWords:101,fullMistakes:0,halfMistakes:0,wordErrorCount:0}),
-    typedText:'word '.repeat(299),
+    analysis: analysis({referenceWords:400,typedWords:300,unattemptedWords:100,fullMistakes:0,halfMistakes:0,wordErrorCount:0}),
+    typedText:'word '.repeat(300),
     durationSeconds:600,
     profile,
     fullPassageCompleted:false
