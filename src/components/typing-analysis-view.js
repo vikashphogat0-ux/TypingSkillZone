@@ -293,7 +293,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     'paper-to-screen': 'Paper-to-Screen'
   };
   const selectedInterface = displayLabels[inputMetrics.displayMode] || 'Interface not recorded';
-  const attemptMode = inputMetrics.attemptMode === 'practice' ? 'Free Practice' :
+  const attemptMode = inputMetrics.attemptMode === 'practice' ? 'Timed Practice' :
     inputMetrics.attemptMode === 'mock' ? 'Mock Test' : 'Timed Exam';
   const note = makeElement(
     'p',

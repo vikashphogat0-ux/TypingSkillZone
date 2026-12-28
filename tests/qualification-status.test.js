@@ -36,3 +36,9 @@ test('practice-only detail outcomes receive neutral styling', () => {
   const detailSource = readFileSync(new URL('../src/components/result-detail.js', import.meta.url), 'utf8');
   assert.match(detailSource, /outcomeStatus==='unverified'\|\|outcomeStatus==='practice-only'/);
 });
+
+test('timed practice reports do not label timed attempts as free practice', () => {
+  const reportSource = readFileSync(new URL('../src/components/typing-analysis-view.js', import.meta.url), 'utf8');
+  assert.match(reportSource, /inputMetrics\.attemptMode === 'practice' \? 'Timed Practice'/);
+  assert.doesNotMatch(reportSource, /'Free Practice'/);
+});
