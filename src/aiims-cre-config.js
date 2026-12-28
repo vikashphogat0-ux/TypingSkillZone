@@ -95,6 +95,36 @@ export function applyAiimsCreQualification(result, examOrCode) {
   if (!profile) return result;
   const achievedKeystrokes = Number(result.typedKeystrokes ?? result.typedLength) || 0;
   const keystrokeGateMet = achievedKeystrokes >= profile.minimumKeystrokes;
+  if (!keystrokeGateMet) {
+    return {
+      ...result,
+      netWPM: 0,
+      netKeystrokesPerHour: 0,
+      accuracy: 0,
+      errorCount: 0,
+      fullMistakes: 0,
+      halfMistakes: 0,
+      totalMistakes: 0,
+      penaltyStrokes: 0,
+      qualified: false,
+      attemptStatus: 'insufficient-attempt',
+      qualificationStatus: 'Insufficient Attempt',
+      errorCheckingPerformed: false,
+      minimumKeystrokes: profile.minimumKeystrokes,
+      typedKeystrokes: achievedKeystrokes,
+      minimumNetWPM: profile.minimumNetWpm,
+      minimumNetKeystrokesPerHour: profile.minimumNetKeystrokesPerHour ?? null,
+      keystrokeGateMet: false,
+      speedGateMet: false,
+      wpmGateMet: false,
+      kdpHGateMet: false,
+      practiceOnly: profile.practiceOnly === true,
+      requirements: {
+        keystrokes: { required: profile.minimumKeystrokes, achieved: achievedKeystrokes, met: false },
+        errorChecking: { required: 'Minimum gross input first', achieved: 'Not performed', met: false }
+      }
+    };
+  }
   const wpmGateMet = profile.minimumNetWpm === null || result.netWPM >= profile.minimumNetWpm;
   const kdpHGateMet = profile.minimumNetKeystrokesPerHour == null || result.netKeystrokesPerHour >= profile.minimumNetKeystrokesPerHour;
   const speedGateMet = wpmGateMet && kdpHGateMet;
