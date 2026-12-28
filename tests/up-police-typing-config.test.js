@@ -15,6 +15,7 @@ test('UP Police catalogue contains exactly the seven post-language profiles desc
   assert.equal(getUpPoliceTypingProfile('UP_POLICE_SI_CONFIDENTIAL_EN').minimumNetWpm,30);
   assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_CLERK_HI').minimumNetWpm,25);
   assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_ACCOUNTANT_HI').minimumNetWpm,15);
+  assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_ACCOUNTANT_HI').targetWords,250);
 });
 
 test('UP Police Hindi variants require Unicode Inscript and keep the language keyboard locked', () => {
@@ -45,13 +46,15 @@ test('UP Police profiles retain 15-minute duration, 85 percent accuracy and appr
   assert.match(en.editingControlsStatus,/not specified/);
 });
 
-test('UP Police scoring requires both correct-word speed and 85 percent accuracy', () => {
+test('UP Police speed uses total typed words while accuracy uses correct words', () => {
   const profile=getUpPoliceTypingProfile('UP_POLICE_COMPUTER_OPERATOR_EN');
   const qualified=evaluateUpPoliceTyping({
     profile,durationSeconds:900,
     analysis:{wordStats:{referenceWords:500,typedWords:480,exactWords:450},summary:{fullMistakes:30,halfMistakes:0}}
   });
+  assert.equal(qualified.grossWPM,32);
   assert.equal(qualified.netWPM,30);
+  assert.equal(qualified.minimumWPM,30);
   assert.equal(qualified.accuracy,90);
   assert.equal(qualified.speedGateMet,true);
   assert.equal(qualified.accuracyGateMet,true);
@@ -76,6 +79,38 @@ test('UP Police scoring requires both correct-word speed and 85 percent accuracy
   assert.equal(speedFail.accuracyGateMet,true);
   assert.equal(speedFail.speedGateMet,false);
   assert.equal(speedFail.qualified,false);
+
+  const grossSpeedPasses = evaluateUpPoliceTyping({
+    profile,durationSeconds:900,
+    analysis:{wordStats:{referenceWords:500,typedWords:460,exactWords:430},summary:{fullMistakes:70,halfMistakes:0}}
+  });
+  assert.equal(grossSpeedPasses.grossWPM,30.67);
+  assert.equal(grossSpeedPasses.netWPM,28.67);
+  assert.equal(grossSpeedPasses.accuracy,86);
+  assert.equal(grossSpeedPasses.speedGateMet,true);
+  assert.equal(grossSpeedPasses.accuracyGateMet,true);
+  assert.equal(grossSpeedPasses.qualified,true);
+});
+
+test('UP Police SI and ASI profiles apply the official full and half mistake rules', () => {
+  const profile=getUpPoliceTypingProfile('UP_POLICE_ASI_CLERK_EN');
+  const score=evaluateUpPoliceTyping({
+    profile,durationSeconds:900,
+    analysis:{
+      wordStats:{referenceWords:500,typedWords:480,exactWords:460,partialWords:2,caseErrors:1,unattemptedWords:5,omissions:0,extraWords:1},
+      summary:{fullMistakes:20,halfMistakes:5}
+    }
+  });
+  assert.equal(profile.scoringStrategy,'up_police_full_half_v1');
+  assert.equal(score.fullMistakes,26);
+  assert.equal(score.halfMistakes,4);
+  assert.equal(score.totalMistakes,28);
+  assert.equal(score.correctWords,472);
+  assert.equal(score.accuracy,94.4);
+  assert.equal(score.grossWPM,32);
+  assert.equal(score.speedGateMet,true);
+  assert.equal(score.accuracyGateMet,true);
+  assert.equal(score.qualified,true);
 });
 
 test('UP Police SI Confidential keeps the 80 WPM Hindi shorthand assessment separate from typing', () => {
@@ -98,4 +133,4 @@ test('UP Police profile registry, API, test engine and D1 migration are connecte
   for(const code of Object.keys(UP_POLICE_TYPING_PROFILES)) assert.ok(migration.includes(code),code);
 });
 
-test('UP Police administrator overrides cannot replace profile identity or source provenance',()=>{const base=UP_POLICE_TYPING_PROFILES.UP_POLICE_COMPUTER_OPERATOR_EN;const p=getUpPoliceTypingProfile({code:base.code,profile_configuration:{up_police_typing_config:{code:'FAKE',group:'Fake',posts:['Fake'],language:'Hindi',durationSeconds:1,accuracyThreshold:0,minimumNetWpm:0,targetWords:1,sourceStatus:'fabricated'}}});for(const k of ['code','group','posts','language','sourceStatus'])assert.deepEqual(p[k],base[k]);assert.equal(p.durationSeconds,1);assert.equal(p.accuracyThreshold,0);assert.equal(p.minimumNetWpm,0);assert.equal(p.targetWords,1);});
+test('UP Police administrator overrides cannot replace profile identity or source provenance',()=>{const base=UP_POLICE_TYPING_PROFILES.UP_POLICE_COMPUTER_OPERATOR_EN;const p=getUpPoliceTypingProfile({code:base.code,profile_configuration:{up_police_typing_config:{code:'FAKE',group:'Fake',posts:['Fake'],language:'Hindi',durationSeconds:1,accuracyThreshold:0,minimumNetWpm:0,targetWords:1,sourceStatus:'fabricated'}}});for(const k of ['code','group','posts','language','sourceStatus'])assert.deepEqual(p[k],base[k]);assert.equal(p.durationSeconds,1);assert.equal(p.accuracyThreshold,0);assert.equal(p.minimumNetWpm,0);assert.equal(p.minimumWpm,0);assert.equal(p.targetWords,1);});
