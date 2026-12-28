@@ -250,3 +250,9 @@ Production promotion initiated from this audited main revision. The deployment w
 - Corrected CAPF direct and joint profile fonts: English is Times New Roman only, Hindi is Mangal only, and the font choice is locked. Updated the ITBP Backspace description to the supplied rule and corrected the Assam Rifles catalogue comment.
 - A read-only production D1 query checked all 14 CAPF direct/joint profile rows; `native_exam_config` has no stored font overrides, so the code-owned font rules are authoritative. No production data was changed.
 - Full CI #1703 and Passage Studio Quality #1968 passed after these changes. No production deployment has been triggered.
+## Production release-gate correction — 2026-12-28
+
+- The first release-marker attempt (`c8344fc`) was stopped by the deployment workflow's regression suite before Worker deployment. Its local migration, asset, grouped-import, catalogue and site audits passed; the unit/regression test step failed because the release commit used a workflow revision that no longer matched the tested event contract. The `Deploy production Worker` and post-deploy health steps were skipped; production was not changed.
+- Removed the duplicate push-trigger path. Production promotion now runs only after a successful `CI` workflow on `main` whose release commit message contains both `[deploy]` and `[ci-release]`, or through the manual dispatch requiring the explicit `release` confirmation and verified-D1 input.
+- Updated deployment safety and release-readiness tests to enforce the single CI-gated trigger and both release markers.
+- The corrected gate passed full CI #1715 and Passage Studio Quality #1980. This commit carries the two release markers; the deployment workflow will run only after this commit's CI completes successfully.
