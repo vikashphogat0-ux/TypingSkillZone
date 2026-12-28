@@ -498,6 +498,39 @@ test('historical retype results without pass boundaries remain visible but are n
   assert.match(body.result.historical_integrity_reason, /pass-boundary telemetry/);
 });
 
+test('AHC early-submission history without server elapsed time is not assigned a fabricated full duration', async () => {
+  const db = lifecycleDb();
+  db.state.session.typed_text = typedText;
+  db.state.session.attempt_rules_snapshot = JSON.stringify({
+    snapshot_version: 1,
+    code: 'AHC_RO_ARO_EN',
+    profile_configuration: JSON.stringify({ ahc_typing_config: {
+      durationSeconds: 1200, targetWords: 500, minimumNetWpm: 25,
+      maximumMarks: 50, minimumMarks: 25, allowEarlySubmission: true
+    }}),
+    duration_minutes: 20,
+    evaluation_mode: 'word',
+    error_penalty: 0,
+    max_errors: null,
+    passing_wpm: 25,
+    passing_accuracy: 0
+  });
+  db.state.result = {
+    id: 55, student_id: 7, examination_profile_id: 3,
+    examination_code: 'AHC_RO_ARO_EN', passage_id: 9, passage_number: 1,
+    gross_wpm: 40, net_wpm: 35, accuracy: 90, total_errors: 4,
+    qualification: 'Not Qualified', time_taken: null, source: 'exam',
+    practice_session_id: 41, created_at: '2026-12-08 10:10:00'
+  };
+  const response = await authorizedRequest('/api/results/55/analysis', {}, db);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.result.historical_integrity, 'timing_unverified');
+  assert.equal(body.result.reconstruction_available, false);
+  assert.equal(body.analysis, null);
+  assert.match(body.result.historical_integrity_reason, /no server-recorded elapsed duration/);
+});
+
 test('server rejects a claimed completed retype pass when its saved transcript segment is incomplete', async () => {
   const db = lifecycleDb();
   const response = await authorizedRequest('/api/practice/sessions/41', {
