@@ -144,3 +144,30 @@ The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cance
 - Added regression coverage for both the route/navigation contract and the server diagnostics status values.
 - No wholesale rewrite of `admin.js` was warranted from this pass: the confirmed functional issue was isolated to the navigation key. Continue auditing Passage Studio import/retry behavior and the remaining admin actions before marking the module complete.
 - Verification is pending on the latest full CI and Passage Studio Quality runs. No production deployment has been triggered.
+
+
+## Passage Studio interaction and retry rewrite — 2026-12-28
+
+### Defects confirmed in `frontend/app/admin.js`
+
+- Destination selection referenced a removed `#studio-format` control; the selection handler could throw before import.
+- Per-profile formatting cards were defined but never rendered or wired to update state.
+- Profile search and preview selectors had no event handlers.
+- Passage library records were never loaded when the collapsed library opened.
+- A saved partial import could be stranded by clearing selected destinations while destination checkboxes were locked.
+- The first navigation/status fix was retained; its negative regression assertion was narrowed to the actual `renderStudentProfiles` function after the broad test regex matched an unrelated Students navigation link.
+
+### Consolidated correction
+
+- Rewired selection to render independent per-profile formatter controls and refresh the preview.
+- Added delegated formatter change handling and persisted per-profile format/font/spacing/alignment settings with resumable import drafts.
+- Removed the stale global format-selector dependency; each destination profile now retains its own allowed format and formatter snapshot.
+- Added profile search filtering, preview destination/passage change handling, and lazy passage-library loading on first open.
+- Locked the clear-selection action during a resumable import and preserved the selected profile set for retry.
+- Added regression coverage for the full Passage Studio interaction contract.
+
+### Verification
+
+- The prior full CI run #1681 failed because the navigation regression test's negative regex spanned unrelated functions; the application change itself passed syntax parsing. The test scope is corrected in this commit.
+- Full CI and Passage Studio Quality are pending for the consolidated module update.
+- No production deployment has been triggered.

@@ -82,3 +82,18 @@ test("administrator student-profile navigation and diagnostics statuses match th
  assert.match(worker,/status: failed \? 'degraded' : warnings \? 'attention' : 'healthy'/);
  for(const status of ["healthy","attention","degraded"]){assert.ok(css.includes(".status-"+status),`Missing diagnostics status style: ${status}`);}
 });
+
+test("Passage Studio wires profile selection, per-profile formatting, preview and library loading",()=>{
+ const admin=read("../frontend/app/admin.js");
+ const start=admin.indexOf("function bindStudio(){");
+ const end=admin.indexOf("function filterPassages",start);
+ const studio=admin.slice(start,end);
+ assert.doesNotMatch(studio,/\$\("#studio-format"\)/);
+ assert.match(studio,/profileSearch\.addEventListener\("input",filterProfileOptions\)/);
+ assert.match(studio,/renderProfileFormatterCards\(chosen\)/);
+ assert.match(studio,/data-profile-format/);
+ assert.match(studio,/studio-preview-profile/);
+ assert.match(studio,/library\.addEventListener\("toggle"/);
+ assert.match(studio,/clearProfiles\.disabled=true/);
+ assert.match(admin,/profileFormatState\}\,\s*preparedGroups:preparedImportGroups/);
+});
