@@ -53,6 +53,22 @@ test('native profile operational overrides are read from stored D1 configuration
   assert.notEqual(configured.sourceUrl, 'https://invalid.example');
 });
 
+test('SSC Hindi correct-stroke totals preserve decomposed nukta stroke units', () => {
+  const profile = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_HI');
+  const word = 'क़िला';
+  const analysisResult = analyzeTyping(word, word);
+  const score = evaluateNativeExamTyping({
+    analysis: analysisResult,
+    typedText: word,
+    durationSeconds: 600,
+    profile,
+    candidateCategory: 'UR'
+  });
+  assert.equal(analysisResult.characterStats.correctStrokes, countKeystrokes(word));
+  assert.equal(score.correctStrokes, countKeystrokes(word));
+  assert.equal(score.correctKeystrokesPerHour, countKeystrokes(word) * 6);
+});
+
 test('SSC Hindi speed uses correct Unicode strokes while retaining grapheme diagnostics', () => {
   const profile = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_HI');
   const analysisResult = analyzeTyping('कर्म', 'कर्म');
