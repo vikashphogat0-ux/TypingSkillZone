@@ -53,7 +53,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
     sourceUrl: UP_COMPUTER_OPERATOR_SOURCE,
     durationStatus: 'Official procedure: 15 minutes for each language test.',
     accuracyStatus: 'Official procedure: 85% accuracy.',
-    targetWordsStatus: 'Official approximate passage size: 500 English words / 400 Hindi words; it is not a separate disqualification gate.',
+    targetWordsStatus: 'Official approximate passage size: 500 English words / 400 Hindi words; it is not a hard disqualification gate.',
     practiceOnly: false,
     qualificationStatus: 'Official qualifying test; full and half mistake categories are applied.',
     scoringStatus: 'Official UPPRPB full/half mistake classification and 85% accuracy gate.',
