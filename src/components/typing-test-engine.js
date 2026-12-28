@@ -675,6 +675,8 @@ function renderFinishedResult(result,analysis,scoringReference,scoringTranscript
   minimumAccuracy:result.minimumAccuracy??null,accuracyGateMet:result.accuracyGateMet??null,wpmGateMet:result.wpmGateMet??null,kdpHGateMet:result.kdpHGateMet??null,
   minimumAttemptedWords:result.minimumAttemptedWords??null,minimumWordsMet:result.minimumWordsMet??null,fullPassageCompleted:result.fullPassageCompleted??null,
   errorPercentage:result.errorPercentage??null,errorLimit:result.errorLimit??result.maximumErrorPercentage??null,errorGateMet:result.errorGateMet??null,
+  fullMistakes:result.fullMistakes??null,halfMistakes:result.halfMistakes??null,totalMistakes:result.totalMistakes??null,
+  evaluationMode:result.evaluationMode??null,scoringStrategy:result.scoringStrategy??null,
   errorAllowancePercentage:result.errorAllowancePercentage??null,ignoredErrors:result.ignoredErrors??null,excessErrors:result.excessErrors??null,penaltyWords:result.penaltyWords??null,rawErrors:result.rawErrors??null,
   durationSeconds:result.elapsed,qualified:result.qualified,attemptStatus:result.attemptStatus??null,errorCheckingPerformed:result.errorCheckingPerformed!==false,qualificationStatus:result.qualificationStatus??null,qualification:result.attemptStatus==='insufficient-attempt'?'Insufficient Attempt':result.practiceOnly?'Practice Only':result.qualified?'Qualified':'Not Qualified',practiceOnly:result.practiceOnly===true,
   minimumNetWPM:result.minimumNetWPM??null,
