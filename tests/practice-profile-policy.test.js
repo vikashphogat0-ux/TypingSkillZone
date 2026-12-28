@@ -60,10 +60,11 @@ test('Delhi Police HCM displays its supplied retyping, keyboard and font choices
   assert.ok(rows.some(([label,value])=>label==='Passage font'&&value.toLowerCase().includes('mangal')));
 });
 
-test('UP Police passage length remains an approximate target rather than a hard gate', () => {
+test('UP Police passage target and unspecified editing controls are presented without inventing exam rules', () => {
   const rows=getEvaluationPresentation({code:'UP_POLICE_COMPUTER_OPERATOR_EN'});
   assert.ok(rows.some(([label,value])=>label==='Target passage'&&/not a hard disqualification gate/i.test(value)));
-  assert.ok(rows.some(([label,value])=>label==='Backspace'&&/allowed/.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Backspace'&&/not specified.*disabled as a simulator default/i.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Retyping'&&/not specified/i.test(value)));
 });
 
 test('generic profiles continue to display their configured character or word scoring rules', () => {
