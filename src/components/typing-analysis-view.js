@@ -300,7 +300,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     comparison.append(makeElement(
       'p',
       'analysis-unattempted-note',
-      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. ' + (scoringStrategy === 'ahc_word_deduction_v1' ? 'They are counted as omitted-word deductions in this AHC marks calculation.' : isSscOmissionScoring ? 'They are counted as full omissions under this SSC typing error rule.' : isRrbScoring ? 'They are not counted as errors; the configured minimum attempted-word and net-speed gates determine qualification.' : 'They remain unattempted and are excluded from the error count.')
+      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. ' + (inputMetrics.attemptStatus === 'insufficient-attempt' ? 'No error checking is performed because the minimum gross input was not reached.' : scoringStrategy === 'ahc_word_deduction_v1' ? 'They are counted as omitted-word deductions in this AHC marks calculation.' : isSscOmissionScoring ? 'They are counted as full omissions under this SSC typing error rule.' : isRrbScoring ? 'They are not counted as errors; the configured minimum attempted-word and net-speed gates determine qualification.' : 'They remain unattempted and are excluded from the error count.')
     ));
   }
   const passageGrid = makeElement('div', 'analysis-report-comparison-grid');
