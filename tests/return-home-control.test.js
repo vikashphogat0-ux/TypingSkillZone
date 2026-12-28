@@ -68,3 +68,17 @@ test('every root HTML page except the homepage loads the shared Home control dir
     assert.match(source, /src="\/src\/components\/return-home\.js" defer/, page + ' is missing the shared Home control loader');
   }
 });
+
+
+test('student workspace logout cannot hang indefinitely when the logout endpoint is unreachable', async () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const source = await readFile(resolve(root, 'src/components/student-shell.js'), 'utf8');
+  assert.match(source, /Promise\.race\(\[api\('\/api\/auth\/logout',\{method:'POST',keepalive:true\}\),new Promise\(resolve=>window\.setTimeout\(resolve,1200\)\)\]\)/);
+  assert.ok(source.indexOf("location.assign('/login')") > source.indexOf("['tsz_authenticated','tsz_auth_token'"));
+});
+
+test('result history script receives a fresh cache-busting version when its implementation changes', async () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const page = await readFile(resolve(root, 'results.html'), 'utf8');
+  assert.match(page, /src="\/src\/components\/results\.js\?v=tsz-results-20261228-r15"/);
+});

@@ -64,7 +64,7 @@ document.addEventListener('keydown',event=>{
 document.querySelectorAll('.student-nav a').forEach(link=>link.addEventListener('click',()=>close(false)));
 $('#student-logout')?.addEventListener('click',async()=>{
  const button=$('#student-logout');button.disabled=true;button.textContent='Signing out…';
- try{await api('/api/auth/logout',{method:'POST'});}catch{}
+ try{await Promise.race([api('/api/auth/logout',{method:'POST',keepalive:true}),new Promise(resolve=>window.setTimeout(resolve,1200))]);}catch{}
  ['tsz_authenticated','tsz_auth_token','tsz_user_name','tsz_user_email'].forEach(k=>{try{localStorage.removeItem(k);}catch{}});
  location.assign('/login');
 });
