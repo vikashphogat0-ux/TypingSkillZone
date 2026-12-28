@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read=path=>readFileSync(new URL(path,import.meta.url),"utf8");
+
+test("rebuild entry is independent of legacy HTML and stylesheets",()=>{
+ const html=read("../frontend/index.html");
+ assert.match(html,/\/frontend\/styles\/tokens\.css/);
+ assert.match(html,/\/frontend\/styles\/app\.css/);
+ assert.doesNotMatch(html,/src\/styles\/(global|site-system|experience-system)\.css/);
+ assert.match(html,/\/frontend\/app\/main\.js/);
+});
+
+test("rebuild visual system uses its own tokens and avoids legacy global imports",()=>{
+ const css=read("../frontend/styles/app.css");
+ const tokens=read("../frontend/styles/tokens.css");
+ assert.doesNotMatch(css,/src\/styles|site-system|experience-system/);
+ assert.match(tokens,/--ink-950:\s*#101C35/);
+ assert.match(tokens,/--blue-600:\s*#1769FF/);
+ assert.match(tokens,/--canvas:\s*#F4F7FC/);
+ assert.match(css,/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+});
+
+test("student and admin auth use separate credential stores and endpoints",()=>{
+ const api=read("../frontend/app/api.js");
+ const auth=read("../frontend/app/auth.js");
+ assert.match(api,/tsz_auth_token/);
+ assert.match(api,/tsz_admin_auth_token/);
+ assert.match(auth,/\/api\/auth\/login/);
+ assert.match(auth,/\/api\/admin\/auth\/login/);
+ assert.doesNotMatch(auth,/clearStudentSession|clearAdminSession/);
+});
+
+test("new public routes include category-first exam selection and automatic profile ensure",()=>{
+ const main=read("../frontend/app/main.js");
+ assert.match(main,/renderCategories\(cachedProfiles/);
+ assert.match(main,/\/api\/student\/profiles\/ensure/);
+ assert.match(main,/\/api\/practice\/passages/);
+});
