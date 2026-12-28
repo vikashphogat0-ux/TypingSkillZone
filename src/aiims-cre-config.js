@@ -41,7 +41,8 @@ export function getAiimsCreProfile(examOrCode) {
     ? directOverride
     : stored.aiims_cre_config && typeof stored.aiims_cre_config === 'object' ? stored.aiims_cre_config : {};
   const profile = { ...base, ...override, group: base.group, posts: base.posts, language: base.language, practiceOnly: base.practiceOnly, qualificationStatus: base.qualificationStatus };
-  profile.durationSeconds = Number(profile.durationSeconds ?? (Number(exam?.duration_minutes) * 60) ?? base.durationSeconds);
+  const configuredDuration = Number(profile.durationSeconds ?? (Number(exam?.duration_minutes) * 60));
+  profile.durationSeconds = Number.isFinite(configuredDuration) && configuredDuration > 0 ? configuredDuration : Number(base.durationSeconds);
   profile.minimumKeystrokes = Number(profile.minimumKeystrokes);
   profile.minimumNetWpm = profile.minimumNetWpm === null || profile.minimumNetWpm === '' ? null : Number(profile.minimumNetWpm);
   profile.minimumNetKeystrokesPerHour = profile.minimumNetKeystrokesPerHour == null || profile.minimumNetKeystrokesPerHour === '' ? null : Number(profile.minimumNetKeystrokesPerHour);
