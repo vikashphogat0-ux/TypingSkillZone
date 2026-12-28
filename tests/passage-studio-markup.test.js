@@ -21,6 +21,11 @@ test('Passage Studio controller only references IDs present in its page template
   assert.deepEqual(missing, [], 'Passage Studio JavaScript references missing page IDs');
 });
 
+test('upload guidance matches the single-file-or-ZIP import contract', () => {
+  assert.match(html, /Upload one source file or one ZIP archive per batch/);
+  assert.doesNotMatch(html, /Upload up to 20 files per batch/);
+});
+
 test('Passage Studio exposes the four preparation stages and every format choice', () => {
   for (const stage of ['1', '2', '3', '4']) assert.match(html, new RegExp('data-step="' + stage + '"'));
   for (const format of ['normal', 'continuous', 'paragraph', 'tabbed']) {
