@@ -1676,6 +1676,7 @@ body:not(.home-page) .site-footer .site-brand__name span { color:#AFC8FF; }
 .result-detail-panel #result-detail-outcome { font-size:11px; font-weight:800; }
 .result-detail-panel #result-detail-outcome.result-outcome-qualified { color:#16794A; }
 .result-detail-panel #result-detail-outcome.result-outcome-failed { color:#A52B32; }
+.result-detail-panel #result-detail-outcome.result-outcome-unverified { color:#66758B; }
 
 .analysis-report-summary {
   margin:0 0 18px;
