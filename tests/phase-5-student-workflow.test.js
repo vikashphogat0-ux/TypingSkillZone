@@ -46,7 +46,9 @@ test('Delhi Police HCM exam detail identifies marks-bearing qualification withou
 test('dashboard keeps saved results visible when the public exam catalogue is unavailable', async () => {
   const dashboard = await read('src/components/dashboard.js');
   assert.match(dashboard, /Promise\.allSettled\(\[/);
-  assert.match(dashboard, /apiGetRecentResults\(\)/);\n  assert.match(dashboard, /apiGet\('\/api\/student\/dashboard-summary'\)/);\n  assert.doesNotMatch(dashboard, /for\(let page=0;page<1000;page\+\+\)/);
+  assert.match(dashboard, /apiGetRecentResults\(\)/);
+  assert.match(dashboard, /apiGet\('\/api\/student\/dashboard-summary'\)/);
+  assert.doesNotMatch(dashboard, /for\(let page=0;page<1000;page\+\+\)/);
   assert.match(dashboard, /result\.exam_name \|\| examByCode\.get\(code\)\?\.name/);
   assert.match(dashboard, /profile\.exam_name \|\| profile\.exam_code/);
   assert.match(dashboard, /examState\.status === 'rejected'/);
