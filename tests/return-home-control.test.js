@@ -37,6 +37,10 @@ test('student result history, analytics and detail reports use the shared home-e
 
 test('student logout clears local session state and returns to login even if the API request fails', async () => {
   const shell = await readFile(new URL('../frontend/app/student-shell.js', import.meta.url), 'utf8');
+  assert.match(shell, /Promise\.race\(\[api\("\/api\/auth\/logout",\{method:"POST",keepalive:true\}\),new Promise\(resolve=>window\.setTimeout\(resolve,1200\)\)\]\)/);
   assert.match(shell, /clearStudentSession\(\)/);
   assert.match(shell, /location\.assign\(ROOT\+"\/login"\)/);
+  const admin = await readFile(new URL('../frontend/app/admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /Promise\.race\(\[api\('\/api\/auth\/logout',\{method:'POST',admin:true,keepalive:true\}\),new Promise\(resolve=>window\.setTimeout\(resolve,1200\)\)\]\)/);
+  assert.match(admin, /clearAdminSession\(\)/);
 });
