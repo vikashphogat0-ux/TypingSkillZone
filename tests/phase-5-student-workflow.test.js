@@ -209,3 +209,13 @@ test('passage cards never invent a ten-minute duration when an exam duration is 
   assert.match(passages, /No WPM threshold/);
   assert.match(page, /passages\.js\?v=20261228-no-default-wpm-threshold/);
 });
+
+
+test('typing engine refuses to start when no valid exam duration is configured', async () => {
+  const engine = await read('src/components/typing-test-engine.js');
+  assert.doesNotMatch(engine, /duration_minutes\|\|10/);
+  assert.match(engine, /Number\(passage\.duration_minutes\)>0\?Number\(passage\.duration_minutes\)\*60:null/);
+  assert.match(engine, /if\(!Number\.isFinite\(Number\(configuredDurationSeconds\)\)\|\|Number\(configuredDurationSeconds\)<=0\)/);
+  assert.match(engine, /A valid timed duration is not configured for this examination profile/);
+  assert.match(engine, /duration:Number\(configuredDurationSeconds\)/);
+});
