@@ -1,6 +1,5 @@
 import {api,readAdminToken,clearAdminSession} from "./api.js";
 import {escapeHtml} from "./catalogue.js";
-import {extractPassageFile,splitPassageBlocks,composePassageBlocks} from "../../src/components/passage-parser/passage-extractors.js";
 import {formatPassageText} from "../../src/components/passage-formatting.js";
 import {fanOutPassageCandidates} from "../../src/components/passage-studio-workflow.js";
 import {savePassageImportDraft,loadPassageImportDraft,clearPassageImportDraft} from "../../src/components/passage-import-draft-store.js";
@@ -141,6 +140,7 @@ function bindStudio(){
   extractState.hidden=false;extractState.textContent="Extracting document structure…";extractState.dataset.kind="info";
   $("#candidate-preview").hidden=true;update();if(!selectedFile)return;
   try{
+   const {extractPassageFile,splitPassageBlocks,composePassageBlocks}=await import("../../src/components/passage-parser/passage-extractors.js");
    const parsed=await extractPassageFile(selectedFile),segments=splitPassageBlocks(parsed.structuredBlocks),sourceSha256=await hashFile(selectedFile);
    const candidates=segments.map((segment,i)=>{
     const sourceContent=composePassageBlocks(segment.blocks,{includeExcluded:true})||composePassageBlocks(segment.blocks);
