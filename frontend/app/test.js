@@ -37,7 +37,7 @@ function resultErrorLabel(row) {
 }
 function renderDiffWord(row,side) {
  const value=String(side==="reference"?(row.expected??""):(row.typed??""));
- if(!value)return '<span class="result-word-placeholder">— omitted —</span>';
+ if(!value){const placeholder=row.status==="extra"&&side==="reference"?"— no reference —":row.status==="missing"&&side==="typed"?"— omitted —":"—";return '<span class="result-word-placeholder">'+placeholder+'</span>';}
  if(row.status==="missing"||row.status==="extra")return '<mark class="result-char-error">'+esc(value)+'</mark>';
  const diffs=Array.isArray(row.characterDiffs)?row.characterDiffs:[];
  if(row.status==="correct")return '<span class="result-char-correct">'+esc(value)+'</span>';
