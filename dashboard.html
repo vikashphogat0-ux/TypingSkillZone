@@ -976,7 +976,16 @@
 </style>
 <style id="student-dashboard-remediation">
   .dashboard-layout,.dashboard-main,.dashboard-content { min-width:0; }
+  .dashboard-layout { width:100%; max-width:100%; }
+  .dashboard-main { box-sizing:border-box; width:calc(100% - var(--sidebar-width)); }
   .dashboard-content { box-sizing:border-box; width:100%; }
+  .dashboard-topbar { box-sizing:border-box; width:100%; min-width:0; }
+  .topbar-left,.topbar-right { min-width:0; }
+  .topbar-left { flex:1 1 auto; }
+  .topbar-right { flex:0 1 auto; }
+  .dashboard-topbar .page-title { min-width:0; overflow-wrap:anywhere; }
+  .user-trigger { min-width:0; }
+  @media (max-width:1024px) { .dashboard-main { width:100%; max-width:100%; } }
   .dashboard-sidebar { overscroll-behavior:contain; }
   .stat-icon svg { display:block; width:22px; height:22px; }
   .stat-icon-profile { background:#EAF1FF; color:#1769FF; }
