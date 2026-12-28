@@ -97,7 +97,7 @@ test('UP Police SI and ASI profiles apply the official full and half mistake rul
   const score=evaluateUpPoliceTyping({
     profile,durationSeconds:900,
     analysis:{
-      wordStats:{referenceWords:500,typedWords:480,exactWords:460,partialWords:2,caseErrors:1,unattemptedWords:5,omissions:0,extraWords:1},
+      wordStats:{referenceWords:500,typedWords:480,exactWords:460,spellingErrors:1,unattemptedWords:5,omissions:0,extraWords:1},
       summary:{fullMistakes:20,halfMistakes:5}
     }
   });
