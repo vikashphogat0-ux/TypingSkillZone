@@ -116,9 +116,13 @@ function reportSummaryTable(analysis, inputMetrics) {
   const penaltyWords = inputMetrics.penaltyWords ?? inputMetrics.penalty_words;
   const keystrokeGateMet = inputMetrics.keystrokeGateMet ?? inputMetrics.keystroke_gate_met;
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
+  const isSscOmissionScoring = ['ssc_chsl_2026_typing_v1', 'ssc_typing_error_percentage_v1', 'ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(scoringStrategy);
+  const isRrbScoring = scoringStrategy === 'rrb_ntpc_cbtst_full_half_v1';
   const categoryUsed = inputMetrics.categoryUsed ?? inputMetrics.category_used;
   const categoryRequired = inputMetrics.categoryRequired ?? inputMetrics.category_required;
   const maximumErrorPercentage = inputMetrics.maximumErrorPercentage ?? inputMetrics.maximum_error_percentage;
+  const fullMistakes = inputMetrics.fullMistakes ?? inputMetrics.full_mistakes ?? summary.fullMistakes;
+  const halfMistakes = inputMetrics.halfMistakes ?? inputMetrics.half_mistakes ?? summary.halfMistakes;
   const isAhcScoring = scoringStrategy === 'ahc_word_deduction_v1';
   const errors = inputMetrics.errors ?? inputMetrics.total_errors ?? summary.wordErrorCount;
   const duration = inputMetrics.durationSeconds ?? inputMetrics.elapsed ?? inputMetrics.time_taken;
@@ -131,6 +135,7 @@ function reportSummaryTable(analysis, inputMetrics) {
     ['Total type keystrokes', keystrokes === '' ? '—' : formatCount(keystrokes)],
     ['Typed word', formatCount(words.typedWords)],
     ['Correct word', formatCount(words.exactWords)],
+    ['Words not attempted', formatCount(words.unattemptedWords)],
     ['Incorrect word', formatCount(summary.wordErrorCount)],
     ['Tentative speed', grossWpm === undefined ? '—' : Number(grossWpm).toFixed(2) + ' WPM'],
     ['Actual speed', netWpm === undefined ? '—' : Number(netWpm).toFixed(2) + ' WPM'],
@@ -249,7 +254,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     comparison.append(makeElement(
       'p',
       'analysis-unattempted-note',
-      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. ' + (inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'They are counted as omitted-word deductions in this AHC marks calculation.' : 'They remain unattempted and are excluded from the error count.')
+      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. ' + (inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'They are counted as omitted-word deductions in this AHC marks calculation.' : isSscOmissionScoring ? 'They are counted as full omissions under this SSC typing error rule.' : isRrbScoring ? 'They do not add a second-pass omission penalty; the first full passage must still be completed.' : 'They remain unattempted and are excluded from the error count.')
     ));
   }
   const passageGrid = makeElement('div', 'analysis-report-comparison-grid');
@@ -269,11 +274,11 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   cards.append(
     summaryCard('Correct words', formatCount(summary.exactWords), 'Exact word matches', 'success'),
     summaryCard('Words with differences', formatCount(summary.wordErrorCount), 'Affected word positions, including partial errors', summary.wordErrorCount ? 'danger' : 'success'),
-    summaryCard('Full mistakes', formatCount(summary.fullMistakes), 'Word-level diagnostic category', summary.fullMistakes ? 'danger' : 'success'),
-    summaryCard('Half mistakes', formatCount(summary.halfMistakes), 'Spelling, case, punctuation, spacing or transposition', summary.halfMistakes ? 'warning' : 'success'),
+    summaryCard('Full mistakes', formatCount(fullMistakes), 'As counted by this exam profile', fullMistakes ? 'danger' : 'success'),
+    summaryCard('Half mistakes', formatCount(halfMistakes), 'Partial differences under this profile’s scoring rules', halfMistakes ? 'warning' : 'success'),
     summaryCard('Character errors', formatCount(summary.characterErrors), 'Only within the attempted reference span'),
     summaryCard('Spacing errors', formatCount(words.spacingErrors), 'Spaces and paragraph separators'),
-    summaryCard('Not attempted', formatCount(words.unattemptedWords), inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'Remaining passage · counted as omitted-word deductions' : 'Remaining passage · not counted as mistakes', 'neutral')
+    summaryCard('Not attempted', formatCount(words.unattemptedWords), inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'Remaining passage · counted as omitted-word deductions' : isSscOmissionScoring ? 'Remaining passage · counted as full omissions' : isRrbScoring ? 'Remaining second-pass tail · first full pass required' : 'Remaining passage · not counted as mistakes', 'neutral')
   );
   root.append(cards);
 
@@ -288,9 +293,9 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     ['Words typed', words.typedWords],
     ['Exact words', words.exactWords],
     ['Wrong-word substitutions', words.substitutions],
-    ['Spelling errors (half)', words.spellingErrors],
-    ['Word transpositions (half)', words.transpositionErrors],
-    ['Spacing joins / splits (half)', words.spacingErrors],
+    ['Spelling differences', words.spellingErrors],
+    ['Word transpositions', words.transpositionErrors],
+    ['Spacing joins / splits', words.spacingErrors],
     ['Omitted words inside attempted span', words.omissions],
     ['Extra words', words.extraWords],
     ['Capitalization differences', words.capitalizationErrors],
