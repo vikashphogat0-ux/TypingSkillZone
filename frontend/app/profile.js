@@ -1,6 +1,6 @@
 import {api,readStudentToken} from "./api.js";
 import {escapeHtml} from "./catalogue.js";
-const esc=escapeHtml,ROOT=location.pathname.startsWith("/rebuild")?"/rebuild":"";
+const esc=escapeHtml,currentPath=typeof location!=="undefined"?location.pathname:"/rebuild",ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
 export async function renderProfile(){
  if(!readStudentToken()){location.assign(ROOT+"/login?redirect="+encodeURIComponent(location.pathname+location.search));return;}
  const app=document.getElementById("app");app.innerHTML='<div class="state-screen">Loading account settings…</div>';
