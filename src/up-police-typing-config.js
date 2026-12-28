@@ -290,7 +290,7 @@ export function evaluateUpPoliceTyping({ analysis, durationSeconds, profile }) {
   const grossWPM = Number((typedWords / minutes).toFixed(2));
   const netWPM = Number((correctWords / minutes).toFixed(2));
   const accuracy = referenceWords ? Number((correctWords / referenceWords * 100).toFixed(2)) : 0;
-  const speedGateMet = grossWPM >= minimumWPM;
+  const speedGateMet = netWPM >= minimumWPM;
   const accuracyGateMet = accuracy >= minimumAccuracy;
   const qualified = speedGateMet && accuracyGateMet && profile.practiceOnly !== true && !profile.separateAssessment;
   const extraWords = Math.max(0, Number(analysis.wordStats?.extraWords) || 0);
@@ -319,10 +319,10 @@ export function evaluateUpPoliceTyping({ analysis, durationSeconds, profile }) {
     qualified,
     scoringStrategy,
     evaluationMode: scoringStrategy === 'up_police_full_half_v1'
-      ? 'UP Police full and half mistake accuracy evaluation'
+      ? 'UP Police full/half mistake net-speed and accuracy evaluation'
       : 'UP Police exact-word accuracy evaluation',
     requirements: {
-      speed: { required: minimumWPM, achieved: grossWPM, met: speedGateMet },
+      speed: { required: minimumWPM, achieved: netWPM, met: speedGateMet },
       accuracy: { required: minimumAccuracy, achieved: accuracy, met: accuracyGateMet }
     },
     practiceOnly: profile.practiceOnly === true || Boolean(profile.separateAssessment),
