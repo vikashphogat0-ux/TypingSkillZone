@@ -2478,7 +2478,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
     if (previousLanguageTest && Number.isFinite(secondsSinceCompletion) && secondsSinceCompletion < intervalSeconds) {
       const retryAfterSeconds = Math.max(1, intervalSeconds - Math.max(0, secondsSinceCompletion));
       return c.json({
-        error: 'UP Police Computer Operator requires a ' + intervalMinutes + '-minute interval between the English and Hindi typing tests.',
+        error: 'Wait ' + Math.ceil(retryAfterSeconds / 60) + ' more minute(s) before starting the other UP Police Computer Operator language test.',
         code: 'UP_POLICE_INTER_TEST_INTERVAL',
         retryAfterSeconds
       }, 429);
