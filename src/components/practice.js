@@ -21,7 +21,7 @@ function renderProfiles(profiles){
   const title=document.createElement('h3');title.textContent=profile.exam_name||'Examination profile';
   const status=document.createElement('span');status.className='student-status';status.textContent=profile.status||'active';
   top.append(title,status);
-  const duration=Number(profile.duration_minutes||10);
+  const duration=Number(profile.duration_minutes);
   const summary=document.createElement('p');
   summary.textContent=[profile.language,profile.keyboard,Number.isFinite(duration)&&duration>0?duration+' minute test':null].filter(Boolean).join(' · ');
   const meta=document.createElement('div');meta.className='student-card-meta';
