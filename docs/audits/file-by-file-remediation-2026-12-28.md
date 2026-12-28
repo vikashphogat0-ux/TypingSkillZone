@@ -179,3 +179,30 @@ The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cance
 - Applied the same lock when restoring a saved batch after reload, so resumed imports cannot diverge from the saved snapshot.
 - Added `profileFormatStateFor(profile)` as the single resolver for per-profile formatting. It merges defaults, restores saved settings, and falls back to currently allowed formats and fonts if a profile configuration has changed since the draft was saved.
 - The dedicated Passage Studio Quality run #1951 and full CI #1686 passed before this follow-up. Verification for this state-integrity correction is pending.
+
+## Timed-test lifecycle and result recovery audit — 2026-12-28
+
+### Files and contracts reviewed
+- `frontend/app/test.js`: session initialization, server-started countdown, paper-to-screen first-keystroke timing, keyboard/input restrictions, retype passes, timeout/early submission, completion retry and result rendering.
+- `src/index.js`: authenticated session listing, server-authoritative session completion, immutable attempt snapshots, result creation and result-analysis ownership checks.
+- `src/typing-evaluator.js`: Unicode normalization, keystroke counting, grapheme-aware character alignment, word-level alignment and saved-analysis summary.
+- `frontend/app/results.js` and `frontend/app/student.js`: result history/detail/analytics, authenticated dashboard, active profile links and passage-library routing.
+- `frontend/styles/app.css`: shared public shell, student workspace, timed simulator, result reports and responsive layouts.
+
+### Verified corrections and behavior
+- Timed result recovery is implemented for lost completion responses: the client checks the authenticated session record before deciding whether to retry completion.
+- A completed attempt remains locked while the saved result is recovered; the student can retry result retrieval without repeating or changing the transcript.
+- Result creation is idempotent per practice session. A duplicate-save conflict returns the existing result ID when detected before insert; an insert race is safely rejected by the unique session constraint and can be recovered on retry.
+- Result reports are rebuilt from the server-owned transcript and the immutable rule snapshot. They show profile-specific gates, metrics, supported error classifications, and original-versus-typed text.
+- Retake and return links preserve the same profile and passage identifiers.
+- Session list retrieval is student-scoped; result analysis is student-scoped; scoring is derived from server timing and the saved attempt snapshot.
+
+### Verification
+- Full CI run #1697 passed, including the parser build, full Node test suite, D1 migration/catalogue checks, static asset routing, Chromium page smoke checks and clean frontend interaction smoke checks.
+- Passage Studio Quality run #1962 passed.
+- Production D1 was independently checked read-only on 2026-12-28: migration ledger through 0041; 41 unique active profiles with counts 3 / 6 / 14 / 2 / 5 / 4 / 7; no duplicate profile codes; existing users, student profiles, passages, practice sessions and results remain present.
+- No production data was modified by this verification.
+- No deployment has been triggered for this audit batch.
+
+### Disposition
+The timed-test completion/recovery contract and the clean student result-return flow are verified for this batch. This does not close the broader file-by-file audit: the Worker route monolith, exam-specific rule modules, remaining admin actions, public pages, and full CSS/asset inventory remain open.
