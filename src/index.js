@@ -2417,7 +2417,7 @@ app.post('/api/student/profiles', zValidator('json', profileSchema), async (c) =
   const nativeExamConfig = getNativeExamProfile(exam);
   const keyboardSource = [
     nativeExamConfig?.keyboardOptions,
-    aiimsConfig?.keyboardOptions,
+    aiimsConfig ? [...new Set([...(aiimsConfig.keyboardOptions || []), ...(aiimsConfig.branchRestrictedKeyboardOptions || [])])] : null,
     ahcConfig?.keyboardOptions,
     delhiPoliceHcmConfig?.keyboardOptions,
     upPoliceConfig?.keyboardOptions
