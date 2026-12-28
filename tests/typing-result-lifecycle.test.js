@@ -427,7 +427,7 @@ test('saved Delhi Police HCM retype report repeats the reference passage to alig
     method: 'PATCH',
     body: JSON.stringify({
       typedText: repeatedTranscript,
-      inputMetrics: { textInputEvents: 800, backspacePresses: 0, deletePresses: 0, enterPresses: 0, tabPresses: 0, retypePasses: 1, displayMode: 'paper-to-screen' },
+      inputMetrics: { textInputEvents: 800, backspacePresses: 0, deletePresses: 0, enterPresses: 0, tabPresses: 0, retypePasses: 1, completedPassLengths: [referenceText.length], displayMode: 'paper-to-screen' },
       status: 'completed'
     })
   }, db);
@@ -440,7 +440,8 @@ test('saved Delhi Police HCM retype report repeats the reference passage to alig
       passageId: 9, passageNumber: 1, sessionId: 41
     })
   }, db);
-  assert.equal(saved.status, 201);
+  const savedBody = await saved.json();
+  assert.equal(saved.status, 201, JSON.stringify(savedBody));
 
   const report = await authorizedRequest('/api/results/55/analysis', {}, db);
   assert.equal(report.status, 200);
