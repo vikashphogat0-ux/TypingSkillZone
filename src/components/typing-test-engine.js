@@ -6,7 +6,7 @@ import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from '../delhi
 import { getUpPoliceTypingProfile, evaluateUpPoliceTyping } from '../up-police-typing-config.js';
 import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping } from '../delhi-police-awotpo-config.js?v=delhi-awotpo-20251224-v1';
 import { getNativeExamProfile, evaluateNativeExamTyping } from '../native-exam-profiles.js?v=native-ready-20261228-candidate-category-r4';
-import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-up-police-rules-r1';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-up-police-rules-r2';
 import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r5';
 (() => {
 'use strict';
@@ -673,7 +673,7 @@ function renderFinishedResult(result,analysis,scoringReference,scoringTranscript
   minimumNetKeystrokesPerHour:result.minimumNetKeystrokesPerHour??null,grossKeystrokesPerHour:result.grossKeystrokesPerHour??null,netKeystrokesPerHour:result.netKeystrokesPerHour??null,
   minimumKeystrokesPerHour:result.minimumKeystrokesPerHour??null,correctKeystrokesPerHour:result.correctKeystrokesPerHour??null,penaltyStrokes:result.penaltyStrokes??null,
   minimumAccuracy:result.minimumAccuracy??null,accuracyGateMet:result.accuracyGateMet??null,wpmGateMet:result.wpmGateMet??null,kdpHGateMet:result.kdpHGateMet??null,
-  minimumAttemptedWords:result.minimumAttemptedWords??null,minimumWordsMet:result.minimumWordsMet??null,fullPassageCompleted:result.fullPassageCompleted??null,
+  minimumAttemptedWords:result.minimumAttemptedWords??null,minimumWordsMet:result.minimumWordsMet??null,fullPassageCompleted:result.fullPassageCompleted??null,durationStatus:result.durationStatus??null,targetWordsStatus:result.targetWordsStatus??null,scoringStatus:result.scoringStatus??null,qualificationStatus:result.qualificationStatus??null,interTestIntervalMinutes:result.interTestIntervalMinutes??null,interTestIntervalStatus:result.interTestIntervalStatus??null,
   errorPercentage:result.errorPercentage??null,errorLimit:result.errorLimit??result.maximumErrorPercentage??null,errorGateMet:result.errorGateMet??null,
   fullMistakes:result.fullMistakes??null,halfMistakes:result.halfMistakes??null,totalMistakes:result.totalMistakes??null,
   evaluationMode:result.evaluationMode??null,scoringStrategy:result.scoringStrategy??null,
