@@ -132,7 +132,7 @@ test('profiles that hide live errors still reveal the final submitted error coun
   const updateEnd = engine.indexOf('async function startTimer', updateStart);
   const update = engine.slice(updateStart, updateEnd);
   assert.doesNotMatch(engine, /elements\.errors\.closest\('\.stat-item'\)[\s\S]*?hidden=true/);
-  assert.match(update, /state\.status!=='finished'\)return;[\s\S]*?elements\.errors\.textContent=String\(result\.errorCount\)/);
+  assert.match(update, /state\.status!=='finished'\)return;[\s\S]*?elements\.errors\.textContent=insufficientAttempt\?'Not checked':String\(result\.errorCount\)/);
 });
 
 
