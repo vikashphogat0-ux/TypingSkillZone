@@ -41,7 +41,7 @@ try {
     "/src/index.js",
     "/src/db.js",
     "/src/middleware/auth.js",
-    "/migrations/0037_capf_hcm_rules.sql",
+    "/migrations/0037_reconcile_capf_catalogue_typing_controls.sql",
     "/docs/PRODUCTION_D1_MIGRATIONS_VERIFIED.md",
     "/scripts/browser-smoke-clean.mjs",
     "/package.json",
