@@ -64,6 +64,17 @@ test('AIIMS CRE scoring applies 50 strokes per full mistake and 25 per half mist
   assert.equal(result.accuracy, Number((result.netWPM / 40 * 100).toFixed(1)));
 });
 
+test('AIIMS evaluator retains stroke counts separately from grapheme-based diagnostics', () => {
+  const result = evaluateAiimsCreTyping({
+    typedKeystrokes: 2250,
+    analysis: analysis(0, 0),
+    durationSeconds: 900
+  });
+  assert.equal(result.typedKeystrokes, 2250);
+  assert.equal(result.typedLength, 2250);
+  assert.equal(result.grossWPM, 30);
+});
+
 test('AIIMS CRE standard qualification enforces both stroke and net-speed gates', () => {
   const belowStrokes = applyAiimsCreQualification({
     ...evaluateAiimsCreTyping({ typedKeystrokes: 2600, analysis: analysis(0, 0) })
