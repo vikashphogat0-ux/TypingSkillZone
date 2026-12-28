@@ -231,10 +231,17 @@ try {
                   left: Math.round(rect.left),
                   right: Math.round(rect.right),
                   width: Math.round(rect.width),
+                  scrollWidth: element.scrollWidth,
+                  clientWidth: element.clientWidth,
                   position: style.position,
                   overflowX: style.overflowX
                 };
-              }).filter(element => element.right > window.innerWidth + 1 && element.width > 0)
+              }).filter(element => element.width > 0 && (
+                element.right > window.innerWidth + 1 ||
+                element.left < -1 ||
+                element.width > window.innerWidth + 1 ||
+                element.scrollWidth > element.clientWidth + 1
+              ))
                 .sort((a, b) => b.right - a.right).slice(0, 10)
             : [];
           return {
