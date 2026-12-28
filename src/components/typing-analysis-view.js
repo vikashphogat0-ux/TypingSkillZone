@@ -104,6 +104,8 @@ function reportSummaryTable(analysis, inputMetrics) {
   const wrongWords = inputMetrics.wrongWords ?? inputMetrics.wrong_words;
   const omittedWords = inputMetrics.omittedWords ?? inputMetrics.omitted_words;
   const extraWords = inputMetrics.extraWords ?? inputMetrics.extra_words;
+  const ignoredExtraWords = inputMetrics.ignoredExtraWords ?? inputMetrics.ignored_extra_words;
+  const scoredExtraWords = inputMetrics.scoredExtraWords ?? inputMetrics.scored_extra_words;
   const deductionPerError = inputMetrics.deductionPerError ?? inputMetrics.deduction_per_error;
   const totalDeduction = inputMetrics.totalDeduction ?? inputMetrics.total_deduction;
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
@@ -127,7 +129,9 @@ function reportSummaryTable(analysis, inputMetrics) {
       ['Marks obtained', Number(marksObtained).toFixed(2) + ' / ' + String(maximumMarks ?? '—')],
       ['Wrong words', formatCount(wrongWords)],
       ['Omitted words', formatCount(omittedWords)],
-      ...(extraWords === undefined || extraWords === null ? [] : [['Extra words' + (isAhcScoring ? ' (ignored)' : ''), formatCount(extraWords)]])
+      ...(extraWords === undefined || extraWords === null ? [] : [['Extra words', formatCount(extraWords)]]),
+      ...(isAhcScoring && ignoredExtraWords !== undefined && ignoredExtraWords !== null ? [['Trailing extra words ignored', formatCount(ignoredExtraWords)]] : []),
+      ...(isAhcScoring && scoredExtraWords !== undefined && scoredExtraWords !== null ? [['Inserted extra words counted as errors', formatCount(scoredExtraWords)]] : [])
     ]),
     ...(inputMetrics.minimumNetWPM === undefined || inputMetrics.minimumNetWPM === null ? [] : [['Minimum qualifying speed', Number(inputMetrics.minimumNetWPM) + ' WPM']]),
     ...(inputMetrics.minimumMarks === undefined || inputMetrics.minimumMarks === null ? [] : [['Minimum qualifying marks', Number(inputMetrics.minimumMarks).toFixed(2)]]),
@@ -313,7 +317,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const note = makeElement(
     'p',
     'analysis-scoring-note',
-    attemptMode + ' · ' + selectedInterface + '. ' + (inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'AHC marks deduct the configured value for each wrong or omitted word; extra words are ignored under the official marking scheme. Diagnostic half-mistake labels do not change the AHC per-word deduction.' : 'Full/half and word-level categories explain the mapped differences.') + ' Your final exam score and net speed use this examination profile’s configured evaluation rules.'
+    attemptMode + ' · ' + selectedInterface + '. ' + (inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'AHC marks deduct the configured value for each wrong or omitted word. Inserted extra words within the passage count as errors; words typed beyond the completed passage are ignored. Diagnostic half-mistake labels do not change the AHC per-word deduction.' : 'Full/half and word-level categories explain the mapped differences.') + ' Your final exam score and net speed use this examination profile’s configured evaluation rules.'
   );
   root.append(note);
 
