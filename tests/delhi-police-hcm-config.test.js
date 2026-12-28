@@ -87,6 +87,8 @@ test('one affected whole-word mistake deducts exactly one WPM', () => {
   const result = evaluate('DELHI_POLICE_HCM_EN', words.join(' '), expected);
   assert.equal(result.grossWPM, 40);
   assert.equal(result.errorCount, 1);
+  assert.equal(result.fullMistakes,1);
+  assert.equal(result.halfMistakes,0);
   assert.equal(result.netWPM, 39);
   assert.equal(result.marksObtained, 15);
   assert.equal(result.qualified, true);
