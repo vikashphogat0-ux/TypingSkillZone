@@ -6,7 +6,7 @@ import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from '../delhi
 import { getUpPoliceTypingProfile, evaluateUpPoliceTyping } from '../up-police-typing-config.js?v=up-police-20261228-full-half-r1';
 import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping } from '../delhi-police-awotpo-config.js?v=delhi-awotpo-20251224-v1';
 import { getNativeExamProfile, evaluateNativeExamTyping } from '../native-exam-profiles.js?v=native-ready-20261228-ssc-stroke-audit-r5';
-import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-ssc-report-r3';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-authoritative-errors-r4';
 import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r5';
 (() => {
 'use strict';
