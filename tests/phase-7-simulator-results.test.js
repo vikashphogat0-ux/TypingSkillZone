@@ -57,7 +57,8 @@ test('AHC result reports display the actual per-word marks deduction and do not 
   assert.match(api, /minimumNetKeystrokesPerHour: score\.minimumNetKeystrokesPerHour/);
   assert.match(api, /minimumAccuracy: score\.minimumAccuracy/);
   assert.match(api, /fullPassageCompleted: score\.fullPassageCompleted/);
-  assert.match(api, /full_mistakes: score\.errorCheckingPerformed === false \? null : score\.fullMistakes/);\n  assert.match(api, /omitted_words: score\.errorCheckingPerformed === false \? null : score\.omittedWords/);
+  assert.match(api, /full_mistakes: score\.errorCheckingPerformed === false \? null : score\.fullMistakes/);
+  assert.match(api, /omitted_words: score\.errorCheckingPerformed === false \? null : score\.omittedWords/);
   assert.match(api, /half_mistakes: score\.errorCheckingPerformed === false \? null : score\.halfMistakes/);
   assert.match(api, /total_mistakes: score\.errorCheckingPerformed === false \? null : score\.totalMistakes/);
 });
@@ -153,4 +154,4 @@ test('AIIMS insufficient attempts suppress unchecked errors and label the result
   assert.match(server, /score\.errorCheckingPerformed === false \? null : score\.errorCount/);
   assert.match(server, /score\.attemptStatus === 'insufficient-attempt' \? 'Insufficient Attempt'/);
   assert.match(page, /typing-test-engine\.js\?v=[^'"]+/);
-});;
+});
