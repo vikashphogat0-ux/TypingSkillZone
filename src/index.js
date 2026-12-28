@@ -2612,7 +2612,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
         currentSession.reference_text,
         data.typedText
       );
-      if (!authoritative.score) return c.json({ error: 'The server could not calculate a score for this attempt.' }, 409);
+      if (!authoritative.score) return c.json({ error: authoritative.result?.historical_integrity_reason || 'The server could not calculate a score for this attempt.' }, 409);
     } catch (error) {
       return c.json({ error: error.message || 'Timed session or scoring policy is invalid.' }, 409);
     }
@@ -2952,7 +2952,6 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
         offset += 1;
       }
     }
-    fullPassageCompleted = completedPassLengths.length > 0;
   }
   if (retypeBoundaryError) {
     const result = {
