@@ -500,6 +500,38 @@ test('historical retype results without pass boundaries remain visible but are n
   assert.match(body.result.historical_integrity_reason, /pass-boundary telemetry/);
 });
 
+test('AIIMS insufficient input suppresses error reconstruction and reports Insufficient Attempt', async () => {
+  const db = lifecycleDb();
+  db.state.session.typed_text = 'x'.repeat(2000);
+  db.state.session.attempt_rules_snapshot = JSON.stringify({
+    snapshot_version: 1,
+    code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN',
+    profile_configuration: JSON.stringify({ aiims_cre_config: { durationSeconds: 900 } }),
+    duration_minutes: 15,
+    evaluation_mode: 'word',
+    error_penalty: 50,
+    max_errors: null,
+    passing_wpm: 35,
+    passing_accuracy: 0
+  });
+  db.state.result = {
+    id: 56, student_id: 7, examination_profile_id: 3,
+    examination_code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN', passage_id: 9, passage_number: 1,
+    gross_wpm: 0, net_wpm: 0, accuracy: 0, total_errors: 0,
+    qualification: 'Insufficient Attempt', time_taken: 900, source: 'exam',
+    practice_session_id: 41, created_at: '2026-12-08 10:10:00'
+  };
+  const response = await authorizedRequest('/api/results/56/analysis', {}, db);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.result.qualification, 'Insufficient Attempt');
+  assert.equal(body.result.error_checking_performed, false);
+  assert.equal(body.result.net_wpm, null);
+  assert.equal(body.result.accuracy, null);
+  assert.equal(body.result.total_errors, null);
+  assert.equal(body.analysis, null);
+});
+
 test('AHC early-submission history without server elapsed time is not assigned a fabricated full duration', async () => {
   const db = lifecycleDb();
   db.state.session.typed_text = typedText;
