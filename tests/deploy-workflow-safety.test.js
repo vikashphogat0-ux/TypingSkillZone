@@ -7,10 +7,10 @@ const workflow = await readFile(
   'utf8'
 );
 
-test('production Worker deployment is automatic only from main pushes and never from pull requests', () => {
+test('production Worker deployment is manual-only and never runs on pushes or pull requests', () => {
   const triggerBlock = workflow.match(/^on:\s*\n([\s\S]*?)^permissions:/m)?.[1] ?? '';
-  assert.match(triggerBlock, /push:\s*\n\s+branches: \[main\]/);
   assert.match(triggerBlock, /^\s+workflow_dispatch:/m);
+  assert.doesNotMatch(triggerBlock, /^\s+push:/m);
   assert.doesNotMatch(triggerBlock, /^\s+pull_request:/m);
 });
 
@@ -24,7 +24,7 @@ test('manual production dispatch requires explicit release confirmation and veri
 });
 
 test('guarded workflow runs full local D1, catalogue, site, test and browser checks before deploy', () => {
-  for (const step of ['Execute complete local D1 migration chain','Exercise grouped passage imports against isolated local D1','Verify the exact seven-group active exam catalogue','Audit every website page and local asset','Run complete unit, parser and regression suite','Run browser smoke checks across website pages','Block implicit D1 migration deployment']) assert.ok(workflow.includes(step), step);
+  for (const step of ['Execute complete local D1 migration chain','Exercise grouped passage imports against isolated local D1','Verify the exact seven-group active exam catalogue','Audit every website page and local asset','Run complete unit, parser and regression suite','Run browser smoke checks across website pages','Confirm production D1 migration was separately verified']) assert.ok(workflow.includes(step), step);
   assert.match(workflow, /run: npm test/);
   assert.match(workflow, /Validate Worker entrypoint and production bindings/);
   assert.match(workflow, /Deploy production Worker/);
