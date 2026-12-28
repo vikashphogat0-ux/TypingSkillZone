@@ -11,6 +11,7 @@ import {
   validateNativeExamPassage
 } from '../src/native-exam-profiles.js';
 import { getPracticeInputPolicy, getEvaluationPresentation } from '../src/practice-profile-policy.js';
+import { analyzeTyping } from '../src/typing-evaluator.js';
 import { resolveTimedSessionPolicy } from '../src/timed-session-policy.js';
 
 function analysis({referenceWords=400,typedWords=400,fullMistakes=0,halfMistakes=0,wordErrorCount=fullMistakes+halfMistakes,unattemptedWords=0,correctCharacters=2000}={}) {
@@ -50,6 +51,23 @@ test('native profile operational overrides are read from stored D1 configuration
   assert.equal(configured.scoringStrategy, 'ssc_typing_error_percentage_v1');
   assert.equal(configured.sourceStatus, 'official_2026_notice_and_2022_mistake_guidelines_verified');
   assert.notEqual(configured.sourceUrl, 'https://invalid.example');
+});
+
+test('SSC Hindi speed uses correct Unicode strokes while retaining grapheme diagnostics', () => {
+  const profile = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_HI');
+  const analysisResult = analyzeTyping('कर्म', 'कर्म');
+  const score = evaluateNativeExamTyping({
+    analysis: analysisResult,
+    typedText: 'कर्म',
+    durationSeconds: 600,
+    profile,
+    candidateCategory: 'UR'
+  });
+  assert.equal(analysisResult.characterStats.correctCharacters, 2);
+  assert.equal(analysisResult.characterStats.correctStrokes, 4);
+  assert.equal(score.correctStrokes, 4);
+  assert.equal(score.correctKeystrokesPerHour, 24);
+  assert.equal(score.netWPM, 0.08);
 });
 
 test('SSC CHSL LDC/JSA English and Hindi have separate ten-minute speed and category gates', () => {
