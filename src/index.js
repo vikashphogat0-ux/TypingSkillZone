@@ -1311,6 +1311,47 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
         return c.json({ error: 'Delhi Police HCM configuration is invalid. Check language, 10-minute duration, passage minimum, net-WPM threshold, marks, input mode, editing and whole-word scoring rules.' }, 400);
       }
     }
+    if (String(current.code).startsWith('UP_POLICE_')) {
+      const override = data.profileConfiguration?.up_police_typing_config || {};
+      const numberWithin = (value, min, max) => value == null || (Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max);
+      if ((override.durationSeconds !== undefined && (!Number.isInteger(Number(override.durationSeconds)) || Number(override.durationSeconds) < 60 || Number(override.durationSeconds) > 10800)) ||
+          !numberWithin(override.minimumWpm ?? override.minimumNetWpm, 0, 500) ||
+          !numberWithin(override.accuracyThreshold, 0, 100) ||
+          (override.keyboardOptions !== undefined && (!Array.isArray(override.keyboardOptions) || override.keyboardOptions.length > 8 || override.keyboardOptions.some(value => typeof value !== 'string' || !value.trim() || value.length > 64))) ||
+          (override.backspaceAllowed !== undefined && typeof override.backspaceAllowed !== 'boolean')) {
+        return c.json({ error: 'UP Police profile configuration is invalid. Check duration, speed, accuracy, keyboard options and editing controls.' }, 400);
+      }
+    }
+    if (String(current.code).startsWith('CAPF_') || String(current.code).startsWith('SSC_') || String(current.code).startsWith('RRB_')) {
+      const candidate = getNativeExamProfile({ code: current.code, profile_configuration: data.profileConfiguration });
+      const base = getNativeExamProfile(current.code);
+      const numberWithin = (value, min, max) => value == null || (Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max);
+      const integerWithin = (value, min, max) => value == null || (Number.isInteger(Number(value)) && Number(value) >= min && Number(value) <= max);
+      const allowedFormats = Array.isArray(base?.passageFormats) ? base.passageFormats : [];
+      const validFormats = Array.isArray(candidate?.passageFormats) && candidate.passageFormats.length > 0 &&
+        candidate.passageFormats.every(value => allowedFormats.includes(value));
+      const allowedModes = Array.isArray(base?.inputModeOptions) && base.inputModeOptions.length ? base.inputModeOptions : [base?.inputMode].filter(Boolean);
+      const validMode = !candidate?.inputMode || allowedModes.includes(candidate.inputMode);
+      const booleans = ['backspaceAllowed','deleteAllowed','arrowKeysAllowed','pasteDisabled','wordHighlightingEnabled','errorHighlightingEnabled','autoScrollEnabled','retypeAllowed','keyboardLockedAtStart','languageChoiceLocked'];
+      const invalidBoolean = booleans.some(field => candidate?.[field] !== undefined && typeof candidate[field] !== 'boolean');
+      const invalidKeyboard = !Array.isArray(candidate?.keyboardOptions) || candidate.keyboardOptions.length > 8 ||
+        candidate.keyboardOptions.some(value => typeof value !== 'string' || !value.trim() || value.length > 64);
+      const invalidCategoryLimits = candidate?.errorLimitsByCategory != null &&
+        (typeof candidate.errorLimitsByCategory !== 'object' || Array.isArray(candidate.errorLimitsByCategory) ||
+         Object.values(candidate.errorLimitsByCategory).some(value => !numberWithin(value, 0, 100)));
+      if (!candidate || !validFormats || !validMode || invalidBoolean || invalidKeyboard || invalidCategoryLimits ||
+          !integerWithin(candidate.durationSeconds, 60, 10800) ||
+          (candidate.durationSeconds != null && Number(candidate.durationSeconds) % 60 !== 0) ||
+          !numberWithin(candidate.minimumWpm, 0, 500) || !numberWithin(candidate.minimumNetWpm, 0, 500) ||
+          !numberWithin(candidate.minimumKeystrokesPerHour, 0, 1000000) ||
+          !numberWithin(candidate.minimumNetKeystrokesPerHour, 0, 1000000) ||
+          !integerWithin(candidate.minimumKeystrokes, 1, 1000000) ||
+          !integerWithin(candidate.minimumAttemptedWords, 1, 100000) ||
+          !integerWithin(candidate.targetWords, 1, 100000) ||
+          !numberWithin(candidate.maximumErrorPercentage, 0, 100)) {
+        return c.json({ error: 'Native examination profile configuration is invalid. Check duration, scoring thresholds, keyboard options, passage formats and interface controls.' }, 400);
+      }
+    }
   }
   const columns = { code: 'code', name: 'name', description: 'description', language: 'language', keyboard: 'keyboard', durationMinutes: 'duration_minutes', passingWpm: 'passing_wpm', passingAccuracy: 'passing_accuracy', evaluationMode: 'evaluation_mode', errorPenalty: 'error_penalty', maxErrors: 'max_errors', backspaceAllowed: 'backspace_allowed', deleteAllowed: 'delete_allowed', arrowKeysAllowed: 'arrow_keys_allowed', pasteDisabled: 'paste_disabled', showErrorsLive: 'show_errors_live', passageFormat: 'passage_format', inputMode: 'input_mode', status: 'status', displayOrder: 'display_order', profileConfiguration: 'profile_configuration' };
   const booleanFields = new Set(['backspaceAllowed', 'deleteAllowed', 'arrowKeysAllowed', 'pasteDisabled', 'showErrorsLive']);
