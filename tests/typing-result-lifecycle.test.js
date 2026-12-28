@@ -399,6 +399,27 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(missingReferenceBody.result.typed_text_available, false);
 });
 
+test('Delhi Police HCM retype passes are included in server-authoritative result alignment', async () => {
+  const db = lifecycleDb();
+  const repeatedTranscript = referenceText + ' ' + referenceText;
+  const response = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      typedText: repeatedTranscript,
+      inputMetrics: { retypePasses: 1, displayMode: 'paper-to-screen' },
+      status: 'completed'
+    })
+  }, db);
+
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.score.errorCount, 0);
+  assert.equal(body.score.typedWords, 800);
+  assert.equal(body.score.correctWords, 800);
+  assert.equal(body.score.accuracy, 100);
+  assert.equal(JSON.parse(db.state.session.input_metrics).retypePasses, 1);
+});
+
 test('active attempt can complete from its immutable snapshot after its passage is deleted', async () => {
   const db = lifecycleDb();
   db.state.passageDeleted = true;
