@@ -3040,6 +3040,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       minimumMarks: score.minimumMarks ?? null,
       deductionPerError: score.deductionPerError ?? (delhiPoliceHcmProfile ? 1 : null),
       totalDeduction: score.totalDeduction ?? null,
+      speedGateMet: score.speedGateMet ?? null,
+      marksGateMet: score.marksGateMet ?? null,
       wrongWords: score.wrongWords ?? null,
       omittedWords: score.omittedWords ?? null,
       extraWords: score.extraWords ?? null,
