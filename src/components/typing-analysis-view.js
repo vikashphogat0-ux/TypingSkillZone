@@ -97,8 +97,9 @@ function reportSummaryTable(analysis, inputMetrics) {
   const words = analysis?.wordStats || {};
   const keystrokes = inputMetrics.typedKeystrokes ?? inputMetrics.typedLength ?? '';
   const grossWpm = inputMetrics.grossWPM ?? inputMetrics.tentativeWPM ?? inputMetrics.gross_wpm;
-  const netWpm = inputMetrics.netWPM ?? inputMetrics.actualWPM ?? inputMetrics.net_wpm;
-  const accuracy = inputMetrics.accuracy;
+  const errorCheckingPerformed = inputMetrics.errorCheckingPerformed !== false;
+  const netWpm = errorCheckingPerformed ? (inputMetrics.netWPM ?? inputMetrics.actualWPM ?? inputMetrics.net_wpm) : null;
+  const accuracy = errorCheckingPerformed ? inputMetrics.accuracy : null;
   const marksObtained = inputMetrics.marksObtained ?? inputMetrics.marks_obtained;
   const maximumMarks = inputMetrics.maximumMarks ?? inputMetrics.maximum_marks;
   const wrongWords = inputMetrics.wrongWords ?? inputMetrics.wrong_words;
@@ -136,7 +137,7 @@ function reportSummaryTable(analysis, inputMetrics) {
   const categoryRequired = inputMetrics.categoryRequired ?? inputMetrics.category_required;
   const maximumErrorPercentage = inputMetrics.maximumErrorPercentage ?? inputMetrics.maximum_error_percentage;
   const isAhcScoring = scoringStrategy === 'ahc_word_deduction_v1';
-  const errors = inputMetrics.errors ?? inputMetrics.total_errors ?? summary.wordErrorCount;
+  const errors = errorCheckingPerformed ? (inputMetrics.errors ?? inputMetrics.total_errors ?? summary.wordErrorCount) : null;
   const duration = inputMetrics.durationSeconds ?? inputMetrics.elapsed ?? inputMetrics.time_taken;
   const outcome = inputMetrics.attemptStatus === 'insufficient-attempt' || inputMetrics.qualificationStatus === 'Insufficient Attempt'
     ? 'Insufficient Attempt'
@@ -148,12 +149,12 @@ function reportSummaryTable(analysis, inputMetrics) {
     ['Test language', inputMetrics.language || inputMetrics.passageLanguage || '—'],
     ['Total type keystrokes', keystrokes === '' ? '—' : formatCount(keystrokes)],
     ['Typed word', formatCount(words.typedWords)],
-    ['Correct word', formatCount(words.exactWords)],
+    ['Correct word', errorCheckingPerformed ? formatCount(words.exactWords) : 'Not evaluated'],
     ['Words not attempted', formatCount(words.unattemptedWords)],
-    ['Incorrect word', formatCount(summary.wordErrorCount)],
+    ['Incorrect word', errorCheckingPerformed ? formatCount(summary.wordErrorCount) : 'Not evaluated'],
     ['Tentative speed', grossWpm === undefined ? '—' : Number(grossWpm).toFixed(2) + ' WPM'],
-    ['Actual speed', netWpm === undefined ? '—' : Number(netWpm).toFixed(2) + ' WPM'],
-    ['Accuracy', accuracy === undefined ? '—' : Number(accuracy).toFixed(1) + '%'],
+    ['Actual speed', netWpm === undefined || netWpm === null ? 'Not evaluated' : Number(netWpm).toFixed(2) + ' WPM'],
+    ['Accuracy', accuracy === undefined || accuracy === null ? 'Not evaluated' : Number(accuracy).toFixed(1) + '%'],
     ...(marksObtained === undefined || marksObtained === null ? [] : [
       ['Marks obtained', Number(marksObtained).toFixed(2) + ' / ' + String(maximumMarks ?? '—')],
       ['Wrong words', formatCount(wrongWords)],
@@ -193,7 +194,7 @@ function reportSummaryTable(analysis, inputMetrics) {
     ...(isAhcScoring && deductionPerError !== undefined && deductionPerError !== null ? [['Deduction per error', Number(deductionPerError).toFixed(4) + ' marks']] : []),
     ...(isAhcScoring && totalDeduction !== undefined && totalDeduction !== null ? [['Total deduction', Number(totalDeduction).toFixed(2) + ' marks']] : []),
     ...(!isAhcScoring && deductionPerError !== undefined && deductionPerError !== null ? [['Wrong-word penalty', Number(deductionPerError) + ' WPM per mistake']] : []),
-    ['Total scoring errors', errors === undefined ? '—' : formatCount(errors)],
+    ['Total scoring errors', errorCheckingPerformed ? (errors === undefined ? '—' : formatCount(errors)) : 'Not checked'],
     ['Test duration', duration === undefined ? '—' : reportDuration(duration)],
     ['Outcome', outcome]
   ];
