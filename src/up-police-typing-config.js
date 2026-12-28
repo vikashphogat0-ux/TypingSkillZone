@@ -205,7 +205,8 @@ export function getUpPoliceTypingProfile(examOrCode) {
     ? exam.up_police_typing_config
     : readConfig(stored.up_police_typing_config);
   const rawMinimumWpm = Number(override.minimumWpm ?? override.minimumNetWpm ?? base.minimumWpm ?? base.minimumNetWpm);
-  const minimumWpm = Number.isFinite(rawMinimumWpm) && rawMinimumWpm >= 0 ? rawMinimumWpm : Number(base.minimumWpm ?? base.minimumNetWpm) || 0;
+  const minimumWpmValid = Number.isFinite(rawMinimumWpm) && rawMinimumWpm >= 0;
+  const minimumWpm = minimumWpmValid ? rawMinimumWpm : Number(base.minimumWpm ?? base.minimumNetWpm) || 0;
   const rawDurationSeconds = Number(override.durationSeconds ?? base.durationSeconds);
   const durationValid = Number.isFinite(rawDurationSeconds) && rawDurationSeconds > 0;
   const durationSeconds = durationValid ? rawDurationSeconds : Number(base.durationSeconds);
@@ -214,7 +215,7 @@ export function getUpPoliceTypingProfile(examOrCode) {
   const accuracyThreshold = accuracyValid ? rawAccuracyThreshold : Number(base.accuracyThreshold);
   const keyboardOptions = Array.isArray(override.keyboardOptions ?? base.keyboardOptions)
     ? [...(override.keyboardOptions ?? base.keyboardOptions)] : [];
-  const adminOverrideActive = !durationValid || !accuracyValid ||
+  const adminOverrideActive = !durationValid || !accuracyValid || !minimumWpmValid ||
     durationSeconds !== Number(base.durationSeconds) ||
     minimumWpm !== Number(base.minimumWpm ?? base.minimumNetWpm) ||
     accuracyThreshold !== Number(base.accuracyThreshold) ||
@@ -235,13 +236,17 @@ export function getUpPoliceTypingProfile(examOrCode) {
       : base.qualificationStatus,
     sourceStatus: base.sourceStatus,
     sourceUrl: base.sourceUrl,
-    durationStatus: durationSeconds !== Number(base.durationSeconds)
-      ? 'Admin override: ' + (durationSeconds / 60) + '-minute simulator timer; this differs from the verified UPPRPB duration.'
-      : base.durationStatus,
+    durationStatus: !durationValid
+      ? 'Invalid administrator duration override rejected; using the profile default.'
+      : durationSeconds !== Number(base.durationSeconds)
+        ? 'Admin override: ' + (durationSeconds % 60 === 0 ? (durationSeconds / 60) + '-minute' : durationSeconds + '-second') + ' simulator timer; this differs from the verified UPPRPB duration.'
+        : base.durationStatus,
     targetWordsStatus: base.targetWordsStatus,
-    accuracyStatus: accuracyThreshold !== Number(base.accuracyThreshold)
-      ? 'Admin override: ' + accuracyThreshold + '% accuracy threshold; this differs from the verified UPPRPB rule.'
-      : base.accuracyStatus,
+    accuracyStatus: !accuracyValid
+      ? 'Invalid administrator accuracy override rejected; using the profile default.'
+      : accuracyThreshold !== Number(base.accuracyThreshold)
+        ? 'Admin override: ' + accuracyThreshold + '% accuracy threshold; this differs from the verified UPPRPB rule.'
+        : base.accuracyStatus,
     scoringStatus: base.scoringStatus,
     interTestIntervalMinutes: base.interTestIntervalMinutes,
     interTestIntervalStatus: base.interTestIntervalStatus,
