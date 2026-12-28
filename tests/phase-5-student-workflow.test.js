@@ -135,6 +135,8 @@ test('dashboard renders stat icons, real progress rings and responsive charts', 
   const dashboard = await read('src/components/dashboard.js');
   const html = await read('dashboard.html');
   assert.match(dashboard, /iconEl\.innerHTML = icons\[icon\]/);
+  assert.match(dashboard, /card\.append\(iconEl, info\);\s*return card;/);
+  assert.doesNotMatch(dashboard, /grid\.appendChild\(card\)/);
   assert.match(html, /profile-progress-circle::before/);
   assert.match(dashboard, /devicePixelRatio/);
   assert.match(dashboard, /ResizeObserver/);

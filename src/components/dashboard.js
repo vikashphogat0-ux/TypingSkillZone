@@ -206,7 +206,7 @@
       const iconEl = document.createElement('div'); iconEl.className = 'stat-icon stat-icon-' + icon;
       iconEl.setAttribute('aria-hidden', 'true'); iconEl.innerHTML = icons[icon] || '';
       card.append(iconEl, info);
-      grid.appendChild(card);
+      return card;
     }));
   }
 
