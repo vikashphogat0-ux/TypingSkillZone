@@ -132,6 +132,10 @@ function reportSummaryTable(analysis, inputMetrics) {
   const errorGateMet = inputMetrics.errorGateMet ?? inputMetrics.error_gate_met;
   const wpmGateMet = inputMetrics.wpmGateMet ?? inputMetrics.wpm_gate_met;
   const kdpHGateMet = inputMetrics.kdpHGateMet ?? inputMetrics.kdpH_gate_met;
+  const fullMistakes = inputMetrics.fullMistakes ?? inputMetrics.full_mistakes;
+  const halfMistakes = inputMetrics.halfMistakes ?? inputMetrics.half_mistakes;
+  const totalMistakes = inputMetrics.totalMistakes ?? inputMetrics.total_mistakes;
+  const evaluationMode = inputMetrics.evaluationMode ?? inputMetrics.evaluation_mode;
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
   const categoryUsed = inputMetrics.categoryUsed ?? inputMetrics.category_used;
   const categoryRequired = inputMetrics.categoryRequired ?? inputMetrics.category_required;
@@ -184,6 +188,10 @@ function reportSummaryTable(analysis, inputMetrics) {
     ...(typeof errorGateMet === 'boolean' ? [['Error limit requirement', errorGateMet ? 'Met' : 'Not met']] : []),
     ...(typeof wpmGateMet === 'boolean' ? [['WPM requirement', wpmGateMet ? 'Met' : 'Not met']] : []),
     ...(typeof kdpHGateMet === 'boolean' ? [['Keystrokes/hour requirement', kdpHGateMet ? 'Met' : 'Not met']] : []),
+    ...(evaluationMode ? [['Scoring method', String(evaluationMode)]] : []),
+    ...(fullMistakes == null ? [] : [['Full mistakes', formatCount(fullMistakes)]]),
+    ...(halfMistakes == null ? [] : [['Half mistakes', formatCount(halfMistakes)]]),
+    ...(totalMistakes == null ? [] : [['Weighted mistakes', Number(totalMistakes).toFixed(2)]]),
     ...(errorAllowancePercentage === undefined || errorAllowancePercentage === null ? [] : [['Error allowance', Number(errorAllowancePercentage) + '%']]),
     ...(ignoredErrors === undefined || ignoredErrors === null ? [] : [['Errors within allowance', Number(ignoredErrors).toFixed(2)]]),
     ...(excessErrors === undefined || excessErrors === null ? [] : [['Errors above allowance', Number(excessErrors).toFixed(2)]]),
