@@ -316,7 +316,7 @@ test('completed typing session persists its transcript and saved result report r
     })
   }, db);
 
-  assert.equal(saveResult.status, 201);
+  assert.equal(saveResult.status, 201, JSON.stringify(await saveResult.clone().json()));
   const savedBody = await saveResult.json();
   assert.equal(savedBody.result.id, 55);
   assert.equal(db.state.result.practice_session_id, 41);
