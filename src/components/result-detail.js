@@ -48,7 +48,7 @@ async function init(){
     : 'Historical · unverified';
  outcomeElement.classList.toggle('result-outcome-qualified',outcomeStatus==='qualified');
  outcomeElement.classList.toggle('result-outcome-failed',outcomeStatus==='not-qualified');
- outcomeElement.classList.toggle('result-outcome-unverified',outcomeStatus==='unverified');
+ outcomeElement.classList.toggle('result-outcome-unverified',outcomeStatus==='unverified'||outcomeStatus==='practice-only');
 
  const passagesLink=$('#result-detail-passages');
  if(result.examination_code&&result.passage_id){passagesLink.href='/passages?examCode='+encodeURIComponent(result.examination_code)+'&passageId='+encodeURIComponent(result.passage_id)+'#passage-'+encodeURIComponent(result.passage_id);passagesLink.hidden=false;}

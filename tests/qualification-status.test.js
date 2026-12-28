@@ -31,3 +31,8 @@ test('only verified historical attempts receive a qualified or not-qualified res
 test('practice-only is a distinct neutral outcome rather than a qualification failure', () => {
   assert.equal(classifyQualification('Practice Only'), 'practice-only');
 });
+
+test('practice-only detail outcomes receive neutral styling', () => {
+  const detailSource = readFileSync(new URL('../src/components/result-detail.js', import.meta.url), 'utf8');
+  assert.match(detailSource, /outcomeStatus==='unverified'\|\|outcomeStatus==='practice-only'/);
+});

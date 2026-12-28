@@ -15,5 +15,8 @@ export function filterResultRecords(records, options = {}) {
 
 export function resultOutcomeLabel(result) {
   if (result?.historical_integrity !== 'verified') return 'Historical · unverified';
-  return result.isQualified === true ? 'Qualified' : 'Not Qualified';
+  if (result?.practice_only === true || String(result?.qualification ?? '').trim().toLowerCase() === 'practice only') return 'Practice Only';
+  if (result?.isQualified === true) return 'Qualified';
+  if (result?.isQualified === false) return 'Not Qualified';
+  return 'Historical · unverified';
 }
