@@ -206,3 +206,30 @@ The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cance
 
 ### Disposition
 The timed-test completion/recovery contract and the clean student result-return flow are verified for this batch. This does not close the broader file-by-file audit: the Worker route monolith, exam-specific rule modules, remaining admin actions, public pages, and full CSS/asset inventory remain open.
+
+## Seven-family profile, frontend and release-gate audit — 2026-12-28
+
+### Profile-rule review
+- Rechecked the 41-profile catalogue across AIIMS CRE (3), AHC (6), CAPF (14), Delhi Police (2), SSC (5), RRB NTPC (4), and UP Police (7).
+- Reviewed native profile source and regression coverage for CAPF force-specific paper-to-screen mode, Backspace rules, five-percent error allowance, ten-word penalty, and locked Times New Roman / Mangal font families.
+- Reconciled the CAPF scope comment so it accurately includes all six configured forces, including Assam Rifles.
+- CAPF English font assertions now enforce Times New Roman only; Hindi assertions enforce Mangal only. The updated regression suite passes.
+- Reviewed AIIMS CRE, AHC, Delhi Police HCM, UP Police and shared timed-session policy modules alongside their profile-specific regression suites. Provisional values remain explicitly provisional and are not converted into official qualification gates.
+
+### Frontend and administration review
+- Reviewed the clean frontend route dispatch, shared student shell, dashboard, results history, result detail, analytics, timed-test recovery, administrator workspace, Passage Studio import lifecycle, and lazy-loaded administrator stylesheet.
+- Confirmed there is no manual student exam-profile creation step in the clean registration/dashboard flow.
+- Confirmed student/admin tokens are isolated, the admin shell routes to its own workspace, and admin-only CSS is loaded only for administrator routes.
+- Reviewed route and browser smoke coverage, result filtering, profile-scoped history, result reconstruction and return-to-passage-library behavior.
+
+### Release verification
+- Commit `58c424bddc08b38d60a53daeb955a22967997eba` passed CI run #1703: fresh local D1 migrations, approved catalogue check, asset security smoke test, passage-batch D1 integration, site integrity audit, parser build, 692 regression tests, Chromium page smoke checks, and clean frontend route/interaction smoke checks.
+- Passage Studio Quality run #1968 passed on the same commit.
+- The earlier intermediate CAPF font test failure was due to an obsolete test expectation; the subsequent commit updated the assertions to the locked Times New Roman / Mangal policy and both required workflows passed.
+- Production D1 remains verified read-only through migration 0041; no production records were changed by this audit.
+- Production promotion is gated by the explicit `[deploy]` commit and repeats the full local migration, asset, passage import, catalogue, page, browser, Worker binding and post-deploy live API checks.
+- The release workflow no longer has a second CI-completion trigger, preventing duplicate deployment attempts for the same promotion commit.
+
+### Remaining release gate
+The audited source changes are ready for the explicit production promotion. The next release commit will trigger the full deployment workflow; deployment is not considered complete until that workflow succeeds and the live domain, D1 health, all 41 profile counts, frontend routes and private-asset blocking checks pass.
+
