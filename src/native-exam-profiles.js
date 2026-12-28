@@ -627,6 +627,8 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   let errorPercentageValue = 0;
   let maximumErrorPercentage = null;
   let errorCount = counts.affectedWords;
+  let scoredFullMistakes = counts.fullErrors;
+  let scoredHalfMistakes = counts.halfErrors;
   let speedGateMet = false;
   let errorGateMet = true;
   let minimumWordsMet = counts.typedWords >= (profile.minimumAttemptedWords || 1);
@@ -641,7 +643,10 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     correctKeystrokesPerHour = Number((correctCharacters / minutes * 60).toFixed(2));
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
     netWPM = Number((correctKeystrokesPerHour / 300).toFixed(2));
-    errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
+    const fullErrorsIncludingUnattempted = counts.fullErrors + counts.unattemptedWords;
+    scoredFullMistakes = fullErrorsIncludingUnattempted;
+    errorCount = fullErrorsIncludingUnattempted + counts.halfErrors / 2;
+    errorPercentageValue = errorPercentage(fullErrorsIncludingUnattempted, counts.halfErrors, counts.referenceWords || counts.typedWords);
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     speedGateMet = correctKeystrokesPerHour >= profile.minimumKeystrokesPerHour;
     qualified = speedGateMet;
@@ -652,7 +657,10 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     correctKeystrokesPerHour = Number((correctCharacters / minutes * 60).toFixed(2));
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
     netWPM = Number((correctKeystrokesPerHour / 300).toFixed(2));
-    errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
+    const fullErrorsIncludingUnattempted = counts.fullErrors + counts.unattemptedWords;
+    scoredFullMistakes = fullErrorsIncludingUnattempted;
+    errorCount = fullErrorsIncludingUnattempted + counts.halfErrors / 2;
+    errorPercentageValue = errorPercentage(fullErrorsIncludingUnattempted, counts.halfErrors, counts.referenceWords || counts.typedWords);
     const limit = categoryLimit(profile, category);
     errorGateMet = errorPercentageValue <= limit;
     speedGateMet = correctKeystrokesPerHour >= profile.minimumKeystrokesPerHour;
@@ -661,6 +669,8 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     requiredSpeed = profile.minimumWpm;
   } else if (profile.scoringStrategy === 'ssc_cgl_dest_practice_only_v1') {
     const attemptedFullErrors = counts.fullErrors;
+    scoredFullMistakes = attemptedFullErrors;
+    errorCount = attemptedFullErrors + counts.halfErrors / 2;
     errorPercentageValue = errorPercentage(attemptedFullErrors, counts.halfErrors, counts.typedWords || 1);
     maximumErrorPercentage = profile.errorLimitsByCategory?.[candidateCategory] ?? null;
     errorGateMet = maximumErrorPercentage === null || errorPercentageValue <= maximumErrorPercentage;
@@ -675,7 +685,10 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     const characterStats = analysis.characterStats || {};
     const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
     correctKeystrokesPerHour = Number((correctCharacters / minutes * 60).toFixed(2));
-    errorPercentageValue = errorPercentage(counts.fullErrors, counts.halfErrors, counts.referenceWords || counts.typedWords);
+    const fullErrorsIncludingUnattempted = counts.fullErrors + counts.unattemptedWords;
+    scoredFullMistakes = fullErrorsIncludingUnattempted;
+    errorCount = fullErrorsIncludingUnattempted + counts.halfErrors / 2;
+    errorPercentageValue = errorPercentage(fullErrorsIncludingUnattempted, counts.halfErrors, counts.referenceWords || counts.typedWords);
     const limit = profile.scoringStrategy === 'ssc_deo_keystroke_speed_v1' ? null : categoryLimit(profile, category);
     errorGateMet = profile.scoringStrategy === 'ssc_deo_keystroke_speed_v1' ? true : errorPercentageValue <= limit;
     speedGateMet = correctKeystrokesPerHour >= profile.minimumKeystrokesPerHour;
@@ -685,6 +698,8 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     requiredSpeed = profile.minimumKeystrokesPerHour;
   } else if (profile.scoringStrategy === 'rrb_ntpc_cbtst_v1') {
     const scoredFullErrors = counts.fullErrors;
+    scoredFullMistakes = scoredFullErrors;
+    errorCount = scoredFullErrors + counts.halfErrors / 2;
     errorPercentageValue = errorPercentage(scoredFullErrors, counts.halfErrors, counts.typedWords || counts.referenceWords);
     const ignoredErrors = (counts.typedWords || 0) * profile.errorRelaxationPercentage / 100;
     const finalErrors = Math.max(0, scoredFullErrors + counts.halfErrors / 2 - ignoredErrors);
@@ -713,9 +728,9 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
 
   return {
     grossWPM, netWPM, accuracy, errorCount,
-    fullMistakes: counts.fullErrors, halfMistakes: counts.halfErrors,
-    totalMistakes: counts.fullErrors + counts.halfErrors / 2,
-    weightedErrors: counts.fullErrors + counts.halfErrors / 2,
+    fullMistakes: scoredFullMistakes, halfMistakes: scoredHalfMistakes,
+    totalMistakes: scoredFullMistakes + scoredHalfMistakes / 2,
+    weightedErrors: scoredFullMistakes + scoredHalfMistakes / 2,
     errorPercentage: errorPercentageValue,
     maximumErrorPercentage: profile.errorLimitsByCategory ? categoryLimit(profile, category) : profile.maximumErrorPercentage ?? null,
     maximumErrorCount: profile.maximumErrorCount ?? null,
