@@ -188,7 +188,7 @@ test('RRB NTPC CEN 06/2025 graduate and CEN 07/2025 undergraduate keep independe
   assert.equal(score.qualified,true);
 });
 
-test('active RRB NTPC profiles require a full passage completion and use the 30-second break sequence', () => {
+test('active RRB NTPC profiles require a full passage completion and use the five-minute break sequence', () => {
   const codes = [
     'RRB_NTPC_2025_CEN06_CBTST_EN',
     'RRB_NTPC_2025_CEN06_CBTST_HI',
@@ -199,7 +199,7 @@ test('active RRB NTPC profiles require a full passage completion and use the 30-
     const profile = getNativeExamProfile(code);
     assert.equal(profile.requireFullPassageCompletion, true, code);
     assert.equal(profile.warmupSeconds, 60, code);
-    assert.equal(profile.breakSeconds, 30, code);
+    assert.equal(profile.breakSeconds, 300, code);
     const partial = evaluateNativeExamTyping({
       analysis: analysis({
         referenceWords: 400, typedWords: 300, fullMistakes: 0,
@@ -213,6 +213,28 @@ test('active RRB NTPC profiles require a full passage completion and use the 30-
     assert.equal(partial.minimumWordsMet, false, code);
     assert.equal(partial.qualified, false, code);
   }
+});
+
+test('RRB NTPC accepts a partial retype after one complete passage has been verified', () => {
+  const profile = getNativeExamProfile('RRB_NTPC_2025_CEN06_CBTST_EN');
+  const score = evaluateNativeExamTyping({
+    analysis: analysis({
+      referenceWords: 600,
+      typedWords: 400,
+      fullMistakes: 0,
+      halfMistakes: 0,
+      wordErrorCount: 0,
+      unattemptedWords: 200
+    }),
+    typedText: 'word '.repeat(400),
+    durationSeconds: 600,
+    profile,
+    fullPassageCompleted: true
+  });
+  assert.equal(score.minimumWordsMet, true);
+  assert.equal(score.fullPassageCompleted, true);
+  assert.equal(score.speedGateMet, true);
+  assert.equal(score.qualified, true);
 });
 
 test('RRB NTPC counts internal omissions once while excluding the unattempted passage tail once', () => {
