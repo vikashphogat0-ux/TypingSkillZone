@@ -44,12 +44,22 @@ function sqlString(value) {
   return "'" + String(value).replace(/'/g, "''") + "'";
 }
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function waitForWorker() {
   let lastError;
   for (let attempt = 0; attempt < 60; attempt += 1) {
-    if (worker.exitCode !== null) throw new Error(`Wrangler dev exited before becoming ready (code ${worker.exitCode}).\n${workerOutput.join('')}`);
+    if (worker.exitCode !== null || !worker.pid) throw new Error(`Wrangler dev exited before becoming ready (code ${worker.exitCode}).\n${workerOutput.join('')}`);
     try {
-      const response = await fetch(baseUrl + '/api/health');
+      const response = await fetchWithTimeout(baseUrl + '/api/health', {}, 3000);
       if (response.ok) return;
       lastError = new Error(`Health endpoint returned HTTP ${response.status}`);
     } catch (error) {
@@ -79,7 +89,7 @@ function candidate(label, format = 'paragraph', originalContent) {
 }
 
 async function postImport(token, batchId, groups) {
-  return fetch(baseUrl + '/api/admin/passages/import-batch-resumable', {
+  return fetchWithTimeout(baseUrl + '/api/admin/passages/import-batch-resumable', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -114,15 +124,18 @@ try {
     `INSERT INTO user_sessions (user_id,token_id,token_hash,expires_at) VALUES (${userId},${sqlString(jti)},${sqlString(tokenHash)},datetime('now','+1 hour'))`
   );
 
+  console.log('Starting isolated local Worker for grouped-import integration checks.');
   worker = spawn('npx', [
     'wrangler', 'dev', '--local', '--ip', '127.0.0.1', '--port', String(port),
     '--var', `JWT_SECRET:${secret}`
   ], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI: '1' } });
   captureWorkerOutput(worker.stdout, 'stdout');
   captureWorkerOutput(worker.stderr, 'stderr');
+  worker.on('error', error => workerOutput.push('[spawn] ' + error.message));
   await waitForWorker();
+  console.log('Local Worker health check passed; beginning grouped import assertions.');
 
-  const unauthenticated = await fetch(baseUrl + '/api/admin/passages/import-batch-resumable', {
+  const unauthenticated = await fetchWithTimeout(baseUrl + '/api/admin/passages/import-batch-resumable', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ batchId: crypto.randomUUID(), groups: [] })
   });
   assert.equal(unauthenticated.status, 401, 'Grouped import must reject requests without a bearer token.');
@@ -157,7 +170,7 @@ try {
   assert.equal(retry.status, 201, JSON.stringify(retryBody));
   assert.equal(retryBody.imported, 0, 'Exact retry must not create duplicate passages.');
   assert.equal(retryBody.skipped, 3, 'Every already-imported candidate must be recognized independently.');
-  const batchStatus = await fetch(baseUrl + '/api/admin/passages/import-batches/' + firstBatchId, { headers: { authorization: 'Bearer ' + token } });
+  const batchStatus = await fetchWithTimeout(baseUrl + '/api/admin/passages/import-batches/' + firstBatchId, { headers: { authorization: 'Bearer ' + token } });
   assert.equal(batchStatus.status, 200, 'The owning admin can recover the persisted batch status.');
   const batchStatusBody = await batchStatus.json();
   assert.equal(batchStatusBody.files.length, 3, 'D1 must retain one checkpoint per candidate.');
@@ -220,6 +233,7 @@ try {
   assert.equal(correctedBody.imported, 1, 'A failed candidate can be corrected and retried with its stable ID.');
   assert.equal(correctedBody.rejected, 0);
 
+  console.log('Grouped import, idempotency, partial failure and retry assertions passed.');
   const passageRows = executeD1(
     `SELECT exam_id, passage_number, source_filename FROM passages WHERE created_by=${userId} ORDER BY exam_id, passage_number`
   );
