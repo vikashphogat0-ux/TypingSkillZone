@@ -144,7 +144,7 @@ test('AHC marks use the fixed profile target denominator even when the uploaded 
   assert.equal(score.marksObtained,24);
 });
 
-test('AHC marks evaluator deducts for inserted words and exposes per-error and total deductions', () => {
+test('AHC extra words are ignored while wrong and omitted words retain the configured deduction', () => {
   const profile = getAhcTypingProfile('AHC_JA_PA_EN');
   const rows = [
     ...Array.from({ length: 300 }, () => ({ status: 'correct', spacingError: false })),
@@ -156,10 +156,19 @@ test('AHC marks evaluator deducts for inserted words and exposes per-error and t
     profile
   });
   assert.equal(score.extraWords, 1);
-  assert.equal(score.errorCount, 1);
+  assert.equal(score.errorCount, 0);
   assert.equal(score.deductionPerError, 0.0833);
-  assert.equal(score.totalDeduction, 0.08);
-  assert.equal(score.marksObtained, 24.92);
+  assert.equal(score.totalDeduction, 0);
+  assert.equal(score.marksObtained, 25);
+
+  const withWrongWord = evaluateAhcTyping({
+    analysis: { rows: [...rows.slice(0, 299), { status: 'wrong' }, { status: 'extra' }], wordStats: { referenceWords: 300, typedWords: 301, unattemptedWords: 0 } },
+    durationSeconds: 600,
+    profile
+  });
+  assert.equal(withWrongWord.errorCount, 1);
+  assert.equal(withWrongWord.totalDeduction, 0.08);
+  assert.equal(withWrongWord.marksObtained, 24.92);
 });
 
 test('AHC 20-minute RO/ARO and Computer Assistant profiles permit early submission under the official 2026 rules', () => {
