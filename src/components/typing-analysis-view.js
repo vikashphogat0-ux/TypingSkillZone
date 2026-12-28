@@ -108,6 +108,13 @@ function reportSummaryTable(analysis, inputMetrics) {
   const scoredExtraWords = inputMetrics.scoredExtraWords ?? inputMetrics.scored_extra_words;
   const deductionPerError = inputMetrics.deductionPerError ?? inputMetrics.deduction_per_error;
   const totalDeduction = inputMetrics.totalDeduction ?? inputMetrics.total_deduction;
+  const minimumWPM = inputMetrics.minimumWPM ?? inputMetrics.minimumWpm ?? inputMetrics.minimum_wpm;
+  const minimumKeystrokes = inputMetrics.minimumKeystrokes ?? inputMetrics.minimum_keystrokes;
+  const errorAllowancePercentage = inputMetrics.errorAllowancePercentage ?? inputMetrics.error_allowance_percentage;
+  const ignoredErrors = inputMetrics.ignoredErrors ?? inputMetrics.ignored_errors;
+  const excessErrors = inputMetrics.excessErrors ?? inputMetrics.excess_errors;
+  const penaltyWords = inputMetrics.penaltyWords ?? inputMetrics.penalty_words;
+  const keystrokeGateMet = inputMetrics.keystrokeGateMet ?? inputMetrics.keystroke_gate_met;
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
   const isAhcScoring = scoringStrategy === 'ahc_word_deduction_v1';
   const errors = inputMetrics.errors ?? inputMetrics.total_errors ?? summary.wordErrorCount;
@@ -134,6 +141,13 @@ function reportSummaryTable(analysis, inputMetrics) {
       ...(isAhcScoring && scoredExtraWords !== undefined && scoredExtraWords !== null ? [['Inserted extra words counted as errors', formatCount(scoredExtraWords)]] : [])
     ]),
     ...(inputMetrics.minimumNetWPM === undefined || inputMetrics.minimumNetWPM === null ? [] : [['Minimum qualifying speed', Number(inputMetrics.minimumNetWPM) + ' WPM']]),
+    ...(minimumWPM === undefined || minimumWPM === null ? [] : [['Minimum required speed', Number(minimumWPM) + ' WPM']]),
+    ...(minimumKeystrokes === undefined || minimumKeystrokes === null ? [] : [['Minimum required keystrokes', formatCount(minimumKeystrokes)]]),
+    ...(typeof keystrokeGateMet === 'boolean' ? [['Keystroke requirement', keystrokeGateMet ? 'Met' : 'Not met']] : []),
+    ...(errorAllowancePercentage === undefined || errorAllowancePercentage === null ? [] : [['Error allowance', Number(errorAllowancePercentage) + '%']]),
+    ...(ignoredErrors === undefined || ignoredErrors === null ? [] : [['Errors within allowance', Number(ignoredErrors).toFixed(2)]]),
+    ...(excessErrors === undefined || excessErrors === null ? [] : [['Errors above allowance', Number(excessErrors).toFixed(2)]]),
+    ...(penaltyWords === undefined || penaltyWords === null ? [] : [['Penalty applied', Number(penaltyWords).toFixed(2) + ' words deducted']]),
     ...(inputMetrics.minimumMarks === undefined || inputMetrics.minimumMarks === null ? [] : [['Minimum qualifying marks', Number(inputMetrics.minimumMarks).toFixed(2)]]),
     ...(typeof inputMetrics.speedGateMet === 'boolean' ? [['Speed requirement', inputMetrics.speedGateMet ? 'Met' : 'Not met']] : []),
     ...(typeof inputMetrics.marksGateMet === 'boolean' ? [['Marks requirement', inputMetrics.marksGateMet ? 'Met' : 'Not met']] : []),
