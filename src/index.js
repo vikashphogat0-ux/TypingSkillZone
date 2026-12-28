@@ -2970,6 +2970,31 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     delete result.input_metrics;
     return { result, analysis: null, score: null, metrics: null };
   }
+  const recordedDuration = record.time_taken === null || record.time_taken === undefined
+    ? null
+    : Number(record.time_taken);
+  const timingIntegrityError = recordedDuration !== null &&
+      (!Number.isFinite(recordedDuration) || recordedDuration <= 0)
+    ? 'The saved attempt has an invalid elapsed duration and cannot be accurately reconstructed.'
+    : ahcProfile?.allowEarlySubmission === true && recordedDuration === null
+      ? 'This AHC profile permits early submission, but the saved attempt has no server-recorded elapsed duration.'
+      : null;
+  if (timingIntegrityError) {
+    const result = {
+      ...record,
+      historical_integrity: 'timing_unverified',
+      historical_integrity_reason: timingIntegrityError,
+      reconstruction_available: false,
+      typed_text_available: true
+    };
+    delete result.typed_text;
+    delete result.reference_text;
+    delete result.reference_text_snapshot;
+    delete result.passage_language_snapshot;
+    delete result.attempt_rules_snapshot;
+    delete result.input_metrics;
+    return { result, analysis: null, score: null, metrics: null };
+  }
   const scoringSource = retypePasses ? Array(retypePasses + 1).fill(source).join(' ') : source;
   const analysis = analyzeTyping(scoringSource, transcript);
   // Completion is determined across every reference copy, including the final
