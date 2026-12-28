@@ -3226,7 +3226,10 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       categoryStatus: score.categoryStatus ?? null,
       maximumErrorPercentage: score.maximumErrorPercentage ?? null,
       qualified: score.qualified,
-      practiceOnly: score.practiceOnly === true
+      practiceOnly: score.practiceOnly === true,
+      attemptStatus: score.attemptStatus ?? null,
+      qualification: score.attemptStatus === 'insufficient-attempt' ? 'Insufficient Attempt' : score.practiceOnly === true ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified',
+      errorCheckingPerformed: score.errorCheckingPerformed !== false
     }
   };
 }
