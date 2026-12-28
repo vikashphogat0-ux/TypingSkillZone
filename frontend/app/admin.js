@@ -56,30 +56,81 @@ async function renderPassageStudio(){
 }
 function passageRows(items){return items.map(p=>'<article class="passage-admin-row"><div><strong>'+esc(p.title||'Passage '+p.passage_number)+'</strong><small>'+esc(p.exam_name)+' · '+esc(p.language)+' · #'+esc(p.passage_number)+' · '+esc(p.word_count)+' words</small></div><span class="status-pill status-'+esc(p.status)+'">'+esc(p.status)+'</span><div class="passage-actions">'+(p.status==='published'?'<button class="button button-small button-outline" data-unpublish="'+Number(p.id)+'">Unpublish</button>':'<button class="button button-small button-primary" data-publish="'+Number(p.id)+'">Publish</button>')+'<button class="button button-small button-quiet" data-preview="'+Number(p.id)+'">Preview</button></div></article>').join('')||empty('No passages yet','Upload a source document to create draft passages.');}
 function bindStudio(){
- const fileInput=$('#studio-file'),feedback=$('#studio-feedback'),extractState=$('#extract-state'),importButton=$('#import-passages');
- const selected=()=>[...document.querySelectorAll('#destination-profiles input:checked')];
- const update=()=>{const checks=selected(),langs=new Set(checks.map(x=>x.dataset.language.toLowerCase()));$('#profile-select-count').textContent=checks.length+' profiles selected'+(langs.size>1?' · mixed languages': '');const chosen=profiles.filter(p=>checks.some(x=>Number(x.value)===Number(p.id)));const allowed=chosen.map(p=>{const c=p.resolved_configuration||{},n=c.native_exam_config||c.aiims_cre_config||c.ahc_typing_config||c.delhi_police_hcm_config||c.up_police_typing_config||{};return n.passageFormats||n.passage_formats||null;}).filter(Array.isArray);let formats=['continuous','paragraph','normal','tabbed'];if(allowed.length)formats=formats.filter(x=>allowed.every(a=>a.includes(x)));const select=$('#studio-format'),current=select.value;const shared=checks.length===0||formats.length>0;select.disabled=!shared||checks.length===0;select.innerHTML=shared?formats.map(x=>'<option value="'+esc(x)+'">'+esc(x==='normal'?'Normal / line-separated':x[0].toUpperCase()+x.slice(1))+'</option>').join(''):'<option value="">Profile-specific formats do not share a common choice</option>';if(shared&&formats.length)select.value=formats.includes(current)?current:formats[0];importButton.disabled=!extracted||!checks.length||langs.size>1||!shared;};
- document.querySelectorAll('#destination-profiles input').forEach(x=>x.addEventListener('change',update));
- $('#clear-profiles').addEventListener('click',()=>{document.querySelectorAll('#destination-profiles input').forEach(x=>x.checked=false);update();});
- fileInput.addEventListener('change',async()=>{selectedFile=fileInput.files?.[0]||null;extracted=null;$('#file-label').textContent=selectedFile?.name||'Choose one source document';extractState.hidden=false;extractState.textContent='Extracting document structure…';extractState.dataset.kind='info';$('#candidate-preview').hidden=true;update();if(!selectedFile)return;
-  try{extracted=await extractPassageFile(selectedFile);const segments=splitPassageBlocks(extracted.structuredBlocks);extracted.candidates=segments.map((segment,i)=>({title:segment.title||'Passage '+String(i+1).padStart(2,'0'),sourceContent:extracted.sourceContent,passageText:composePassageBlocks(segment.blocks),language:segment.language||'',sourceBlocks:segment.blocks})).filter(x=>x.passageText.trim().length>=40);
-   if(!extracted.candidates.length)throw new Error('No usable passage candidates of at least 40 characters were detected. Review the source document and its passage markers.');
-   extractState.textContent='Extracted '+extracted.candidates.length+' passage candidate(s) from '+selectedFile.name+'. Review the source split before importing.';extractState.dataset.kind='success';
-   $('#candidate-preview').hidden=false;$('#candidate-preview').innerHTML='<div class="candidate-preview-head"><strong>Extraction preview</strong><span>'+extracted.candidates.length+' candidates · '+(extracted.warnings||[]).length+' parser warnings</span></div>'+extracted.candidates.map((x,i)=>'<article><span class="candidate-number">'+String(i+1).padStart(2,'0')+'</span><div><strong>'+esc(x.title)+'</strong><p>'+esc(x.passageText.slice(0,320))+(x.passageText.length>320?'…':'')+'</p><small>'+((x.passageText.match(/\S+/gu)||[]).length)+' words · '+x.passageText.length+' characters</small></div></article>').join('');if(extracted.warnings?.length)extractState.textContent+=' Warnings: '+extracted.warnings.join(' ');update();
-  }catch(e){extractState.textContent=e.message;extractState.dataset.kind='error';extracted=null;update();}
- });
- importButton.addEventListener('click',async()=>{const checks=selected(),ids=checks.map(x=>Number(x.value)),lang=checks[0]?.dataset.language;if(!extracted||!ids.length)return;importButton.disabled=true;importButton.textContent='Preparing profile-specific passages…';feedback.hidden=false;feedback.dataset.kind='info';
+ const fileInput=$("#studio-file"),feedback=$("#studio-feedback"),extractState=$("#extract-state"),importButton=$("#import-passages");
+ const selected=()=>[...document.querySelectorAll("#destination-profiles input:checked")];
+ const update=()=>{
+  const checks=selected(),langs=new Set(checks.map(x=>x.dataset.language.toLowerCase()));
+  $("#profile-select-count").textContent=checks.length+" profiles selected"+(langs.size>1?" · mixed languages":"");
+  const chosen=profiles.filter(p=>checks.some(x=>Number(x.value)===Number(p.id)));
+  const allowed=chosen.map(p=>{const c=p.resolved_configuration||{},n=c.native_exam_config||c.aiims_cre_config||c.ahc_typing_config||c.delhi_police_hcm_config||c.up_police_typing_config||{};return n.passageFormats||n.passage_formats||null;}).filter(Array.isArray);
+  let formats=["continuous","paragraph","normal","tabbed"];
+  if(allowed.length){formats=formats.filter(x=>allowed.every(a=>a.includes(x)));if(!formats.length)formats=allowed[0];}
+  const select=$("#studio-format"),current=select.value;
+  select.innerHTML=formats.map(x=>'<option value="'+esc(x)+'">'+esc(x==="normal"?"Normal / line-separated":x[0].toUpperCase()+x.slice(1))+"</option>").join("");
+  select.value=formats.includes(current)?current:formats[0];
+  importButton.disabled=!extracted||!checks.length||langs.size>1;
+ };
+ document.querySelectorAll("#destination-profiles input").forEach(x=>x.addEventListener("change",update));
+ $("#clear-profiles").addEventListener("click",()=>{document.querySelectorAll("#destination-profiles input").forEach(x=>x.checked=false);update();});
+ fileInput.addEventListener("change",async()=>{
+  selectedFile=fileInput.files?.[0]||null;extracted=null;importBatchId=null;
+  $("#file-label").textContent=selectedFile?.name||"Choose one source document";
+  extractState.hidden=false;extractState.textContent="Extracting document structure…";extractState.dataset.kind="info";
+  $("#candidate-preview").hidden=true;update();if(!selectedFile)return;
   try{
-   const fanout=fanOutPassageCandidates(extracted.candidates,profiles,ids.map(String));const format=$('#studio-format').disabled?null:$('#studio-format').value,difficulty=$('#studio-difficulty').value;
-   const prepared=fanout.groups.map(g=>({...g,items:g.items.map(item=>({...item,format:format||item.format,formatterConfig:{...item.formatterConfig},examContent:formatPassageText(item.passageText,format||item.format,item.formatterConfig)}))}));
-   const chunks=Math.ceil(extracted.candidates.length/10);let imported=0,rejected=[];
-   for(let chunk=0;chunk<chunks;chunk++){const groups=prepared.map(g=>({examId:Number(g.examId),language:g.language,format:g.items[0]?.format||format,formatterConfig:g.items[0]?.formatterConfig||{},difficulty,files:g.items.slice(chunk*10,(chunk+1)*10).map(item=>({clientFileId:item.clientFileId,titleMode:'auto',originalContent:item.sourceContent,content:item.examContent,sourceFilename:extracted.filename,sourceMimeType:extracted.mimeType,sourceFormat:extracted.sourceFormat,format:item.format,formatterConfig:item.formatterConfig,difficulty}))})).filter(g=>g.files.length);
-    const response=await api('/api/admin/passages/import-batch-resumable',{method:'POST',admin:true,body:JSON.stringify({batchId:crypto.randomUUID(),groups})});for(const g of response.groups||[]){imported+=Number(g.imported||0);rejected.push(...(g.rejectedFiles||[]));}}
-   feedback.dataset.kind=rejected.length?'warning':'success';feedback.textContent='Import finished. '+imported+' draft passage(s) created across '+ids.length+' profile(s). '+rejected.length+' item(s) need review. Drafts are not published automatically.';importButton.textContent='Import complete';setTimeout(()=>renderPassageStudio(),1200);
-  }catch(e){feedback.dataset.kind='error';feedback.textContent=e.message;importButton.disabled=false;importButton.textContent='Retry import →';}
+   const parsed=await extractPassageFile(selectedFile),segments=splitPassageBlocks(parsed.structuredBlocks),sourceSha256=await hashFile(selectedFile);
+   const candidates=segments.map((segment,i)=>{
+    const sourceContent=composePassageBlocks(segment.blocks,{includeExcluded:true})||composePassageBlocks(segment.blocks);
+    const passageText=composePassageBlocks(segment.blocks);
+    return {title:segment.title||"Passage "+String(i+1).padStart(2,"0"),sourceContent,passageText,language:segment.language||"",sourceBlocks:segment.blocks,sha256:sourceSha256,filename:selectedFile.name,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat};
+   }).filter(x=>x.passageText.trim().length>=40&&x.sourceContent.trim().length>=40);
+   if(!candidates.length)throw new Error("No usable passage candidates of at least 40 characters were detected. Review the source document and its passage markers.");
+   extracted={filename:selectedFile.name,mimeType:parsed.mimeType,sourceFormat:parsed.sourceFormat,warnings:parsed.warnings||[],candidates};
+   extractState.textContent="Extracted "+candidates.length+" passage candidate(s) from "+selectedFile.name+". Review the source split before importing.";
+   extractState.dataset.kind="success";renderCandidatePreview();
+   if(extracted.warnings.length)extractState.textContent+=" Warnings: "+extracted.warnings.join(" ");
+   update();
+  }catch(error){extractState.textContent=error.message;extractState.dataset.kind="error";extracted=null;update();}
  });
- $('#passage-search').addEventListener('input',filterPassages);$('#passage-status').addEventListener('change',filterPassages);
- if(!passageActionBound){document.addEventListener('click',passageAction);passageActionBound=true;}
+ importButton.addEventListener("click",async()=>{
+  const checks=selected(),ids=checks.map(x=>Number(x.value));
+  if(!extracted||!ids.length)return;
+  importButton.disabled=true;importButton.textContent="Preparing profile-specific passages…";
+  feedback.hidden=false;feedback.dataset.kind="info";feedback.textContent="Validating source candidates and destination rules…";
+  try{
+   const fanout=fanOutPassageCandidates(extracted.candidates,profiles,ids.map(String),{idFactory:secureId});
+   const format=$("#studio-format").value,difficulty=$("#studio-difficulty").value;
+   const prepared=fanout.groups.map(group=>({...group,items:group.items.map(item=>({...item,format,formatterConfig:{...item.formatterConfig},examContent:formatPassageText(item.passageText,format,item.formatterConfig)}))}));
+   importBatchId=importBatchId||secureId();
+   await savePassageImportDraft(importBatchId,{candidates:extracted.candidates,profileIds:ids,filename:extracted.filename,mimeType:extracted.mimeType,sourceFormat:extracted.sourceFormat,warnings:extracted.warnings,format,difficulty},draftOwnerId);
+   const chunks=Math.ceil(extracted.candidates.length/10);
+   let imported=0,skipped=0,rejectedFiles=[];
+   for(let chunk=0;chunk<chunks;chunk++){
+    const groups=prepared.map(group=>({
+     examId:Number(group.examId),language:group.language,format:group.items[0]?.format||format,
+     formatterConfig:group.items[0]?.formatterConfig||{},difficulty,
+     files:group.items.slice(chunk*10,(chunk+1)*10).map(item=>({
+      clientFileId:item.clientFileId,titleMode:"auto",originalContent:item.sourceContent,content:item.examContent,
+      sourceFilename:item.filename||extracted.filename,sourceMimeType:item.mimeType||extracted.mimeType,
+      sourceSha256:item.sha256||undefined,sourceFormat:item.sourceFormat||extracted.sourceFormat,
+      format:item.format,formatterConfig:item.formatterConfig,difficulty
+     }))
+    })).filter(group=>group.files.length);
+    feedback.textContent="Saving import batch "+(chunk+1)+" of "+chunks+"…";
+    const response=await api("/api/admin/passages/import-batch-resumable",{method:"POST",admin:true,body:JSON.stringify({batchId:importBatchId,groups})});
+    for(const group of response.groups||[]){imported+=Number(group.imported||0);skipped+=Number(group.skipped||0);rejectedFiles.push(...(group.rejectedFiles||[]));}
+   }
+   if(!rejectedFiles.length){await clearPassageImportDraft(draftOwnerId);importBatchId=null;}
+   else await savePassageImportDraft(importBatchId,{candidates:extracted.candidates,profileIds:ids,filename:extracted.filename,mimeType:extracted.mimeType,sourceFormat:extracted.sourceFormat,warnings:extracted.warnings,format,difficulty},draftOwnerId);
+   feedback.dataset.kind=rejectedFiles.length?"warning":"success";
+   feedback.textContent="Import completed: "+imported+" new draft passage(s), "+skipped+" already-imported candidate(s), "+rejectedFiles.length+" rejected candidate(s), across "+ids.length+" selected profiles. Drafts are not published automatically."+(rejectedFiles.length?" Review and retry the saved batch; completed candidates will not be duplicated.":"");
+   importButton.textContent=rejectedFiles.length?"Retry rejected candidates →":"Import complete";
+   if(!rejectedFiles.length)setTimeout(()=>renderPassageStudio(),1200);
+   else importButton.disabled=false;
+  }catch(error){feedback.dataset.kind="error";feedback.textContent=error.message;importButton.disabled=false;importButton.textContent="Retry import →";}
+ });
+ $("#passage-search").addEventListener("input",filterPassages);$("#passage-status").addEventListener("change",filterPassages);
+ if(!passageActionBound){document.addEventListener("click",passageAction);passageActionBound=true;}
 }
 function filterPassages(){const q=$('#passage-search').value.toLowerCase(),status=$('#passage-status').value;const items=passages.filter(p=>(status==='all'||p.status===status)&&[p.title,p.exam_name,p.passage_number].join(' ').toLowerCase().includes(q));$('#passage-records').innerHTML=passageRows(items);}
 async function passageAction(e){const b=e.target.closest('[data-publish],[data-unpublish],[data-preview]');if(!b)return;const id=Number(b.dataset.publish||b.dataset.unpublish||b.dataset.preview),p=passages.find(x=>Number(x.id)===id);if(b.dataset.preview){const w=window.open('','_blank');if(w){w.opener=null;w.document.write('<pre style="white-space:pre-wrap;font:14px/1.7 monospace;padding:30px">'+esc(p?.content||'')+'</pre>');w.document.close();}return;}b.disabled=true;try{await api('/api/admin/passages/'+id+'/'+(b.dataset.publish?'publish':'unpublish'),{method:'POST',admin:true});await renderPassageStudio();}catch(err){alert(err.message);b.disabled=false;}}
