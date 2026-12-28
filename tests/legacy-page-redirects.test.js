@@ -109,6 +109,9 @@ test('all redirected root HTML pages are configured to run through the Worker fi
     'admin-exams.html','admin-exam-profiles.html','admin-passages.html','admin-roles.html',
     'admin-content.html','admin-audit-logs.html','admin-diagnostics.html'
   ]) assert.ok(wrangler.includes('"/'+page+'"'), 'Worker-first routing is missing /'+page);
+  for (const route of ['/admin/exams','/admin/exam-profiles','/admin/audit-logs','/admin/content','/admin/content/*']) {
+    assert.ok(!wrangler.includes('"' + route + '"'), route + ' is redundant with /admin/*');
+  }
 });
 
 test('the clean admin workspace owns institute management', async () => {
