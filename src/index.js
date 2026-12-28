@@ -3027,7 +3027,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   let score = delhiPoliceAwotpoProfile
     ? evaluateDelhiPoliceAwotpoTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || delhiPoliceAwotpoProfile.durationSeconds, profile: delhiPoliceAwotpoProfile })
     : delhiPoliceHcmProfile
-    ? evaluateDelhiPoliceHcmTyping({ analysis, typedText: transcript, durationSeconds: delhiPoliceHcmProfile.durationSeconds, profile: delhiPoliceHcmProfile })
+    ? evaluateDelhiPoliceHcmTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || delhiPoliceHcmProfile.durationSeconds, profile: delhiPoliceHcmProfile })
     : ahcProfile
     ? evaluateAhcTyping({ analysis, durationSeconds: Number(record.time_taken) || ahcProfile.durationSeconds, profile: ahcProfile })
     : aiimsProfile
