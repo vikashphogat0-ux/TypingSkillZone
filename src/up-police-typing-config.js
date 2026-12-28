@@ -36,7 +36,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
     minimumNetWpm: 30,
     targetWords: 500,
     keyboardPolicy: 'English QWERTY; simulator default',
-    sourceStatus: 'user_supplied_rules; Computer Operator Grade A official typing instructions referenced to UPPRPB 2022'
+    sourceStatus: 'UPPRPB Computer Operator Grade-A 2025/2026 notice: 30/25 WPM, 15 minutes, 85% accuracy, Hindi Unicode Inscript; detailed full/half mistake weighting is not specified'
   }),
   UP_POLICE_COMPUTER_OPERATOR_HI: profile({
     code: 'UP_POLICE_COMPUTER_OPERATOR_HI',
@@ -49,7 +49,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
     keyboardOptions: ['Unicode Inscript'],
     defaultKeyboard: 'Unicode Inscript',
     keyboardPolicy: 'Unicode Inscript keyboard; use Unicode Hindi text',
-    sourceStatus: 'user_supplied_rules; Computer Operator Grade A official typing instructions referenced to UPPRPB 2022'
+    sourceStatus: 'UPPRPB Computer Operator Grade-A 2025/2026 notice: 30/25 WPM, 15 minutes, 85% accuracy, Hindi Unicode Inscript; detailed full/half mistake weighting is not specified'
   }),
   UP_POLICE_SI_CONFIDENTIAL_EN: profile({
     code: 'UP_POLICE_SI_CONFIDENTIAL_EN',
@@ -108,7 +108,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
     posts: ['Assistant Sub Inspector (Accounts)'],
     language: 'Hindi',
     minimumNetWpm: 15,
-    targetWords: 400,
+    targetWords: 250,
     keyboardOptions: ['Unicode Inscript'],
     defaultKeyboard: 'Unicode Inscript',
     keyboardPolicy: 'Unicode Inscript keyboard; use Unicode Hindi text',
