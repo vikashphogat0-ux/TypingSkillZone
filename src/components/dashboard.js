@@ -62,21 +62,14 @@
     return hours ? hours + 'h ' + (minutes % 60) + 'm' : minutes + 'm';
   };
 
-  async function apiGetAllResults(){
-  const results=[];
-  let cursor=null;
-  for(let page=0;page<1000;page++){
-    const url=new URL('/api/results',location.origin);
-    url.searchParams.set('limit','250');
-    if(cursor)url.searchParams.set('cursor',cursor);
-    const data=await apiGet(url.pathname+url.search);
-    results.push(...(data.results||[]));
-    if(!data.hasMore)return results;
-    if(!data.nextCursor||data.nextCursor===cursor)throw new Error('Result history pagination returned an invalid cursor.');
-    cursor=data.nextCursor;
+  async function apiGetRecentResults() {
+    const data = await apiGet('/api/results?limit=250');
+    return { results: Array.isArray(data.results) ? data.results : [], hasMore: data.hasMore === true };
   }
-  throw new Error('Result history is too large to load safely.');
-}
+
+  let dashboardVerifiedResults = [];
+  let dashboardHistoryTruncated = false;
+  let dashboardChartPeriod = $('#chart-period')?.value || 'month';
 
   async function loadDashboard() {
     try {
@@ -92,62 +85,58 @@
         return;
       }
 
-      // Verify the account role before requesting student-only data.
-      // Student data remains useful when the public examination catalogue is unavailable.
-      const [profileState, resultState, examState] = await Promise.allSettled([
+      const [profileState, resultState, examState, summaryState] = await Promise.allSettled([
         apiGet('/api/student/profiles'),
-        apiGetAllResults(),
-        apiGet('/api/exams')
+        apiGetRecentResults(),
+        apiGet('/api/exams'),
+        apiGet('/api/student/dashboard-summary')
       ]);
       const profilesAvailable = profileState.status === 'fulfilled';
       const resultsAvailable = resultState.status === 'fulfilled';
+      const summaryAvailable = summaryState.status === 'fulfilled';
       const profiles = profilesAvailable ? profileState.value.profiles || [] : [];
-      const results = resultsAvailable
-        ? [...resultState.value].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-        : [];
+      const recentResults = resultsAvailable ? resultState.value.results : [];
+      dashboardHistoryTruncated = resultsAvailable && resultState.value.hasMore;
+      const verifiedResults = recentResults
+        .filter(result => result.historical_integrity === 'verified')
+        .sort((a, b) => dateValue(b.created_at) - dateValue(a.created_at));
+      dashboardVerifiedResults = verifiedResults;
       const exams = examState.status === 'fulfilled' ? examState.value.exams || [] : [];
       const examById = new Map(exams.map(exam => [number(exam.id), exam]));
       const examByCode = new Map(exams.map(exam => [String(exam.code).toUpperCase(), exam]));
-      const verifiedResults = results.filter(result => result.historical_integrity === 'verified');
-      const metric = value => value === null || value === undefined || value === '' ? null : (Number.isFinite(Number(value)) ? Number(value) : null);
-      const speeds = verifiedResults.map(result => metric(result.net_wpm)).filter(value => value !== null);
-      const accuracies = verifiedResults.map(result => metric(result.accuracy)).filter(value => value !== null);
-      const seconds = verifiedResults.reduce((total, result) => total + number(result.time_taken), 0);
-      const avg = values => values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : 0;
+      const summary = summaryAvailable ? (summaryState.value.summary || {}) : {
+        totalTests: verifiedResults.length,
+        practiceSeconds: verifiedResults.reduce((total, result) => total + number(result.time_taken), 0),
+        averageNetWpm: verifiedResults.length ? verifiedResults.reduce((total, result) => total + number(result.net_wpm), 0) / verifiedResults.length : null,
+        bestNetWpm: verifiedResults.length ? Math.max(...verifiedResults.map(result => number(result.net_wpm))) : null,
+        averageAccuracy: verifiedResults.length ? verifiedResults.reduce((total, result) => total + number(result.accuracy), 0) / verifiedResults.length : null
+      };
+
       updateAccount(user);
       renderStats({
-        totalTests: verifiedResults.length,
-        time: formatTime(seconds),
-        averageSpeed: avg(speeds),
-        bestSpeed: speeds.length ? Math.max(...speeds) : 0,
-        averageAccuracy: accuracies.length ? (accuracies.reduce((a, b) => a + b, 0) / accuracies.length).toFixed(1) : '—',
+        totalTests: number(summary.totalTests),
+        time: formatTime(summary.practiceSeconds),
+        averageSpeed: summary.averageNetWpm,
+        bestSpeed: summary.bestNetWpm,
+        averageAccuracy: summary.averageAccuracy,
         profileCount: profiles.length
       });
-      renderProfiles(profiles, results, examById, !profilesAvailable);
-      renderActivity(results, examByCode);
-      drawLine('speed-chart', verifiedResults.slice(0, 30).reverse().map(result => metric(result.net_wpm) ?? 0), 'WPM');
-      drawLine('accuracy-chart', verifiedResults.slice(0, 30).reverse().map(result => metric(result.accuracy) ?? 0), '%');
-      renderErrorsUnavailable();
-      const recent = results.filter(result => {
-        const date = new Date(result.created_at);
-        return !Number.isNaN(date.getTime()) && Date.now() - date.getTime() <= 7 * 86400000;
-      });
-      const week = Array.from({ length: 7 }, (_, index) => {
-        const date = new Date(); date.setHours(0,0,0,0); date.setDate(date.getDate() - (6 - index));
-        const count = recent.filter(result => {
-          const resultDate = new Date(result.created_at); resultDate.setHours(0,0,0,0);
-          return resultDate.getTime() === date.getTime();
-        }).length;
-        return count;
-      });
-      renderWeekly(week);
+      renderProfiles(profiles, verifiedResults, examById, !profilesAvailable);
+      renderActivity(verifiedResults, examByCode);
+      renderDashboardCharts(verifiedResults, dashboardChartPeriod);
+      renderMistakeBreakdown(verifiedResults);
+      renderWeekly(buildWeeklyActivity(verifiedResults));
+
       const unavailable = [];
       if (!profilesAvailable) unavailable.push('examination profiles');
-      if (!resultsAvailable) unavailable.push('saved results');
+      if (!resultsAvailable) unavailable.push('recent saved results');
+      if (!summaryAvailable) unavailable.push('all-time performance totals');
       if (examState.status === 'rejected') unavailable.push('the examination catalogue');
       if (unavailable.length) {
         showNotice('Some dashboard data could not be loaded: ' + unavailable.join(', ') + '. Available account and practice data are still shown.', 'warning');
-      } else if (!profiles.length && !results.length) {
+      } else if (dashboardHistoryTruncated) {
+        showNotice('All-time totals are complete. Charts and recent activity use your latest 250 saved results; open Results to browse the full history.', 'info');
+      } else if (!profiles.length && !verifiedResults.length) {
         showNotice('Your account is ready. Choose an examination to begin organising practice.', 'info');
       } else {
         notice && (notice.hidden = true);
@@ -187,14 +176,25 @@
   function renderStats(stats) {
     const grid = $('#stats-grid');
     if (!grid) return;
+    const metric = (value, suffix) => value === null || value === undefined || !Number.isFinite(Number(value))
+      ? '—'
+      : (suffix === '%' ? Number(value).toFixed(1) + suffix : Math.round(Number(value)) + suffix);
     const entries = [
-      ['Total tests', stats.totalTests, 'clipboard'],
+      ['Verified tests', number(stats.totalTests), 'clipboard'],
       ['Practice time', stats.time, 'clock'],
-      ['Average net speed', stats.averageSpeed + ' WPM', 'speed'],
-      ['Best net speed', stats.bestSpeed + ' WPM', 'trophy'],
-      ['Average accuracy', stats.averageAccuracy + '%', 'target'],
+      ['Average net speed', metric(stats.averageSpeed, ' WPM'), 'speed'],
+      ['Best net speed', metric(stats.bestSpeed, ' WPM'), 'trophy'],
+      ['Average accuracy', metric(stats.averageAccuracy, '%'), 'target'],
       ['Exam profiles', stats.profileCount, 'profile']
     ];
+    const icons = {
+      clipboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 10h6M9 14h6M9 18h3"/></svg>',
+      clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+      speed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 13 4-4M7 17h10"/></svg>',
+      trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 4h8v4a4 4 0 0 1-8 0V4ZM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 12v5m-4 3h8m-6-3h4"/></svg>',
+      target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
+      profile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>'
+    };
     grid.replaceChildren(...entries.map(([label, value, icon]) => {
       const card = document.createElement('article');
       card.className = 'stat-card';
@@ -203,9 +203,9 @@
       const lab = document.createElement('div'); lab.className = 'stat-label'; lab.textContent = label;
       info.append(val, lab);
       const iconEl = document.createElement('div'); iconEl.className = 'stat-icon stat-icon-' + icon;
-      iconEl.setAttribute('aria-hidden', 'true');
+      iconEl.setAttribute('aria-hidden', 'true'); iconEl.innerHTML = icons[icon] || '';
       card.append(iconEl, info);
-      return card;
+      grid.appendChild(card);
     }));
   }
 
@@ -231,8 +231,10 @@
       const head = document.createElement('div'); head.className = 'profile-header';
       const info = document.createElement('div'); info.className = 'profile-info'; info.append(title, language);
       const progress = document.createElement('div'); progress.className = 'profile-progress-circle';
-      progress.style.setProperty('--progress', Math.max(0, Math.min(100, number(profile.progress))) + '%');
-      const progressText = document.createElement('span'); progressText.className = 'progress-text'; progressText.textContent = number(profile.progress) + '%';
+      const progressValue = Math.round(Math.max(0, Math.min(100, number(profile.progress))));
+      progress.style.setProperty('--progress', progressValue + '%');
+      progress.style.setProperty('--profile-color', '#1769FF');
+      const progressText = document.createElement('span'); progressText.className = 'progress-text'; progressText.textContent = progressValue + '%';
       progress.appendChild(progressText); head.append(info, progress);
       const meta = document.createElement('div'); meta.className = 'profile-meta';
       const facts = [
@@ -257,12 +259,23 @@
     }
   }
 
+  function dateValue(value) {
+    if (!value) return NaN;
+    const raw = String(value).trim();
+    const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)
+      ? raw.replace(' ', 'T') + 'Z'
+      : raw;
+    const timestamp = new Date(normalized).getTime();
+    return Number.isFinite(timestamp) ? timestamp : NaN;
+  }
+
   function renderActivity(results, examByCode) {
     const list = $('#activity-list');
     if (!list) return;
     list.replaceChildren();
     if (!results.length) {
-      const empty = document.createElement('p'); empty.textContent = 'Completed practice sessions will appear here.';
+      const empty = document.createElement('p'); empty.className = 'activity-empty';
+      empty.textContent = 'Verified completed practice sessions will appear here.';
       list.appendChild(empty); return;
     }
     for (const result of results.slice(0, 6)) {
@@ -277,9 +290,17 @@
       main.append(exam, passage);
       const meta = document.createElement('div'); meta.className = 'activity-meta';
       const speed = document.createElement('span'); speed.className = 'activity-speed'; speed.textContent = number(result.net_wpm) + ' WPM';
-      const accuracy = document.createElement('span'); accuracy.className = 'activity-accuracy'; accuracy.textContent = number(result.accuracy) + '% accuracy';
+      const accuracy = document.createElement('span'); accuracy.className = 'activity-accuracy';
+      accuracy.textContent = (Number.isFinite(Number(result.accuracy)) ? Number(result.accuracy).toFixed(1) + '%' : '—') + ' accuracy';
       meta.append(speed, accuracy); content.append(main, meta);
-      const time = document.createElement('time'); time.className = 'activity-time'; time.dateTime = result.created_at || ''; time.textContent = new Date(result.created_at).toLocaleDateString('en-IN');
+      const timestamp = dateValue(result.created_at);
+      const time = document.createElement('time'); time.className = 'activity-time';
+      if (Number.isFinite(timestamp)) {
+        time.dateTime = new Date(timestamp).toISOString();
+        time.textContent = new Date(timestamp).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+      } else {
+        time.textContent = 'Date unavailable';
+      }
       row.append(content, time); list.appendChild(row);
     }
   }
@@ -308,45 +329,147 @@
   }
 
   function drawLine(canvasId, values, unit) {
-    const canvas = getChartCanvas(canvasId); if (!canvas) return;
+    const canvas = getChartCanvas(canvasId);
     const ctx = getChartContext(canvasId);
-    if (!ctx) return;
-    const width = Math.max(260, canvas.clientWidth || 260);
-    const height = Math.max(170, canvas.clientHeight || 170);
-    canvas.width = width; canvas.height = height; ctx.clearRect(0,0,width,height);
+    if (!canvas || !ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(260, Math.round(rect.width || canvas.clientWidth || 260));
+    const height = Math.max(170, Math.round(rect.height || canvas.clientHeight || 170));
+    const ratio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
     if (values.length < 2) {
       ctx.fillStyle = '#64748b'; ctx.font = '13px IBM Plex Sans'; ctx.textAlign = 'center';
-      ctx.fillText('More completed tests needed', width/2, height/2); return;
+      ctx.fillText(values.length ? 'One verified test in this period' : 'No verified tests in this period', width / 2, height / 2);
+      return;
     }
-    const min = Math.min(...values), max = Math.max(...values), range = Math.max(1,max-min), pad=28;
-    ctx.strokeStyle='#e7edf5'; for(let i=0;i<=4;i++){const y=pad+(height-pad*2)*i/4;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(width-pad,y);ctx.stroke();}
-    ctx.strokeStyle='#2563eb';ctx.lineWidth=2.5;ctx.beginPath();
-    values.forEach((v,i)=>{const x=pad+(width-pad*2)*i/(values.length-1),y=height-pad-(v-min)/range*(height-pad*2);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+    const finiteValues = values.filter(value => Number.isFinite(value));
+    if (finiteValues.length < 2) {
+      ctx.fillStyle = '#64748b'; ctx.font = '13px IBM Plex Sans'; ctx.textAlign = 'center';
+      ctx.fillText('Not enough valid data to chart', width / 2, height / 2);
+      return;
+    }
+    const min = Math.min(...finiteValues), max = Math.max(...finiteValues), range = Math.max(1, max - min), pad = 30;
+    ctx.strokeStyle = '#e7edf5';
+    for (let index = 0; index <= 4; index += 1) {
+      const y = pad + (height - pad * 2) * index / 4;
+      ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(width - pad, y); ctx.stroke();
+    }
+    ctx.strokeStyle = '#1769FF'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+    finiteValues.forEach((value, index) => {
+      const x = pad + (width - pad * 2) * index / (finiteValues.length - 1);
+      const y = height - pad - (value - min) / range * (height - pad * 2);
+      if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
     ctx.stroke();
-    ctx.fillStyle='#64748b';ctx.font='10px IBM Plex Sans';ctx.textAlign='center';ctx.fillText('Recorded values · '+unit,width/2,height-7);
+    ctx.fillStyle = '#66758B'; ctx.font = '10px IBM Plex Sans'; ctx.textAlign = 'center';
+    ctx.fillText('Verified results · ' + unit, width / 2, height - 7);
   }
 
-  function renderErrorsUnavailable() {
-    const legend=$('#error-legend');
-    if(legend) legend.textContent='Detailed error categories are not stored with the current result records.';
+  function filterResultsForPeriod(results, period) {
+    const days = ({ week: 7, month: 30, quarter: 90, year: 365 })[period] || 30;
+    const cutoff = Date.now() - days * 86400000;
+    return results.filter(result => {
+      const timestamp = dateValue(result.created_at);
+      return Number.isFinite(timestamp) && timestamp >= cutoff && timestamp <= Date.now() + 300000;
+    }).sort((a, b) => dateValue(a.created_at) - dateValue(b.created_at));
+  }
+
+  function renderDashboardCharts(results, period) {
+    const scoped = filterResultsForPeriod(results, period);
+    drawLine('speed-chart', scoped.map(result => number(result.net_wpm)), 'net WPM');
+    drawLine('accuracy-chart', scoped.map(result => number(result.accuracy)), 'accuracy %');
+  }
+
+  function renderMistakeBreakdown(results) {
+    const legend = $('#error-legend');
     const canvas = getChartCanvas('error-chart');
     const ctx = getChartContext('error-chart');
-    if (canvas && ctx) {
-      canvas.width = Math.max(200, canvas.clientWidth || 200);
-      canvas.height = Math.max(160, canvas.clientHeight || 160);
-      ctx.fillStyle = '#64748b'; ctx.font = '12px IBM Plex Sans'; ctx.textAlign = 'center';
-      ctx.fillText('Breakdown unavailable', canvas.width / 2, canvas.height / 2);
+    if (!canvas || !ctx) return;
+    const categories = [
+      ['Full mistakes', 'full_mistakes'],
+      ['Half mistakes', 'half_mistakes'],
+      ['Wrong words', 'wrong_words'],
+      ['Omitted words', 'omitted_words']
+    ];
+    const totals = categories.map(([label, key]) => ({
+      label,
+      value: results.reduce((sum, result) => sum + (result[key] == null ? 0 : Math.max(0, number(result[key]))), 0),
+      available: results.some(result => result[key] !== null && result[key] !== undefined)
+    })).filter(item => item.available);
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(220, Math.round(rect.width || canvas.clientWidth || 220));
+    const height = Math.max(160, Math.round(rect.height || canvas.clientHeight || 160));
+    const ratio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
+    if (!totals.length) {
+      if (legend) legend.textContent = 'Detailed mistake categories are not available for these saved attempts yet.';
+      ctx.fillStyle = '#66758B'; ctx.font = '12px IBM Plex Sans'; ctx.textAlign = 'center';
+      ctx.fillText('No detailed mistake data available', width / 2, height / 2);
+      return;
     }
+    if (legend) legend.textContent = totals.map(item => item.label + ': ' + item.value).join(' · ');
+    const max = Math.max(1, ...totals.map(item => item.value));
+    const rowHeight = Math.min(42, (height - 24) / totals.length);
+    totals.forEach((item, index) => {
+      const y = 12 + index * rowHeight;
+      ctx.fillStyle = '#42536b'; ctx.font = '11px IBM Plex Sans'; ctx.textAlign = 'left';
+      ctx.fillText(item.label, 4, y + 12);
+      const barX = Math.min(112, Math.max(88, width * .38));
+      const barWidth = Math.max(8, width - barX - 36);
+      ctx.fillStyle = '#e8eef7'; ctx.fillRect(barX, y + 3, barWidth, 12);
+      ctx.fillStyle = '#1769FF'; ctx.fillRect(barX, y + 3, barWidth * item.value / max, 12);
+      ctx.fillStyle = '#17243B'; ctx.textAlign = 'right';
+      ctx.fillText(String(item.value), width - 4, y + 13);
+    });
   }
 
-  function renderWeekly(values) {
-    const canvas = getChartCanvas('weekly-chart'); if (!canvas) return;
-    const ctx = getChartContext('weekly-chart'); if (!ctx) return;
-    const width = Math.max(260, canvas.clientWidth || 260); const height = Math.max(160, canvas.clientHeight || 160);
-    canvas.width=width;canvas.height=height;ctx.clearRect(0,0,width,height);
-    if(!values.length||values.every(v=>v===0)){ctx.fillStyle='#64748b';ctx.font='12px IBM Plex Sans';ctx.textAlign='center';ctx.fillText('No tests recorded this week',width/2,height/2);return;}
-    const max=Math.max(1,...values),pad=22,gap=10,barWidth=(width-pad*2-gap*6)/7;
-    values.forEach((value,index)=>{const barHeight=value/max*(height-pad*2),x=pad+index*(barWidth+gap),y=height-pad-barHeight;ctx.fillStyle='#2563eb';ctx.fillRect(x,y,barWidth,barHeight);ctx.fillStyle='#64748b';ctx.font='10px IBM Plex Sans';ctx.textAlign='center';ctx.fillText(['M','T','W','T','F','S','S'][index],x+barWidth/2,height-6);});
+  function buildWeeklyActivity(results) {
+    const now = new Date();
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - index));
+      const key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+      return { key, label: date.toLocaleDateString('en-IN', { weekday: 'short' }), count: 0 };
+    });
+    const buckets = new Map(days.map(day => [day.key, day]));
+    results.forEach(result => {
+      const timestamp = dateValue(result.created_at);
+      if (!Number.isFinite(timestamp)) return;
+      const date = new Date(timestamp);
+      const key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+      const bucket = buckets.get(key);
+      if (bucket) bucket.count += 1;
+    });
+    return days;
+  }
+
+  function renderWeekly(days) {
+    const canvas = getChartCanvas('weekly-chart');
+    const ctx = getChartContext('weekly-chart');
+    if (!canvas || !ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(260, Math.round(rect.width || canvas.clientWidth || 260));
+    const height = Math.max(160, Math.round(rect.height || canvas.clientHeight || 160));
+    const ratio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
+    if (!days.length || days.every(day => day.count === 0)) {
+      ctx.fillStyle = '#66758B'; ctx.font = '12px IBM Plex Sans'; ctx.textAlign = 'center';
+      ctx.fillText('No verified tests in the last 7 days', width / 2, height / 2);
+      return;
+    }
+    const max = Math.max(1, ...days.map(day => day.count)), pad = 22, gap = 10;
+    const barWidth = Math.max(8, (width - pad * 2 - gap * 6) / 7);
+    days.forEach((day, index) => {
+      const barHeight = day.count / max * (height - pad * 2);
+      const x = pad + index * (barWidth + gap), y = height - pad - barHeight;
+      ctx.fillStyle = '#1769FF'; ctx.fillRect(x, y, barWidth, barHeight);
+      ctx.fillStyle = '#66758B'; ctx.font = '10px IBM Plex Sans'; ctx.textAlign = 'center';
+      ctx.fillText(day.label, x + barWidth / 2, height - 6);
+    });
   }
 
   const dashboardSidebar=$('#sidebar'),dashboardOverlay=$('#sidebar-overlay'),mobileMenu=$('#mobile-menu-btn');
@@ -391,6 +514,7 @@
   $('#sidebar-toggle')?.addEventListener('click',()=>{
     const collapsed=$('#sidebar')?.classList.toggle('collapsed');
     $('#sidebar-toggle')?.setAttribute('aria-expanded',String(!collapsed));
+    $('#sidebar-toggle')?.setAttribute('aria-label',collapsed?'Expand sidebar':'Collapse sidebar');
     $('.dashboard-main')?.classList.toggle('sidebar-collapsed',Boolean(collapsed));
   });
 
@@ -420,9 +544,69 @@
     if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
   });
-  document.querySelectorAll('.btn-logout, #sidebar-logout').forEach(button=>button.addEventListener('click',()=>{
-    clearSession();location.assign('/login');
+  document.querySelectorAll('.btn-logout, #sidebar-logout').forEach(button=>button.addEventListener('click',async()=>{
+    if(button.disabled)return;
+    button.disabled=true;
+    const label=button.querySelector('span');
+    if(label)label.textContent='Signing out…';
+    try {
+      await Promise.race([
+        fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token,Accept:'application/json'},keepalive:true}),
+        new Promise(resolve=>setTimeout(resolve,1200))
+      ]);
+    } catch {}
+    clearSession();
+    location.assign('/login');
   }));
+
+  const dashboardSearch = $('.topbar-search input');
+  if (dashboardSearch) {
+    dashboardSearch.placeholder = 'Filter profiles and recent activity';
+    dashboardSearch.setAttribute('aria-label', 'Filter examination profiles and recent activity');
+    dashboardSearch.setAttribute('autocomplete', 'off');
+    let searchStatus = $('#dashboard-search-status');
+    if (!searchStatus) {
+      searchStatus = document.createElement('span');
+      searchStatus.id = 'dashboard-search-status';
+      searchStatus.className = 'sr-only';
+      searchStatus.setAttribute('aria-live', 'polite');
+      dashboardSearch.parentElement?.appendChild(searchStatus);
+    }
+    dashboardSearch.addEventListener('input', () => {
+      const query = dashboardSearch.value.trim().toLocaleLowerCase();
+      const items = [...document.querySelectorAll('#profiles-grid .profile-card, #activity-list .activity-item')];
+      const matches = items.filter(item => {
+        const visible = !query || item.textContent.toLocaleLowerCase().includes(query);
+        item.hidden = !visible;
+        return visible;
+      }).length;
+      searchStatus.textContent = query
+        ? (matches ? matches + ' matching dashboard items.' : 'No matching profiles or recent activity.')
+        : 'Dashboard filters cleared.';
+    });
+  }
+
+  $('#chart-period')?.addEventListener('change', event => {
+    dashboardChartPeriod = event.target.value;
+    renderDashboardCharts(dashboardVerifiedResults, dashboardChartPeriod);
+  });
+
+  let chartResizeFrame = 0;
+  const redrawDashboardCharts = () => {
+    if (chartResizeFrame) cancelAnimationFrame(chartResizeFrame);
+    chartResizeFrame = requestAnimationFrame(() => {
+      renderDashboardCharts(dashboardVerifiedResults, dashboardChartPeriod);
+      renderMistakeBreakdown(dashboardVerifiedResults);
+      renderWeekly(buildWeeklyActivity(dashboardVerifiedResults));
+      chartResizeFrame = 0;
+    });
+  };
+  if (typeof ResizeObserver !== 'undefined') {
+    const chartObserver = new ResizeObserver(redrawDashboardCharts);
+    document.querySelectorAll('.chart-container').forEach(container => chartObserver.observe(container));
+  } else {
+    window.addEventListener('resize', redrawDashboardCharts, { passive: true });
+  }
 
   if(!notice && $('.dashboard-content')){
     const node=document.createElement('div');node.id='dashboard-data-notice';node.className='dashboard-data-notice';node.hidden=true;
