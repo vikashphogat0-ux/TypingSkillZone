@@ -153,6 +153,33 @@ test('RRB NTPC CEN 06/2025 graduate and CEN 07/2025 undergraduate keep independe
   assert.equal(score.qualified,true);
 });
 
+test('active RRB NTPC profiles require a full passage completion and use the 30-second break sequence', () => {
+  const codes = [
+    'RRB_NTPC_2025_CEN06_CBTST_EN',
+    'RRB_NTPC_2025_CEN06_CBTST_HI',
+    'RRB_NTPC_2025_CEN07_CBTST_EN',
+    'RRB_NTPC_2025_CEN07_CBTST_HI'
+  ];
+  for (const code of codes) {
+    const profile = getNativeExamProfile(code);
+    assert.equal(profile.requireFullPassageCompletion, true, code);
+    assert.equal(profile.warmupSeconds, 60, code);
+    assert.equal(profile.breakSeconds, 30, code);
+    const partial = evaluateNativeExamTyping({
+      analysis: analysis({
+        referenceWords: 400, typedWords: 300, fullMistakes: 0,
+        halfMistakes: 0, wordErrorCount: 0, unattemptedWords: 100
+      }),
+      typedText: 'word '.repeat(300),
+      durationSeconds: 600,
+      profile
+    });
+    assert.equal(partial.speedGateMet, true, code);
+    assert.equal(partial.minimumWordsMet, false, code);
+    assert.equal(partial.qualified, false, code);
+  }
+});
+
 test('RRB NTPC counts internal omissions once while excluding the unattempted passage tail once', () => {
   const profile = {
     scoringStrategy: 'rrb_ntpc_cbtst_v1',
