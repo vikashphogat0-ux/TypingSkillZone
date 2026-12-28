@@ -2746,8 +2746,30 @@ app.get('/api/results', async (c) => {
 
 app.get('/api/student/dashboard-summary', async (c) => {
   const userId = c.get('user').userId;
-  // Match the structural checks used by readAttemptRulesSnapshot without
-  // downloading every historical result into the dashboard.
+  // Keep dashboard aggregates and per-profile latest scores on the same
+  // server-verified attempt definition.
+  const verifiedAttemptConditions = [
+    'ps.reference_text_snapshot IS NOT NULL',
+    'length(trim(ps.reference_text_snapshot)) > 0',
+    'json_valid(ps.attempt_rules_snapshot) = 1',
+    "json_type(ps.attempt_rules_snapshot) = 'object'",
+    "(json_type(ps.attempt_rules_snapshot, '$.snapshot_version') IS NULL",
+    " OR json_type(ps.attempt_rules_snapshot, '$.snapshot_version') = 'null'",
+    " OR json_extract(ps.attempt_rules_snapshot, '$.snapshot_version') = 1)",
+    "json_type(ps.attempt_rules_snapshot, '$.code') = 'text'",
+    "length(trim(json_extract(ps.attempt_rules_snapshot, '$.code'))) > 0",
+    "json_type(ps.attempt_rules_snapshot, '$.duration_minutes') IN ('integer', 'real')",
+    "CAST(json_extract(ps.attempt_rules_snapshot, '$.duration_minutes') AS REAL) > 0",
+    "json_type(ps.attempt_rules_snapshot, '$.evaluation_mode') = 'text'",
+    "json_extract(ps.attempt_rules_snapshot, '$.evaluation_mode') IN ('character', 'word')",
+    "json_type(ps.attempt_rules_snapshot, '$.error_penalty') IN ('integer', 'real')",
+    "(json_type(ps.attempt_rules_snapshot, '$.max_errors') IS NULL OR json_type(ps.attempt_rules_snapshot, '$.max_errors') IN ('null', 'integer', 'real'))",
+    "json_type(ps.attempt_rules_snapshot, '$.passing_wpm') IN ('integer', 'real')",
+    "json_type(ps.attempt_rules_snapshot, '$.passing_accuracy') IN ('integer', 'real')",
+    "json_valid(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 1",
+    "json_type(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 'object'"
+  ];
+  const verifiedWhereSql = verifiedAttemptConditions.map(condition => '   AND ' + condition).join('\\n');
   const summarySql = [
     'SELECT COUNT(*) AS total_tests,',
     '       COALESCE(SUM(r.time_taken), 0) AS practice_seconds,',
@@ -2759,28 +2781,30 @@ app.get('/api/student/dashboard-summary', async (c) => {
     '    ON ps.id = r.practice_session_id',
     '   AND ps.student_id = r.student_id',
     ' WHERE r.student_id = ?',
-    '   AND ps.reference_text_snapshot IS NOT NULL',
-    '   AND length(trim(ps.reference_text_snapshot)) > 0',
-    '   AND json_valid(ps.attempt_rules_snapshot) = 1',
-    "   AND json_type(ps.attempt_rules_snapshot) = 'object'",,
-    "   AND (json_type(ps.attempt_rules_snapshot, '$.snapshot_version') IS NULL",
-    "        OR json_type(ps.attempt_rules_snapshot, '$.snapshot_version') = 'null'",
-    "        OR json_extract(ps.attempt_rules_snapshot, '$.snapshot_version') = 1)",
-    "   AND json_type(ps.attempt_rules_snapshot, '$.code') = 'text'",,
-    "   AND length(trim(json_extract(ps.attempt_rules_snapshot, '$.code'))) > 0",
-    "   AND json_type(ps.attempt_rules_snapshot, '$.duration_minutes') IN ('integer', 'real')",
-    "   AND CAST(json_extract(ps.attempt_rules_snapshot, '$.duration_minutes') AS REAL) > 0",
-    "   AND json_type(ps.attempt_rules_snapshot, '$.evaluation_mode') = 'text'",
-    "   AND json_extract(ps.attempt_rules_snapshot, '$.evaluation_mode') IN ('character', 'word')",
-    "   AND json_type(ps.attempt_rules_snapshot, '$.error_penalty') IN ('integer', 'real')",
-    "   AND (json_type(ps.attempt_rules_snapshot, '$.max_errors') IS NULL",
-    "        OR json_type(ps.attempt_rules_snapshot, '$.max_errors') IN ('null', 'integer', 'real'))",
-    "   AND json_type(ps.attempt_rules_snapshot, '$.passing_wpm') IN ('integer', 'real')",
-    "   AND json_type(ps.attempt_rules_snapshot, '$.passing_accuracy') IN ('integer', 'real')",
-    "   AND json_valid(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 1",
-    "   AND json_type(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 'object'"
-  ].join('\n');
-  const summary = await c.get('db').prepare(summarySql).bind(userId).first();
+    verifiedWhereSql
+  ].join('\\n');
+  const db = c.get('db');
+  const summary = await db.prepare(summarySql).bind(userId).first();
+  const latestProfileSql = [
+    'SELECT examination_profile_id, net_wpm, accuracy',
+    '  FROM (',
+    '    SELECT r.examination_profile_id, r.net_wpm, r.accuracy,',
+    '           ROW_NUMBER() OVER (PARTITION BY r.examination_profile_id ORDER BY r.created_at DESC, r.id DESC) AS latest_rank',
+    '      FROM results r',
+    '      JOIN practice_sessions ps',
+    '        ON ps.id = r.practice_session_id',
+    '       AND ps.student_id = r.student_id',
+    '     WHERE r.student_id = ?',
+    verifiedWhereSql,
+    '  )',
+    ' WHERE latest_rank = 1'
+  ].join('\\n');
+  const latestProfileRows = await db.prepare(latestProfileSql).bind(userId).all();
+  const latestProfileResults = (latestProfileRows.results || []).map(row => ({
+    profileId: Number(row.examination_profile_id),
+    netWpm: row.net_wpm === null || row.net_wpm === undefined ? null : Number(row.net_wpm),
+    accuracy: row.accuracy === null || row.accuracy === undefined ? null : Number(row.accuracy)
+  })).filter(row => Number.isSafeInteger(row.profileId) && row.profileId > 0);
   const totalTests = Number(summary?.total_tests) || 0;
   const finiteOrNull = value => value === null || value === undefined || !Number.isFinite(Number(value))
     ? null
@@ -2793,7 +2817,8 @@ app.get('/api/student/dashboard-summary', async (c) => {
       averageNetWpm: totalTests ? finiteOrNull(summary?.average_net_wpm) : null,
       bestNetWpm: totalTests ? finiteOrNull(summary?.best_net_wpm) : null,
       averageAccuracy: totalTests ? finiteOrNull(summary?.average_accuracy) : null
-    }
+    },
+    latestProfileResults
   });
 });
 

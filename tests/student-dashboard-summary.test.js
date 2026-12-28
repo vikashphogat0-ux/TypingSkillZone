@@ -8,7 +8,7 @@ const secret = 'dashboard-summary-test-secret-with-at-least-32-chars';
 const sessionId = 'dashboard-summary-session-id-012345678901';
 
 function dashboardDb() {
-  const state = { queries: [], summary: { total_tests: 12, practice_seconds: 7200, average_net_wpm: 41.5, best_net_wpm: 63, average_accuracy: 96.25 } };
+  const state = { queries: [], latestProfileResults: [{ examination_profile_id: 19, net_wpm: 52.5, accuracy: 98 }], summary: { total_tests: 12, practice_seconds: 7200, average_net_wpm: 41.5, best_net_wpm: 63, average_accuracy: 96.25 } };
   return {
     state,
     prepare(sql) {
@@ -21,6 +21,7 @@ function dashboardDb() {
           if (sql.includes('FROM results r') && sql.includes('JOIN practice_sessions ps')) return state.summary;
           return null;
         },
+        async all() { return { results: state.latestProfileResults }; },
         async run() { return { meta: { changes: 1 } }; }
       };
       return statement;
@@ -45,6 +46,7 @@ test('student dashboard summary returns verified all-time metrics for the authen
   const response = await request('/api/student/dashboard-summary', db);
   assert.equal(response.status, 200);
   const body = await response.json();
+  assert.deepEqual(body.latestProfileResults, [{ profileId: 19, netWpm: 52.5, accuracy: 98 }]);
   assert.deepEqual(body.summary, {
     totalTests: 12,
     practiceSeconds: 7200,
@@ -74,4 +76,23 @@ test('student dashboard summary handles an empty verified history without invent
   assert.deepEqual(body.summary, {
     totalTests: 0, practiceSeconds: 0, averageNetWpm: null, bestNetWpm: null, averageAccuracy: null
   });
+});
+
+test('student dashboard latest profile scores use the newest verified result per profile', async () => {
+  const db = dashboardDb();
+  db.state.latestProfileResults = [
+    { examination_profile_id: 19, net_wpm: 52.5, accuracy: 98 },
+    { examination_profile_id: 20, net_wpm: null, accuracy: 91.5 }
+  ];
+  const response = await request('/api/student/dashboard-summary', db);
+  const body = await response.json();
+  assert.deepEqual(body.latestProfileResults, [
+    { profileId: 19, netWpm: 52.5, accuracy: 98 },
+    { profileId: 20, netWpm: null, accuracy: 91.5 }
+  ]);
+  const latestQuery = db.state.queries.find(item => item.sql.includes('ROW_NUMBER() OVER'));
+  assert.ok(latestQuery);
+  assert.deepEqual(latestQuery.values, [7]);
+  assert.match(latestQuery.sql, /PARTITION BY r\.examination_profile_id ORDER BY r\.created_at DESC, r\.id DESC/);
+  assert.match(latestQuery.sql, /json_valid\(ps\.attempt_rules_snapshot\) = 1/);
 });

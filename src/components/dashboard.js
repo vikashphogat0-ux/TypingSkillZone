@@ -124,7 +124,8 @@
         profileCount: profiles.length,
         scopeLabel: summaryScopeLabel
       });
-      renderProfiles(profiles, verifiedResults, examById, !profilesAvailable);
+      const latestProfileResults = new Map((summaryAvailable ? summaryState.value.latestProfileResults || [] : []).map(item => [number(item.profileId), item]));
+      renderProfiles(profiles, latestProfileResults, examById, !profilesAvailable);
       renderActivity(recentResults, examByCode);
       renderDashboardCharts(verifiedResults, dashboardChartPeriod);
       renderMistakeBreakdown(verifiedResults);
@@ -230,7 +231,7 @@
     }
     for (const profile of profiles) {
       const exam = examById.get(number(profile.exam_id));
-      const latest = results.find(result => number(result.examination_profile_id) === number(profile.id));
+      const latest = latestProfileResults.get(number(profile.id));
       const card = document.createElement('article'); card.className = 'card profile-card';
       const title = document.createElement('h3'); title.className = 'profile-exam'; title.textContent = exam?.name || profile.exam_name || profile.exam_code || 'Examination profile';
       const language = document.createElement('span'); language.className = 'profile-language'; language.textContent = profile.language || exam?.language || '—';
@@ -245,8 +246,8 @@
       const meta = document.createElement('div'); meta.className = 'profile-meta';
       const facts = [
         ['Profile progress', progressValue + '%'],
-        ['Latest net speed', latest ? number(latest.net_wpm) + ' WPM' : '—'],
-        ['Latest accuracy', latest ? number(latest.accuracy) + '%' : '—']
+        ['Latest net speed', latest?.netWpm === null || latest?.netWpm === undefined ? '—' : number(latest.netWpm) + ' WPM'],
+        ['Latest accuracy', latest?.accuracy === null || latest?.accuracy === undefined ? '—' : number(latest.accuracy) + '%']
       ];
       for (const [labelText, valueText] of facts) {
         const item = document.createElement('div'); item.className = 'meta-item';
