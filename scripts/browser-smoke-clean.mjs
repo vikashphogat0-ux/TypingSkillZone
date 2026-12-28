@@ -80,7 +80,7 @@ try {
       else if (pathname === "/api/admin/students") data = { success: true, students: [{ id: 2, name: "Smoke Candidate", email: "candidate@example.test", role: "USER", status: "active", profile_count: 0, result_count: 0 }] };\n      else if (pathname === "/api/admin/roles") data = { success: true, roles: [{ id: 1, code: "USER", name: "Student", description: "Student account", is_system: 1, user_count: 1, permissions: [{ code: "practice:read", description: "Read practice" }] }, { id: 2, code: "SUPER_ADMIN", name: "Super Admin", description: "Platform administrator", is_system: 1, user_count: 1, permissions: [{ code: "admin:all", description: "All admin operations" }] }] };\n      else if (pathname === "/api/admin/diagnostics") data = { success: true, status: "healthy", checkedAt: "2026-12-28T00:00:00Z", summary: { passed: 8, warnings: 0, failed: 0 }, checks: [{ name: "Cloudflare D1 connection", status: "ok", detail: "Database query completed successfully." }] };
       else if (pathname === "/api/admin/exam-profiles") data = { success: true, profiles: [] };
       else if (pathname === "/api/admin/audit-logs") data = { success: true, logs: [] };
-      else if (pathname === "/api/user/profile") data = { success: true, user: { id: 2, name: "Smoke Candidate", email: "candidate@example.test", profileCompletion: 60, plan: "free" } };
+      else if (pathname === "/api/student/profiles/ensure" && request.method === "POST") data = { success: true, profile: { id: 11, exam_id: aiims.id, language: "English", keyboard: "QWERTY" } };\n      else if (pathname === "/api/user/profile") data = { success: true, user: { id: 2, name: "Smoke Candidate", email: "candidate@example.test", profileCompletion: 60, plan: "free" } };
       else if (pathname === "/api/student/profiles") data = { success: true, profiles: [] };
       else if (pathname === "/api/practice/passages" && request.method === "GET") data = { success: true, passages: [passage], availability: { publishedPassages: 1 } };
       else if (pathname.startsWith("/api/practice/passages/")) data = { success: true, passage };
@@ -116,6 +116,10 @@ try {
           expanded: document.querySelectorAll("details.category[open]").length
         }));
         if (state.categories !== 7 || state.profiles !== 41 || state.expanded !== 0) failures.push("homepage category-first catalogue failed: " + JSON.stringify(state));
+      }
+      if (target.startsWith("/exams/")) {
+        const text = await page.locator("body").innerText();
+        if (!text.includes("Choose your passage") || !text.includes("Start timed test")) failures.push("exam landing page did not show its published passage library");
       }
       if (target === "/dashboard" || target === "/passages") {
         if (/add a profile|create profile/i.test(await page.locator("body").innerText())) failures.push(target + ": legacy Add profile action remains visible");
