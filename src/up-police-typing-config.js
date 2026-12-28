@@ -205,11 +205,46 @@ export function getUpPoliceTypingProfile(examOrCode) {
     ? exam.up_police_typing_config
     : readConfig(stored.up_police_typing_config);
   const minimumWpm = Number(override.minimumWpm ?? override.minimumNetWpm ?? base.minimumWpm ?? base.minimumNetWpm) || 0;
-  return { ...base, ...override, minimumWpm, minimumNetWpm: minimumWpm, scoringStrategy: base.scoringStrategy, practiceOnly: base.practiceOnly === true, targetWords: base.targetWords ?? null, qualificationStatus: base.qualificationStatus, sourceStatus: base.sourceStatus, sourceUrl: base.sourceUrl, durationStatus: base.durationStatus, targetWordsStatus: base.targetWordsStatus, accuracyStatus: base.accuracyStatus, scoringStatus: base.scoringStatus, interTestIntervalMinutes: base.interTestIntervalMinutes, interTestIntervalStatus: base.interTestIntervalStatus,
-    code: base.code, group: base.group, posts: base.posts, language: base.language,
+  const durationSeconds = Number(override.durationSeconds ?? base.durationSeconds);
+  const accuracyThreshold = Number(override.accuracyThreshold ?? base.accuracyThreshold);
+  const keyboardOptions = Array.isArray(override.keyboardOptions ?? base.keyboardOptions)
+    ? [...(override.keyboardOptions ?? base.keyboardOptions)] : [];
+  const adminOverrideActive = durationSeconds !== Number(base.durationSeconds) ||
+    minimumWpm !== Number(base.minimumWpm ?? base.minimumNetWpm) ||
+    accuracyThreshold !== Number(base.accuracyThreshold) ||
+    JSON.stringify(keyboardOptions) !== JSON.stringify(base.keyboardOptions) ||
+    (typeof override.backspaceAllowed === 'boolean' && override.backspaceAllowed !== base.backspaceAllowed);
+  return {
+    ...base,
+    ...override,
+    durationSeconds,
+    minimumWpm,
+    minimumNetWpm: minimumWpm,
+    accuracyThreshold,
+    scoringStrategy: base.scoringStrategy,
+    practiceOnly: base.practiceOnly === true || adminOverrideActive,
+    targetWords: base.targetWords ?? null,
+    qualificationStatus: adminOverrideActive
+      ? 'Practice only: an administrator override differs from the verified UPPRPB rule set.'
+      : base.qualificationStatus,
     sourceStatus: base.sourceStatus,
-    keyboardOptions: Array.isArray(override.keyboardOptions ?? base.keyboardOptions)
-      ? [...(override.keyboardOptions ?? base.keyboardOptions)] : [] };
+    sourceUrl: base.sourceUrl,
+    durationStatus: durationSeconds !== Number(base.durationSeconds)
+      ? 'Admin override: ' + (durationSeconds / 60) + '-minute simulator timer; this differs from the verified UPPRPB duration.'
+      : base.durationStatus,
+    targetWordsStatus: base.targetWordsStatus,
+    accuracyStatus: accuracyThreshold !== Number(base.accuracyThreshold)
+      ? 'Admin override: ' + accuracyThreshold + '% accuracy threshold; this differs from the verified UPPRPB rule.'
+      : base.accuracyStatus,
+    scoringStatus: base.scoringStatus,
+    interTestIntervalMinutes: base.interTestIntervalMinutes,
+    interTestIntervalStatus: base.interTestIntervalStatus,
+    code: base.code,
+    group: base.group,
+    posts: base.posts,
+    language: base.language,
+    keyboardOptions
+  };
 }
 
 export function validateUpPoliceTypingPassage(examOrCode, content, format) {
