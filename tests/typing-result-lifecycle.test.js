@@ -500,6 +500,25 @@ test('historical retype results without pass boundaries remain visible but are n
   assert.match(body.result.historical_integrity_reason, /pass-boundary telemetry/);
 });
 
+test('historical Delhi Police HCM attempts shorter than ten minutes are not scored as full tests', async () => {
+  const db = lifecycleDb();
+  db.state.session.typed_text = typedText;
+  db.state.result = {
+    id: 57, student_id: 7, examination_profile_id: 3,
+    examination_code: 'DELHI_POLICE_HCM_EN', passage_id: 9, passage_number: 1,
+    gross_wpm: 80, net_wpm: 80, accuracy: 100, total_errors: 0,
+    qualification: 'Qualified', time_taken: 300, source: 'exam',
+    practice_session_id: 41, created_at: '2026-12-08 10:10:00'
+  };
+  const response = await authorizedRequest('/api/results/57/analysis', {}, db);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.result.historical_integrity, 'timing_unverified');
+  assert.equal(body.result.reconstruction_available, false);
+  assert.equal(body.analysis, null);
+  assert.match(body.result.historical_integrity_reason, /full configured ten-minute duration/);
+});
+
 test('AIIMS insufficient input suppresses error reconstruction and reports Insufficient Attempt', async () => {
   const db = lifecycleDb();
   db.state.session.typed_text = 'x'.repeat(2000);
