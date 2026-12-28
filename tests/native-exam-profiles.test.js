@@ -208,6 +208,20 @@ test('RRB NTPC counts internal omissions once while excluding the unattempted pa
   assert.equal(score.netWPM, 18);
 });
 
+test('RRB session metadata migration is scoped to the four active cycle-language profiles', () => {
+  const migration = readFileSync(new URL('../migrations/0038_reconcile_rrb_ntpc_session_metadata.sql', import.meta.url), 'utf8');
+  for (const code of [
+    'RRB_NTPC_2025_CEN06_CBTST_EN',
+    'RRB_NTPC_2025_CEN06_CBTST_HI',
+    'RRB_NTPC_2025_CEN07_CBTST_EN',
+    'RRB_NTPC_2025_CEN07_CBTST_HI'
+  ]) assert.ok(migration.includes(code), code);
+  assert.match(migration, /json_set\([\s\S]*'\$\.break_seconds', 30[\s\S]*'\$\.require_full_passage_completion', true/);
+  assert.match(migration, /json_extract\(profile_configuration, '\$\.native_exam_profile'\) = code/);
+  assert.match(migration, /status = 'active'/);
+  assert.doesNotMatch(migration, /DROP|TRUNCATE|DELETE/i);
+});
+
 test('CAPF direct profiles preserve force-specific Backspace and the supplied paper-to-screen mode', () => {
   const expected={
     BSF:['paper-to-screen','disabled',false,false],
