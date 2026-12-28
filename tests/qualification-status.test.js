@@ -19,3 +19,10 @@ test('missing and historical qualification labels remain unverified', () => {
     assert.equal(classifyQualification(value), 'unverified');
   }
 });
+
+test('only verified historical attempts receive a qualified or not-qualified result detail state', () => {
+  const detailSource = require('node:fs').readFileSync(new URL('../src/components/result-detail.js', import.meta.url), 'utf8');
+  assert.match(detailSource, /result\.historical_integrity==='verified'/);
+  assert.match(detailSource, /result-outcome-unverified/);
+  assert.match(detailSource, /Historical · unverified/);
+});

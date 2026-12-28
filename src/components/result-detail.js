@@ -35,10 +35,18 @@ async function init(){
  ].join(' · ');
 
  const outcome=result.qualification||'Not available';
+ const outcomeStatus=result.historical_integrity==='verified'
+  ? classifyQualification(outcome)
+  : 'unverified';
  const outcomeElement=$('#result-detail-outcome');
- outcomeElement.textContent=outcome;
- outcomeElement.classList.toggle('result-outcome-qualified',String(outcome).toLowerCase()==='qualified');
- outcomeElement.classList.toggle('result-outcome-failed',String(outcome).toLowerCase()!=='qualified');
+ outcomeElement.textContent=outcomeStatus==='qualified'
+  ? 'Qualified'
+  : outcomeStatus==='not-qualified'
+   ? 'Not Qualified'
+   : 'Historical · unverified';
+ outcomeElement.classList.toggle('result-outcome-qualified',outcomeStatus==='qualified');
+ outcomeElement.classList.toggle('result-outcome-failed',outcomeStatus==='not-qualified');
+ outcomeElement.classList.toggle('result-outcome-unverified',outcomeStatus==='unverified');
 
  const passagesLink=$('#result-detail-passages');
  if(result.examination_code&&result.passage_id){passagesLink.href='/passages?examCode='+encodeURIComponent(result.examination_code)+'&passageId='+encodeURIComponent(result.passage_id)+'#passage-'+encodeURIComponent(result.passage_id);passagesLink.hidden=false;}
