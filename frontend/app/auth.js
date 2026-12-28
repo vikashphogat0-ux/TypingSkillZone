@@ -16,7 +16,7 @@ export function renderLoginPage(admin=false){
  field("Password","password","password",'autocomplete="current-password" minlength="8"')+
  '<label style="display:flex;align-items:center;gap:9px;margin:15px 0;font-size:12px;color:var(--ink-600)"><input type="checkbox" name="rememberMe" style="width:16px;height:16px"> Keep me signed in</label>'+
  '<button class="button button-primary" type="submit" style="width:100%">Sign in securely →</button></form>'+
- (admin?'<p style="margin:18px 0 0;font-size:12px;color:var(--ink-600)">Student account? <a class="text-link" href=ROOT+"/login">Student sign in</a></p>':'<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;font-size:12px"><a class="text-link" href="/rebuild/forgot-password">Forgot password?</a><span>New here? <a class="text-link" href="/rebuild/register">Create an account</a></span></div><p style="margin:15px 0 0;font-size:12px"><a class="text-link" href="/rebuild/admin/login">Administrator sign in</a></p>');
+ (admin?'<p style="margin:18px 0 0;font-size:12px;color:var(--ink-600)">Student account? <a class="text-link" href="'+ROOT+'/login">Student sign in</a></p>':'<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;font-size:12px"><a class="text-link" href="'+ROOT+'/forgot-password">Forgot password?</a><span>New here? <a class="text-link" href="'+ROOT+'/register">Create an account</a></span></div><p style="margin:15px 0 0;font-size:12px"><a class="text-link" href="'+ROOT+'/admin/login">Administrator sign in</a></p>');
  return shell(title,subtitle,form);
 }
 export function renderRegisterPage(){
@@ -40,7 +40,26 @@ function renderVerification(email){
  document.getElementById("verify-form").addEventListener("submit",async e=>{e.preventDefault();const data=new FormData(e.currentTarget);const code=String(data.get("code")||"").trim();if(!/^\d{6}$/.test(code)){feedback("Enter the six-digit verification code.");return;}const button=e.currentTarget.querySelector("button[type=submit]");button.disabled=true;try{const result=await api("/api/auth/verify-email",{token:"",method:"POST",body:JSON.stringify({email,code})});writeStudentSession(result);location.assign(ROOT+"/dashboard");}catch(error){feedback(error.message);}finally{button.disabled=false;}});
  document.getElementById("resend-code").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{const result=await api("/api/auth/resend-verification",{token:"",method:"POST",body:JSON.stringify({email})});feedback(result.message||"If verification is pending, a new code will be sent.","success");}catch(error){feedback(error.message);}finally{e.currentTarget.disabled=false;}});
 }
+
+export function renderForgotPasswordPage(){
+ const form='<div id="auth-feedback" class="notice" role="status" hidden></div><form id="forgot-form" novalidate>'+field("Email address","email","email",'autocomplete="email"')+'<button class="button button-primary" type="submit" style="width:100%">Send password reset link</button></form><p style="margin:18px 0 0;font-size:12px"><a class="text-link" href="'+ROOT+'/login">Back to sign in</a></p>';
+ return shell("Reset your password","Enter the email address associated with your account. If it is active, we will send a secure reset link.",form);
+}
+export function renderResetPasswordPage(){
+ const params=new URLSearchParams(location.search),email=params.get("email")||"",token=params.get("token")||"";
+ const form='<div id="auth-feedback" class="notice" role="status" hidden></div>'+(!email||!token?'<div class="notice" data-kind="error">This password reset link is incomplete. Request a new link to continue.</div>':'<form id="reset-form" novalidate>'+field("Email address","email","email",'value="'+esc(email)+'" readonly autocomplete="email"')+'<input type="hidden" name="token" value="'+esc(token)+'">'+field("New password","password","password",'autocomplete="new-password" minlength="8" maxlength="128"')+field("Confirm new password","confirmPassword","password",'autocomplete="new-password" minlength="8" maxlength="128"')+'<button class="button button-primary" type="submit" style="width:100%">Save new password</button></form>')+'<p style="margin:18px 0 0;font-size:12px"><a class="text-link" href="'+ROOT+'/login">Back to sign in</a></p>';
+ return shell("Choose a new password","Use a strong password of at least eight characters.",form);
+}
+
 export function bindAuthPage(kind){
+ if(kind==="forgot"){
+  document.getElementById("forgot-form")?.addEventListener("submit",async e=>{e.preventDefault();const email=String(new FormData(e.currentTarget).get("email")||"").trim();const button=e.currentTarget.querySelector("button[type=submit]");button.disabled=true;try{const result=await api("/api/auth/forgot-password",{token:"",method:"POST",body:JSON.stringify({email})});feedback(result.message||"If an active account exists for this email, a reset link will be sent.","success");}catch(error){feedback(error.message);}finally{button.disabled=false;}});
+  return;
+ }
+ if(kind==="reset"){
+  document.getElementById("reset-form")?.addEventListener("submit",async e=>{e.preventDefault();const data=new FormData(e.currentTarget),email=String(data.get("email")||""),token=String(data.get("token")||""),password=String(data.get("password")||""),confirmPassword=String(data.get("confirmPassword")||"");if(password!==confirmPassword){feedback("The password confirmation does not match.");return;}const button=e.currentTarget.querySelector("button[type=submit]");button.disabled=true;try{const result=await api("/api/auth/reset-password",{token:"",method:"POST",body:JSON.stringify({email,token,password})});feedback(result.message||"Password reset successful. Sign in with your new password.","success");setTimeout(()=>location.assign(ROOT+"/login"),1200);}catch(error){feedback(error.message);}finally{button.disabled=false;}});
+  return;
+ }
  if(kind==="register"){
   document.getElementById("register-form")?.addEventListener("submit",async e=>{e.preventDefault();const data=new FormData(e.currentTarget);const payload={name:String(data.get("name")||"").trim(),email:String(data.get("email")||"").trim(),mobile:String(data.get("mobile")||"").trim(),password:String(data.get("password")||""),termsAccepted:data.get("termsAccepted")==="on",marketingOptIn:false};const button=e.currentTarget.querySelector("button[type=submit]");button.disabled=true;try{const result=await api("/api/auth/register",{token:"",method:"POST",body:JSON.stringify(payload)});renderVerification(payload.email);feedback(result.message||"Verification code sent.","success");}catch(error){feedback(error.message);}finally{button.disabled=false;}});
   return;
