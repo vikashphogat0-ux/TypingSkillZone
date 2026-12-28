@@ -29,3 +29,11 @@ No production data reset, drop, truncate, or bulk deletion was performed. This r
 - Admin workspace styling was moved out of the global `frontend/styles/app.css` into the dedicated `frontend/styles/admin.css` stylesheet.
 - The original stylesheet cascade order was preserved; no new page-specific override layer was added.
 - CI run 1657 and Passage Studio Quality run 1922 passed on the consolidated stylesheet commit.
+
+
+## Production deployment and post-release cleanup
+
+- Release commit `d729b1531064efaf1bab8d97e0353177777efeee` passed CI 1658 and Passage Studio Quality 1923.
+- Production deployment workflow 224 completed successfully; Worker version `e7ce1b5e-d0ca-4139-a2ba-fea38f6cc672` was deployed with the existing `DB` D1 binding.
+- Post-deployment checks passed: D1 health, 41 active profiles with expected seven-group counts, 25 frontend routes, and 10 blocked internal paths.
+- Follow-up source cleanup removes a duplicate `minimum_keystrokes` property from the result payload while preserving its value. Commit `2d50d67775147148f01504a3888144b003b2e564` is queued for full CI and production re-verification.
