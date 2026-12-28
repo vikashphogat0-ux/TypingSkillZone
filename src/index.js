@@ -2462,6 +2462,29 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   ).bind(data.examProfileId, userId).first();
   if (!profile || !isApprovedExamProfileCode(profile.exam_code)) return c.json({ error: 'Active approved examination profile not found.' }, 404);
 
+  const upPoliceProfile = getUpPoliceTypingProfile(profile);
+  const intervalMinutes = Number(upPoliceProfile?.interTestIntervalMinutes) || 0;
+  const oppositeLanguageCode = profile.exam_code === 'UP_POLICE_COMPUTER_OPERATOR_EN'
+    ? 'UP_POLICE_COMPUTER_OPERATOR_HI'
+    : profile.exam_code === 'UP_POLICE_COMPUTER_OPERATOR_HI'
+      ? 'UP_POLICE_COMPUTER_OPERATOR_EN'
+      : null;
+  if (intervalMinutes > 0 && oppositeLanguageCode) {
+    const previousLanguageTest = await db.prepare(
+      "SELECT CAST(strftime('%s', 'now') - strftime('%s', ps.ended_at) AS INTEGER) AS seconds_since_completion FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id WHERE ps.student_id = ? AND ps.status = 'completed' AND ps.ended_at IS NOT NULL AND e.code = ? ORDER BY ps.ended_at DESC LIMIT 1"
+    ).bind(userId, oppositeLanguageCode).first();
+    const secondsSinceCompletion = Number(previousLanguageTest?.seconds_since_completion);
+    const intervalSeconds = intervalMinutes * 60;
+    if (previousLanguageTest && Number.isFinite(secondsSinceCompletion) && secondsSinceCompletion < intervalSeconds) {
+      const retryAfterSeconds = Math.max(1, intervalSeconds - Math.max(0, secondsSinceCompletion));
+      return c.json({
+        error: 'UP Police Computer Operator requires a ' + intervalMinutes + '-minute interval between the English and Hindi typing tests.',
+        code: 'UP_POLICE_INTER_TEST_INTERVAL',
+        retryAfterSeconds
+      }, 429);
+    }
+  }
+
   const passage = await db.prepare(
     "SELECT id, passage_number, content, language, format, formatter_config FROM passages WHERE id = ? AND exam_id = ? AND status = 'published'"
   ).bind(data.passageId, profile.exam_id).first();
@@ -2485,7 +2508,8 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
     max_errors: profile.max_errors ?? null,
     passing_wpm: profile.passing_wpm ?? 0,
     passing_accuracy: profile.passing_accuracy ?? 0,
-    candidate_category: profile.candidate_category || null
+    candidate_category: profile.candidate_category || null,
+    inter_test_interval_minutes: intervalMinutes || null
   };
   // Store the exact passage and examination rules selected for this attempt.
   // The SELECT captures passage text atomically with session creation.
