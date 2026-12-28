@@ -130,6 +130,8 @@ test('UP Police profile registry, API, test engine and D1 migration are connecte
   assert.match(engine,/getUpPoliceTypingProfile/);
   assert.match(engine,/evaluateUpPoliceTyping/);
   assert.match(policy,/getUpPoliceTypingProfile/);
+  assert.match(policy,/upPolice\.minimumWpm \+ ' WPM'/);
+  assert.match(engine,/upPoliceProfile\.minimumWpm\+' WPM'/);
   for(const code of Object.keys(UP_POLICE_TYPING_PROFILES)) assert.ok(migration.includes(code),code);
 });
 
