@@ -413,7 +413,9 @@ test('CAPF direct profiles preserve force-specific Backspace and the supplied pa
     assert.equal(hi.defaultKeyboard,'Mangal InScript');
     assert.deepEqual(hi.fontFamilyOptions,['mangal']);
     assert.equal(en.defaultFontFamily,'times-new-roman');
-    assert.deepEqual(en.fontFamilyOptions,force==='SSB'?['times-new-roman']:['times-new-roman','arial']);
+    assert.deepEqual(en.fontFamilyOptions,['times-new-roman']);
+    assert.equal(en.fontFamilyLocked,true);
+    assert.equal(hi.fontFamilyLocked,true);
     assert.equal(en.passageWordTarget,350);
     assert.equal(hi.passageWordTarget,300);
     assert.match(en.editingControlsStatus,/not specified/);
@@ -428,7 +430,9 @@ test('CAPF joint Hindi and English keyboard/font rules match the supplied matrix
   assert.deepEqual(english.passageFormats,['continuous']);
   assert.equal(hindi.defaultKeyboard,'Mangal InScript');
   assert.deepEqual(hindi.fontFamilyOptions,['mangal']);
-  assert.deepEqual(english.fontFamilyOptions,['times-new-roman','arial']);
+  assert.deepEqual(english.fontFamilyOptions,['times-new-roman']);
+  assert.equal(english.fontFamilyLocked,true);
+  assert.equal(hindi.fontFamilyLocked,true);
   assert.equal(english.defaultFontFamily,'times-new-roman');
 });
 
