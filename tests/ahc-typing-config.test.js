@@ -171,6 +171,21 @@ test('AHC extra words are ignored while wrong and omitted words retain the confi
   assert.equal(withWrongWord.marksObtained, 24.92);
 });
 
+test('AHC trailing unattempted words are full omissions in the marks calculation', () => {
+  const profile = getAhcTypingProfile('AHC_JA_PA_EN');
+  const rows = Array.from({ length: 290 }, () => ({ status: 'correct', spacingError: false }));
+  const score = evaluateAhcTyping({
+    analysis: { rows, wordStats: { referenceWords: 300, typedWords: 290, unattemptedWords: 10 } },
+    durationSeconds: 600,
+    profile
+  });
+  assert.equal(score.omittedWords, 10);
+  assert.equal(score.errorCount, 10);
+  assert.equal(score.totalDeduction, 0.83);
+  assert.equal(score.marksObtained, 24.17);
+  assert.equal(score.speedGateMet, false);
+});
+
 test('AHC 20-minute RO/ARO and Computer Assistant profiles permit early submission under the official 2026 rules', () => {
   for (const code of ['AHC_RO_ARO_EN', 'AHC_COMPUTER_ASSISTANT_EN']) {
     const policy = resolveTimedSessionPolicy({ exam: { code }, attemptMode: 'exam' });
