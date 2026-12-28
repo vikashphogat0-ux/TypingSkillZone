@@ -30,6 +30,15 @@ test('result outcome labels remain unverified in the interface and exports for l
   assert.equal(resultOutcomeLabel({ historical_integrity: 'verified', isQualified: false }), 'Not Qualified');
 });
 
+test('result history labels AIIMS insufficient attempts distinctly', async () => {
+  const { resultOutcomeLabel } = await import('../src/components/results-filtering.js');
+  assert.equal(resultOutcomeLabel({
+    historical_integrity: 'verified',
+    qualification: 'Insufficient Attempt',
+    isQualified: false
+  }), 'Insufficient Attempt');
+});
+
 test('practice-only result rows and exports are not mislabeled as failed', async () => {
   const { resultOutcomeLabel } = await import('../src/components/results-filtering.js');
   assert.equal(resultOutcomeLabel({ historical_integrity: 'verified', qualification: 'Practice Only', isQualified: false }), 'Practice Only');
