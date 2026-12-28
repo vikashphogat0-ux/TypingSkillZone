@@ -21,13 +21,13 @@ const nav=(active="")=>`<header class="site-header"><div class="container header
   <a href="${ROOT}/practice">Practice</a><a href="${ROOT}/passages">Passage library</a>
   <a href="${ROOT}/about">About</a>
  </nav>
- <div class="header-actions"><a class="button button-quiet" style="color:#fff" href="${ROOT}/login?redirect=%2Frebuild%2Fdashboard">Sign in</a><a class="button button-primary" href="${ROOT}/register">Create free account</a></div>
+ <div class="header-actions"><a class="button button-quiet" style="color:#fff" href="${ROOT}/login?redirect=${encodeURIComponent(ROOT + "/dashboard")}">Sign in</a><a class="button button-primary" href="${ROOT}/register">Create free account</a></div>
  </div></header>`;
 const footer=()=>`<footer class="site-footer"><div class="container"><div class="footer-main">
  <div class="footer-brand"><a class="brand" href="${ROOT}"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><p>Focused, exam-specific typing practice for government recruitment examinations. Practise with clear rules, structured passages and meaningful result review.</p></div>
  <div class="footer-group"><h3>Platform</h3><a href="${ROOT}/exams">Examinations</a><a href="${ROOT}/practice">Timed practice</a><a href="${ROOT}/passages">Passage library</a></div>
  <div class="footer-group"><h3>Account</h3><a href="${ROOT}/login">Student sign in</a><a href="${ROOT}/register">Create account</a><a href="${ROOT}/admin/login">Administrator sign in</a></div>
- <div class="footer-group"><h3>Information</h3><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+ <div class="footer-group"><h3>Information</h3><a href="${ROOT}/about">About</a><a href="${ROOT}/contact">Contact</a><a href="${ROOT}/privacy">Privacy</a><a href="${ROOT}/terms">Terms</a></div>
  </div><div class="footer-bottom"><span>© ${new Date().getFullYear()} TypingSkillZone</span><span>Independent examination practice platform</span></div></div></footer>`;
 const preview=()=>`<div class="hero-preview" aria-label="Illustration of a timed typing session"><div class="preview-window">
  <div class="preview-top"><span class="preview-dots"><i></i><i></i><i></i></span><span>EXAM SIMULATION PREVIEW</span><span style="color:#147A4A">READY</span></div>
@@ -38,7 +38,7 @@ const preview=()=>`<div class="hero-preview" aria-label="Illustration of a timed
 function homePage(){return nav("home")+`<main><section class="hero"><div class="container hero-grid"><div>
  <p class="eyebrow">GOVERNMENT EXAM TYPING PRACTICE</p><h1>Prepare with purpose. <em>Type with confidence.</em></h1>
  <p class="hero-copy">Practise for government typing and data-entry examinations with profile-specific rules, organised passages and clear performance review—built around the exam you are preparing for.</p>
- <div class="hero-actions"><a class="button button-primary" href="${ROOT}/exams">Explore examinations <span aria-hidden="true">→</span></a><a class="button button-light" href="/register">Start free practice</a></div>
+ <div class="hero-actions"><a class="button button-primary" href="${ROOT}/exams">Explore examinations <span aria-hidden="true">→</span></a><a class="button button-light" href="${ROOT}/register">Start free practice</a></div>
  <div class="hero-proof"><span><i class="proof-check">✓</i> English & Hindi</span><span><i class="proof-check">✓</i> Exam-specific rules</span><span><i class="proof-check">✓</i> Detailed result review</span></div>
  </div>${preview()}</div></section>
  <section class="trust-strip"><div class="container trust-grid">
