@@ -112,6 +112,8 @@ test('AHC deducts the untouched trailing passage tail as omitted words', () => {
   });
   assert.equal(score.omittedWords, 150);
   assert.equal(score.errorCount, 150);
+  assert.equal(score.fullMistakes,150);
+  assert.equal(score.halfMistakes,0);
   assert.equal(score.totalDeduction, 12.5);
   assert.equal(score.marksObtained, 12.5);
   assert.equal(score.netWPM, 15);
