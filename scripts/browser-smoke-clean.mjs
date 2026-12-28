@@ -69,9 +69,11 @@ try {
       localStorage.setItem("tsz_auth_token", "browser-smoke-student-token");
     });
     let timerStartRequests = 0;
+    const apiRequests = [];
     await page.route("**/api/**", async route => {
       const request = route.request();
       const pathname = new URL(request.url()).pathname;
+      apiRequests.push({ method: request.method(), pathname });
       let data = { success: true };
       if (pathname === "/api/exams") data = { success: true, exams };
       else if (pathname.startsWith("/api/exams/")) data = { success: true, exam: exams.find(x => x.code === decodeURIComponent(pathname.split("/").pop())) || aiims };
@@ -110,8 +112,9 @@ try {
       const expectedText = target.startsWith("/exams/") ? "Start timed test"
         : target === "/admin/passages" ? "One source. Multiple exam profiles."
         : target === "/admin/profiles" ? "Approved exam profiles"
-        : target === "/admin/students" || target === "/admin/roles" ? "Role"
-        : target === "/admin/diagnostics" ? "Diagnostics" : "";
+        : target === "/admin/students" ? "Student and staff accounts"
+        : target === "/admin/roles" ? "Access and roles"
+        : target === "/admin/diagnostics" ? "System diagnostics" : "";
       if (expectedText) {
         await page.waitForFunction(value => document.body?.innerText?.includes(value), expectedText, { timeout: 10000 });
       } else {
@@ -148,7 +151,7 @@ try {
           startVisible: Boolean(document.querySelector("#test-start") && !document.querySelector("#test-start").hidden),
           liveStats: document.querySelectorAll(".test-live-stat,.live-wpm,.live-errors").length
         }));
-        if (!state.inputReady || state.startVisible || state.liveStats || timerStartRequests !== 1) failures.push("timed test did not auto-open with an active server timer: " + JSON.stringify({ ...state, timerStartRequests }));
+        if (!state.inputReady || state.startVisible || state.liveStats || timerStartRequests !== 1) failures.push("timed test did not auto-open with an active server timer: " + JSON.stringify({ ...state, timerStartRequests, notice: await page.locator("#test-message").textContent().catch(() => ""), apiRequests }));
       }
       if (target === "/admin/passages") {
         const text = await page.locator("body").innerText();
@@ -156,7 +159,7 @@ try {
       }
       if (target === "/admin/roles" && !(await page.locator("body").innerText()).includes("Access and roles")) failures.push("admin roles workspace did not render");
       if (target === "/admin/diagnostics" && !(await page.locator("body").innerText()).includes("System diagnostics")) failures.push("admin diagnostics workspace did not render");
-      if (target === "/admin/students" && !(await page.locator("body").innerText()).includes("Role")) failures.push("student account role controls did not render");
+      if (target === "/admin/students" && !(await page.locator("body").innerText()).includes("Student and staff accounts")) failures.push("student account role controls did not render");
       if (target === "/admin/profiles") {
         const text = await page.locator("body").innerText();
         if (!text.includes("Approved exam profiles") || !text.includes("Configure rules")) failures.push("admin profile configuration workspace did not render");
