@@ -2769,7 +2769,7 @@ app.get('/api/student/dashboard-summary', async (c) => {
     "json_valid(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 1",
     "json_type(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 'object'"
   ];
-  const verifiedWhereSql = verifiedAttemptConditions.map(condition => '   AND ' + condition).join('\\n');
+  const verifiedWhereSql = verifiedAttemptConditions.map(condition => '   AND ' + condition).join('\n');
   const summarySql = [
     'SELECT COUNT(*) AS total_tests,',
     '       COALESCE(SUM(r.time_taken), 0) AS practice_seconds,',
@@ -2782,7 +2782,7 @@ app.get('/api/student/dashboard-summary', async (c) => {
     '   AND ps.student_id = r.student_id',
     ' WHERE r.student_id = ?',
     verifiedWhereSql
-  ].join('\\n');
+  ].join('\n');
   const db = c.get('db');
   const summary = await db.prepare(summarySql).bind(userId).first();
   const latestProfileSql = [
@@ -2798,7 +2798,7 @@ app.get('/api/student/dashboard-summary', async (c) => {
     verifiedWhereSql,
     '  )',
     ' WHERE latest_rank = 1'
-  ].join('\\n');
+  ].join('\n');
   const latestProfileRows = await db.prepare(latestProfileSql).bind(userId).all();
   const latestProfileResults = (latestProfileRows.results || []).map(row => ({
     profileId: Number(row.examination_profile_id),
