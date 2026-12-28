@@ -9,10 +9,7 @@ const baseUrl = `http://127.0.0.1:${port}`;
 const secret = 'local-passage-batch-integration-secret-2026';
 const nonce = `batch-integration-${Date.now()}`;
 let worker;
-const workerOutput = [];
-function captureWorkerOutput(stream, label) {
-  stream?.on('data', chunk => workerOutput.push(`[${label}] ${chunk.toString()}`));
-}
+let workerSpawnError = null;
 
 function executeD1(sql) {
   console.log('[local-d1] executing: ' + sql.replace(/\s+/g, ' ').slice(0, 140));
@@ -61,7 +58,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
 async function waitForWorker() {
   let lastError;
   for (let attempt = 0; attempt < 45; attempt += 1) {
-    if (worker.exitCode !== null || !worker.pid) throw new Error(`Wrangler dev exited before becoming ready (code ${worker.exitCode}).\n${workerOutput.join('')}`);
+    if (worker.exitCode !== null || !worker.pid) throw new Error(`Wrangler dev exited before becoming ready (code ${worker.exitCode}): ${workerSpawnError?.message || 'no process output available'}`);
     try {
       const response = await fetchWithTimeout(baseUrl + '/api/health', {}, 2000);
       if (response.ok) return;
@@ -72,7 +69,7 @@ async function waitForWorker() {
     if (attempt % 10 === 9) console.log(`[local-worker] waiting for health check (${attempt + 1}/45): ${String(lastError?.message || lastError)}`);
     await delay(1000);
   }
-  throw new Error('Local Worker did not become ready: ' + String(lastError?.message || lastError) + '\n' + workerOutput.join(''));
+  throw new Error('Local Worker did not become ready: ' + String(lastError?.message || lastError));
 }
 
 function candidate(label, format = 'paragraph', originalContent) {
@@ -134,10 +131,8 @@ try {
   worker = spawn('npx', [
     'wrangler', 'dev', '--local', '--ip', '127.0.0.1', '--port', String(port),
     '--var', `JWT_SECRET:${secret}`
-  ], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI: '1' } });
-  captureWorkerOutput(worker.stdout, 'stdout');
-  captureWorkerOutput(worker.stderr, 'stderr');
-  worker.on('error', error => workerOutput.push('[spawn] ' + error.message));
+  ], { stdio: 'ignore', env: { ...process.env, CI: '1' } });
+  worker.on('error', error => { workerSpawnError = error; });
   await waitForWorker();
   console.log('Local Worker health check passed; beginning grouped import assertions.');
 
