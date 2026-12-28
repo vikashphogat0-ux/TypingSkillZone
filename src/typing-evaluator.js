@@ -7,7 +7,10 @@ function normalizeComparisonText(value) {
 }
 
 export function countKeystrokes(text) {
-  return graphemes(normalizeComparisonText(text)).length;
+  // Exam stroke counts use Unicode code points, not grapheme clusters.
+  // Devanagari conjuncts/matras may form one grapheme while requiring
+  // multiple typed strokes under the exam's five-strokes-per-word rule.
+  return Array.from(normalizeComparisonText(text)).length;
 }
 
 function graphemes(text) {
