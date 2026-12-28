@@ -313,7 +313,7 @@ test('admin examination updates reject changes to an existing profile code or la
 
 
 test('CAPF catalogue migration reconciles display mode and force-specific Backspace controls', async () => {
-  const migration = await readFile(new URL('../migrations/0033_reconcile_capf_catalogue_typing_controls.sql', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../migrations/0037_reconcile_capf_catalogue_typing_controls.sql', import.meta.url), 'utf8');
   for (const code of [
     'CAPF_DIRECT_2024_ITBP_HCM_EN','CAPF_DIRECT_2024_ITBP_HCM_HI',
     'CAPF_DIRECT_2024_CISF_HCM_EN','CAPF_DIRECT_2024_CISF_HCM_HI',
