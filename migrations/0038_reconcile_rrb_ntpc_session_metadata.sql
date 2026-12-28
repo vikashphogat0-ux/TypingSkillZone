@@ -5,7 +5,7 @@ UPDATE examinations
 SET profile_configuration = json_set(
   profile_configuration,
   '$.break_seconds', 300,
-  '$.require_full_passage_completion', json('true')
+  '$.require_full_passage_completion', json('false')
 )
 WHERE code IN (
   'RRB_NTPC_2025_CEN06_CBTST_EN',
