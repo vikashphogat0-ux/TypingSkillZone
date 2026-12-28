@@ -10,7 +10,7 @@ function strokeCodePoints(value) {
   // NFD preserves/decomposes Hindi matras and nukta marks as separate
   // stroke units; invisible formatting characters are not typed strokes.
   return Array.from(String(value ?? '').normalize('NFD')
-    .replace(/[\\u00AD\\u200B\\u200E\\u200F\\u202A-\\u202E\\u2060-\\u206F\\uFEFF]/gu, ''));
+    .replace(/[\u00AD\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu, ''));
 }
 
 export function countKeystrokes(text) {
