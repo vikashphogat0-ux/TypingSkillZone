@@ -28,6 +28,13 @@ test('only verified historical attempts receive a qualified or not-qualified res
   assert.match(detailSource, /Historical · unverified/);
 });
 
+test('insufficient attempts have a distinct status and are not classified as practice-only', () => {
+  assert.equal(classifyQualification('Insufficient Attempt'), 'insufficient-attempt');
+  const detailSource = readFileSync(new URL('../src/components/result-detail.js', import.meta.url), 'utf8');
+  assert.match(detailSource, /Insufficient Attempt/);
+  assert.match(detailSource, /mistakes are not checked below this threshold/);
+});
+
 test('practice-only is a distinct neutral outcome rather than a qualification failure', () => {
   assert.equal(classifyQualification('Practice Only'), 'practice-only');
 });
