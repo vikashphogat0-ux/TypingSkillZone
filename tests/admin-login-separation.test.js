@@ -4,13 +4,16 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('administrator login has a dedicated page alias and API endpoint', () => {
+test('administrator login is owned by the clean frontend and uses a separate API/session', () => {
   const worker = read('src/index.js');
-  const login = read('login.html');
-  assert.match(worker, /'\/admin\/login': '\/login\.html'/);
-  assert.match(worker, /app\.post\('\/api\/admin\/auth\/login'/);
-  assert.match(login, /window\.location\.pathname[^;]*'\/admin\/login'/);
-  assert.match(login, /isAdminLogin \? '\/api\/admin\/auth\/login' : '\/api\/auth\/login'/);
+  const main = read('frontend/app/main.js');
+  const auth = read('frontend/app/auth.js');
+  assert.match(worker, /'\\/admin\\/login'/);
+  assert.match(worker, /app\\.post\\('\\/api\\/admin\\/auth\\/login'/);
+  assert.match(main, /route===\"\\/login\"\\|\\|route===\"\\/admin\\/login\"/);
+  assert.match(auth, /admin\\?\"\\/api\\/admin\\/auth\\/login\":\"\\/api\\/auth\\/login\"/);
+  assert.match(auth, /writeAdminSession\\(result\\)/);
+  assert.match(auth, /writeStudentSession\\(result\\)/);
 });
 
 test('ordinary sign-in cannot create an administrator session through the user endpoint', () => {
