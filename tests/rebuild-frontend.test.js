@@ -140,3 +140,13 @@ test("timed result recovery handles lost completion responses and duplicate resu
  assert.match(test,/state\.status==="awaiting-result"/);
  assert.match(test,/Retry result/);
 });
+
+test("exam passage number styling is scoped and information-page styles stay organized",()=>{
+ const css=read("../frontend/styles/app.css");
+ const extension=css.slice(css.indexOf(".info-page{"));
+ assert.match(extension,/\.exam-passage-card \.passage-number\{/);
+ assert.doesNotMatch(extension,/^\.passage-number\{/m);
+ assert.match(extension,/@media\(max-width:620px\)/);
+ assert.match(extension,/\.info-card-copy/);
+ assert.match(extension,/\.exam-passage-heading/);
+});
