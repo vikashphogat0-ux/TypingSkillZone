@@ -24,7 +24,7 @@ test('direct legacy HTML pages redirect to the clean frontend routes', async () 
     ['/forgot-password.html', '/forgot-password'],
     ['/reset-password.html', '/reset-password'],
     ['/dashboard.html', '/dashboard'],
-    ['/practice.html', '/exams'],
+    ['/practice.html', '/practice'],
     ['/passages.html', '/passages'],
     ['/exams.html', '/exams'],
     ['/results.html', '/results'],
@@ -70,7 +70,7 @@ test('legacy simulator, exam-detail and result-detail links preserve valid ident
 test('legacy canonical routes converge on the same clean workspaces', async () => {
   const app = createApp();
   const cases = [
-    ['/dashboard/practice', '/exams'],
+    ['/dashboard/practice', '/practice'],
     ['/dashboard/mock-exams', '/exams'],
     ['/dashboard/passages', '/passages'],
     ['/dashboard/results', '/results'],
