@@ -111,3 +111,25 @@ The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cance
 ### Current completed-file policy
 
 `frontend/index.html` and `frontend/app/main.js` are provisionally corrected for stylesheet loading only. They are not marked fully complete until the latest regression and browser checks pass. The full file-by-file audit remains open.
+
+
+## Administrator workspace stylesheet rewrite — 2026-12-28
+
+### Completed on `main`
+
+- Replaced the appended multi-generation `frontend/styles/admin.css` with one canonical administrator stylesheet. The prior file contained repeated workspace, rail, topbar, content, navigation, profile, toolbar and Passage Studio rules that overrode earlier declarations.
+- Added complete styling for the current Passage Studio workflow: source upload, progress stages, destination groups, per-profile formatting, extraction preview, profile preview, draft summary, and collapsible passage library.
+- Added coherent layouts for overview, profile registry/editor, students, roles, diagnostics, tables, status states, passage editor and mobile breakpoints.
+- Completed a follow-up selector-coverage check for the profile registry cards so all classes used by the current admin module have a stylesheet owner.
+
+### Regression verification
+
+- `tests/rebuild-frontend.test.js` now checks required admin and Passage Studio selectors, the module's expected class hooks, and responsive breakpoints.
+- Passage Studio Quality #1944 passed.
+- CI #1679 passed: fresh local D1 migration chain, parser build, isolated grouped passage imports, exact seven-group profile catalogue, asset allowlist, full test suite, D1/static asset routing, Chromium checks across website pages, and clean frontend route/interaction smoke checks.
+- Commits: stylesheet rewrite `67e25f7`, selector regression test `6046066`, and follow-up profile-card coverage in the commit below.
+- This stylesheet work is not deployed. Production deployment remains gated on the complete release batch and explicit deployment verification.
+
+### Next file under audit
+
+`frontend/app/admin.js` is the next candidate. It is approximately 58 KB and contains 34 functions covering admin routing, profile configuration, Passage Studio extraction/import, preview, library actions and role/diagnostic pages. Its route, API, state and event contracts will be mapped before any rewrite.
