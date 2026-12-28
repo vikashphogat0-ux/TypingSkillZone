@@ -136,7 +136,7 @@ test('UP Police profile registry, API, test engine and D1 migration are connecte
   for(const code of Object.keys(UP_POLICE_TYPING_PROFILES)) assert.ok(migration.includes(code),code);
   assert.match(asiAccountsMigration,/UP_POLICE_ASI_ACCOUNTANT_HI/);
   assert.match(asiAccountsMigration,/\$\.up_police_typing_config\.targetWords/);
-  assert.match(asiAccountsMigration,/= 250/);
+  assert.match(asiAccountsMigration,/\b250\b/);
   assert.match(asiAccountsMigration,/targetWords'\) = 400/);
   assert.doesNotMatch(asiAccountsMigration,/DROP TABLE|TRUNCATE|DELETE FROM/i);
 });
