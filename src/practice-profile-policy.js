@@ -5,6 +5,16 @@ import { getUpPoliceTypingProfile } from './up-police-typing-config.js';
 import { getAiimsCreProfile } from './aiims-cre-config.js';
 import { getAhcTypingProfile } from './ahc-typing-config.js';
 
+function readProfileConfiguration(exam) {
+  const value = exam?.profile_configuration ?? exam?.exam_profile_configuration;
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try { const parsed = JSON.parse(value); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}; }
+    catch { return {}; }
+  }
+  return {};
+}
+
 export function getPracticeInputPolicy(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
   const native = getNativeExamProfile(exam);
@@ -26,8 +36,9 @@ export function getPracticeInputPolicy(exam = {}) {
   if (awotpo) {
     return { examMode: 'screen-to-screen', allowedModes: ['screen-to-screen'], userMayChoose: false };
   }
-  const ahc = exam.ahc_typing_config || exam.ahcTypingConfig || {};
-  const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || {};
+  const stored = readProfileConfiguration(exam);
+  const ahc = exam.ahc_typing_config || exam.ahcTypingConfig || stored.ahc_typing_config || {};
+  const aiims = exam.aiims_cre_config || exam.aiimsCreConfig || stored.aiims_cre_config || {};
   const configured = String(ahc.input_mode || ahc.inputMode || aiims.input_mode || aiims.inputMode || exam.input_mode || exam.inputMode || '').trim().toLowerCase();
   const examMode = configured === 'paper-to-screen' ? 'paper-to-screen' : 'screen-to-screen';
   return {
