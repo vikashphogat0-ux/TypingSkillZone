@@ -38,8 +38,9 @@ test('Admin dashboard improves metric labels and recent activity hierarchy witho
   assert.match(html, /@media\(max-width:560px\)/);
   assert.match(controller, /api\('\/api\/admin\/dashboard'\)/);
   assert.match(controller, /counts\.published_passages/);
-  assert.match(controller, /api\('\/api\/admin\/passages\?limit=500'/);
-  assert.match(controller, /Up to 500 latest records/);
+  const cleanAdmin = await read('frontend/app/admin.js');
+  assert.match(cleanAdmin, /api\('\/api\/admin\/passages\?limit=500'/);
+  assert.match(cleanAdmin, /Up to 500 latest records/);
   assert.doesNotMatch(controller, /INSERT INTO|UPDATE |DELETE FROM/);
 });
 
