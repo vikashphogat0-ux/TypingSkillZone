@@ -5,6 +5,8 @@ import {renderTest} from "./test.js";
 import {renderResults,renderResultDetail,renderAnalytics} from "./results.js";
 import {renderProfile} from "./profile.js";
 import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js";
+import {renderResults,renderAnalytics,renderProfile} from "./portal.js";
+import {renderAdmin} from "./admin.js";
 
 const ROOT="/rebuild";
 const app=document.getElementById("app");
@@ -19,12 +21,12 @@ const nav=(active="")=>`<header class="site-header"><div class="container header
   <a href="${ROOT}/practice">Practice</a><a href="${ROOT}/passages">Passage library</a>
   <a href="${ROOT}/about">About</a>
  </nav>
- <div class="header-actions"><a class="button button-quiet" style="color:#fff" href="/login?redirect=%2Frebuild%2Fdashboard">Sign in</a><a class="button button-primary" href="/register">Create free account</a></div>
+ <div class="header-actions"><a class="button button-quiet" style="color:#fff" href="${ROOT}/login?redirect=%2Frebuild%2Fdashboard">Sign in</a><a class="button button-primary" href="${ROOT}/register">Create free account</a></div>
  </div></header>`;
 const footer=()=>`<footer class="site-footer"><div class="container"><div class="footer-main">
  <div class="footer-brand"><a class="brand" href="${ROOT}"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><p>Focused, exam-specific typing practice for government recruitment examinations. Practise with clear rules, structured passages and meaningful result review.</p></div>
  <div class="footer-group"><h3>Platform</h3><a href="${ROOT}/exams">Examinations</a><a href="${ROOT}/practice">Timed practice</a><a href="${ROOT}/passages">Passage library</a></div>
- <div class="footer-group"><h3>Account</h3><a href="/login">Student sign in</a><a href="/register">Create account</a><a href="/admin/login">Administrator sign in</a></div>
+ <div class="footer-group"><h3>Account</h3><a href="${ROOT}/login">Student sign in</a><a href="${ROOT}/register">Create account</a><a href="${ROOT}/admin/login">Administrator sign in</a></div>
  <div class="footer-group"><h3>Information</h3><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
  </div><div class="footer-bottom"><span>© ${new Date().getFullYear()} TypingSkillZone</span><span>Independent examination practice platform</span></div></div></footer>`;
 const preview=()=>`<div class="hero-preview" aria-label="Illustration of a timed typing session"><div class="preview-window">
@@ -82,6 +84,13 @@ async function render(){
  if(route==="/exams"){app.innerHTML=cataloguePage();await loadCatalogue();return;}
  if(route==="/dashboard"){await renderDashboard();return;}
  if(route==="/passages"){await renderPassages();return;}
+ if(route==="/results"){await renderResults();return;}
+ const resultMatch=route.match(/^\\/results\\/(\\d+)$/);
+ if(resultMatch){await renderResults(Number(resultMatch[1]));return;}
+ if(route==="/analytics"){await renderAnalytics();return;}
+ if(route==="/profile"){await renderProfile();return;}
+ if(route==="/admin"||route.startsWith("/admin/")){await renderAdmin(route);return;}
+ if(route==="/practice"){location.replace(ROOT+"/exams");return;}
  if(route==="/results"){await renderResults();return;}
  if(route==="/analytics"){await renderAnalytics();return;}
  if(route==="/profile"){await renderProfile();return;}
