@@ -10,10 +10,10 @@ const workflow = await readFile(
 test('production Worker deployment only runs for explicitly gated release events', () => {
   const triggerBlock = workflow.match(/^on:\s*\n([\s\S]*?)^permissions:/m)?.[1] ?? '';
   assert.match(triggerBlock, /^\s+workflow_dispatch:/m);
-  assert.match(triggerBlock, /^\s+push:\s*\n\s+branches: \[main\]/m);
+  assert.doesNotMatch(triggerBlock, /^\\s+push:/m);
   assert.match(triggerBlock, /^\s+workflow_run:\s*\n\s+workflows: \["CI"\]/m);
   assert.doesNotMatch(triggerBlock, /^\s+pull_request:/m);
-  assert.match(workflow, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && contains\(github\.event\.head_commit\.message, '\[deploy\]'\)/);
+  assert.doesNotMatch(workflow, /github\\.event_name == 'push'/);
   assert.match(workflow, /github\.event_name == 'workflow_run' && github\.event\.workflow_run\.conclusion == 'success'/);
   assert.match(workflow, /contains\(github\.event\.workflow_run\.head_commit\.message, '\[deploy\]'\)/);
 });

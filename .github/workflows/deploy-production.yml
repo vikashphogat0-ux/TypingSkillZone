@@ -1,6 +1,6 @@
 name: Deploy Typing Skill Zone production
-# Production promotion is explicit: validate the Worker configuration, deploy the Worker,
-# then verify the live API. D1 migrations are applied and verified separately through the
+# Production promotion follows successful CI for an explicit [deploy] release commit, or a
+# manually confirmed dispatch. D1 migrations are applied and verified separately through the
 # authorized Cloudflare database connection; the Worker deploy token is not used for D1.
  
 on:
@@ -15,8 +15,6 @@ on:
         required: true
         type: boolean
         default: false
-  push:
-    branches: [main]
   workflow_run:
     workflows: ["CI"]
     types: [completed]
@@ -34,9 +32,7 @@ jobs:
   validate-and-deploy:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.confirm == 'release' && inputs.d1_migrations_verified == true) ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && contains(github.event.workflow_run.head_commit.message, '[deploy]') && contains(github.event.workflow_run.head_commit.message, '[ci-release]')) ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[deploy]'))
-    runs-on: ubuntu-latest
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && contains(github.event.workflow_run.head_commit.message, '[deploy]') && contains(github.event.workflow_run.head_commit.message, '[ci-release]'))    runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: production
     steps:
