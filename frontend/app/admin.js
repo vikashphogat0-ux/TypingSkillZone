@@ -22,7 +22,7 @@ export async function renderAdmin(route){
  if(!await guard())return;
  if(route==='/admin/passages'){await renderPassageStudio();return;}
  if(route==='/admin/profiles'){await renderProfiles();return;}
- const profileMatch=route.match(/^\\/admin\\/profiles\\/(\\d+)$/);if(profileMatch){await renderProfileDetail(Number(profileMatch[1]));return;}
+ const profileMatch=route.match(/^\/admin\/profiles\/(\d+)$/);if(profileMatch){await renderProfileDetail(Number(profileMatch[1]));return;}
  if(route==='/admin/student-profiles'){await renderStudentProfiles();return;}
  if(route==='/admin/audit'){await renderAudit();return;}
  if(route==='/admin/students'){await renderStudents();return;}
