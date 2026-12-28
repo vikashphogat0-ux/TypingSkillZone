@@ -115,7 +115,8 @@ export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) 
     (row.status === 'correct' && Boolean(row.spacingError))
   ).length;
   const extraWords = rows.filter(row => row.status === 'extra').length;
-  const errorCount = wrongWords + omittedWords + extraWords;
+  // AHC instructions explicitly say extra words beyond the passage are ignored.
+  const errorCount = wrongWords + omittedWords;
   const referenceWords = Math.max(1, Number(analysis.wordStats?.referenceWords) || profile.targetWords);
   const typedWords = Number(analysis.wordStats?.typedWords) || 0;
   const correctWords = rows.filter(row => row.status === 'correct' && !row.spacingError).length;
