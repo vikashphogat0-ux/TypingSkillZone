@@ -422,10 +422,12 @@ test('Delhi Police HCM retype passes are included in server-authoritative result
   assert.equal(JSON.parse(db.state.session.input_metrics).retypePasses, 1);
 });
 
-test('server RRB completion gate accepts one verified full passage before a partial retype', async () => {
+test('server RRB completion gate verifies pass boundaries and requires the final retype pass to be complete', async () => {
   const source = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.match(source, /fullPassageCompleted = Boolean\(completedPassLengths\?\.length\) \|\| analysis\.wordStats\.unattemptedWords === 0/);
   assert.match(source, /Completed passage boundaries do not match the recorded retype count/);
+  assert.match(source, /A recorded completed retype pass does not contain a complete passage attempt/);
+  assert.match(source, /fullPassageCompleted = analysis\.wordStats\.unattemptedWords === 0/);
+  assert.match(source, /an earlier completed pass cannot qualify an unfinished last pass/);
 });
 
 test('saved Delhi Police HCM retype report repeats the reference passage to align with every typed pass', async () => {
@@ -516,7 +518,7 @@ test('historical Delhi Police HCM attempts shorter than ten minutes are not scor
   assert.equal(body.result.historical_integrity, 'timing_unverified');
   assert.equal(body.result.reconstruction_available, false);
   assert.equal(body.analysis, null);
-  assert.match(body.result.historical_integrity_reason, /full configured ten-minute duration/);
+  assert.match(body.result.historical_integrity_reason, /configured fixed examination duration/);
 });
 
 test('AIIMS insufficient input suppresses error reconstruction and reports Insufficient Attempt', async () => {
@@ -581,7 +583,7 @@ test('AHC early-submission history without server elapsed time is not assigned a
   assert.equal(body.result.historical_integrity, 'timing_unverified');
   assert.equal(body.result.reconstruction_available, false);
   assert.equal(body.analysis, null);
-  assert.match(body.result.historical_integrity_reason, /no server-recorded elapsed duration/);
+  assert.match(body.result.historical_integrity_reason, /invalid elapsed duration/);
 });
 
 test('server full-passage completion requires the final retype pass to be complete', async () => {
