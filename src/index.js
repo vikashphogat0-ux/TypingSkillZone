@@ -2744,6 +2744,57 @@ app.get('/api/results', async (c) => {
   return c.json({ success: true, results, hasMore, nextCursor });
 });
 
+app.get('/api/student/dashboard-summary', async (c) => {
+  const userId = c.get('user').userId;
+  // Match the structural checks used by readAttemptRulesSnapshot without
+  // downloading every historical result into the dashboard.
+  const summary = await c.get('db').prepare(\`
+    SELECT COUNT(*) AS total_tests,
+           COALESCE(SUM(r.time_taken), 0) AS practice_seconds,
+           AVG(r.net_wpm) AS average_net_wpm,
+           MAX(r.net_wpm) AS best_net_wpm,
+           AVG(r.accuracy) AS average_accuracy
+      FROM results r
+      JOIN practice_sessions ps
+        ON ps.id = r.practice_session_id
+       AND ps.student_id = r.student_id
+     WHERE r.student_id = ?
+       AND ps.reference_text_snapshot IS NOT NULL
+       AND length(trim(ps.reference_text_snapshot)) > 0
+       AND json_valid(ps.attempt_rules_snapshot) = 1
+       AND json_type(ps.attempt_rules_snapshot) = 'object'
+       AND (json_type(ps.attempt_rules_snapshot, '$.snapshot_version') IS NULL
+            OR json_extract(ps.attempt_rules_snapshot, '$.snapshot_version') = 1)
+       AND json_type(ps.attempt_rules_snapshot, '$.code') = 'text'
+       AND length(trim(json_extract(ps.attempt_rules_snapshot, '$.code'))) > 0
+       AND json_type(ps.attempt_rules_snapshot, '$.duration_minutes') IN ('integer', 'real')
+       AND CAST(json_extract(ps.attempt_rules_snapshot, '$.duration_minutes') AS REAL) > 0
+       AND json_type(ps.attempt_rules_snapshot, '$.evaluation_mode') = 'text'
+       AND json_extract(ps.attempt_rules_snapshot, '$.evaluation_mode') IN ('character', 'word')
+       AND json_type(ps.attempt_rules_snapshot, '$.error_penalty') IN ('integer', 'real')
+       AND (json_type(ps.attempt_rules_snapshot, '$.max_errors') IS NULL
+            OR json_type(ps.attempt_rules_snapshot, '$.max_errors') IN ('null', 'integer', 'real'))
+       AND json_type(ps.attempt_rules_snapshot, '$.passing_wpm') IN ('integer', 'real')
+       AND json_type(ps.attempt_rules_snapshot, '$.passing_accuracy') IN ('integer', 'real')
+       AND json_valid(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 1
+       AND json_type(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 'object'
+  \`).bind(userId).first();
+  const totalTests = Number(summary?.total_tests) || 0;
+  const finiteOrNull = value => value === null || value === undefined || !Number.isFinite(Number(value))
+    ? null
+    : Number(value);
+  return c.json({
+    success: true,
+    summary: {
+      totalTests,
+      practiceSeconds: Number(summary?.practice_seconds) || 0,
+      averageNetWpm: totalTests ? finiteOrNull(summary?.average_net_wpm) : null,
+      bestNetWpm: totalTests ? finiteOrNull(summary?.best_net_wpm) : null,
+      averageAccuracy: totalTests ? finiteOrNull(summary?.average_accuracy) : null
+    }
+  });
+});
+
 app.get('/api/practice/sessions', async (c) => {
   const userId = c.get('user').userId;
   const sessions = await c.get('db').prepare(
