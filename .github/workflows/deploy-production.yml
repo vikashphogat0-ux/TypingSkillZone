@@ -11,7 +11,7 @@ on:
         required: true
         type: string
       d1_migrations_verified:
-        description: Confirm migrations 0022-0040 were separately applied and verified on the production D1 database
+        description: Confirm migrations 0022-0041 were separately applied and verified on the production D1 database
         required: true
         type: boolean
         default: false
@@ -95,7 +95,7 @@ jobs:
 
       - name: Confirm production D1 migration was separately verified
         run: |
-          echo "Production D1 migrations through 0040 were separately applied and verified before this explicit release."
+          echo "Production D1 migrations through 0041 were separately applied and verified before this explicit release."
           echo "The Worker deployment uses the existing D1 binding and preserves all unrelated production records."
 
       - name: Deploy production Worker
