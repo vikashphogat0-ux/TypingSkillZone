@@ -1,4 +1,4 @@
-import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261225-r14';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-ahc-deductions-r1';
 import { classifyQualification } from './qualification-status.js';
 
 (() => {
