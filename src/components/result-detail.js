@@ -1,4 +1,4 @@
-import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-scoring-matrix-r3';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-candidate-category-r4';
 import { classifyQualification } from './qualification-status.js';
 
 (() => {
