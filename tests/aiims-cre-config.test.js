@@ -68,6 +68,9 @@ test('AIIMS profiles lock keyboard selection and mark cycle mapping provisional'
     assert.equal(profile.keyboardLockedAtStart,true);
     assert.equal(profile.deleteAllowed,false);
     assert.equal(profile.arrowKeysAllowed,false);
+    assert.equal(profile.retypeAllowed,false);
+    assert.equal(profile.backspaceAllowed,true);
+    assert.match(profile.backspaceStatus,/not specify Backspace.*current simulator configuration/i);
     assert.equal(profile.practiceOnly,true);
   }
 });
@@ -183,6 +186,14 @@ test('AIIMS CRE DEO qualification enforces the hard stroke floor without an infe
   assert.equal(belowStrokeFloor.qualified, false);
 });
 
+test('AIIMS profile policy shows keyboard and editing controls with their verification status', () => {
+  const rows=getEvaluationPresentation({code:'AIIMS_CRE_LDC_UDC_JAA_SAA_HI'});
+  assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value==='Mangal Inscript'));
+  assert.ok(rows.some(([label,value])=>label==='Branch-restricted keyboard'&&/Kruti Dev 010/.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Backspace'&&/not specify Backspace/i.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Retyping'&&/not specified/i.test(value)));
+});
+
 test('AIIMS CRE DEO presentation does not promote a derived KDPH conversion to an official gate', () => {
   const rows=getEvaluationPresentation({code:'AIIMS_CRE_DEO_GRADE_A_EN'});
   assert.ok(rows.some(([label,value])=>label==='Minimum net speed'&&value==='No WPM threshold for this post'));
@@ -193,6 +204,8 @@ test('AIIMS CRE evaluator accepts editable whole-minute durations and rejects in
   const tenMinute = evaluateAiimsCreTyping({ typedKeystrokes: 2500, analysis: analysis(0, 0), durationSeconds: 600 });
   assert.equal(tenMinute.grossWPM, 50);
   assert.throws(() => evaluateAiimsCreTyping({ typedKeystrokes: 2000, analysis: analysis(0, 0), durationSeconds: 601 }), /whole-minute duration/);
+  const invalidProfileDuration=getAiimsCreProfile({code:'AIIMS_CRE_LDC_UDC_JAA_SAA_EN',duration_minutes:null,profile_configuration:{aiims_cre_config:{durationSeconds:null}}});
+  assert.equal(invalidProfileDuration.durationSeconds,900);
 });
 
 test('AIIMS CRE stored profile overrides drive duration, stroke gate, speed gate and penalty', () => {
