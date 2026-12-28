@@ -15,7 +15,7 @@ test('profile API accepts explicit nulls for optional fields so users can clear 
 
 test('profile form sends null for cleared optional fields instead of dropping them', async () => {
   const source = await readFile(new URL('../src/components/profile.js', import.meta.url), 'utf8');
-  assert.match(source, /for \(const key of \['mobile','dateOfBirth','gender','state','district','address'\]\)/);
+  assert.match(source, /for \(const key of \['mobile','dateOfBirth','gender','candidateCategory','state','district','address'\]\)/);
   assert.match(source, /if \(payload\[key\] === ''\) payload\[key\] = null/);
   assert.doesNotMatch(source, /Object\.keys\(payload\)\.forEach\(key=>\{if\(payload\[key\]===''\)delete payload\[key\];\}\)/);
 });
