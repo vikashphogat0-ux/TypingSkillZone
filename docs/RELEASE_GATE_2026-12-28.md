@@ -23,3 +23,9 @@
 - Migration evidence: `docs/PRODUCTION_D1_MIGRATIONS_VERIFIED.md`.
 
 No production data reset, drop, truncate, or bulk deletion was performed. This release marker records the verified gate; deployment remains subject to the production workflow's validation and post-deployment health checks.
+
+## Follow-up frontend consolidation
+
+- Admin workspace styling was moved out of the global `frontend/styles/app.css` into the dedicated `frontend/styles/admin.css` stylesheet.
+- The original stylesheet cascade order was preserved; no new page-specific override layer was added.
+- CI run 1657 and Passage Studio Quality run 1922 passed on the consolidated stylesheet commit.
