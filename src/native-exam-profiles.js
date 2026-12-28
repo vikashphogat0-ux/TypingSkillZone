@@ -205,8 +205,7 @@ nativeProfiles.CAPF_DIRECT_2023_CRPF_HCM_HI = freezeProfile({
   sourceUrl: 'https://rect.crpf.gov.in/Upload/Recruitment/182052023-191.pdf',
   sourceStatus: 'official_speed_and_error_rules_partially_verified_duration_not_verified'
 });
-// Direct-recruitment profiles are limited to the five CAPF forces in the approved catalogue.
-// Assam Rifles (AR) is intentionally excluded from this website's configured profiles.
+// Direct-recruitment profiles cover all six approved CAPF forces, including Assam Rifles (AR).
 const CAPF_DIRECT_2024_FORCES = [
   { force: 'BSF', post: 'Head Constable (Ministerial)' },
   { force: 'CRPF', post: 'Head Constable (Ministerial)' },
