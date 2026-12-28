@@ -3042,6 +3042,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       totalDeduction: score.totalDeduction ?? null,
       wrongWords: score.wrongWords ?? null,
       omittedWords: score.omittedWords ?? null,
+      extraWords: score.extraWords ?? null,
+      scoringStrategy: score.scoringStrategy || null,
       qualified: score.qualified,
       practiceOnly: score.practiceOnly === true
     }
