@@ -321,9 +321,9 @@ The audited code and regression checks are ready for promotion. Deployment is no
 - Preserved institute and content routes where no equivalent clean replacement exists rather than deleting functionality without a replacement.
 
 ### Release-candidate verification
-- Full CI run #1740 passed on the current pre-release revision, including fresh local D1 migrations, parser build, private-asset security, grouped passage import integration, exact 41-profile catalogue, full website asset audit, complete regression suite, Chromium page smoke checks and clean frontend interaction/route checks.
-- Passage Studio Quality run #2005 passed on the same revision.
+- Full CI run #1759 passed on commit `c25558e5d14d237cd861e42413e238c6484a8e8a`: fresh local D1 migrations, parser build, private-asset security, grouped passage import integration, exact 41-profile catalogue, complete website asset audit, full regression suite, D1/static routing checks, Chromium smoke checks across all website pages, and clean frontend route/interaction checks.
+- Passage Studio Quality run #2024 passed on the same commit.
 - Production D1 remains verified read-only through migration 0041 with exactly 41 unique active profiles across the seven approved families; existing user, student, passage, practice-session and result records remain preserved.
 - No production D1 write, reset, drop, truncate or restore was performed.
-- This is the current explicit `[deploy]` `[ci-release]` candidate. The production workflow will wait for CI on this exact commit, repeat the release checks, deploy the Worker without changing D1, then verify live D1 health, all 41 profile counts, frontend routes and private-asset blocking before declaring deployment complete.
+- The fully verified predecessor is `c25558e5d14d237cd861e42413e238c6484a8e8a`. This release-marker commit requests production promotion with `[deploy]` and `[ci-release]`; the controlled workflow must rerun CI on the exact marker commit, repeat the release checks, deploy only the Worker without changing D1, then verify live D1 health, all 41 profile counts, frontend routes and private-asset blocking before declaring deployment complete.
 
