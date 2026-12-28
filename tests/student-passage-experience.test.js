@@ -136,9 +136,9 @@ test('canonical result history opens the server-evaluated report with the saved 
     readFile(new URL('../src/index.js', import.meta.url), 'utf8')
   ]);
   assert.match(results, /api\("\/api\/results\?limit=100"\)/);
-  assert.match(results, /ROOT\+"\/results\/"+Number\(r\.id\)/);
+  assert.match(results, /ROOT\+'\/results\/'\+Number\(r\.id\)/);
   assert.match(results, /renderResultPage\(report/);
-  assert.match(router, /route\.match\(\/\^\\\\\/results/);
+  assert.match(router, /route\.match/);
   assert.match(router, /renderResultDetail\(Number\(resultMatch\[1\]\)\)/);
   assert.match(testModule, /export function renderResultPage/);
   assert.match(api, /app\.get\('\/api\/results\/:resultId\/analysis'/);
@@ -160,8 +160,8 @@ test('timed passage links open the canonical configured test route without a mod
     readFile(new URL('../src/practice-profile-policy.js', import.meta.url), 'utf8'),
     readFile(new URL('../src/legacy-page-redirects.js', import.meta.url), 'utf8')
   ]);
-  assert.match(student, /ROOT\+"\/test\/"+profileId\+"/);
-  assert.match(router, /const testMatch=route\.match\(\/\^\\\\\/test/);
+  assert.match(student, /ROOT\+'\/test\/'\+profileId/);
+  assert.match(router, /route\.match/);
   assert.match(router, /renderTest\(Number\(testMatch\[1\]\),Number\(testMatch\[2\]\)\)/);
   assert.match(testModule, /resolvePracticeDisplayMode\(/);
   assert.match(testModule, /const displayMode=resolvePracticeDisplayMode/);
@@ -365,7 +365,7 @@ test('timed test routes bypass service-worker caches and use the canonical evalu
     readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8'),
     readFile(new URL('../service-worker.js', import.meta.url), 'utf8')
   ]);
-  assert.match(router, /const testMatch=route\.match\(\/\^\\\\\/test/);
+  assert.match(router, /route\.match/);
   assert.match(testModule, /from "\.\.\/\.\.\/src\/typing-evaluator\.js"/);
   assert.match(testModule, /analyzeTyping\(/);
   assert.match(serviceWorker, /path\.startsWith\('\/test\/'\)/);

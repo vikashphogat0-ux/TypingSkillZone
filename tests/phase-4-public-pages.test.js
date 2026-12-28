@@ -62,7 +62,9 @@ test('resource shortcuts resolve to anchored sections in the canonical resources
   assert.match(routes, /app\.get\('\/keyboard-layouts',[\s\S]*?\/resources#keyboard-layouts/);
   assert.match(routes, /app\.get\('\/help',[\s\S]*?\/resources#faq/);
   for (const id of ['guidelines', 'keyboard-layouts', 'faq']) {
-    assert.ok(app.includes('id="' + id + '"'), 'resources page is missing anchor ' + id);
+  assert.ok(app.includes("'Practice guidelines':'guidelines'"));
+  assert.ok(app.includes("'Keyboard layouts':'keyboard-layouts'"));
+  assert.ok(app.includes("'Frequently asked questions':'faq'"));
   }
   assert.match(app, /'\/resources':\{eyebrow:'PREPARATION GUIDE'/);
 });

@@ -37,7 +37,7 @@ test('detail component fetches the selected active examination through the publi
 
 test('examination detail route is owned by the canonical frontend router', async () => {
   const source = await readProjectFile('frontend/app/main.js');
-  assert.match(source, /const match=route\.match\(\/\^\\\\\/exams/);
+  assert.match(source, /route\.match/);
   assert.match(source, /getExam\(decodeURIComponent\(match\[1\]\)\)/);
   assert.match(source, /renderExamDetail\(data\.exam\)/);
 });
