@@ -6,7 +6,7 @@ import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from '../delhi
 import { getUpPoliceTypingProfile, evaluateUpPoliceTyping } from '../up-police-typing-config.js';
 import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping } from '../delhi-police-awotpo-config.js?v=delhi-awotpo-20251224-v1';
 import { getNativeExamProfile, evaluateNativeExamTyping } from '../native-exam-profiles.js?v=native-ready-20261228-candidate-category-r4';
-import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-candidate-category-r4';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-insufficient-attempt-r1';
 import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r5';
 (() => {
 'use strict';
@@ -675,7 +675,7 @@ function renderFinishedResult(result,analysis,scoringReference,scoringTranscript
   minimumAttemptedWords:result.minimumAttemptedWords??null,minimumWordsMet:result.minimumWordsMet??null,fullPassageCompleted:result.fullPassageCompleted??null,
   errorPercentage:result.errorPercentage??null,errorLimit:result.errorLimit??result.maximumErrorPercentage??null,errorGateMet:result.errorGateMet??null,
   errorAllowancePercentage:result.errorAllowancePercentage??null,ignoredErrors:result.ignoredErrors??null,excessErrors:result.excessErrors??null,penaltyWords:result.penaltyWords??null,rawErrors:result.rawErrors??null,
-  durationSeconds:result.elapsed,qualified:result.qualified,
+  durationSeconds:result.elapsed,qualified:result.qualified,attemptStatus:result.attemptStatus??null,qualificationStatus:result.qualificationStatus??null,qualification:result.attemptStatus==='insufficient-attempt'?'Insufficient Attempt':result.practiceOnly?'Practice Only':result.qualified?'Qualified':'Not Qualified',practiceOnly:result.practiceOnly===true,
   minimumNetWPM:result.minimumNetWPM??null,
   language:passage?.language||testConfig.language||'—'
  });
@@ -710,7 +710,7 @@ async function finishTest(){
 function showEndModal(result){
  elements.endModalOverlay.hidden=false;elements.endModalOverlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
  $('final-gross-wpm').textContent=result.grossWPM;$('final-net-wpm').textContent=result.netWPM;$('final-accuracy').textContent=result.accuracy+'%';$('final-errors').textContent=result.errorCount;
- const badge=$('qualification-badge');badge.textContent=result.practiceOnly?'Practice Only':result.qualified?'Qualified':'Not Qualified';badge.className=result.practiceOnly?'qualification-badge':'qualification-badge '+(result.qualified?'success':'danger');
+ const badge=$('qualification-badge');const insufficientAttempt=result.attemptStatus==='insufficient-attempt';badge.textContent=insufficientAttempt?'Insufficient Attempt':result.practiceOnly?'Practice Only':result.qualified?'Qualified':'Not Qualified';badge.className=insufficientAttempt||result.practiceOnly?'qualification-badge':'qualification-badge '+(result.qualified?'success':'danger');
  const list=$('requirements-list');list.replaceChildren();
  Object.entries(result.requirements).forEach(([key,item])=>{
   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='netWPM'?'Minimum Net WPM':key==='marks'?'Minimum Marks':key==='accuracy'?'Minimum Accuracy':key==='keystrokes'?'Minimum Keystrokes':key==='passageWords'?'Passage Words':key==='durationSeconds'?'Test Duration':'Maximum Errors';
