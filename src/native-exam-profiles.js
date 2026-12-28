@@ -433,7 +433,7 @@ for (const [baseCode, cycleCode, cycleName, posts, mirrorUrl, sourceStatus] of [
     name: 'RRB NTPC ' + cycleName + ' — CBTST ' + base.language,
     recruitmentCycle: cycleName,
     applicablePosts: posts,
-    requireFullPassageCompletion: true,
+    requireFullPassageCompletion: false,
     practiceOnly: true,
     sourceUrl: 'https://www.rrbcdg.gov.in/',
     specialInstructionsMirrorUrl: mirrorUrl,
