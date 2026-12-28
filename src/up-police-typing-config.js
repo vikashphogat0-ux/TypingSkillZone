@@ -205,7 +205,7 @@ export function getUpPoliceTypingProfile(examOrCode) {
     ? exam.up_police_typing_config
     : readConfig(stored.up_police_typing_config);
   const minimumWpm = Number(override.minimumWpm ?? override.minimumNetWpm ?? base.minimumWpm ?? base.minimumNetWpm) || 0;
-  return { ...base, ...override, minimumWpm, minimumNetWpm: minimumWpm, scoringStrategy: base.scoringStrategy, practiceOnly: base.practiceOnly === true, qualificationStatus: base.qualificationStatus, sourceStatus: base.sourceStatus, sourceUrl: base.sourceUrl, durationStatus: base.durationStatus, targetWordsStatus: base.targetWordsStatus, accuracyStatus: base.accuracyStatus, scoringStatus: base.scoringStatus, interTestIntervalMinutes: base.interTestIntervalMinutes, interTestIntervalStatus: base.interTestIntervalStatus,
+  return { ...base, ...override, minimumWpm, minimumNetWpm: minimumWpm, scoringStrategy: base.scoringStrategy, practiceOnly: base.practiceOnly === true, targetWords: base.targetWords ?? null, qualificationStatus: base.qualificationStatus, sourceStatus: base.sourceStatus, sourceUrl: base.sourceUrl, durationStatus: base.durationStatus, targetWordsStatus: base.targetWordsStatus, accuracyStatus: base.accuracyStatus, scoringStatus: base.scoringStatus, interTestIntervalMinutes: base.interTestIntervalMinutes, interTestIntervalStatus: base.interTestIntervalStatus,
     code: base.code, group: base.group, posts: base.posts, language: base.language,
     sourceStatus: base.sourceStatus,
     keyboardOptions: Array.isArray(override.keyboardOptions ?? base.keyboardOptions)
