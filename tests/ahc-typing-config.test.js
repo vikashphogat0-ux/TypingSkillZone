@@ -86,6 +86,19 @@ test('AHC RO/ARO and Computer Assistant presentation resolve their separate 50-m
   }
 });
 
+test('AHC evaluator defaults to the selected profile duration, including 20-minute RO/ARO', () => {
+  const profile = getAhcTypingProfile('AHC_RO_ARO_EN');
+  const rows = Array.from({ length: 500 }, () => ({ status: 'correct', spacingError: false }));
+  const score = evaluateAhcTyping({
+    analysis: { rows, wordStats: { referenceWords: 500, typedWords: 500, unattemptedWords: 0 } },
+    profile
+  });
+  assert.equal(score.elapsed, 1200);
+  assert.equal(score.netWPM, 25);
+  assert.equal(score.marksObtained, 50);
+  assert.equal(score.qualified, true);
+});
+
 test('AHC deducts the untouched trailing passage tail as omitted words', () => {
   const profile = getAhcTypingProfile('AHC_JA_PA_EN');
   const rows = Array.from({ length: 150 }, () => ({ status: 'correct', spacingError: false }));
