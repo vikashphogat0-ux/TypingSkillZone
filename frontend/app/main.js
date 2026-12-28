@@ -7,10 +7,10 @@ import {renderProfile} from "./profile.js";
 import {renderAdmin} from "./admin.js";
 import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js";
 
-const ROOT="/rebuild";
+const ROOT=location.pathname.startsWith("/rebuild")?"/rebuild":"";
 const app=document.getElementById("app");
-const path=location.pathname.replace(/\/$/,"")||ROOT;
-const route=path.slice(ROOT.length)||"/";
+const path=location.pathname.replace(/\/$/,"")||ROOT||"/";
+const route=ROOT&&(path===ROOT||path.startsWith(ROOT+"/"))?path.slice(ROOT.length)||"/":path;
 const esc=escapeHtml;
 const nav=(active="")=>`<header class="site-header"><div class="container header-inner">
  <a class="brand" href="${ROOT}" aria-label="TypingSkillZone home"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a>
