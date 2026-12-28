@@ -582,7 +582,7 @@ function countsOf(analysis) {
     referenceWords: Math.max(0, Number(stats.referenceWords) || 0),
     typedWords: Math.max(0, Number(stats.typedWords) || 0),
     unattemptedWords: Math.max(0, Number(stats.unattemptedWords) || 0),
-    fullErrors: full + spelling + Math.max(0, Number(stats.unattemptedWords) || 0),
+    fullErrors: full + spelling,
     halfErrors: Math.max(0, half - spelling),
     affectedWords: Math.max(0, Number(summary.wordErrorCount) || rows.filter(row => row.status !== 'correct').length)
   };
@@ -657,7 +657,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
     requiredSpeed = profile.minimumWpm;
   } else if (profile.scoringStrategy === 'ssc_cgl_dest_practice_only_v1') {
-    const attemptedFullErrors = Math.max(0, counts.fullErrors - counts.unattemptedWords);
+    const attemptedFullErrors = counts.fullErrors;
     errorPercentageValue = errorPercentage(attemptedFullErrors, counts.halfErrors, counts.typedWords || 1);
     maximumErrorPercentage = profile.errorLimitsByCategory?.[candidateCategory] ?? null;
     errorGateMet = maximumErrorPercentage === null || errorPercentageValue <= maximumErrorPercentage;
@@ -681,7 +681,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     qualified = speedGateMet && errorGateMet;
     requiredSpeed = profile.minimumKeystrokesPerHour;
   } else if (profile.scoringStrategy === 'rrb_ntpc_cbtst_v1') {
-    const scoredFullErrors = Math.max(0, counts.fullErrors - (profile.requireFullPassageCompletion === true ? 0 : counts.unattemptedWords));
+    const scoredFullErrors = counts.fullErrors;
     errorPercentageValue = errorPercentage(scoredFullErrors, counts.halfErrors, counts.typedWords || counts.referenceWords);
     const ignoredErrors = (counts.typedWords || 0) * profile.errorRelaxationPercentage / 100;
     const finalErrors = Math.max(0, scoredFullErrors + counts.halfErrors / 2 - ignoredErrors);
