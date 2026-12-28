@@ -60,6 +60,15 @@ test('Delhi Police HCM displays its supplied retyping, keyboard and font choices
   assert.ok(rows.some(([label,value])=>label==='Passage font'&&value.toLowerCase().includes('mangal')));
 });
 
+test('AHC Stenographer result policy separates typing marks from pending shorthand', () => {
+  const rows=getEvaluationPresentation({code:'AHC_STENO_EN'});
+  assert.ok(rows.some(([label,value])=>label==='Duration'&&value==='10 minutes'));
+  assert.ok(rows.some(([label,value])=>label==='Marks deduction'&&/25 ÷ fixed target word count \(300\)/.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Backspace'&&/enabled|true/i.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Additional assessment'&&/Separate shorthand component \(pending\)/i.test(value)));
+  assert.ok(rows.some(([label,value])=>label==='Qualification status'&&/practice only/i.test(value)));
+});
+
 test('UP Police passage target and unspecified editing controls are presented without inventing exam rules', () => {
   const rows=getEvaluationPresentation({code:'UP_POLICE_COMPUTER_OPERATOR_EN'});
   assert.ok(rows.some(([label,value])=>label==='Target passage'&&/not a hard disqualification gate/i.test(value)));
