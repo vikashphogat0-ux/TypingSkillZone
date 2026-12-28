@@ -150,7 +150,6 @@ export function evaluateUpPoliceTyping({ analysis, durationSeconds = 900, profil
   const duration = Number(durationSeconds);
   if (duration !== profile.durationSeconds) throw new RangeError('UP Police typing duration does not match the selected profile.');
   const stats = analysis.wordStats || {};
-  const summary = analysis.summary || {};
   const referenceWords = Math.max(0, Number(stats.referenceWords) || 0);
   const correctWords = Math.max(0, Number(stats.exactWords) || 0);
   const typedWords = Math.max(0, Number(stats.typedWords) || 0);
