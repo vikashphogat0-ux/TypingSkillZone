@@ -445,7 +445,7 @@ test('saved Delhi Police HCM retype report repeats the reference passage to alig
     id: 55, student_id: 7, examination_profile_id: 3,
     examination_code: 'DELHI_POLICE_HCM_EN', passage_id: 9, passage_number: 1,
     gross_wpm: 80, net_wpm: 80, accuracy: 100, total_errors: 0,
-    qualification: 'Qualified', time_taken: 600, source: 'exam',
+    qualification: 'Qualified', time_taken: 300, source: 'exam',
     practice_session_id: 41, created_at: '2026-12-08 10:10:00'
   };
 
@@ -455,6 +455,7 @@ test('saved Delhi Police HCM retype report repeats the reference passage to alig
   assert.equal(reportBody.referenceText.trim().split(/\s+/u).length, 800);
   assert.equal(reportBody.analysis.wordStats.referenceWords, 800);
   assert.equal(reportBody.analysis.wordStats.typedWords, 800);
+  assert.equal(reportBody.result.net_wpm,160,'server scoring must use actual early-submission elapsed time');
 });
 
 test('server rejects a retype completion when pass-boundary telemetry is missing', async () => {
