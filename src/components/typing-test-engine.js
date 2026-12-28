@@ -509,11 +509,12 @@ function updateStats(resultOverride){
  if(state.status!=='finished')return;
  if(elements.testStats)elements.testStats.hidden=false;
  const result=resultOverride||calculateResults();
+ const insufficientAttempt=result.attemptStatus==='insufficient-attempt';
  elements.grossWpm.textContent=String(result.grossWPM);
- elements.netWpm.textContent=String(result.netWPM);
- elements.accuracy.textContent=result.accuracy+'%';
- elements.errors.textContent=String(result.errorCount);
- elements.accuracy.className='stat-value'+(result.accuracy<testConfig.minAccuracy?' danger':result.accuracy<Math.min(100,testConfig.minAccuracy+5)?' warning':' success');
+ elements.netWpm.textContent=insufficientAttempt?'Not evaluated':String(result.netWPM);
+ elements.accuracy.textContent=insufficientAttempt?'Not evaluated':result.accuracy+'%';
+ elements.errors.textContent=insufficientAttempt?'Not checked':String(result.errorCount);
+ elements.accuracy.className='stat-value'+(insufficientAttempt?'':result.accuracy<testConfig.minAccuracy?' danger':result.accuracy<Math.min(100,testConfig.minAccuracy+5)?' warning':' success');
 }
 async function startTimer(){
  if(state.timerInterval||state.status!=='running')return;
@@ -709,8 +710,9 @@ async function finishTest(){
 }
 function showEndModal(result){
  elements.endModalOverlay.hidden=false;elements.endModalOverlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
- $('final-gross-wpm').textContent=result.grossWPM;$('final-net-wpm').textContent=result.netWPM;$('final-accuracy').textContent=result.accuracy+'%';$('final-errors').textContent=result.errorCount;
- const badge=$('qualification-badge');const insufficientAttempt=result.attemptStatus==='insufficient-attempt';badge.textContent=insufficientAttempt?'Insufficient Attempt':result.practiceOnly?'Practice Only':result.qualified?'Qualified':'Not Qualified';badge.className=insufficientAttempt||result.practiceOnly?'qualification-badge':'qualification-badge '+(result.qualified?'success':'danger');
+ const insufficientAttempt=result.attemptStatus==='insufficient-attempt';
+ $('final-gross-wpm').textContent=result.grossWPM;$('final-net-wpm').textContent=insufficientAttempt?'Not evaluated':result.netWPM;$('final-accuracy').textContent=insufficientAttempt?'Not evaluated':result.accuracy+'%';$('final-errors').textContent=insufficientAttempt?'Not checked':result.errorCount;
+ const badge=$('qualification-badge');badge.textContent=insufficientAttempt?'Insufficient Attempt':result.practiceOnly?'Practice Only':result.qualified?'Qualified':'Not Qualified';badge.className=insufficientAttempt||result.practiceOnly?'qualification-badge':'qualification-badge '+(result.qualified?'success':'danger');
  const list=$('requirements-list');list.replaceChildren();
  Object.entries(result.requirements).forEach(([key,item])=>{
   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='netWPM'?'Minimum Net WPM':key==='marks'?'Minimum Marks':key==='accuracy'?'Minimum Accuracy':key==='keystrokes'?'Minimum Keystrokes':key==='passageWords'?'Passage Words':key==='durationSeconds'?'Test Duration':'Maximum Errors';
