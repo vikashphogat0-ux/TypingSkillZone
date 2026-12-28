@@ -19,3 +19,23 @@ test('does not add a redundant return-home control to the home page', () => {
 test('supports HTML documents without a closing body tag', () => {
   assert.match(injectReturnHomeControl('<main>Page</main>', '/profile'), /return-home\.js/);
 });
+
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+test('result history loading row spans the complete thirteen-column table', async () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const page = await readFile(resolve(root, 'results.html'), 'utf8');
+  const headers = (page.match(/<th>/g) || []).length;
+  assert.equal(headers, 13);
+  assert.match(page, /id="result-table"[\s\S]*?colspan="13"/);
+});
+
+test('CSV download keeps its attached anchor and object URL alive for mobile download handlers', async () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const source = await readFile(resolve(root, 'src/components/results.js'), 'utf8');
+  assert.match(source, /document\.body\.append\(anchor\)/);
+  assert.match(source, /window\.setTimeout\(\(\) => \{ anchor\.remove\(\); URL\.revokeObjectURL\(url\); \}, 1000\)/);
+  assert.doesNotMatch(source, /anchor\.click\(\);\s*URL\.revokeObjectURL\(url\)/);
+});

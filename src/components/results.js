@@ -137,9 +137,11 @@ function csv(){
  const blob=new Blob([rows.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob);
  const anchor=document.createElement('a');
- anchor.href=url;anchor.download='typingskillzone-results.csv';anchor.click();
- // Allow the browser download manager to consume the object URL before revoking it.
- window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+ anchor.href=url;anchor.download='typingskillzone-results.csv';anchor.hidden=true;
+ document.body.append(anchor);
+ anchor.click();
+ // Keep the attached anchor and object URL alive until mobile download handlers consume them.
+ window.setTimeout(() => { anchor.remove(); URL.revokeObjectURL(url); }, 1000);
 }
 
 async function init(){
