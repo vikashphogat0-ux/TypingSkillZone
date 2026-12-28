@@ -88,7 +88,7 @@ try {
       else if (pathname === "/api/student/profiles/ensure" && request.method() === "POST") data = { success: true, profile: { id: 11, exam_id: aiims.id, language: "English", keyboard: "QWERTY" } };
       else if (pathname === "/api/user/profile") data = { success: true, user: { id: 2, name: "Smoke Candidate", email: "candidate@example.test", profileCompletion: 60, plan: "free" } };
       else if (pathname === "/api/student/profiles") data = { success: true, profiles: [] };
-      else if (pathname === "/api/practice/passages" && request.method === "GET") data = { success: true, passages: [passage], availability: { publishedPassages: 1 } };
+      else if (pathname === "/api/practice/passages" && request.method() === "GET") data = { success: true, passages: [passage], availability: { publishedPassages: 1 } };
       else if (pathname.startsWith("/api/practice/passages/")) data = { success: true, passage };
       else if (pathname === "/api/practice/sessions" && request.method() === "POST") data = { success: true, session: { id: 123 } };
       else if (pathname === "/api/practice/sessions/123/start" && request.method() === "POST") { timerStartRequests++; data = { success: true, session: { id: 123, typing_started_at: new Date().toISOString() } }; }
@@ -157,7 +157,7 @@ try {
       }
       if (target === "/admin/passages") {
         const text = await page.locator("body").innerText();
-        if (!text.includes("Passage Studio") || !text.includes("One upload. Multiple exam profiles.")) failures.push("Passage Studio workspace did not render");
+        if (!text.includes("Passage Studio") || !text.includes("One source. Multiple exam profiles.")) failures.push("Passage Studio workspace did not render");
       }
       if (target === "/admin/roles" && !(await page.locator("body").innerText()).includes("Access and roles")) failures.push("admin roles workspace did not render");
       if (target === "/admin/diagnostics" && !(await page.locator("body").innerText()).includes("System diagnostics")) failures.push("admin diagnostics workspace did not render");
