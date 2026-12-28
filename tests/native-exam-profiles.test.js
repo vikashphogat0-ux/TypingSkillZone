@@ -321,6 +321,16 @@ test('CAPF five-percent forgiveness retains its fractional allowance instead of 
   assert.equal(strokeBased.netWPM,9);
 });
 
+test('native evaluator rejects an explicitly zero duration instead of substituting the profile duration', () => {
+  const profile = getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN');
+  assert.throws(() => evaluateNativeExamTyping({
+    analysis: analysis(),
+    typedText: 'word '.repeat(400),
+    durationSeconds: 0,
+    profile
+  }), /duration must be positive/);
+});
+
 test('CAPF direct scoring applies the five-percent exemption and ten-word penalty', () => {
   const profile=getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN');
   const score=evaluateNativeExamTyping({
