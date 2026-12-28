@@ -50,8 +50,8 @@ test('AHC result reports display the actual per-word marks deduction and do not 
   assert.match(renderer, /Extra words/);
   assert.match(engine, /deductionPerError:result\.deductionPerError/);
   assert.match(engine, /totalDeduction:result\.totalDeduction/);
-  assert.match(api, /deduction_per_error: score\.deductionPerError/);
-  assert.match(api, /total_deduction: score\.totalDeduction/);
+  assert.match(api, /deduction_per_error: score\.deductionPerError \?\? null/);
+  assert.match(api, /total_deduction: score\.errorCheckingPerformed === false \? null : score\.totalDeduction \?\? null/);
   assert.match(api, /error_allowance_percentage: score\.errorAllowancePercentage/);
   assert.match(api, /penalty_words: score\.penaltyWords/);
   assert.match(api, /minimumNetKeystrokesPerHour: score\.minimumNetKeystrokesPerHour/);
