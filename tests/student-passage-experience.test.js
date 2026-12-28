@@ -294,6 +294,10 @@ test('AIIMS insufficient attempts are labelled before the practice-only outcome'
   assert.match(testEngine, /'Insufficient Attempt'/);
   assert.match(testEngine, /attemptStatus:result\.attemptStatus/);
   assert.match(analysisView, /inputMetrics\.attemptStatus === 'insufficient-attempt'/);
+  assert.match(analysisView, /const diagnosticRows = errorCheckingPerformed \? \(analysis\?\.rows \|\| \[\]\) : \[\]/);
+  assert.match(analysisView, /Not evaluated/);
+  assert.match(analysisView, /error checking was not performed/);
+  assert.match(testEngine, /errorCheckingPerformed:result\.errorCheckingPerformed!==false/);
   assert.match(analysisView, /'Insufficient Attempt'/);
 });
 
