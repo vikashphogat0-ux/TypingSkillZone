@@ -1,5 +1,19 @@
 # Typing Skill Zone — Project Progress Summary
 
+> **Architecture status — authoritative as of 2026-12-28**
+>
+> This repository is a Hono application deployed on Cloudflare Workers. The Worker serves the static multi-page frontend and the `/api/*` backend routes. Cloudflare D1 is the authoritative application database through the `DB` binding in `wrangler.toml`. Do not replace this with PostgreSQL, Prisma, Neon, Express, or a separate hosting stack unless the project owner explicitly changes the architecture.
+>
+> The current backend includes JWT/session authentication, role-based authorization, admin audit logging, passage import and persistence, server-owned timed sessions, exam-rule snapshots, and server-authoritative result evaluation. Exam-specific rule adapters live in `src/*-config.js`, the native profile registry lives in `src/native-exam-profiles.js`, shared input/session policy lives in `src/practice-profile-policy.js` and `src/timed-session-policy.js`, and result analysis lives in `src/typing-evaluator.js`.
+>
+> The frontend is currently a multi-page application in one repository, not a single-page app. Shared styling is loaded through `src/styles/tokens.css`; the unified cross-site visual layer is `src/styles/experience-system.css`. Keep shared visual primitives in these central files instead of adding repeated page-specific overrides. Page modules should own only page-specific layout and behaviour.
+>
+> **Database safety:** apply production schema changes only through additive, reviewed migrations. Never run `schema.sql` against production as a reset or routine migration. The `db:migrate:local` script builds a local D1 database and applies the current migration sequence through `0041`; it does not apply migrations to production.
+>
+> **Historical note:** the phase roadmap and proposed PostgreSQL/Express/FastAPI items below describe an earlier planning state and are not the current architecture or deployment plan.
+>
+> ---
+>
 ## Completed Pages (25 HTML files)
 
 ### Phase 1 — Foundation ✅
