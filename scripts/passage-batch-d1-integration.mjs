@@ -45,13 +45,9 @@ function sqlString(value) {
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timeout);
-  }
+  // Keep the timeout signal alive while the caller consumes response.json(),
+  // not just until fetch resolves its response headers.
+  return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
 }
 
 async function waitForWorker() {
