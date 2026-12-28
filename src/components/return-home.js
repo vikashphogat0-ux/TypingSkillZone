@@ -17,7 +17,7 @@
     #tsz-return-home:focus-visible { outline: 3px solid #1769FF; outline-offset: 3px; }
     #tsz-return-home svg { width: 17px; height: 17px; flex: 0 0 auto; }
     @media (max-width: 480px) { #tsz-return-home { min-height: 40px; padding: 0 12px; font-size: 12px; } }
-    @media (prefers-reduced-motion: reduce) { #tsz-return-home { transition: none; } }
+    #tsz-return-home.tsz-test-home { position: static; min-height: 36px; padding: 0 11px; box-shadow: none; flex: 0 0 auto; }\n    @media (prefers-reduced-motion: reduce) { #tsz-return-home { transition: none; } }
   `;
   const link = document.createElement('a');
   link.id = 'tsz-return-home';
