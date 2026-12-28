@@ -117,8 +117,12 @@ export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) 
   ).length;
   const extraWords = rows.filter(row => row.status === 'extra').length;
   const lastMappedTypedIndex = rows.reduce((last, row) => {
-    if (row.expectedIndex < 0 || row.typedIndex < 0) return last;
-    return Math.max(last, Number(row.typedIndexEnd ?? row.typedIndex));
+    const expectedIndex = Number(row.expectedIndex);
+    const typedIndex = Number(row.typedIndex);
+    if (!Number.isInteger(expectedIndex) || expectedIndex < 0 ||
+        !Number.isInteger(typedIndex) || typedIndex < 0) return last;
+    const typedIndexEnd = Number(row.typedIndexEnd ?? typedIndex);
+    return Math.max(last, Number.isInteger(typedIndexEnd) ? typedIndexEnd : typedIndex);
   }, -1);
   const ignoredExtraWords = Number(analysis.wordStats?.unattemptedWords) === 0
     ? rows.filter(row => row.status === 'extra' && row.typedIndex > lastMappedTypedIndex).length
