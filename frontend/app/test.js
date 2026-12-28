@@ -8,7 +8,7 @@ import {getDelhiPoliceHcmProfile} from "../../src/delhi-police-hcm-config.js";
 import {getAiimsCreProfile} from "../../src/aiims-cre-config.js";
 import {getAhcTypingProfile} from "../../src/ahc-typing-config.js";
 import {getUpPoliceTypingProfile} from "../../src/up-police-typing-config.js";
-const esc=escapeHtml,ROOT=location.pathname.startsWith("/rebuild")?"/rebuild":"";
+const esc=escapeHtml,currentPath=typeof location!=="undefined"?location.pathname:"/rebuild",ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
 const formatTime=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");};
 const parseObject=value=>{if(value&&typeof value==="object")return value;try{return JSON.parse(value||"{}");}catch{return{};}};
 const flag=(value,fallback=false)=>value===null||value===undefined?fallback:(value===true||value===1||value==="1");
