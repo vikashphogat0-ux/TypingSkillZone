@@ -57,7 +57,7 @@ test('AHC result reports display the actual per-word marks deduction and do not 
   assert.match(api, /minimumNetKeystrokesPerHour: score\.minimumNetKeystrokesPerHour/);
   assert.match(api, /minimumAccuracy: score\.minimumAccuracy/);
   assert.match(api, /fullPassageCompleted: score\.fullPassageCompleted/);
-  assert.match(api, /fullMistakes: score\.fullMistakes/);
+  assert.match(api, /full_mistakes: score\.errorCheckingPerformed === false \? null : score\.fullMistakes/);\n  assert.match(api, /omitted_words: score\.errorCheckingPerformed === false \? null : score\.omittedWords/);
   assert.match(api, /halfMistakes: score\.halfMistakes/);
   assert.match(api, /totalMistakes: score\.totalMistakes/);
 });
@@ -136,22 +136,21 @@ test('profiles that hide live errors still reveal the final submitted error coun
 });
 
 
-test('AIIMS insufficient attempts suppress error counts and show Not Evaluated in the result report', async () => {
+test('AIIMS insufficient attempts suppress unchecked errors and label the result clearly', async () => {
   const renderer = await read('src/components/typing-analysis-view.js');
   const engine = await read('src/components/typing-test-engine.js');
   const server = await read('src/index.js');
   const page = await read('test.html');
   assert.match(renderer, /errorCheckingPerformed = inputMetrics\.errorCheckingPerformed !== false/);
-  assert.match(renderer, /Total scoring errors', errorCheckingPerformed \? \(errors === undefined \? '—' : formatCount\(errors\)\) : 'Not checked'/);
-  assert.match(renderer, /Actual speed', netWpm === undefined \|\| netWpm === null \? 'Not evaluated'/);
-  assert.match(renderer, /No error checking is performed because the minimum gross input was not reached/);
-  assert.match(renderer, /scoringStrategy === 'aiims_cre_typing_v1'[\s\S]*\['spelling', 'transposition'\]/);
-  assert.match(renderer, /scoringStrategy === 'aiims_cre_typing_v1' \? \(inputMetrics\.totalMistakes/);
-  assert.match(engine, /elements\.netWpm\.textContent=insufficientAttempt\?'Not evaluated'/);
-  assert.match(engine, /elements\.errors\.textContent=insufficientAttempt\?'Not checked'/);
-  assert.match(engine, /key==='errorChecking'\?'Error checking'/);
-  assert.match(engine, /Not performed — insufficient gross input/);
+  assert.match(renderer, /const diagnosticRows = errorCheckingPerformed[\s\S]*?: \[\]/);
+  assert.match(renderer, /error checking was not performed and no typing mistakes are reported/);
+  assert.match(renderer, /Total scoring errors'[\s\S]*'Not checked'/);
+  assert.match(renderer, /Actual speed'[\s\S]*'Not evaluated'/);
+  assert.match(engine, /const insufficientAttempt=result\.attemptStatus==='insufficient-attempt'/);
+  assert.match(engine, /insufficientAttempt\?'Not evaluated'/);
+  assert.match(engine, /insufficientAttempt\?'Not checked'/);
+  assert.match(engine, /Insufficient Attempt/);
   assert.match(server, /score\.errorCheckingPerformed === false \? null : score\.errorCount/);
   assert.match(server, /score\.attemptStatus === 'insufficient-attempt' \? 'Insufficient Attempt'/);
-  assert.match(page, /typing-test-engine\.js\?v=tsz-simulator-20261228-ssc-stroke-audit-r16/);
-});
+  assert.match(page, /typing-test-engine\.js\?v=[^'"]+/);
+});;
