@@ -56,6 +56,10 @@ test('UP Police scoring requires both correct-word speed and 85 percent accuracy
   assert.equal(qualified.speedGateMet,true);
   assert.equal(qualified.accuracyGateMet,true);
   assert.equal(qualified.qualified,true);
+  assert.equal(qualified.errorCount,50);
+  assert.equal(qualified.fullMistakes,50);
+  assert.equal(qualified.halfMistakes,0);
+  assert.equal(qualified.totalMistakes,50);
 
   const accuracyFail=evaluateUpPoliceTyping({
     profile,durationSeconds:900,
