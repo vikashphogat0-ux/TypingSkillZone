@@ -272,6 +272,8 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const summary = analysis?.summary || {};
   const words = analysis?.wordStats || {};
   const chars = analysis?.characterStats || {};
+  const errorCheckingPerformed = inputMetrics.errorCheckingPerformed !== false;
+  const diagnosticRows = errorCheckingPerformed ? (analysis?.rows || []) : [];
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
   const isSscOmissionScoring = ['ssc_chsl_2026_typing_v1', 'ssc_typing_error_percentage_v1', 'ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(scoringStrategy);
   const isRrbScoring = scoringStrategy === 'rrb_ntpc_cbtst_v1';
@@ -294,8 +296,8 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   }
   const passageGrid = makeElement('div', 'analysis-report-comparison-grid');
   passageGrid.append(
-    reportTextPane('QUESTION PARAGRAPH', expectedText, analysis?.rows || [], 'reference', words.unattemptedWords),
-    reportTextPane('YOUR RESPONSE WITH EVALUATION', typedText, analysis?.rows || [], 'typed', 0)
+    reportTextPane('QUESTION PARAGRAPH', expectedText, diagnosticRows, 'reference', words.unattemptedWords),
+    reportTextPane('YOUR RESPONSE WITH EVALUATION', typedText, diagnosticRows, 'typed', 0)
   );
   comparison.append(passageGrid);
   root.append(comparison);
@@ -307,12 +309,12 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   }
   const cards = makeElement('div', 'analysis-stat-grid');
   cards.append(
-    summaryCard('Correct words', formatCount(summary.exactWords), 'Exact word matches', 'success'),
-    summaryCard('Words with differences', formatCount(summary.wordErrorCount), 'Affected word positions, including partial errors', summary.wordErrorCount ? 'danger' : 'success'),
-    summaryCard('Full mistakes', formatCount(fullMistakes), 'As counted by this exam profile', fullMistakes ? 'danger' : 'success'),
-    summaryCard('Half mistakes', formatCount(halfMistakes), 'Partial differences under this profile’s scoring rules', halfMistakes ? 'warning' : 'success'),
-    summaryCard('Character errors', formatCount(summary.characterErrors), 'Only within the attempted reference span'),
-    summaryCard('Spacing errors', formatCount(words.spacingErrors), 'Spaces and paragraph separators'),
+    summaryCard('Correct words', errorCheckingPerformed ? formatCount(summary.exactWords) : 'Not evaluated', errorCheckingPerformed ? 'Exact word matches' : 'Minimum input requirement was not met', errorCheckingPerformed ? 'success' : 'neutral'),
+    summaryCard('Words with differences', errorCheckingPerformed ? formatCount(summary.wordErrorCount) : 'Not evaluated', 'Affected word positions, including partial errors', errorCheckingPerformed && summary.wordErrorCount ? 'danger' : 'neutral'),
+    summaryCard('Full mistakes', errorCheckingPerformed ? formatCount(fullMistakes) : 'Not evaluated', 'As counted by this exam profile', errorCheckingPerformed && fullMistakes ? 'danger' : 'neutral'),
+    summaryCard('Half mistakes', errorCheckingPerformed ? formatCount(halfMistakes) : 'Not evaluated', 'Partial differences under this profile’s scoring rules', errorCheckingPerformed && halfMistakes ? 'warning' : 'neutral'),
+    summaryCard('Character errors', errorCheckingPerformed ? formatCount(summary.characterErrors) : 'Not evaluated', 'Only within the attempted reference span'),
+    summaryCard('Spacing errors', errorCheckingPerformed ? formatCount(words.spacingErrors) : 'Not evaluated', 'Spaces and paragraph separators'),
     summaryCard('Not attempted', formatCount(words.unattemptedWords), inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'Remaining passage · counted as omitted-word deductions' : isSscOmissionScoring ? 'Remaining passage · counted as full omissions' : isRrbScoring ? 'Remaining passage · minimum-word and net-speed gates apply' : 'Remaining passage · not counted as mistakes', 'neutral')
   );
   root.append(cards);
@@ -326,17 +328,17 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     ['Reference words attempted', words.attemptedReferenceWords],
     ['Words not attempted', words.unattemptedWords],
     ['Words typed', words.typedWords],
-    ['Exact words', words.exactWords],
-    ['Wrong-word substitutions', words.substitutions],
-    ['Spelling differences', words.spellingErrors],
-    ['Word transpositions', words.transpositionErrors],
-    ['Spacing joins / splits', words.spacingErrors],
-    ['Omitted words inside attempted span', words.omissions],
-    ['Extra words', words.extraWords],
-    ['Capitalization differences', words.capitalizationErrors],
-    ['Punctuation differences', words.punctuationErrors],
-    ['Paragraph-break differences', words.paragraphBreakErrors],
-    ['Tab differences', words.tabErrors]
+    ['Exact words', errorCheckingPerformed ? words.exactWords : 'Not evaluated'],
+    ['Wrong-word substitutions', errorCheckingPerformed ? words.substitutions : 'Not evaluated'],
+    ['Spelling differences', errorCheckingPerformed ? words.spellingErrors : 'Not evaluated'],
+    ['Word transpositions', errorCheckingPerformed ? words.transpositionErrors : 'Not evaluated'],
+    ['Spacing joins / splits', errorCheckingPerformed ? words.spacingErrors : 'Not evaluated'],
+    ['Omitted words inside attempted span', errorCheckingPerformed ? words.omissions : 'Not evaluated'],
+    ['Extra words', errorCheckingPerformed ? words.extraWords : 'Not evaluated'],
+    ['Capitalization differences', errorCheckingPerformed ? words.capitalizationErrors : 'Not evaluated'],
+    ['Punctuation differences', errorCheckingPerformed ? words.punctuationErrors : 'Not evaluated'],
+    ['Paragraph-break differences', errorCheckingPerformed ? words.paragraphBreakErrors : 'Not evaluated'],
+    ['Tab differences', errorCheckingPerformed ? words.tabErrors : 'Not evaluated']
   ];
   for (const [label, value] of wordRows) {
     wordList.append(makeElement('dt', '', label), makeElement('dd', '', formatCount(value)));
@@ -347,10 +349,10 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   characterBreakdown.append(makeElement('h4', '', 'Character and keyboard analysis'));
   const characterList = makeElement('dl', 'analysis-breakdown-list');
   const characterRows = [
-    ['Correct characters', chars.correctCharacters],
-    ['Substituted characters', chars.substitutions],
-    ['Missing characters', chars.missingCharacters],
-    ['Extra characters', chars.extraCharacters],
+    ['Correct characters', errorCheckingPerformed ? chars.correctCharacters : 'Not evaluated'],
+    ['Substituted characters', errorCheckingPerformed ? chars.substitutions : 'Not evaluated'],
+    ['Missing characters', errorCheckingPerformed ? chars.missingCharacters : 'Not evaluated'],
+    ['Extra characters', errorCheckingPerformed ? chars.extraCharacters : 'Not evaluated'],
     ['Backspace presses', inputMetrics.backspacePresses],
     ['Delete presses', inputMetrics.deletePresses],
     ['Enter presses', inputMetrics.enterPresses],
@@ -375,7 +377,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const note = makeElement(
     'p',
     'analysis-scoring-note',
-    attemptMode + ' · ' + selectedInterface + '. ' + (inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'AHC marks deduct the configured value for each wrong or omitted word. Inserted extra words within the passage count as errors; words typed beyond the completed passage are ignored. Diagnostic half-mistake labels do not change the AHC per-word deduction.' : 'Full/half and word-level categories explain the mapped differences.') + ' Your final exam score and net speed use this examination profile’s configured evaluation rules.'
+    attemptMode + ' · ' + selectedInterface + '. ' + (!errorCheckingPerformed ? 'Insufficient attempt: the minimum input threshold was not reached, so error checking was not performed and no typing mistakes are reported.' : inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'AHC marks deduct the configured value for each wrong or omitted word. Inserted extra words within the passage count as errors; words typed beyond the completed passage are ignored. Diagnostic half-mistake labels do not change the AHC per-word deduction.' : 'Full/half and word-level categories explain the mapped differences.') + ' Your final exam score and net speed use this examination profile’s configured evaluation rules.'
   );
   root.append(note);
 
