@@ -287,7 +287,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     comparison.append(makeElement(
       'p',
       'analysis-unattempted-note',
-      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. ' + (scoringStrategy === 'ahc_word_deduction_v1' ? 'They are counted as omitted-word deductions in this AHC marks calculation.' : isSscOmissionScoring ? 'They are counted as full omissions under this SSC typing error rule.' : isRrbScoring ? 'They do not add a second-pass omission penalty; the first full passage must still be completed.' : 'They remain unattempted and are excluded from the error count.')
+      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. ' + (scoringStrategy === 'ahc_word_deduction_v1' ? 'They are counted as omitted-word deductions in this AHC marks calculation.' : isSscOmissionScoring ? 'They are counted as full omissions under this SSC typing error rule.' : isRrbScoring ? 'They are not counted as errors; the configured minimum attempted-word and net-speed gates determine qualification.' : 'They remain unattempted and are excluded from the error count.')
     ));
   }
   const passageGrid = makeElement('div', 'analysis-report-comparison-grid');
@@ -311,7 +311,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     summaryCard('Half mistakes', formatCount(halfMistakes), 'Partial differences under this profile’s scoring rules', halfMistakes ? 'warning' : 'success'),
     summaryCard('Character errors', formatCount(summary.characterErrors), 'Only within the attempted reference span'),
     summaryCard('Spacing errors', formatCount(words.spacingErrors), 'Spaces and paragraph separators'),
-    summaryCard('Not attempted', formatCount(words.unattemptedWords), inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'Remaining passage · counted as omitted-word deductions' : isSscOmissionScoring ? 'Remaining passage · counted as full omissions' : isRrbScoring ? 'Remaining second-pass tail · first full pass required' : 'Remaining passage · not counted as mistakes', 'neutral')
+    summaryCard('Not attempted', formatCount(words.unattemptedWords), inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'Remaining passage · counted as omitted-word deductions' : isSscOmissionScoring ? 'Remaining passage · counted as full omissions' : isRrbScoring ? 'Remaining passage · minimum-word and net-speed gates apply' : 'Remaining passage · not counted as mistakes', 'neutral')
   );
   root.append(cards);
 
