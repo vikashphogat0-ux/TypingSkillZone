@@ -290,10 +290,14 @@ try {
   const studentErrors = [];
   const studentApiResponses = [];
   const studentRequestFailures = [];
+  const dashboardConsoleErrors = [];
+  const dashboardScriptResponses = [];
   studentDashboard.on('pageerror', error => studentErrors.push(error.message));
+  studentDashboard.on('console', message => { if (message.type() === 'error') dashboardConsoleErrors.push(message.text()); });
   studentDashboard.on('response', response => {
     const url = new URL(response.url());
     if (url.pathname.startsWith('/api/')) studentApiResponses.push({ path: url.pathname, status: response.status() });
+    if (url.pathname === '/src/components/dashboard.js') dashboardScriptResponses.push(response.status());
   });
   studentDashboard.on('requestfailed', request => {
     studentRequestFailures.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' });
@@ -317,7 +321,7 @@ try {
   }));
   const firstStat = await studentDashboard.locator('#stats-grid .stat-card .stat-value').first().textContent().catch(() => null);
   if (dashboardDiagnostic.statCount !== 6) {
-    failures.push(`dashboard.html: dashboard did not render six stat cards; state=${JSON.stringify(dashboardDiagnostic)}; api=${JSON.stringify(studentApiResponses)}; requestFailures=${JSON.stringify(studentRequestFailures)}; pageErrors=${JSON.stringify(studentErrors)}`);
+    failures.push(`dashboard.html: dashboard did not render six stat cards; state=${JSON.stringify(dashboardDiagnostic)}; scriptResponses=${JSON.stringify(dashboardScriptResponses)}; api=${JSON.stringify(studentApiResponses)}; requestFailures=${JSON.stringify(studentRequestFailures)}; consoleErrors=${JSON.stringify(dashboardConsoleErrors)}; pageErrors=${JSON.stringify(studentErrors)}`);
   }
   if (firstStat?.trim() !== '1') {
     const diagnostic = await studentDashboard.evaluate(() => ({ stats: document.querySelector('#stats-grid')?.textContent, notice: document.querySelector('#dashboard-data-notice')?.textContent, activity: document.querySelector('#activity-list')?.textContent }));
