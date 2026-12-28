@@ -1,4 +1,5 @@
-import {api,getExams,getExam,readStudentToken,readAdminToken} from "./api.js";
+import {api,getExams,getExam,readStudentToken} from "./api.js";
+import {renderLoginPage,renderRegisterPage,bindAuthPage} from "./auth.js";
 import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js";
 
 const ROOT="/rebuild";
@@ -59,13 +60,24 @@ function detailPage(exam){const group=getGroup(exam.code);const cfg=exam.native_
  <article class="feature-card">${group?'<span class="feature-icon">'+esc(group.name.slice(0,3))+'</span>':""}<h3>Profile details</h3><p>Code: <strong>${esc(exam.code)}</strong><br>Language: <strong>${esc(language)}</strong></p></article>
  <article class="feature-card"><span class="feature-icon">◷</span><h3>Test duration</h3><p>${minutes?esc(minutes+" minutes"):"Defined by the active profile configuration"}</p></article>
  <article class="feature-card"><span class="feature-icon">⌨</span><h3>Typing setup</h3><p>Keyboard: <strong>${esc(keyboard)}</strong><br>Display mode: <strong>${esc(mode)}</strong></p></article>
- </div><div style="margin-top:22px" class="notice">Practice requirements are taken from the active profile configuration. Qualification rules and any special scoring conditions are applied by the server when the attempt is evaluated.</div>
+ </div><div id="exam-start-feedback" class="notice" data-kind="error" hidden style="margin-top:14px"></div><div style="margin-top:22px" class="notice">Practice requirements are taken from the active profile configuration. Qualification rules and any special scoring conditions are applied by the server when the attempt is evaluated.</div>
  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><a class="button button-primary" href="/register?redirect=${encodeURIComponent("/rebuild/passages?exam="+exam.id)}">Start timed practice →</a><a class="button button-outline" href="${ROOT}/exams">Back to examinations</a></div></div></section></main>`+footer();}
+function bindExamStart(exam){
+ const button=document.getElementById("start-profile");if(!button)return;
+ button.addEventListener("click",async()=>{
+  if(!readStudentToken()){location.assign(ROOT+"/login?redirect="+encodeURIComponent(ROOT+"/exams/"+exam.code));return;}
+  button.disabled=true;button.textContent="Preparing your exam workspace…";
+  try{const result=await api("/api/student/profiles/ensure",{method:"POST",body:JSON.stringify({examId:Number(exam.id)})});const profileId=Number(result.profile?.id);if(!Number.isSafeInteger(profileId)||profileId<=0)throw new Error("The examination profile could not be prepared.");location.assign(ROOT+"/passages?profileId="+profileId);}
+  catch(error){button.disabled=false;button.textContent="Start timed practice →";const notice=document.getElementById("exam-start-feedback");if(notice){notice.hidden=false;notice.textContent=error.message;}}
+ });
+}
 async function render(){
  if(route==="/"||route===""){app.innerHTML=homePage();await loadHome();return;}
+ if(route==="/login"||route==="/admin/login"){const admin=route==="/admin/login";app.innerHTML=renderLoginPage(admin)+footer();bindAuthPage(admin?"admin-login":"login");return;}
+ if(route==="/register"){app.innerHTML=renderRegisterPage()+footer();bindAuthPage("register");return;}
  if(route==="/exams"){app.innerHTML=cataloguePage();await loadCatalogue();return;}
  const match=route.match(/^\/exams\/([^/]+)$/);
- if(match){app.innerHTML='<div class="state-screen">Loading examination profile…</div>';try{const data=await getExam(decodeURIComponent(match[1]));if(!data.exam)throw new Error("Examination profile not found.");app.innerHTML=detailPage(data.exam);}catch(e){app.innerHTML=nav("exams")+`<main class="container section"><div class="notice" data-kind="error">${esc(e.message)}</div><p><a class="button button-outline" href="${ROOT}/exams">Back to examinations</a></p></main>`+footer();}return;}
+ if(match){app.innerHTML='<div class="state-screen">Loading examination profile…</div>';try{const data=await getExam(decodeURIComponent(match[1]));if(!data.exam)throw new Error("Examination profile not found.");app.innerHTML=detailPage(data.exam);bindExamStart(data.exam);}catch(e){app.innerHTML=nav("exams")+`<main class="container section"><div class="notice" data-kind="error">${esc(e.message)}</div><p><a class="button button-outline" href="${ROOT}/exams">Back to examinations</a></p></main>`+footer();}return;}
  app.innerHTML=nav()+`<main class="container section"><div class="notice">This workspace is being built as part of the new integrated experience. The existing live route remains available until the complete replacement passes verification.</div><p><a class="button button-outline" href="${ROOT}">Return to new homepage</a></p></main>`+footer();
 }
 let cachedProfiles=[];
