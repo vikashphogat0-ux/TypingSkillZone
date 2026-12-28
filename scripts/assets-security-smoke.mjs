@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 
 const port = Number(process.env.ASSET_SECURITY_SMOKE_PORT || 8790);
 const base = "http://127.0.0.1:" + port;
-const persist = process.env.ASSET_SECURITY_PERSIST || "/tmp/tsz-assets-security-smoke";
+const persist = process.env.ASSET_SECURITY_PERSIST || ".wrangler/state";
 const child = spawn("npx", ["wrangler", "dev", "--local", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persist], {
   stdio: ["ignore", "pipe", "pipe"],
   env: { ...process.env, WRANGLER_SEND_METRICS: "false" }
@@ -12,11 +12,17 @@ child.stdout.on("data", chunk => { output += chunk.toString(); });
 child.stderr.on("data", chunk => { output += chunk.toString(); });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function request(path) {
-  return fetch(base + path, { redirect: "manual", signal: AbortSignal.timeout(5000) });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  try {
+    return await fetch(base + path, { redirect: "manual", signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 try {
   let ready = false;
-  for (let attempt = 0; attempt < 60; attempt++) {
+  for (let attempt = 0; attempt < 30; attempt++) {
     if (child.exitCode !== null) throw new Error("wrangler dev exited early:\n" + output);
     try {
       const response = await request("/");
@@ -27,7 +33,10 @@ try {
   if (!ready) throw new Error("wrangler dev did not become ready:\n" + output);
 
   const home = await request("/");
-  const homeHtml = await home.text();
+  const homeHtml = await Promise.race([
+    home.text(),
+    sleep(5000).then(() => { throw new Error("Root frontend response body did not finish within five seconds."); })
+  ]);
   if (home.status !== 200 || !homeHtml.includes("/frontend/app/main.js")) throw new Error("Root route did not execute the replacement frontend Worker route.");
 
   const publicAssets = [

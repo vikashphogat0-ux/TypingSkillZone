@@ -8,7 +8,7 @@ const port = Number(process.env.CLEAN_FRONTEND_SMOKE_PORT || 8788);
 const base = "http://127.0.0.1:" + port;
 const fixture = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/exam-catalogue-profiles.json"), "utf8")).exams;
 const exams = fixture.map((exam, index) => ({ ...exam, id: exam.id || index + 1, status: "active" }));
-const aiims = exams.find(exam => String(exam.code).startsWith("AIIMS_CRE_")) || exams[0];
+const aiims = exams.find(exam => /^AIIMS_CRE_.*(LDC|UDC|JAA|SAA)/i.test(String(exam.code))) || exams.find(exam => String(exam.code).startsWith("AIIMS_CRE_")) || exams[0];
 const passage = {
   id: 21, profile_id: 11, exam_id: aiims.id, exam_code: aiims.code, exam_name: aiims.name,
   language: "English", passage_number: 1, title: "Browser smoke timed passage",
@@ -16,7 +16,7 @@ const passage = {
   input_mode: "screen-to-screen", backspace_allowed: 1, delete_allowed: 0,
   arrow_keys_allowed: 0, paste_disabled: 1, passing_wpm: 35, passing_accuracy: 90,
   profile_configuration: JSON.stringify({ aiims_cre_config: {
-    durationSeconds: 900, minimumNetWpm: 35, minimumKeystrokes: 2625,
+    inputMode: "screen-to-screen", durationSeconds: 900, minimumNetWpm: 35, minimumKeystrokes: 2625,
     keyboardOptions: ["QWERTY"], passageFormats: ["paragraph", "continuous"],
     backspaceAllowed: true, retypeAllowed: false, wordHighlightingEnabled: false,
     errorHighlightingEnabled: false, autoScrollEnabled: true
@@ -107,8 +107,20 @@ try {
     });
     try {
       const response = await page.goto(base + target, { waitUntil: "domcontentloaded", timeout: 10000 });
-      await page.waitForFunction(() => document.querySelector("#app")?.textContent?.trim().length > 10, null, { timeout: 10000 });
-      await page.waitForTimeout(160);
+      const expectedText = target.startsWith("/exams/") ? "Start timed test"
+        : target === "/admin/passages" ? "One source. Multiple exam profiles."
+        : target === "/admin/profiles" ? "Approved exam profiles"
+        : target === "/admin/students" || target === "/admin/roles" ? "Role"
+        : target === "/admin/diagnostics" ? "Diagnostics" : "";
+      if (expectedText) {
+        await page.waitForFunction(value => document.body?.innerText?.includes(value), expectedText, { timeout: 10000 });
+      } else {
+        await page.waitForFunction(() => {
+          const app = document.querySelector("#app");
+          return app && app.textContent.trim().length > 30 && !/Loading TypingSkillZone/i.test(app.textContent);
+        }, null, { timeout: 10000 });
+      }
+      await page.waitForTimeout(350);
       if (!response || response.status() >= 400) failures.push(target + ": HTTP " + (response?.status() ?? "no response"));
       if (!(await page.title()).includes("TypingSkillZone")) failures.push(target + ": missing product title");
       if (pageErrors.length) failures.push(target + ": JS errors: " + pageErrors.join(" | "));

@@ -34,6 +34,9 @@ jobs:
       - name: Execute the complete fresh local D1 migration chain
         run: npm run db:migrate:local
 
+      - name: Build browser passage parser assets
+        run: npm run build:passage-parser
+
       - name: Verify public asset allowlist and block repository internals
         run: node scripts/assets-security-smoke.mjs
 
