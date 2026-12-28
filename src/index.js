@@ -2949,6 +2949,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
         requiredNetWPM: Number(record.passing_wpm) || 0,
         minAccuracy: Number(record.passing_accuracy) || 0
       });
+  score.time_taken = Number(record.time_taken) || Number(score.elapsed) || null;
   if (record.attempt_mode === 'practice') {
     score.practiceOnly = true;
     score.qualified = false;
