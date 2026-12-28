@@ -172,9 +172,7 @@ export function evaluateUpPoliceTyping({ analysis, durationSeconds, profile }) {
   let partialWordFullErrors = 0;
 
   if (scoringStrategy === 'up_police_full_half_v1') {
-    const partialWords = Math.max(0, Number(analysis.wordStats?.partialWords) || 0);
-    const caseErrors = Math.min(partialWords, Math.max(0, Number(analysis.wordStats?.caseErrors) || 0));
-    partialWordFullErrors = Math.max(0, partialWords - caseErrors);
+    partialWordFullErrors = Math.max(0, Number(analysis.wordStats?.spellingErrors) || 0);
     const unattemptedWords = Math.max(0, Number(analysis.wordStats?.unattemptedWords) || 0);
     fullMistakes = Math.max(0, Number(analysis.summary?.fullMistakes) || 0) + partialWordFullErrors + unattemptedWords;
     halfMistakes = Math.max(0, (Number(analysis.summary?.halfMistakes) || 0) - partialWordFullErrors);
