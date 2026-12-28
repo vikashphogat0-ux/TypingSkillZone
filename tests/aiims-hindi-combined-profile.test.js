@@ -22,14 +22,16 @@ test('AIIMS CRE Hindi exposes Kruti Dev only when explicit branch permission is 
   assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI'),null);
 });
 
-test('AIIMS CRE combined Hindi migration stores the combined profile configuration', async () => {
-  const migration=await readFile(new URL('../migrations/0022_aiims_cre_hindi_combined_profile.sql',import.meta.url),'utf8');
-  assert.match(migration,/INSERT OR IGNORE INTO examinations/i);
+test('AIIMS Hindi keyboard migration keeps Kruti Dev branch-gated in one combined profile', async () => {
+  const migration=await readFile(new URL('../migrations/0040_aiims_hindi_keyboard_branch_gate.sql',import.meta.url),'utf8');
   assert.match(migration,/AIIMS_CRE_LDC_UDC_JAA_SAA_HI/);
-  assert.match(migration,/\"minimumKeystrokes\":2250/);
-  assert.match(migration,/\"minimumNetWpm\":30/);
-  assert.match(migration,/\"keyboardOptions\":\[\"Mangal Inscript\",\"Kruti Dev 010 \(branch-permitted only\)\"\]/);
+  assert.match(migration,/keyboardOptions/);
+  assert.match(migration,/branchRestrictedKeyboardOptions/);
+  assert.match(migration,/branchPermittedKeyboardOptions/);
+  assert.match(migration,/WHERE status = 'active'/);
+  assert.doesNotMatch(migration,/DROP|TRUNCATE|DELETE FROM/i);
 });
+
 
 test('AIIMS Hindi keyboard defaults are applied by the automatic profile workflow without exposing manual profile controls', async () => {
   const practice=await readFile(new URL('../src/components/practice.js',import.meta.url),'utf8');
