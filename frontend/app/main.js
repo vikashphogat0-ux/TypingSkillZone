@@ -35,6 +35,47 @@ const preview=()=>`<div class="hero-preview" aria-label="Illustration of a timed
  <span class="preview-label">PASSAGE REFERENCE</span><div class="preview-passage">The development of public institutions requires careful planning, consistent administration and a clear understanding of the responsibilities assigned to every department. <mark>Accuracy</mark> and steady practice help candidates prepare for a formal typing assessment.</div>
  <span class="preview-label">TYPING WORKSPACE</span><div class="preview-input">The development of public institutions requires careful<span class="preview-caret"></span></div>
  <div class="preview-status"><span>◷ Timed attempt</span><span>Rules applied by selected profile</span></div></div></div></div>`;
+function renderInfoPage(route){
+ const pages={
+  '/about':{eyebrow:'ABOUT TYPINGSKILLZONE',title:'Prepare with purpose. Practise with precision.',intro:'TypingSkillZone is an independent practice platform for candidates preparing for government typing and skill examinations. It brings examination profiles, structured passages and post-session performance review into one focused workspace.',sections:[
+   ['Exam-specific configuration','Practice settings are attached to the selected examination profile, including language, keyboard behaviour, duration and evaluation mode where supported.'],
+   ['Organised passage practice','Passages are organised by examination and use supported layouts such as continuous, paragraph and tabbed formats.'],
+   ['Performance review','Review recorded speed, accuracy and errors after a session, then use saved history to guide future practice.'],
+   ['English and Hindi workflows','Language and keyboard options are displayed according to the configuration stored for each examination.']
+  ],note:'TypingSkillZone is an independent practice platform. It is not operated by, endorsed by or affiliated with any government department or recruiting authority.'},
+  '/contact':{eyebrow:'SUPPORT',title:'Contact support',intro:'For help with account access, email verification, practice sessions or platform issues, contact our support mailbox.',sections:[
+   ['Email support','<a href="mailto:support@typingskillzone.in">support@typingskillzone.in</a><p>Include the page you were using and a short description of the problem. Do not include your password, authentication token or payment credentials in an email.</p>'],
+   ['Account security','For an account-related request, write from the email address linked to your TypingSkillZone account so support can verify ownership.']
+  ]},
+  '/privacy':{eyebrow:'LEGAL',title:'Privacy policy',intro:'This page explains the account and practice information TypingSkillZone uses to operate the service. Last updated: 6 December 2026.',sections:[
+   ['Information stored','When you create and use an account, the service may store your name, email address, a password hash, selected examination profiles, practice-session details and submitted result metrics. Passwords are stored as derived hashes, not as plain text.'],
+   ['How information is used','Account information is used to authenticate you, manage examination profiles, record practice activity and display results associated with your account. Email addresses are used for account verification and password-reset messages.'],
+   ['Service providers','The current service uses Cloudflare infrastructure for hosting and database operations and Resend for transactional account emails. These providers process information needed to deliver those functions.'],
+   ['Browser storage and account security','After sign-in, an authentication token and limited account display information are stored in your browser local storage so protected pages can recognise your session. Sign out on shared devices and do not share your account token or password.'],
+   ['Your requests','For a request to access, correct or delete account information, contact <a href="mailto:support@typingskillzone.in">support@typingskillzone.in</a> from your registered email address. Support will review the request and verify account ownership before taking action.'],
+   ['Children and third-party links','TypingSkillZone is intended for people preparing for recruitment examinations. Links to external examination authorities or service providers are outside this site’s control; review their privacy notices when using them.'],
+   ['Policy updates','This notice may be updated as the service changes. Material changes will be reflected on this page with a revised update date. For questions, contact the support email above.']
+  ]},
+  '/terms':{eyebrow:'LEGAL',title:'Terms of use',intro:'These terms describe the basic conditions for using TypingSkillZone. Last updated: 6 December 2026.',sections:[
+   ['Purpose of the service','TypingSkillZone provides practice tools and learning resources for people preparing for typing and skill tests associated with recruitment examinations. It is an independent practice platform and is not operated by, endorsed by or affiliated with any government department, recruitment commission, police force, railway or court.'],
+   ['Exam information','Examination profiles and practice requirements are configurations intended to help structure preparation. They may not cover every current notification, local rule or later amendment. You are responsible for checking the latest requirements published by the relevant recruiting authority before relying on them.'],
+   ['Account responsibilities','Provide accurate account details, keep your password confidential and use your own account. You are responsible for activity performed using your credentials. Notify support if you believe your account has been accessed without permission.'],
+   ['Acceptable use','Do not attempt to access another person’s account or private results; disrupt, overload, probe or interfere with the service or its security controls; upload unlawful, harmful or infringing material; or misrepresent TypingSkillZone as an official recruitment authority or guarantee of selection.'],
+   ['Practice results','Typing results are generated for learning and preparation. They are not official recruitment results and do not guarantee that you will qualify for or be selected in an examination. The recruiting authority’s own test and result are authoritative.'],
+   ['Availability and changes','Features, exam profiles and practice material may change as the service is maintained. Some features may be unavailable while they are being developed or repaired. We do not promise uninterrupted access or that every examination profile will always be available.'],
+   ['Contact','For questions about these terms or the service, contact <a href="mailto:support@typingskillzone.in">support@typingskillzone.in</a>.']
+  ]},
+  '/resources':{eyebrow:'PREPARATION GUIDE',title:'Typing practice resources',intro:'Use these general preparation notes alongside the instructions and configuration of the specific examination you are preparing for.',sections:[
+   ['Practice guidelines','Prioritise accuracy and a steady rhythm before increasing speed. Practise with passages of a length and format comparable to your selected test. Use the same keyboard layout and input method that your exam profile requires. Review errors after each session and focus practice on recurring patterns. Use a physical keyboard and a desktop or laptop for realistic typing practice.'],
+   ['Keyboard layouts','Choose a language and keyboard layout that match the available options in your examination profile. English profiles commonly use QWERTY. Hindi profiles may use layouts such as Inscript or a Remington variant where the profile supports them. Confirm the exact layout and input method from your current official examination instructions.'],
+   ['Frequently asked questions','<strong>Why should I select an exam profile?</strong><p>The selected profile determines which language, keyboard layout and examination settings are used in the practice flow where supported.</p><strong>Can a practice result guarantee qualification?</strong><p>No. Practice results are for preparation only. The recruiting authority conducts and evaluates its own examination.</p><strong>What if my examination is not listed?</strong><p>Contact <a href="mailto:support@typingskillzone.in">support@typingskillzone.in</a> and mention the examination name and language.</p>']
+  ]}
+ };
+ const page=pages[route]||pages['/resources'];
+ const sections=page.sections.map((item,index)=>'<article class="info-card"><span class="info-card-index">'+String(index+1).padStart(2,'0')+'</span><div><h2>'+esc(item[0])+'</h2><div class="info-card-copy">'+item[1]+'</div></div></article>').join('');
+ const faqLink=route==='/resources'?'<a class="button button-outline" href="'+ROOT+'/exams">Explore exam profiles</a>':'';
+ app.innerHTML=nav()+'<main class="info-page"><div class="info-shell"><p class="section-kicker">'+esc(page.eyebrow)+'</p><h1>'+esc(page.title)+'</h1><p class="info-intro">'+esc(page.intro)+'</p><div class="info-sections">'+sections+'</div>'+(page.note?'<p class="info-note">'+esc(page.note)+'</p>':'')+faqLink+'</div></main>'+footer();
+}
 function homePage(){return nav("home")+`<main><section class="hero"><div class="container hero-grid"><div>
  <p class="eyebrow">GOVERNMENT EXAM TYPING PRACTICE</p><h1>Prepare with purpose. <em>Type with confidence.</em></h1>
  <p class="hero-copy">Practise for government typing and data-entry examinations with profile-specific rules, organised passages and clear performance review—built around the exam you are preparing for.</p>
@@ -79,6 +120,7 @@ function bindExamStart(exam){
 }
 async function render(){
  if(route==="/"||route===""){app.innerHTML=homePage();await loadHome();return;}
+ if(['/about','/contact','/privacy','/terms','/resources','/faq'].includes(route)){renderInfoPage(route==='/faq'?'/resources':route);return;}
  if(route==="/login"||route==="/admin/login"){const admin=route==="/admin/login";app.innerHTML=renderLoginPage(admin)+footer();bindAuthPage(admin?"admin-login":"login");return;}
  if(route==="/register"){app.innerHTML=renderRegisterPage()+footer();bindAuthPage("register");return;}
  if(route==="/forgot-password"){app.innerHTML=renderForgotPasswordPage()+footer();bindAuthPage("forgot");return;}
