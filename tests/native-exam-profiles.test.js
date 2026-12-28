@@ -141,6 +141,34 @@ test('RRB NTPC CEN 06/2025 graduate and CEN 07/2025 undergraduate keep independe
   assert.equal(score.qualified,true);
 });
 
+test('RRB NTPC counts internal omissions once while excluding the unattempted passage tail once', () => {
+  const profile = {
+    scoringStrategy: 'rrb_ntpc_cbtst_v1',
+    requireFullPassageCompletion: false,
+    errorRelaxationPercentage: 5,
+    minimumNetWpm: 15,
+    minimumAttemptedWords: 100
+  };
+  const score = evaluateNativeExamTyping({
+    analysis: analysis({
+      referenceWords: 312,
+      typedWords: 200,
+      fullMistakes: 12,
+      halfMistakes: 0,
+      wordErrorCount: 12,
+      unattemptedWords: 100,
+      correctCharacters: 1000
+    }),
+    typedText: 'x'.repeat(1000),
+    durationSeconds: 600,
+    profile
+  });
+  // Twelve internal omissions less the ten-error 5% allowance leave two
+  // penalized errors: 200 - (2 * 10) = 180 words over ten minutes.
+  assert.equal(score.errorCount, 2);
+  assert.equal(score.netWPM, 18);
+});
+
 test('CAPF direct profiles preserve force-specific Backspace and the supplied paper-to-screen mode', () => {
   const expected={
     BSF:['paper-to-screen','disabled',false,false],
