@@ -1,4 +1,5 @@
 import { escapeCsvCell } from './csv-safety.js';
+import { filterResultRecords } from './results-filtering.js';
 (() => {
 'use strict';
 const $=selector=>document.querySelector(selector);
@@ -43,16 +44,10 @@ async function fetchAllResults(url){
 }
 
 function filtered(){
- const query=$('#result-search').value.trim().toLowerCase();
- const status=$('#result-status').value;
- const type=$('#result-type').value;
- return records.filter(result=>{
-  if(status==='qualified'&&!result.isQualified)return false;
-  if(status==='not-qualified'&&result.isQualified)return false;
-  if(type!=='all'&&result.source!==type)return false;
-  const searchable=[result.examName,result.examination_code,result.passage_number,result.passage_title].join(' ').toLowerCase();
-  if(query&&!searchable.includes(query))return false;
-  return true;
+ return filterResultRecords(records,{
+  query:$('#result-search').value,
+  status:$('#result-status').value,
+  type:$('#result-type').value
  });
 }
 

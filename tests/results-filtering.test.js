@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { filterResultRecords } from '../src/components/results-filtering.js';
+
+const records = [
+  { id: 1, historical_integrity: 'verified', isQualified: true, source: 'exam', examName: 'AIIMS CRE', passage_number: 1 },
+  { id: 2, historical_integrity: 'verified', isQualified: false, source: 'practice', examName: 'SSC CHSL', passage_number: 2 },
+  { id: 3, historical_integrity: 'legacy', isQualified: false, source: 'exam', examName: 'Delhi Police', passage_number: 3 },
+  { id: 4, historical_integrity: 'legacy', source: 'mock', examName: 'RRB NTPC', passage_number: 4 }
+];
+
+test('outcome filters include only attempts with verified qualification', () => {
+  assert.deepEqual(filterResultRecords(records, { status: 'qualified' }).map(row => row.id), [1]);
+  assert.deepEqual(filterResultRecords(records, { status: 'not-qualified' }).map(row => row.id), [2]);
+});
+
+test('all outcomes retains historical attempts with their unverified label', () => {
+  assert.deepEqual(filterResultRecords(records, { status: 'all' }).map(row => row.id), [1, 2, 3, 4]);
+});
+
+test('outcome, attempt type and search filters compose without classifying legacy records', () => {
+  assert.deepEqual(filterResultRecords(records, { status: 'not-qualified', type: 'practice', query: 'ssc' }).map(row => row.id), [2]);
+  assert.deepEqual(filterResultRecords(records, { status: 'qualified', query: 'delhi' }), []);
+});
