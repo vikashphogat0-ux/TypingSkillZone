@@ -73,7 +73,7 @@ function renderInfoPage(route){
 function homePage(){return nav("home")+`<main><section class="hero"><div class="container hero-grid"><div>
  <p class="eyebrow">GOVERNMENT EXAM TYPING PRACTICE</p><h1>Prepare with purpose. <em>Type with confidence.</em></h1>
  <p class="hero-copy">Practise for government typing and data-entry examinations with profile-specific rules, organised passages and clear performance review—built around the exam you are preparing for.</p>
- <div class="hero-actions"><a class="button button-primary" href="${ROOT}/exams">Explore examinations <span aria-hidden="true">→</span></a><a class="button button-light" href="${ROOT}/register">Start free practice</a></div>
+ <div class="hero-actions"><a class="button button-primary" href="${ROOT}/exams">Explore examinations <span aria-hidden="true">→</span></a><a class="button button-light" href="${ROOT}/register">Create your account</a></div>
  <div class="hero-proof"><span><i class="proof-check">✓</i> English & Hindi</span><span><i class="proof-check">✓</i> Exam-specific rules</span><span><i class="proof-check">✓</i> Detailed result review</span></div>
  </div>${preview()}</div></section>
  <section class="trust-strip"><div class="container trust-grid">
