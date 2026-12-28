@@ -2949,7 +2949,9 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   }
   const scoringSource = retypePasses ? Array(retypePasses + 1).fill(source).join(' ') : source;
   const analysis = analyzeTyping(scoringSource, transcript);
-  if (retypePasses === 0) fullPassageCompleted = analysis.wordStats.unattemptedWords === 0;
+  // Completion is determined across every reference copy, including the final
+  // pass after any retype; an earlier completed pass cannot qualify an unfinished last pass.
+  fullPassageCompleted = analysis.wordStats.unattemptedWords === 0;
   let score = delhiPoliceAwotpoProfile
     ? evaluateDelhiPoliceAwotpoTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || delhiPoliceAwotpoProfile.durationSeconds, profile: delhiPoliceAwotpoProfile })
     : delhiPoliceHcmProfile
