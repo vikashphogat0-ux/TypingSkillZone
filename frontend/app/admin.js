@@ -451,7 +451,7 @@ function bindStudio(){
   const records=$("#passage-records");
   records.innerHTML='<div class="muted">Loading passage library…</div>';
   try{
-   const data=await api("/api/admin/passages?limit=100",{admin:true});
+   const data=await api("/api/admin/passages?limit=500",{admin:true});
    passages=data.passages||[];
    passagesLoaded=true;
    $("#passage-library-count").textContent=passages.length+" passage record(s) loaded";
