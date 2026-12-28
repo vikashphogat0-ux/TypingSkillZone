@@ -450,6 +450,31 @@ test('saved Delhi Police HCM retype report repeats the reference passage to alig
   assert.equal(reportBody.analysis.wordStats.typedWords, 800);
 });
 
+test('server rejects a claimed completed retype pass when its saved transcript segment is incomplete', async () => {
+  const db = lifecycleDb();
+  const response = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      typedText: 'word0 word1',
+      inputMetrics: {
+        textInputEvents: 2,
+        backspacePresses: 0,
+        deletePresses: 0,
+        enterPresses: 0,
+        tabPresses: 0,
+        retypePasses: 1,
+        completedPassLengths: [10],
+        displayMode: 'paper-to-screen'
+      },
+      status: 'completed'
+    })
+  }, db);
+  assert.equal(response.status, 409);
+  const body = await response.json();
+  assert.match(body.error, /complete passage attempt/);
+  assert.equal(db.state.session.status, 'active');
+});
+
 test('active attempt can complete from its immutable snapshot after its passage is deleted', async () => {
   const db = lifecycleDb();
   db.state.passageDeleted = true;
