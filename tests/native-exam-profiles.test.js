@@ -69,6 +69,46 @@ test('SSC Hindi correct-stroke totals preserve decomposed nukta stroke units', (
   assert.equal(score.correctKeystrokesPerHour, countKeystrokes(word) * 6);
 });
 
+test('SSC full-half scoring promotes spelling to full and counts each combined half category', () => {
+  const profile = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
+  const analysisResult = {
+    summary: { fullMistakes: 0, halfMistakes: 2, wordErrorCount: 2 },
+    wordStats: { referenceWords: 100, typedWords: 97, unattemptedWords: 3, spellingErrors: 1, exactWords: 95 },
+    characterStats: { correctCharacters: 950, correctStrokes: 1000 },
+    rows: [
+      { status: 'partial', errorType: 'spelling', spacingError: null },
+      { status: 'partial', errorType: 'case-and-punctuation', spacingError: null }
+    ]
+  };
+  const score = evaluateNativeExamTyping({
+    analysis: analysisResult, typedText: 'x'.repeat(1000), durationSeconds: 600,
+    profile, candidateCategory: 'UR'
+  });
+  assert.equal(score.fullMistakes, 4);
+  assert.equal(score.halfMistakes, 2);
+  assert.equal(score.totalMistakes, 5);
+  assert.equal(score.errorPercentage, 5);
+});
+
+test('SSC CGL DEST diagnostics count omissions against the master passage, not only typed words', () => {
+  const profile = getNativeExamProfile('SSC_CGL_2026_DEST_EN');
+  const score = evaluateNativeExamTyping({
+    analysis: {
+      summary: { fullMistakes: 0, halfMistakes: 2, wordErrorCount: 2 },
+      wordStats: { referenceWords: 100, typedWords: 97, unattemptedWords: 3, spellingErrors: 1, exactWords: 95 },
+      characterStats: { correctCharacters: 950, correctStrokes: 1000 },
+      rows: [
+        { status: 'partial', errorType: 'spelling', spacingError: null },
+        { status: 'partial', errorType: 'case-and-punctuation', spacingError: null }
+      ]
+    },
+    typedText: 'x'.repeat(1000), durationSeconds: 900, profile
+  });
+  assert.equal(score.fullMistakes, 4);
+  assert.equal(score.halfMistakes, 2);
+  assert.equal(score.errorPercentage, 5);
+});
+
 test('SSC Hindi speed uses correct Unicode strokes while retaining grapheme diagnostics', () => {
   const profile = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_HI');
   const analysisResult = analyzeTyping('कर्म', 'कर्म');
