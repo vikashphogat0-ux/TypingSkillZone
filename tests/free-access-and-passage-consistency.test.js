@@ -17,7 +17,7 @@ test('new student sessions accept timed exam or mock modes only', async () => {
   const api = await read('src/index.js');
   assert.match(api, /attemptMode: z\.enum\(\['exam', 'mock'\]\)\.default\('exam'\)/);
   assert.match(api, /const attemptMode = data\.attemptMode === 'mock' \? 'mock' : 'exam'/);
-  assert.match(api, /qualification: score\.practiceOnly \? 'Practice Only'/);
+  assert.match(api, /qualification: score\.attemptStatus === 'insufficient-attempt' \? 'Insufficient Attempt' : score\.practiceOnly \? 'Practice Only'/);
 });
 
 test('published passages are not hidden by legacy assignment or compatibility filters', async () => {
