@@ -1,5 +1,6 @@
 import {api,writeStudentSession,writeAdminSession} from "./api.js";
-const ROOT=location.pathname.startsWith("/rebuild")?"/rebuild":"";
+const currentPath=typeof location!=="undefined"?location.pathname:"/rebuild";
+const ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shell=(title,subtitle,content)=>`<main class="container section" style="max-width:560px"><div class="feature-card" style="padding:30px"><a class="brand" href="${ROOT}" style="color:var(--ink-950)"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><p class="section-kicker" style="margin-top:28px">SECURE ACCOUNT ACCESS</p><h1 style="margin:0;color:var(--ink-950);font:700 34px/1.1 var(--font-display)">${esc(title)}</h1><p style="margin:10px 0 24px;color:var(--ink-600)">${esc(subtitle)}</p>${content}</div></main>`;
 function feedback(message,kind="error"){const node=document.getElementById("auth-feedback");if(node){node.hidden=!message;node.dataset.kind=kind;node.textContent=message||"";}}
