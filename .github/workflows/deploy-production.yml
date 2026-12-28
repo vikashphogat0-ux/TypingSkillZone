@@ -180,5 +180,15 @@ jobs:
               throw new Error("Replacement frontend route failed: " + page + " (HTTP " + response.status + ")");
             }
           }
-          console.log("Production smoke test passed: D1 health, all 41 approved profiles and " + pages.length + " replacement frontend routes verified.");
+          const blockedPaths = [
+            "/src/index.js", "/src/db.js", "/src/middleware/auth.js",
+            "/migrations/0037_reconcile_capf_catalogue_typing_controls.sql",
+            "/docs/PRODUCTION_D1_MIGRATIONS_VERIFIED.md", "/scripts/browser-smoke-clean.mjs",
+            "/package.json", "/package-lock.json", "/wrangler.toml", "/schema.sql"
+          ];
+          for (const path of blockedPaths) {
+            const response = await fetch(base + path, { headers: { "Cache-Control": "no-cache" } });
+            if (response.status !== 404) throw new Error("Private repository asset is publicly accessible: " + path + " (HTTP " + response.status + ")");
+          }
+          console.log("Production smoke test passed: D1 health, all 41 approved profiles, " + pages.length + " frontend routes and " + blockedPaths.length + " blocked internal paths verified.");
           NODE
