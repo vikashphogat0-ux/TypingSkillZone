@@ -64,3 +64,10 @@ test('result navigation returns to the same passage library and preserves the re
   assert.match(renderer, /passages\?profileId=/);
   assert.match(renderer, /Original and typed passage/);
 });
+test('spacing diagnostics render actual tabs, carriage returns and line feeds visibly', async () => {
+  const source = await read('frontend/app/test.js');
+  const helper = source.slice(source.indexOf('function renderSpacingDetail'), source.indexOf('export function renderResultPage'));
+  assert.ok(helper.includes(String.raw`replace(/\t/g,"⇥")`));
+  assert.ok(helper.includes(String.raw`replace(/\r/g,"␍")`));
+  assert.ok(helper.includes(String.raw`replace(/\n/g,"↵")`));
+});
