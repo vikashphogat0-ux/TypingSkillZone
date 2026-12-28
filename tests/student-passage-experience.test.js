@@ -309,7 +309,7 @@ test('the typing report summary uses the aligned score and RKC keystroke metrics
   assert.match(indexSource, /deriveSavedAttemptMetrics/);
   assert.match(indexSource, /typed_keystrokes: keystrokes/);
   assert.match(indexSource, /stored_accuracy: record\.accuracy/);
-  assert.match(testEngine, /typedKeystrokes:units\(scoringTranscript\)\.length/);
+  assert.match(testEngine, /typedKeystrokes:countKeystrokes\(scoringTranscript\)/);
 });
 
 test('typing analysis data migration is additive and preserves historic results', () => {
