@@ -80,5 +80,5 @@ test('student workspace logout cannot hang indefinitely when the logout endpoint
 test('result history script receives a fresh cache-busting version when its implementation changes', async () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const page = await readFile(resolve(root, 'results.html'), 'utf8');
-  assert.match(page, /src="\/src\/components\/results\.js\?v=tsz-results-20261228-r15"/);
+  assert.match(page, /src="\/src\/components\/results\.js\?v=tsz-results-20261228-insufficient-attempt-r16"/);
 });
