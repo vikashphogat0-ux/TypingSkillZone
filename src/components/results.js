@@ -138,7 +138,8 @@ function csv(){
  const url=URL.createObjectURL(blob);
  const anchor=document.createElement('a');
  anchor.href=url;anchor.download='typingskillzone-results.csv';anchor.click();
- URL.revokeObjectURL(url);
+ // Allow the browser download manager to consume the object URL before revoking it.
+ window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 async function init(){

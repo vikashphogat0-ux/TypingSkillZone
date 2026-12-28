@@ -3191,7 +3191,7 @@ export function injectReturnHomeControl(html, pathname = '/') {
   const script = '<script src="/src/components/return-home.js" defer></script>';
   const closingBody = html.toLowerCase().lastIndexOf('</body>');
   return closingBody >= 0
-    ? html.slice(0, closingBody) + script + '\\n' + html.slice(closingBody)
+    ? html.slice(0, closingBody) + script + '\n' + html.slice(closingBody)
     : html + script;
 }
 
