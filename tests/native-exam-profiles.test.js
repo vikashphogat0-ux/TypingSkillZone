@@ -72,6 +72,30 @@ test('SSC CHSL LDC/JSA English and Hindi have separate ten-minute speed and cate
   assert.equal(score.qualified,true);
 });
 
+test('SSC category-based error gates require a recorded candidate category instead of assuming UR', () => {
+  const profile=getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
+  const attempt={
+    analysis:analysis({referenceWords:100,typedWords:100,fullMistakes:8,halfMistakes:0,wordErrorCount:8,correctCharacters:500}),
+    typedText:'x'.repeat(500),durationSeconds:600,profile
+  };
+  const missing=evaluateNativeExamTyping(attempt);
+  assert.equal(missing.categoryUsed,null);
+  assert.equal(missing.categoryRequired,true);
+  assert.equal(missing.categoryStatus,'not-set');
+  assert.equal(missing.maximumErrorPercentage,null);
+  assert.equal(missing.errorGateMet,false);
+
+  const obc=evaluateNativeExamTyping({...attempt,candidateCategory:'OBC'});
+  assert.equal(obc.maximumErrorPercentage,10);
+  assert.equal(obc.categoryUsed,'OBC');
+  assert.equal(obc.errorGateMet,true);
+
+  const ur=evaluateNativeExamTyping({...attempt,candidateCategory:'UR'});
+  assert.equal(ur.maximumErrorPercentage,7);
+  assert.equal(ur.categoryUsed,'UR');
+  assert.equal(ur.errorGateMet,false);
+});
+
 test('all active SSC profiles disable unspecified Delete and arrow navigation by simulator default', () => {
   for(const code of ['SSC_CHSL_2026_LDC_JSA_EN','SSC_CHSL_2026_LDC_JSA_HI','SSC_CHSL_2026_DEO_EN','SSC_CHSL_2026_DEO_A_EN','SSC_CGL_2026_DEST_EN']){
     const profile=getNativeExamProfile(code);
