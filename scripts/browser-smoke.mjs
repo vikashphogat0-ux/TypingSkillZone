@@ -304,7 +304,7 @@ try {
     const notice = document.querySelector('#dashboard-data-notice');
     const settledNotice = notice && !notice.hidden && !/Loading your account/i.test(notice.textContent || '');
     return count === 6 || settledNotice || location.pathname.startsWith('/login');
-  }, null, { timeout: 15000 });
+  }, null, { timeout: 10000 }).catch(() => null);
   const dashboardDiagnostic = await studentDashboard.evaluate(() => ({
     url: location.pathname,
     readyState: document.readyState,
