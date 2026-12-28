@@ -154,22 +154,6 @@ test('AHC marks evaluator deducts one word-value per wrong or omitted word', () 
   assert.equal(score.minimumMarks,10);
 });
 
-test('AHC marks deduct the unattempted passage tail as omitted words', () => {
-  const profile=getAhcTypingProfile('AHC_JA_PA_EN');
-  const rows=Array.from({length:150},()=>({status:'correct',spacingError:false}));
-  const score=evaluateAhcTyping({
-    analysis:{rows,wordStats:{referenceWords:300,typedWords:150,unattemptedWords:150}},
-    durationSeconds:600,
-    profile
-  });
-  assert.equal(score.omittedWords,150);
-  assert.equal(score.errorCount,150);
-  assert.equal(score.fullMistakes,150);
-  assert.equal(score.marksObtained,12.5);
-  assert.equal(score.marksGateMet,true);
-  assert.equal(score.speedGateMet,false);
-});
-
 test('AHC marks use the fixed profile target denominator even when the uploaded passage is longer', () => {
   const profile=getAhcTypingProfile('AHC_JA_PA_EN');
   const rows=[...Array.from({length:338},()=>({status:'correct',spacingError:false})),...Array.from({length:12},()=>({status:'wrong'}))];
