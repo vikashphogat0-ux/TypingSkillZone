@@ -204,12 +204,18 @@ export function getUpPoliceTypingProfile(examOrCode) {
   const override = exam?.up_police_typing_config && typeof exam.up_police_typing_config === 'object'
     ? exam.up_police_typing_config
     : readConfig(stored.up_police_typing_config);
-  const minimumWpm = Number(override.minimumWpm ?? override.minimumNetWpm ?? base.minimumWpm ?? base.minimumNetWpm) || 0;
-  const durationSeconds = Number(override.durationSeconds ?? base.durationSeconds);
-  const accuracyThreshold = Number(override.accuracyThreshold ?? base.accuracyThreshold);
+  const rawMinimumWpm = Number(override.minimumWpm ?? override.minimumNetWpm ?? base.minimumWpm ?? base.minimumNetWpm);
+  const minimumWpm = Number.isFinite(rawMinimumWpm) && rawMinimumWpm >= 0 ? rawMinimumWpm : Number(base.minimumWpm ?? base.minimumNetWpm) || 0;
+  const rawDurationSeconds = Number(override.durationSeconds ?? base.durationSeconds);
+  const durationValid = Number.isFinite(rawDurationSeconds) && rawDurationSeconds > 0;
+  const durationSeconds = durationValid ? rawDurationSeconds : Number(base.durationSeconds);
+  const rawAccuracyThreshold = Number(override.accuracyThreshold ?? base.accuracyThreshold);
+  const accuracyValid = Number.isFinite(rawAccuracyThreshold) && rawAccuracyThreshold >= 0 && rawAccuracyThreshold <= 100;
+  const accuracyThreshold = accuracyValid ? rawAccuracyThreshold : Number(base.accuracyThreshold);
   const keyboardOptions = Array.isArray(override.keyboardOptions ?? base.keyboardOptions)
     ? [...(override.keyboardOptions ?? base.keyboardOptions)] : [];
-  const adminOverrideActive = durationSeconds !== Number(base.durationSeconds) ||
+  const adminOverrideActive = !durationValid || !accuracyValid ||
+    durationSeconds !== Number(base.durationSeconds) ||
     minimumWpm !== Number(base.minimumWpm ?? base.minimumNetWpm) ||
     accuracyThreshold !== Number(base.accuracyThreshold) ||
     JSON.stringify(keyboardOptions) !== JSON.stringify(base.keyboardOptions) ||
@@ -267,7 +273,8 @@ export function evaluateUpPoliceTyping({ analysis, durationSeconds, profile }) {
   const typedWords = Math.max(0, Number(analysis.wordStats?.typedWords) || 0);
   const exactWords = Math.max(0, Number(analysis.wordStats?.exactWords) || 0);
   const minimumWPM = Number(profile.minimumWpm ?? profile.minimumNetWpm) || 0;
-  const minimumAccuracy = Number(profile.accuracyThreshold) || 85;
+  const rawMinimumAccuracy = profile.accuracyThreshold == null ? 85 : Number(profile.accuracyThreshold);
+  const minimumAccuracy = Number.isFinite(rawMinimumAccuracy) ? Math.min(100, Math.max(0, rawMinimumAccuracy)) : 85;
   const scoringStrategy = profile.scoringStrategy || 'up_police_computer_operator_v1';
   let correctWords = Math.min(referenceWords, exactWords);
   let fullMistakes = Math.max(0, referenceWords - correctWords);
