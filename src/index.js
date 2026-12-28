@@ -3499,37 +3499,12 @@ const cleanFrontendRoutes = [
   '/login', '/register', '/forgot-password', '/reset-password', '/dashboard', '/practice', '/passages',
   '/exams', '/exams/:code', '/results', '/results/:resultId',
   '/analytics', '/profile', '/test/:profileId/:passageId',
-  '/admin/login', '/admin', '/admin/passages', '/admin/profiles',
+  '/admin/login', '/admin', '/admin/passages', '/admin/profiles', '/admin/institutes',
   '/admin/profiles/:profileId', '/admin/students',
   '/admin/student-profiles', '/admin/roles', '/admin/audit', '/admin/diagnostics'
 ];
 registerLegacyPageRedirects(app);
 for (const route of cleanFrontendRoutes) app.get(route, serveRebuildApp);
-
-// Keep legacy bookmarks on the canonical replacement workspace instead of
-// exposing the retired dashboard/profile pages as a second UI.
-const legacyWorkspaceRedirects = {
-  '/dashboard/practice': '/practice',
-  '/dashboard/mock-exams': '/exams',
-  '/dashboard/passages': '/passages',
-  '/dashboard/results': '/results',
-  '/dashboard/analytics': '/analytics',
-  '/dashboard/profile': '/profile',
-  '/dashboard/subscription': '/dashboard',
-  '/library': '/passages',
-  '/mock-exams': '/exams',
-  '/subscription': '/dashboard',
-  '/pricing': '/register',
-  '/admin/exams': '/admin/profiles',
-  '/admin/exam-profiles': '/admin/profiles',
-  '/admin/audit-logs': '/admin/audit'
-};
-for (const [legacyPath, canonicalPath] of Object.entries(legacyWorkspaceRedirects)) {
-  app.get(legacyPath, (c) => {
-    const url = new URL(c.req.url);
-    return c.redirect(canonicalPath + url.search, 302);
-  });
-}
 
 const pageAliases = {
   '/login': '/login.html',
