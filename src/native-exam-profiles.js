@@ -219,7 +219,7 @@ const CAPF_FORCE_PRESETS = Object.freeze({
   BSF: { passageFormats: ['continuous'], inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Paper-to-screen as specified in the supplied CAPF profile rules.', backspaceRule: 'disabled', backspaceStatus: 'Backspace disabled per the user-confirmed BSF setup.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
   CRPF: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Paper-to-screen as specified in the supplied CAPF profile rules.', backspaceRule: 'disabled', backspaceStatus: 'Backspace disabled in the supplied standard CRPF typing rules.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
   CISF: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Paper-to-screen as specified in the supplied CAPF profile rules.', backspaceRule: 'disabled', backspaceStatus: 'Backspace is disabled per the supplied CISF/ITBP force-specific rule.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
-  ITBP: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Paper-to-screen as specified in the supplied CAPF profile rules.', backspaceRule: 'disabled', backspaceStatus: 'Usually disabled or restricted in exam mode; confirm the admit-card instructions. Disabled is the simulator default.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
+  ITBP: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Paper-to-screen as specified in the supplied CAPF profile rules.', backspaceRule: 'disabled', backspaceStatus: 'Backspace is disabled per the supplied ITBP profile rule.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
   SSB: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Paper-to-screen as specified in the supplied CAPF profile rules.', backspaceRule: 'full', backspaceStatus: 'Backspace is allowed under the user-supplied SSB profile rule.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } },
   AR: { inputMode: 'paper-to-screen', inputModeOptions: ['paper-to-screen'], inputModeStatus: 'Paper-to-screen as specified in the supplied CAPF profile rules.', backspaceRule: 'disabled', backspaceStatus: 'Backspace is disabled per the supplied Assam Rifles HCM force-specific rule.', deleteAllowed: false, arrowKeysAllowed: false, passageKeystrokes: { EN: { min: 1750, max: 2000 }, HI: { min: 1500, max: 1750 } } }
 });
@@ -246,9 +246,9 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       errorClassificationStatus: 'one_whole_word_mistake_per_affected_word; half_mistakes_not_used',
       errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
       keyboardOptions, defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
-      fontFamilyOptions: hindi ? ['mangal'] : force === 'SSB' ? ['times-new-roman'] : ['times-new-roman', 'arial'],
+      fontFamilyOptions: hindi ? ['mangal'] : ['times-new-roman'],
       defaultFontFamily: hindi ? 'mangal' : 'times-new-roman',
-      fontFamilyLocked: hindi || force === 'SSB',
+      fontFamilyLocked: true,
       keyboardPolicy: hindi
         ? force === 'CRPF'
           ? 'Mangal font with Inscript and Remington GAIL; Kruti Dev 010 is an additional CRPF option.'
@@ -296,9 +296,9 @@ for (const language of ['EN', 'HI']) {
     keyboardOptions: hindi ? ['Mangal InScript', 'Remington GAIL'] : ['English (US)'],
     defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
     keyboardPolicy: hindi ? 'Mangal font with Inscript and Remington GAIL options.' : 'English QWERTY keyboard.',
-    fontFamilyOptions: hindi ? ['mangal'] : ['times-new-roman', 'arial'],
+    fontFamilyOptions: hindi ? ['mangal'] : ['times-new-roman'],
     defaultFontFamily: hindi ? 'mangal' : 'times-new-roman',
-    fontFamilyLocked: hindi,
+    fontFamilyLocked: true,
     inputMode: 'paper-to-screen',
     inputModeOptions: ['paper-to-screen'],
     inputModeStatus: 'Paper-to-screen under the BSF nodal-engine preset for joint CAPF HCM.',
