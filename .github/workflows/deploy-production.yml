@@ -72,6 +72,9 @@ jobs:
       - name: Run browser smoke checks across website pages
         run: node scripts/browser-smoke.mjs
 
+      - name: Run clean frontend browser regression suite
+        run: node scripts/browser-smoke-clean.mjs
+
       - name: Validate Worker entrypoint and production bindings
         run: |
           node --input-type=module <<'NODE'
