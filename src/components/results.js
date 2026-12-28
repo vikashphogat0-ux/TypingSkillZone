@@ -1,3 +1,4 @@
+import { escapeCsvCell } from './csv-safety.js';
 (() => {
 'use strict';
 const $=selector=>document.querySelector(selector);
@@ -133,8 +134,7 @@ function csv(){
   result.total_errors,result.net_wpm,result.accuracy,result.marks_obtained,result.maximum_marks,result.time_taken,
   result.qualification,result.source
  ]));
- const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
- const blob=new Blob([rows.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'});
+ const blob=new Blob(['\uFEFF'+rows.map(row=>row.map(escapeCsvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob);
  const anchor=document.createElement('a');
  anchor.href=url;anchor.download='typingskillzone-results.csv';anchor.hidden=true;
