@@ -84,7 +84,8 @@ test('all active SSC profiles disable unspecified Delete and arrow navigation by
 test('SSC typing error percentages count an untouched trailing passage tail as omitted words', () => {
   const chsl=getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
   const deo=getNativeExamProfile('SSC_CHSL_2026_DEO_EN');
-  for (const profile of [chsl,deo]) {
+  const deoGradeA=getNativeExamProfile('SSC_CHSL_2026_DEO_A_EN');
+  for (const profile of [chsl,deo,deoGradeA]) {
     const score=evaluateNativeExamTyping({
       analysis:analysis({referenceWords:100,typedWords:50,fullMistakes:0,halfMistakes:0,wordErrorCount:0,unattemptedWords:50,correctCharacters:250}),
       typedText:'x'.repeat(250),durationSeconds:profile.durationSeconds,profile
