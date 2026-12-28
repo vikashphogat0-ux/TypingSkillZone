@@ -536,9 +536,10 @@ async function startTimer(){
   const remaining=Math.max(0,testConfig.duration-state.elapsedTime);
   elements.timerValue.textContent=formatTime(remaining);
   elements.timerValue.className='timer-value'+(remaining<=60?' danger':remaining<=180?' warning':'');
-  if(remaining<=0){updateStats();finishTest();return;}
-  updateStats();
- },250);
+  if(remaining<=0){finishTest();return;}
+  // Progress and passage alignment are input-driven; the countdown only
+  // needs second-level refreshes, not repeated full passage updates.
+ },1000);
 }
 function pauseTimer(){if(state.timerInterval){clearInterval(state.timerInterval);state.timerInterval=null;}}
 function runRrbPreTestSequence(profile){

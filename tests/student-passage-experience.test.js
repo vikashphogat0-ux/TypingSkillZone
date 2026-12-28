@@ -386,3 +386,11 @@ test('passage library controller is loaded as an ES module because it imports sh
   assert.match(libraryPage, /<script type="module" src="\/src\/components\/passages\.js/);
   assert.ok(libraryController.startsWith("import { getPracticeInputPolicy }"));
 });
+
+
+test('countdown ticks do not rerun passage alignment or progress rendering', () => {
+  const timer = testEngine.match(/state\.timerInterval=setInterval\(\(\)=>\{([\s\S]*?)\},1000\);/);
+  assert.ok(timer, 'countdown should refresh at one-second intervals');
+  assert.doesNotMatch(timer[1], /updateStats\(\)|updatePassageWordStates\(\)/);
+  assert.match(testEngine, /function handleInput\(event\)[\s\S]*?renderPassage\(\);renderTyped\(\);updateStats\(\);/);
+});
