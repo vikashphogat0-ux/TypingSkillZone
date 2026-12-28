@@ -167,7 +167,7 @@ jobs:
             "/", "/login", "/register", "/dashboard", "/passages", "/exams",
             "/results", "/analytics", "/profile", "/admin/login", "/admin",
             "/admin/passages", "/admin/profiles", "/admin/students",
-            "/admin/student-profiles", "/admin/audit", "/rebuild"
+            "/admin/student-profiles", "/admin/roles", "/admin/audit", "/admin/diagnostics", "/rebuild"
           ];
           for (const page of pages) {
             const response = await fetch(base + page, { headers: { "Cache-Control": "no-cache" } });
