@@ -1,10 +1,4 @@
 import {api,getExams,getExam,readStudentToken} from "./api.js";
-import {renderLoginPage,renderRegisterPage,renderForgotPasswordPage,renderResetPasswordPage,bindAuthPage} from "./auth.js";
-import {renderDashboard,renderPassages} from "./student.js";
-import {renderTest} from "./test.js";
-import {renderResults,renderResultDetail,renderAnalytics} from "./results.js";
-import {renderProfile} from "./profile.js";
-import {renderAdmin} from "./admin.js";
 import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js";
 
 const currentPath=typeof location!=="undefined"?location.pathname:"/rebuild";
@@ -124,22 +118,22 @@ function bindExamStart(exam,profileId,passages=[]){
 async function render(){
  if(route==="/"||route===""){app.innerHTML=homePage();await loadHome();return;}
  if(['/about','/contact','/privacy','/terms','/resources','/faq'].includes(route)){renderInfoPage(route==='/faq'?'/resources':route);return;}
- if(route==="/login"||route==="/admin/login"){const admin=route==="/admin/login";app.innerHTML=renderLoginPage(admin)+footer();bindAuthPage(admin?"admin-login":"login");return;}
- if(route==="/register"){app.innerHTML=renderRegisterPage()+footer();bindAuthPage("register");return;}
- if(route==="/forgot-password"){app.innerHTML=renderForgotPasswordPage()+footer();bindAuthPage("forgot");return;}
- if(route==="/reset-password"){app.innerHTML=renderResetPasswordPage()+footer();bindAuthPage("reset");return;}
+ if(route==="/login"||route==="/admin/login"){const {renderLoginPage,bindAuthPage}=await import("./auth.js");const admin=route==="/admin/login";app.innerHTML=renderLoginPage(admin)+footer();bindAuthPage(admin?"admin-login":"login");return;}
+ if(route==="/register"){const {renderRegisterPage,bindAuthPage}=await import("./auth.js");app.innerHTML=renderRegisterPage()+footer();bindAuthPage("register");return;}
+ if(route==="/forgot-password"){const {renderForgotPasswordPage,bindAuthPage}=await import("./auth.js");app.innerHTML=renderForgotPasswordPage()+footer();bindAuthPage("forgot");return;}
+ if(route==="/reset-password"){const {renderResetPasswordPage,bindAuthPage}=await import("./auth.js");app.innerHTML=renderResetPasswordPage()+footer();bindAuthPage("reset");return;}
  if(route==="/exams"){app.innerHTML=cataloguePage();await loadCatalogue();return;}
- if(route==="/dashboard"){await renderDashboard();return;}
- if(route==="/passages"){await renderPassages();return;}
- if(route==="/results"){await renderResults();return;}
+ if(route==="/dashboard"){const {renderDashboard}=await import("./student.js");await renderDashboard();return;}
+ if(route==="/passages"){const {renderPassages}=await import("./student.js");await renderPassages();return;}
+ if(route==="/results"){const {renderResults}=await import("./results.js");await renderResults();return;}
  const resultMatch=route.match(/^\/results\/(\d+)$/);
- if(resultMatch){await renderResultDetail(Number(resultMatch[1]));return;}
- if(route==="/analytics"){await renderAnalytics();return;}
- if(route==="/profile"){await renderProfile();return;}
- if(route==="/admin"||route.startsWith("/admin/")){await renderAdmin(route);return;}
+ if(resultMatch){const {renderResultDetail}=await import("./results.js");await renderResultDetail(Number(resultMatch[1]));return;}
+ if(route==="/analytics"){const {renderAnalytics}=await import("./results.js");await renderAnalytics();return;}
+ if(route==="/profile"){const {renderProfile}=await import("./profile.js");await renderProfile();return;}
+ if(route==="/admin"||route.startsWith("/admin/")){const {renderAdmin}=await import("./admin.js");await renderAdmin(route);return;}
  if(route==="/practice"){location.replace(ROOT+"/exams");return;}
  const testMatch=route.match(/^\/test\/(\d+)\/(\d+)$/);
- if(testMatch){await renderTest(Number(testMatch[1]),Number(testMatch[2]));return;}
+ if(testMatch){const {renderTest}=await import("./test.js");await renderTest(Number(testMatch[1]),Number(testMatch[2]));return;}
  const match=route.match(/^\/exams\/([^/]+)$/);
  if(match){app.innerHTML="<div class=\"state-screen\">Loading examination profile…</div>";try{const data=await getExam(decodeURIComponent(match[1]));if(!data.exam)throw new Error("Examination profile not found.");await renderExamDetail(data.exam);}catch(e){app.innerHTML=nav("exams")+"<main class=\"container section\"><div class=\"notice\" data-kind=\"error\">"+esc(e.message)+"</div><p><a class=\"button button-outline\" href=\""+ROOT+"/exams\">Back to examinations</a></p></main>"+footer();}return;}
  app.innerHTML=nav()+"<main class=\"container section\"><div class=\"notice\">This section is not yet part of the verified replacement experience. The existing live page remains available.</div><p><a class=\"button button-outline\" href=\""+ROOT+"\">Return to new homepage</a></p></main>"+footer();
@@ -149,5 +143,4 @@ async function loadHome(){const target=document.getElementById("home-categories"
 async function loadCatalogue(){const root=document.getElementById("catalogue-categories"),search=document.getElementById("exam-search"),count=document.getElementById("exam-count"),filters=document.getElementById("family-filters"),warning=document.getElementById("catalogue-warning");try{const data=await getExams();cachedProfiles=data.exams||[];const unsupported=cachedProfiles.filter(p=>!["AIIMS","AHC","CAPF","DELHI_POLICE","SSC","RRB_NTPC","UP_POLICE"].some(prefix=>String(p.code).startsWith(prefix+"_")));const state={q:"",family:"all"};function update(){const shown=cachedProfiles.filter(p=>(!state.q||[p.name,p.code,p.language].join(" ").toLowerCase().includes(state.q))&&(state.family==="all"||String(p.code).startsWith(state.family+"_")));count.textContent=shown.length+" configured profile"+(shown.length===1?"":"s");root.innerHTML=renderCategories(shown,{base:ROOT,query:state.q,family:state.family});filters.innerHTML=renderFamilyFilters(cachedProfiles,state.family);filters.querySelectorAll("[data-family-filter]").forEach(btn=>btn.addEventListener("click",()=>{state.family=btn.dataset.familyFilter;update();}));}
  search.addEventListener("input",()=>{state.q=search.value.trim().toLowerCase();update();});update();if(unsupported.length){warning.hidden=false;warning.textContent=unsupported.length+" active record(s) are not part of the approved seven-family catalogue and are intentionally not displayed. Review them in the administrator profile reconciliation workflow.";}}
  catch(e){count.textContent="Catalogue unavailable";root.innerHTML='<div class="notice" data-kind="error">Could not load configured examinations. '+esc(e.message)+'</div>';}}
-document.addEventListener("click",event=>{const toggle=event.target.closest("[data-menu-toggle]");if(toggle){const nav=document.querySelector("[data-main-nav]");const open=!nav.classList.contains("is-open");nav.classList.toggle("is-open",open);toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Close navigation":"Open navigation");}});
-render();
+if(typeof document!=="undefined"){document.addEventListener("click",event=>{const toggle=event.target.closest("[data-menu-toggle]");if(toggle){const nav=document.querySelector("[data-main-nav]");const open=!nav.classList.contains("is-open");nav.classList.toggle("is-open",open);toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Close navigation":"Open navigation");}});render();}
