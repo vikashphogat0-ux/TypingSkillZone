@@ -316,7 +316,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     comparison.append(makeElement(
       'p',
       'analysis-unattempted-note',
-      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. ' + (inputMetrics.attemptStatus === 'insufficient-attempt' ? 'No error checking is performed because the minimum gross input was not reached.' : scoringStrategy === 'ahc_word_deduction_v1' ? 'They are counted as omitted-word deductions in this AHC marks calculation.' : isSscOmissionScoring ? 'They are counted as full omissions under this SSC typing error rule.' : isRrbScoring ? 'They are not counted as errors; the configured minimum attempted-word and net-speed gates determine qualification.' : 'They remain unattempted and are excluded from the error count.')
+      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. ' + (inputMetrics.attemptStatus === 'insufficient-attempt' ? 'No error checking is performed because the minimum gross input was not reached.' : scoringStrategy === 'ahc_word_deduction_v1' ? 'They remain unattempted and are not counted as omitted-word deductions in this AHC marks calculation.' : isSscOmissionScoring ? 'They are counted as full omissions under this SSC typing error rule.' : isRrbScoring ? 'They are not counted as errors; the configured minimum attempted-word and net-speed gates determine qualification.' : 'They remain unattempted and are excluded from the error count.')
     ));
   }
   const passageGrid = makeElement('div', 'analysis-report-comparison-grid');
@@ -340,7 +340,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     summaryCard('Half mistakes', errorCheckingPerformed ? formatCount(halfMistakes) : 'Not evaluated', 'Partial differences under this profile’s scoring rules', errorCheckingPerformed && halfMistakes ? 'warning' : 'neutral'),
     summaryCard('Character errors', errorCheckingPerformed ? formatCount(summary.characterErrors) : 'Not evaluated', 'Only within the attempted reference span'),
     summaryCard('Spacing errors', errorCheckingPerformed ? formatCount(words.spacingErrors) : 'Not evaluated', 'Spaces and paragraph separators'),
-    summaryCard('Not attempted', formatCount(words.unattemptedWords), inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'Remaining passage · counted as omitted-word deductions' : isSscOmissionScoring ? 'Remaining passage · counted as full omissions' : isRrbScoring ? 'Remaining passage · minimum-word and net-speed gates apply' : 'Remaining passage · not counted as mistakes', 'neutral')
+    summaryCard('Not attempted', formatCount(words.unattemptedWords), inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'Remaining passage · not counted as omitted-word deductions' : isSscOmissionScoring ? 'Remaining passage · counted as full omissions' : isRrbScoring ? 'Remaining passage · minimum-word and net-speed gates apply' : 'Remaining passage · not counted as mistakes', 'neutral')
   );
   root.append(cards);
 
