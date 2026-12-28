@@ -3206,9 +3206,11 @@ async function serveStaticPage(c, path, query = {}) {
   }));
   const contentType = response.headers.get('Content-Type') || '';
   if (!response.ok || !contentType.toLowerCase().includes('text/html')) return response;
+  // Leave the homepage response untouched; all other HTML pages receive the shared Home control.
+  if (path === '/' || path === '/index.html') return response;
   const html = await response.text();
   const enhancedHtml = injectReturnHomeControl(html, path);
-  if (enhancedHtml === html && path !== '/test.html') return response;
+  // The original response body has been consumed above, so always return a fresh response.
   const headers = new Headers(response.headers);
   headers.delete('Content-Length');
   headers.delete('Content-Encoding');
