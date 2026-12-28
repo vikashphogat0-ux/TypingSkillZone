@@ -483,6 +483,7 @@ test('server rejects a retype completion when pass-boundary telemetry is missing
 test('historical retype results without pass boundaries remain visible but are not falsely reconstructed', async () => {
   const db = lifecycleDb();
   db.state.session.input_metrics = JSON.stringify({ retypePasses: 1 });
+  db.state.session.typed_text = typedText;
   db.state.result = {
     id: 55, student_id: 7, examination_profile_id: 3,
     examination_code: 'DELHI_POLICE_HCM_EN', passage_id: 9, passage_number: 1,
