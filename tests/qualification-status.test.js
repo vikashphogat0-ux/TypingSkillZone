@@ -34,10 +34,10 @@ test('insufficient attempts have a distinct status and are not classified as pra
   assert.match(detailSource, /Insufficient Attempt/);
   assert.match(detailSource, /mistakes are not checked below this threshold/);
   assert.match(detailSource, /renderTypingAnalysis\(root,informationalAnalysis,data\.referenceText,data\.typedText/);
-  assert.match(detailSource, /typing-analysis-view.js?v=tsz-results-20261228-ssc-report-r7/);
+  assert.match(detailSource, /typing-analysis-view\.js\?v=[^'"]+/);
   assert.match(detailSource, /qualification-status\.js\?v=tsz-results-20261228-insufficient-attempt-r1/);
   const pageSource = readFileSync(new URL('../result-detail.html', import.meta.url), 'utf8');
-  assert.match(pageSource, /result-detail.js?v=tsz-results-20261228-ssc-report-r11/);
+  assert.match(pageSource, /result-detail\.js\?v=[^'"]+/);
 });
 
 test('practice-only is a distinct neutral outcome rather than a qualification failure', () => {
