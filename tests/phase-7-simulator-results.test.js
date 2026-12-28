@@ -24,6 +24,21 @@ test('result-time word error treatment is available after active-test feedback i
   assert.match(engine, /if\(elements\.liveWordStatus\)elements\.liveWordStatus\.hidden=false/);
   assert.match(engine, /const states=liveWordAligner\?\.getWordStates/);
 });
+test('AHC result reports display the actual per-word marks deduction and do not mislabel unattempted words', async () => {
+  const renderer = await read('src/components/typing-analysis-view.js');
+  const engine = await read('src/components/typing-test-engine.js');
+  const api = await read('src/index.js');
+  assert.match(renderer, /ahc_word_deduction_v1/);
+  assert.match(renderer, /Deduction per error/);
+  assert.match(renderer, /Total deduction/);
+  assert.match(renderer, /counted as omitted-word deductions/);
+  assert.match(renderer, /Extra words/);
+  assert.match(engine, /deductionPerError:result\.deductionPerError/);
+  assert.match(engine, /totalDeduction:result\.totalDeduction/);
+  assert.match(api, /deduction_per_error: score\.deductionPerError/);
+  assert.match(api, /total_deduction: score\.totalDeduction/);
+});
+
 test('result history table has a named keyboard-reachable scroll region', async () => {
   const html = await read('results.html');
   assert.match(html, /class="table-wrapper result-history-table-wrap" role="region" aria-label="Saved typing result history" tabindex="0"/);
