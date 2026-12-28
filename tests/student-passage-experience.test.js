@@ -117,7 +117,7 @@ test('live progress updates during typing while performance metrics remain hidde
 });
 
 test('completed attempt records keyboard metrics and links to its saved report', () => {
-  assert.match(testEngine, /inputMetrics:\{textInputEvents:state\.inputMetrics\.textInputEvents,backspacePresses:state\.inputMetrics\.backspacePresses,deletePresses:state\.inputMetrics\.deletePresses,enterPresses:state\.inputMetrics\.enterPresses,tabPresses:state\.inputMetrics\.tabPresses,retypePasses:state\.inputMetrics\.retypePasses,displayMode\}/);
+  assert.match(testEngine, /inputMetrics:\{textInputEvents:state\.inputMetrics\.textInputEvents,backspacePresses:state\.inputMetrics\.backspacePresses,deletePresses:state\.inputMetrics\.deletePresses,enterPresses:state\.inputMetrics\.enterPresses,tabPresses:state\.inputMetrics\.tabPresses,retypePasses:state\.inputMetrics\.retypePasses,completedPassLengths:state\.completedPasses\.map\(pass=>pass\.length\),displayMode\}/);
   assert.match(testEngine, /sessionId:state\.sessionId/);
   assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\)/);
   assert.match(testEngine, /savedResultId=Number\(saved\?\.result\?\.id\)/);
@@ -267,7 +267,7 @@ test('typing workspace displays the actual textarea transcript without a transpa
 test('result API accepts display mode and attempt mode metadata sent with saved sessions', () => {
   assert.match(indexSource, /displayMode: z\.enum\(\['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted'\]\)\.optional\(\)/);
   assert.match(indexSource, /attemptMode: z\.enum\(\['exam', 'mock'\]\)\.default\('exam'\)/);
-  assert.match(testEngine, /inputMetrics:\{textInputEvents:state\.inputMetrics\.textInputEvents,backspacePresses:state\.inputMetrics\.backspacePresses,deletePresses:state\.inputMetrics\.deletePresses,enterPresses:state\.inputMetrics\.enterPresses,tabPresses:state\.inputMetrics\.tabPresses,retypePasses:state\.inputMetrics\.retypePasses,displayMode\}/);
+  assert.match(testEngine, /inputMetrics:\{textInputEvents:state\.inputMetrics\.textInputEvents,backspacePresses:state\.inputMetrics\.backspacePresses,deletePresses:state\.inputMetrics\.deletePresses,enterPresses:state\.inputMetrics\.enterPresses,tabPresses:state\.inputMetrics\.tabPresses,retypePasses:state\.inputMetrics\.retypePasses,completedPassLengths:state\.completedPasses\.map\(pass=>pass\.length\),displayMode\}/);
 });
 
 test('API validation errors are surfaced as useful text instead of object coercion', () => {
