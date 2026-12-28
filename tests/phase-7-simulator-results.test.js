@@ -142,7 +142,7 @@ test('AIIMS insufficient attempts suppress error counts and show Not Evaluated i
   const server = await read('src/index.js');
   const page = await read('test.html');
   assert.match(renderer, /errorCheckingPerformed = inputMetrics\.errorCheckingPerformed !== false/);
-  assert.match(renderer, /Total scoring errors', errorCheckingPerformed \?[^:]+: 'Not checked'/);
+  assert.match(renderer, /Total scoring errors', errorCheckingPerformed \? \(errors === undefined \? '—' : formatCount\(errors\)\) : 'Not checked'/);
   assert.match(renderer, /Actual speed', netWpm === undefined \|\| netWpm === null \? 'Not evaluated'/);
   assert.match(engine, /elements\.netWpm\.textContent=insufficientAttempt\?'Not evaluated'/);
   assert.match(engine, /elements\.errors\.textContent=insufficientAttempt\?'Not checked'/);
