@@ -2,41 +2,52 @@
  * UP Police typing profiles from the supplied exam-rules reference.
  * Official recruitment rules and simulator presentation defaults are kept separate.
  */
+const UP_COMPUTER_OPERATOR_SOURCE = 'https://uppbpb.gov.in/FilesUploaded/Notice/202512151748559905acba682-54fe-468a-8b97-b950808eb6b6.pdf';
+const UP_SI_ASI_2026_SOURCE = 'https://uppbpb.gov.in/FilesUploaded/Notice/vig_17122026468041f3-100b-42af-b723-4af0beba2241.pdf';
 const profile = value => Object.freeze({
-  durationSeconds: 900,
+  durationSeconds: value.durationSeconds ?? 900,
+  durationStatus: value.durationStatus || 'Provisional 15-minute simulator timer; the current UPPRPB notice does not specify the typing duration.',
   minimumWpm: value.minimumWpm ?? value.minimumNetWpm,
-  accuracyThreshold: 85,
+  accuracyThreshold: value.accuracyThreshold ?? 85,
+  accuracyStatus: value.accuracyStatus || 'The 2026 UPPRPB notice specifies 85% accuracy; the detailed scoring procedure is pending.',
   inputMode: 'screen-to-screen',
-  inputModeStatus: 'UPPRPB split-screen interface; passage and input remain visible together.',
+  inputModeStatus: 'Screen-to-screen is the TypingSkillZone simulator interface; the current UPPRPB notice does not prescribe the display mode.',
   wordHighlightingEnabled: false,
   errorHighlightingEnabled: false,
   autoScrollEnabled: false,
-  backspaceRule: 'full',
-  backspaceAllowed: true,
-  backspaceStatus: 'Backspace is allowed in the supplied UPPRPB typing rules.',
+  backspaceRule: 'unspecified',
+  backspaceAllowed: false,
+  backspaceStatus: 'Not specified by the controlling UPPRPB notice; disabled as a simulator default.',
   deleteAllowed: false,
   arrowKeysAllowed: false,
   pasteDisabled: true,
-  editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied UP Police instructions; disabled as simulator defaults. Copy/paste is disabled.',
+  ctrlAllowed: false,
+  editingControlsStatus: 'Backspace, Delete, arrow-key and retyping rules are not specified by the controlling notice; editing is restricted only as a simulator default. Copy/paste is disabled.',
   passageFormats: Object.freeze(['normal', 'continuous', 'paragraph', 'tabbed']),
   keyboardOptions: Object.freeze(value.language === 'English' ? ['English (US)'] : []),
   keyboardLockedAtStart: true,
   languageChoiceLocked: true,
   retypeAllowed: false,
+  retypeStatus: 'Retyping is not specified by the controlling notice; disabled as a simulator default.',
+  targetWords: null,
+  targetWordsStatus: 'No passage word target is specified by the current UPPRPB notice.',
+  practiceOnly: true,
+  qualificationStatus: 'Practice only: the current notice confirms speed and accuracy but leaves detailed typing procedure to a separate board instruction.',
+  scoringStatus: 'Provisional exact-word accuracy diagnostic only; not an official result until the detailed typing procedure is published.',
   ...value
 });
 
 export const UP_POLICE_TYPING_PROFILES = Object.freeze({
   UP_POLICE_COMPUTER_OPERATOR_EN: profile({
     code: 'UP_POLICE_COMPUTER_OPERATOR_EN',
-    scoringStrategy: 'up_police_computer_operator_v1',
+    scoringStrategy: 'up_police_full_half_v1',
     group: 'UP Police',
     posts: ['Computer Operator Grade A'],
     language: 'English',
     minimumNetWpm: 30,
     targetWords: 500,
-    keyboardPolicy: 'English QWERTY; simulator default',
-    sourceStatus: 'UPPRPB Computer Operator Grade-A 2025/2026 notice: 30/25 WPM, 15 minutes, 85% accuracy, Hindi Unicode Inscript; detailed full/half mistake weighting is not specified'
+    keyboardOptions: ['Unicode Inscript'],\n    defaultKeyboard: 'Unicode Inscript',\n    keyboardPolicy: 'Unicode Inscript as supplied for the Computer Operator simulator profile',
+    sourceStatus: 'UPPRPB Computer Operator Grade-A typing procedure published 15 December 2025: English 30 WPM/500 words and Hindi 25 WPM/400 words, 15 minutes each, 85% accuracy, full/half mistake categories, and Hindi Unicode Inscript. Backspace/retype controls are not specified.',\n    sourceUrl: UP_COMPUTER_OPERATOR_SOURCE,\n    durationStatus: 'Official procedure: 15 minutes for each language test.',\n    accuracyStatus: 'Official procedure: 85% accuracy.',\n    targetWordsStatus: 'Official approximate passage size: 500 English words / 400 Hindi words.',\n    practiceOnly: false,\n    qualificationStatus: 'Official qualifying test; full and half mistake categories are applied.',\n    scoringStatus: 'Official UPPRPB full/half mistake classification and 85% accuracy gate.',\n    interTestIntervalMinutes: 10,\n    interTestIntervalStatus: 'User-supplied rule: keep a 10-minute interval between the English and Hindi tests.'
   }),
   UP_POLICE_COMPUTER_OPERATOR_HI: profile({
     code: 'UP_POLICE_COMPUTER_OPERATOR_HI',
@@ -49,70 +60,70 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
     keyboardOptions: ['Unicode Inscript'],
     defaultKeyboard: 'Unicode Inscript',
     keyboardPolicy: 'Unicode Inscript keyboard; use Unicode Hindi text',
-    sourceStatus: 'UPPRPB Computer Operator Grade-A 2025/2026 notice: 30/25 WPM, 15 minutes, 85% accuracy, Hindi Unicode Inscript; detailed full/half mistake weighting is not specified'
+    sourceStatus: 'UPPRPB Computer Operator Grade-A typing procedure published 15 December 2025: English 30 WPM/500 words and Hindi 25 WPM/400 words, 15 minutes each, 85% accuracy, full/half mistake categories, and Hindi Unicode Inscript. Backspace/retype controls are not specified.'
   }),
   UP_POLICE_SI_CONFIDENTIAL_EN: profile({
     code: 'UP_POLICE_SI_CONFIDENTIAL_EN',
-    scoringStrategy: 'up_police_full_half_v1',
+    scoringStrategy: 'up_police_provisional_word_accuracy_v1',
     group: 'UP Police',
     posts: ['Sub Inspector (Confidential)'],
     language: 'English',
     minimumNetWpm: 30,
-    targetWords: 500,
+    targetWords: null,
     keyboardPolicy: 'English QWERTY; simulator default',
-    separateAssessment: { type: 'Hindi shorthand', minimumWpm: 80, includedInTypingScore: false },
-    sourceStatus: 'user_supplied_rules; UPPRPB 2026 SI/ASI notice reference'
+    separateAssessment: { type: 'Hindi shorthand', minimumWpm: 80, includedInTypingScore: false, sequence: 'after typing test' },\n    finalSelectionBasis: 'Written examination marks determine final selection; typing and shorthand are qualifying.'
+    sourceStatus: 'UPPRPB 2026 SI/ASI notice confirms the post-specific typing speed and 85% accuracy; detailed duration, passage length, error classification and editing controls are to be prescribed separately by the Board.',\n    sourceUrl: UP_SI_ASI_2026_SOURCE,\n    durationStatus: 'Provisional 15-minute simulator timer; the 2026 notice does not specify duration.',\n    targetWordsStatus: 'Not specified in the current 2026 notice; no passage word-count gate is applied.',\n    accuracyStatus: '85% accuracy is specified; the detailed error-counting method is pending.',\n    practiceOnly: true,\n    qualificationStatus: 'Practice only until UPPRPB publishes the detailed typing-test procedure.',\n    scoringStatus: 'Provisional exact-word diagnostic only; full/half mistake weighting is not specified for this recruitment cycle.'
   }),
   UP_POLICE_SI_CONFIDENTIAL_HI: profile({
     code: 'UP_POLICE_SI_CONFIDENTIAL_HI',
-    scoringStrategy: 'up_police_full_half_v1',
+    scoringStrategy: 'up_police_provisional_word_accuracy_v1',
     group: 'UP Police',
     posts: ['Sub Inspector (Confidential)'],
     language: 'Hindi',
     minimumNetWpm: 25,
-    targetWords: 400,
+    targetWords: null,
     keyboardOptions: ['Unicode Inscript'],
     defaultKeyboard: 'Unicode Inscript',
     keyboardPolicy: 'Unicode Inscript keyboard; use Unicode Hindi text',
-    separateAssessment: { type: 'Hindi shorthand', minimumWpm: 80, includedInTypingScore: false },
-    sourceStatus: 'user_supplied_rules; UPPRPB 2026 SI/ASI notice reference'
+    separateAssessment: { type: 'Hindi shorthand', minimumWpm: 80, includedInTypingScore: false, sequence: 'after typing test' },\n    finalSelectionBasis: 'Written examination marks determine final selection; typing and shorthand are qualifying.'
+    sourceStatus: 'UPPRPB 2026 SI/ASI notice confirms the post-specific typing speed and 85% accuracy; detailed duration, passage length, error classification and editing controls are to be prescribed separately by the Board.',\n    sourceUrl: UP_SI_ASI_2026_SOURCE,\n    durationStatus: 'Provisional 15-minute simulator timer; the 2026 notice does not specify duration.',\n    targetWordsStatus: 'Not specified in the current 2026 notice; no passage word-count gate is applied.',\n    accuracyStatus: '85% accuracy is specified; the detailed error-counting method is pending.',\n    practiceOnly: true,\n    qualificationStatus: 'Practice only until UPPRPB publishes the detailed typing-test procedure.',\n    scoringStatus: 'Provisional exact-word diagnostic only; full/half mistake weighting is not specified for this recruitment cycle.'
   }),
   UP_POLICE_ASI_CLERK_EN: profile({
     code: 'UP_POLICE_ASI_CLERK_EN',
-    scoringStrategy: 'up_police_full_half_v1',
+    scoringStrategy: 'up_police_provisional_word_accuracy_v1',
     group: 'UP Police',
     posts: ['Assistant Sub Inspector (Clerk)'],
     language: 'English',
     minimumNetWpm: 30,
-    targetWords: 500,
+    targetWords: null,
     keyboardPolicy: 'English QWERTY; simulator default',
-    sourceStatus: 'user_supplied_rules; UPPRPB 2026 SI/ASI notice reference'
+    sourceStatus: 'UPPRPB 2026 SI/ASI notice confirms the post-specific typing speed and 85% accuracy; detailed duration, passage length, error classification and editing controls are to be prescribed separately by the Board.',\n    sourceUrl: UP_SI_ASI_2026_SOURCE,\n    durationStatus: 'Provisional 15-minute simulator timer; the 2026 notice does not specify duration.',\n    targetWordsStatus: 'Not specified in the current 2026 notice; no passage word-count gate is applied.',\n    accuracyStatus: '85% accuracy is specified; the detailed error-counting method is pending.',\n    practiceOnly: true,\n    qualificationStatus: 'Practice only until UPPRPB publishes the detailed typing-test procedure.',\n    scoringStatus: 'Provisional exact-word diagnostic only; full/half mistake weighting is not specified for this recruitment cycle.'
   }),
   UP_POLICE_ASI_CLERK_HI: profile({
     code: 'UP_POLICE_ASI_CLERK_HI',
-    scoringStrategy: 'up_police_full_half_v1',
+    scoringStrategy: 'up_police_provisional_word_accuracy_v1',
     group: 'UP Police',
     posts: ['Assistant Sub Inspector (Clerk)'],
     language: 'Hindi',
     minimumNetWpm: 25,
-    targetWords: 400,
+    targetWords: null,
     keyboardOptions: ['Unicode Inscript'],
     defaultKeyboard: 'Unicode Inscript',
     keyboardPolicy: 'Unicode Inscript keyboard; use Unicode Hindi text',
-    sourceStatus: 'user_supplied_rules; UPPRPB 2026 SI/ASI notice reference'
+    sourceStatus: 'UPPRPB 2026 SI/ASI notice confirms the post-specific typing speed and 85% accuracy; detailed duration, passage length, error classification and editing controls are to be prescribed separately by the Board.',\n    sourceUrl: UP_SI_ASI_2026_SOURCE,\n    durationStatus: 'Provisional 15-minute simulator timer; the 2026 notice does not specify duration.',\n    targetWordsStatus: 'Not specified in the current 2026 notice; no passage word-count gate is applied.',\n    accuracyStatus: '85% accuracy is specified; the detailed error-counting method is pending.',\n    practiceOnly: true,\n    qualificationStatus: 'Practice only until UPPRPB publishes the detailed typing-test procedure.',\n    scoringStatus: 'Provisional exact-word diagnostic only; full/half mistake weighting is not specified for this recruitment cycle.'
   }),
   UP_POLICE_ASI_ACCOUNTANT_HI: profile({
     code: 'UP_POLICE_ASI_ACCOUNTANT_HI',
-    scoringStrategy: 'up_police_full_half_v1',
+    scoringStrategy: 'up_police_provisional_word_accuracy_v1',
     group: 'UP Police',
     posts: ['Assistant Sub Inspector (Accounts)'],
     language: 'Hindi',
     minimumNetWpm: 15,
-    targetWords: 250,
+    targetWords: null,
     keyboardOptions: ['Unicode Inscript'],
     defaultKeyboard: 'Unicode Inscript',
     keyboardPolicy: 'Unicode Inscript keyboard; use Unicode Hindi text',
-    sourceStatus: 'user_supplied_rules; UPPRPB 2026 SI/ASI notice reference'
+    sourceStatus: 'UPPRPB 2026 SI/ASI notice confirms the post-specific typing speed and 85% accuracy; detailed duration, passage length, error classification and editing controls are to be prescribed separately by the Board.',\n    sourceUrl: UP_SI_ASI_2026_SOURCE,\n    durationStatus: 'Provisional 15-minute simulator timer; the 2026 notice does not specify duration.',\n    targetWordsStatus: 'Not specified in the current 2026 notice; no passage word-count gate is applied.',\n    accuracyStatus: '85% accuracy is specified; the detailed error-counting method is pending.',\n    practiceOnly: true,\n    qualificationStatus: 'Practice only until UPPRPB publishes the detailed typing-test procedure.',\n    scoringStatus: 'Provisional exact-word diagnostic only; full/half mistake weighting is not specified for this recruitment cycle.'
   })
 });
 
@@ -137,7 +148,7 @@ export function getUpPoliceTypingProfile(examOrCode) {
     ? exam.up_police_typing_config
     : readConfig(stored.up_police_typing_config);
   const minimumWpm = Number(override.minimumWpm ?? override.minimumNetWpm ?? base.minimumWpm ?? base.minimumNetWpm) || 0;
-  return { ...base, ...override, minimumWpm, minimumNetWpm: minimumWpm,
+  return { ...base, ...override, minimumWpm, minimumNetWpm: minimumWpm, scoringStrategy: base.scoringStrategy, practiceOnly: base.practiceOnly === true, qualificationStatus: base.qualificationStatus, sourceStatus: base.sourceStatus, sourceUrl: base.sourceUrl, durationStatus: base.durationStatus, targetWordsStatus: base.targetWordsStatus, accuracyStatus: base.accuracyStatus, scoringStatus: base.scoringStatus, interTestIntervalMinutes: base.interTestIntervalMinutes, interTestIntervalStatus: base.interTestIntervalStatus,
     code: base.code, group: base.group, posts: base.posts, language: base.language,
     sourceStatus: base.sourceStatus,
     keyboardOptions: Array.isArray(override.keyboardOptions ?? base.keyboardOptions)
@@ -186,7 +197,7 @@ export function evaluateUpPoliceTyping({ analysis, durationSeconds, profile }) {
   const accuracy = referenceWords ? Number((correctWords / referenceWords * 100).toFixed(2)) : 0;
   const speedGateMet = grossWPM >= minimumWPM;
   const accuracyGateMet = accuracy >= minimumAccuracy;
-  const qualified = speedGateMet && accuracyGateMet;
+  const qualified = speedGateMet && accuracyGateMet && profile.practiceOnly !== true && !profile.separateAssessment;
   const extraWords = Math.max(0, Number(analysis.wordStats?.extraWords) || 0);
   const omittedWords = Math.max(0, Number(analysis.wordStats?.omissions) || 0) +
     Math.max(0, Number(analysis.wordStats?.unattemptedWords) || 0);
@@ -217,6 +228,6 @@ export function evaluateUpPoliceTyping({ analysis, durationSeconds, profile }) {
       speed: { required: minimumWPM, achieved: grossWPM, met: speedGateMet },
       accuracy: { required: minimumAccuracy, achieved: accuracy, met: accuracyGateMet }
     },
-    practiceOnly: Boolean(profile.separateAssessment)
+    practiceOnly: profile.practiceOnly === true || Boolean(profile.separateAssessment),\n    qualificationStatus: profile.qualificationStatus || null,\n    durationStatus: profile.durationStatus || null,\n    targetWords: profile.targetWords ?? null,\n    targetWordsStatus: profile.targetWordsStatus || null,\n    accuracyStatus: profile.accuracyStatus || null,\n    scoringStatus: profile.scoringStatus || null,\n    interTestIntervalMinutes: profile.interTestIntervalMinutes ?? null
   };
 }
