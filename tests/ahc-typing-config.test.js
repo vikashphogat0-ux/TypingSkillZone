@@ -83,7 +83,7 @@ test('AHC RO/ARO and Computer Assistant presentation resolve their separate 50-m
   for(const code of ['AHC_RO_ARO_EN','AHC_COMPUTER_ASSISTANT_EN']){
     const rows=getEvaluationPresentation({code});
     assert.ok(rows.some(([label,value])=>label==='Maximum marks'&&value==='50'));
-    assert.ok(rows.some(([label,value])=>label==='Minimum qualifying marks'&&value==='25'));
+    assert.ok(rows.some(([label,value])=>label==='Minimum marks'&&value==='25'));
     assert.ok(rows.some(([label,value])=>label==='Minimum net speed'&&value==='25 WPM'));
   }
 });
