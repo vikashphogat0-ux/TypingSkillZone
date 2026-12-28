@@ -659,7 +659,7 @@ function renderFinishedResult(result,analysis,scoringReference,scoringTranscript
  renderTypingAnalysis($('result-analysis'),analysis,scoringReference,scoringTranscript,{
   ...state.inputMetrics,
   displayMode,attemptMode:mode,
-  typedKeystrokes:units(scoringTranscript).length,
+  typedKeystrokes:countKeystrokes(scoringTranscript),
   typedWords:analysis.wordStats.typedWords,
   correctWords:result.correctWords??analysis.wordStats.exactWords,
   incorrectWords:analysis.summary.wordErrorCount,
