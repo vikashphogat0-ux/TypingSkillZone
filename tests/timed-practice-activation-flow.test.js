@@ -29,6 +29,17 @@ test('student passage discovery and timed-session creation share the same eligib
   assert.match(api, /Any published passage belonging to this active examination is eligible/);
 });
 
+test('UP Police Computer Operator enforces the configured 10-minute cross-language interval', async () => {
+  const api = await read('src/index.js');
+  const profiles = await read('src/up-police-typing-config.js');
+  assert.match(profiles,/interTestIntervalMinutes: 10/);
+  assert.match(api,/UP_POLICE_COMPUTER_OPERATOR_EN/);
+  assert.match(api,/UP_POLICE_COMPUTER_OPERATOR_HI/);
+  assert.match(api,/UP_POLICE_INTER_TEST_INTERVAL/);
+  assert.match(api,/seconds_since_completion/);
+  assert.match(api,/inter_test_interval_minutes: intervalMinutes/);
+});
+
 test('passage library shows specific reasons when published passages are not eligible', async () => {
   const page = await read('src/components/passages.js');
   assert.match(page, /draft passage\(s\) need publication/);
