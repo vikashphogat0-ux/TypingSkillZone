@@ -7,9 +7,10 @@ import {renderProfile} from "./profile.js";
 import {renderAdmin} from "./admin.js";
 import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js";
 
-const ROOT=location.pathname.startsWith("/rebuild")?"/rebuild":"";
-const app=document.getElementById("app");
-const path=location.pathname.replace(/\/$/,"")||ROOT||"/";
+const currentPath=typeof location!=="undefined"?location.pathname:"/rebuild";
+const ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
+const app=typeof document!=="undefined"?document.getElementById("app"):null;
+const path=currentPath.replace(/\/$/,"")||ROOT||"/";
 const route=ROOT&&(path===ROOT||path.startsWith(ROOT+"/"))?path.slice(ROOT.length)||"/":path;
 const esc=escapeHtml;
 const nav=(active="")=>`<header class="site-header"><div class="container header-inner">
