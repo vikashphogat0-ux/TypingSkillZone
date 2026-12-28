@@ -53,7 +53,7 @@ test('final simulator metrics are reconciled to the server-authoritative score b
   assert.match(engine, /const completed=await api\('\/api\/practice\/sessions\/'\+state\.sessionId/);
   assert.match(engine, /state\.authoritativeScore=completed\?\.score\|\|null/);
   assert.match(engine, /if\(state\.authoritativeScore\)renderFinishedResult\(state\.authoritativeScore/);
-  assert.match(engine, /typedKeystrokes:units\(scoringTranscript\)\.length/);
+  assert.match(engine, /typedKeystrokes:countKeystrokes\(scoringTranscript\)/);
   assert.doesNotMatch(engine, /minimumNetWPM:result\.minimumNetWPM\?\?null,deductionPerError:testConfig\.delhiPoliceHcm/);
 });
 
