@@ -113,7 +113,8 @@ const profileUpdateSchema = z.object({
   gender: z.enum(['male', 'female', 'other', 'prefer-not']).nullable().optional(),
   state: z.string().trim().max(100).nullable().optional(),
   district: z.string().trim().max(100).nullable().optional(),
-  address: z.string().trim().max(500).nullable().optional()
+  address: z.string().trim().max(500).nullable().optional(),
+  candidateCategory: z.enum(['UR', 'EWS', 'OBC', 'SC', 'ST', 'ESM', 'OH', 'HH', 'VH', 'PWD-OTHERS']).nullable().optional()
 }).strict().refine((data) => Object.keys(data).length > 0, {
   message: 'At least one profile field must be supplied.'
 });
@@ -1086,7 +1087,7 @@ app.get('/api/user/profile', async (c) => {
   const db = c.get('db');
   const userId = c.get('user').userId;
   const user = await db.prepare(
-    'SELECT id, name, email, mobile, date_of_birth, gender, state, district, address, role, status, created_at FROM users WHERE id = ?'
+    'SELECT id, name, email, mobile, date_of_birth, gender, state, district, address, candidate_category, role, status, created_at FROM users WHERE id = ?'
   ).bind(userId).first();
   const profile = await db.prepare(
     'SELECT * FROM student_profiles WHERE user_id = ? ORDER BY created_at DESC LIMIT 1'
@@ -1123,7 +1124,8 @@ app.put('/api/user/profile', zValidator('json', profileUpdateSchema), async (c) 
     gender: 'gender',
     state: 'state',
     district: 'district',
-    address: 'address'
+    address: 'address',
+    candidateCategory: 'candidate_category'
   };
   const assignments = [];
   const values = [];
@@ -2290,7 +2292,7 @@ app.get('/api/practice/passages/:passageId', async (c) => {
   const passageId = Number(c.req.param('passageId'));
   const profileId = Number(c.req.query('profileId'));
   if (!Number.isSafeInteger(passageId) || passageId <= 0 || !Number.isSafeInteger(profileId) || profileId <= 0) return c.json({ error: 'Invalid passage or examination profile.' }, 400);
-  const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, p.formatter_config, p.character_count, p.paragraph_count, sp.id AS profile_id, sp.plan AS profile_plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, e.code AS exam_code, e.language AS exam_language, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode, e.profile_configuration FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
+  const result = await c.get('db').prepare("SELECT p.id, p.exam_id, p.passage_number, p.title, p.content, p.language, p.format, p.difficulty, p.word_count, p.status, p.formatter_config, p.character_count, p.paragraph_count, sp.id AS profile_id, sp.plan AS profile_plan, sp.language AS profile_language, sp.keyboard AS profile_keyboard, u.candidate_category, e.code AS exam_code, e.language AS exam_language, e.name AS exam_name, e.duration_minutes, e.passing_wpm, e.passing_accuracy, e.evaluation_mode, e.error_penalty, e.max_errors, e.backspace_allowed, e.delete_allowed, e.arrow_keys_allowed, e.paste_disabled, e.show_errors_live, e.passage_format AS exam_passage_format, e.input_mode, e.profile_configuration FROM passages p JOIN student_profiles sp ON sp.exam_id = p.exam_id JOIN users u ON u.id = sp.user_id JOIN examinations e ON e.id = sp.exam_id WHERE p.id = ? AND sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND p.status = 'published' AND e.status = 'active'").bind(passageId, profileId, c.get('user').userId).first();
   if (!result) return c.json({ error: 'Passage not found for the selected examination profile.' }, 404);
   // Published passages remain accessible regardless of legacy assignment or
   // passage-validation metadata; the timed evaluator enforces profile rules.
@@ -2456,7 +2458,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
   const data = c.req.valid('json');
 
   const profile = await db.prepare(
-    "SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code, e.name AS exam_name, e.language AS exam_language, e.input_mode, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
+    "SELECT sp.id, sp.exam_id, sp.plan, e.code AS exam_code, e.name AS exam_name, e.language AS exam_language, e.input_mode, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, u.candidate_category FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id JOIN users u ON u.id = sp.user_id WHERE sp.id = ? AND sp.user_id = ? AND sp.status = 'active' AND e.status = 'active'"
   ).bind(data.examProfileId, userId).first();
   if (!profile || !isApprovedExamProfileCode(profile.exam_code)) return c.json({ error: 'Active approved examination profile not found.' }, 404);
 
@@ -2482,7 +2484,8 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
     error_penalty: profile.error_penalty ?? 1,
     max_errors: profile.max_errors ?? null,
     passing_wpm: profile.passing_wpm ?? 0,
-    passing_accuracy: profile.passing_accuracy ?? 0
+    passing_accuracy: profile.passing_accuracy ?? 0,
+    candidate_category: profile.candidate_category || null
   };
   // Store the exact passage and examination rules selected for this attempt.
   // The SELECT captures passage text atomically with session creation.
@@ -3015,7 +3018,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     : upPoliceProfile
     ? evaluateUpPoliceTyping({ analysis, durationSeconds: upPoliceProfile.durationSeconds, profile: upPoliceProfile })
     : nativeExamProfile
-    ? evaluateNativeExamTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || nativeExamProfile.durationSeconds, profile: nativeExamProfile, candidateCategory: record.candidate_category || record.category || 'UR', fullPassageCompleted })
+    ? evaluateNativeExamTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || nativeExamProfile.durationSeconds, profile: nativeExamProfile, candidateCategory: record.candidate_category || record.category || null, fullPassageCompleted })
     : evaluateTyping({
         expectedText: source,
         typedText: transcript,
