@@ -187,3 +187,24 @@ test('UP Police unpublished SI and ASI settings cannot be upgraded into official
 });
 
 test('UP Police administrator overrides cannot replace profile identity or source provenance',()=>{const base=UP_POLICE_TYPING_PROFILES.UP_POLICE_COMPUTER_OPERATOR_EN;const p=getUpPoliceTypingProfile({code:base.code,profile_configuration:{up_police_typing_config:{code:'FAKE',group:'Fake',posts:['Fake'],language:'Hindi',durationSeconds:1,accuracyThreshold:0,minimumNetWpm:0,targetWords:1,sourceStatus:'fabricated'}}});for(const k of ['code','group','posts','language','sourceStatus'])assert.deepEqual(p[k],base[k]);assert.equal(p.durationSeconds,1);assert.equal(p.accuracyThreshold,0);assert.equal(p.minimumNetWpm,0);assert.equal(p.minimumWpm,0);assert.equal(p.targetWords,500);assert.equal(p.scoringStrategy,'up_police_full_half_v1');assert.equal(p.practiceOnly,false);});
+
+test('UP Police counts capitalization and punctuation together as two half mistakes', () => {
+  const profile = getUpPoliceTypingProfile('UP_POLICE_COMPUTER_OPERATOR_EN');
+  const score = evaluateUpPoliceTyping({
+    profile,
+    durationSeconds: 900,
+    analysis: {
+      summary: { fullMistakes: 0, halfMistakes: 1 },
+      wordStats: {
+        referenceWords: 100, typedWords: 100, exactWords: 99,
+        spellingErrors: 0, unattemptedWords: 0
+      },
+      rows: [{ status: 'partial', errorType: 'case-and-punctuation', spacingError: null }]
+    }
+  });
+  assert.equal(score.fullMistakes, 0);
+  assert.equal(score.halfMistakes, 2);
+  assert.equal(score.totalMistakes, 1);
+  assert.equal(score.accuracy, 99);
+});
+
