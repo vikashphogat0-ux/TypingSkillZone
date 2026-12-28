@@ -233,3 +233,4 @@ The timed-test completion/recovery contract and the clean student result-return 
 ### Remaining release gate
 The audited source changes are ready for the explicit production promotion. The next release commit will trigger the full deployment workflow; deployment is not considered complete until that workflow succeeds and the live domain, D1 health, all 41 profile counts, frontend routes and private-asset blocking checks pass.
 
+Production promotion initiated from this audited main revision. The deployment workflow must pass its full release gate and post-deploy live verification before the release is marked complete.
