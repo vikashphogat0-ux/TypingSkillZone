@@ -71,3 +71,16 @@ test('spacing diagnostics render actual tabs, carriage returns and line feeds vi
   assert.ok(helper.includes(String.raw`replace(/\r/g,"␍")`));
   assert.ok(helper.includes(String.raw`replace(/\n/g,"↵")`));
 });
+test('server result payload preserves AHC deduction, speed and marks qualification metadata', async () => {
+  const api = await read('src/index.js');
+  assert.match(api, /deduction_per_error: score\.deductionPerError/);
+  assert.match(api, /total_deduction: score\.errorCheckingPerformed === false \? null : score\.totalDeduction/);
+  assert.match(api, /error_allowance_percentage: score\.errorAllowancePercentage/);
+  assert.match(api, /minimumNetKeystrokesPerHour: score\.minimumNetKeystrokesPerHour/);
+  assert.match(api, /minimumAccuracy: score\.minimumAccuracy/);
+  assert.match(api, /fullPassageCompleted: score\.fullPassageCompleted/);
+  assert.match(api, /full_mistakes: score\.errorCheckingPerformed === false \? null : score\.fullMistakes/);
+  assert.match(api, /omitted_words: score\.errorCheckingPerformed === false \? null : score\.omittedWords/);
+  assert.match(api, /half_mistakes: score\.errorCheckingPerformed === false \? null : score\.halfMistakes/);
+  assert.match(api, /total_mistakes: score\.errorCheckingPerformed === false \? null : score\.totalMistakes/);
+});
