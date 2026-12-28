@@ -3,6 +3,7 @@ import {renderLoginPage,renderRegisterPage,bindAuthPage} from "./auth.js";
 import {renderDashboard,renderPassages} from "./student.js";
 import {renderTest} from "./test.js";
 import {renderResults,renderResultDetail,renderAnalytics} from "./results.js";
+import {renderProfile} from "./profile.js";
 import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js";
 
 const ROOT="/rebuild";
@@ -83,6 +84,7 @@ async function render(){
  if(route==="/passages"){await renderPassages();return;}
  if(route==="/results"){await renderResults();return;}
  if(route==="/analytics"){await renderAnalytics();return;}
+ if(route==="/profile"){await renderProfile();return;}
  const resultMatch=route.match(/^\/results\/(\d+)$/);
  if(resultMatch){await renderResultDetail(Number(resultMatch[1]));return;}
  const testMatch=route.match(/^\/test\/(\d+)\/(\d+)$/);
