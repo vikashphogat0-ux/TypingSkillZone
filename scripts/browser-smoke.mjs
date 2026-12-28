@@ -273,11 +273,15 @@ try {
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ profiles: [{ id: 31, exam_id: 41, language: 'English', progress: 20 }] })
   }));
+  await studentDashboard.route('**/api/student/dashboard-summary', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ success: true, summary: { totalTests: 1, practiceSeconds: 120, averageNetWpm: 42, bestNetWpm: 42, averageAccuracy: 96 } })
+  }));
   const studentResultRequests = [];
   studentDashboard.on('request', request => { if (new URL(request.url()).pathname === '/api/results') studentResultRequests.push(request.url()); });
   await studentDashboard.route(/\/api\/results(?:\?.*)?$/, route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, historical_integrity: 'verified', created_at: new Date().toISOString() }], hasMore: false })
+    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, full_mistakes: 2, half_mistakes: 1, wrong_words: 2, omitted_words: 1, historical_integrity: 'verified', created_at: new Date().toISOString() }], hasMore: false })
   }));
   await studentDashboard.route('**/api/exams', route => route.fulfill({
     status: 200, contentType: 'application/json',
@@ -301,7 +305,31 @@ try {
   if (studentState.welcome !== 'Smoke') failures.push(`dashboard.html: authenticated student greeting mismatch (${studentState.welcome})`);
   if (!studentState.profile?.includes('Browser Smoke Examination')) failures.push('dashboard.html: authenticated examination profile did not render');
   if (!studentState.activity?.includes('42 WPM')) failures.push('dashboard.html: recent activity did not render mocked result');
-  if (studentErrors.length) failures.push(`dashboard.html: authenticated workflow JavaScript errors: ${studentErrors.join(' | ')}`);
+  const dashboardVisualState = await studentDashboard.evaluate(() => ({
+    icons: document.querySelectorAll('#stats-grid .stat-icon svg').length,
+    progressRing: getComputedStyle(document.querySelector('.profile-progress-circle')).backgroundImage,
+    mistakeLegend: document.querySelector('#error-legend')?.textContent,
+    activityDate: document.querySelector('.activity-time')?.textContent
+  }));
+  if (dashboardVisualState.icons !== 6) failures.push('dashboard.html: stat cards are missing their SVG icons');
+  if (!dashboardVisualState.progressRing.includes('conic-gradient')) failures.push('dashboard.html: examination progress ring is not rendered');
+  if (!dashboardVisualState.mistakeLegend?.includes('Full mistakes')) failures.push('dashboard.html: available mistake categories did not render');
+  if (dashboardVisualState.activityDate === 'Invalid Date') failures.push('dashboard.html: activity date rendered as Invalid Date');
+  await studentDashboard.locator('#dashboard-search').fill('no matching dashboard item');
+  await studentDashboard.waitForFunction(() => document.querySelector('#dashboard-search-status')?.textContent.includes('No matching'));
+  if (await studentDashboard.locator('#profiles-grid .profile-card:visible').count()) failures.push('dashboard.html: dashboard search did not filter non-matching profiles');
+  await studentDashboard.locator('#dashboard-search').fill('Browser Smoke Examination');
+  if (await studentDashboard.locator('#profiles-grid .profile-card:visible').count() !== 1) failures.push('dashboard.html: dashboard search did not restore a matching profile');
+  await studentDashboard.locator('#chart-period').selectOption('week');
+  await studentDashboard.setViewportSize({ width: 390, height: 844 });
+  await studentDashboard.locator('#dashboard-search-mobile').fill('no match');
+  await studentDashboard.waitForFunction(() => document.querySelector('#dashboard-mobile-search-status')?.textContent.includes('No matching'));
+  await studentDashboard.locator('#mobile-menu-btn').click();
+  if (await studentDashboard.locator('#sidebar').getAttribute('aria-hidden') !== 'false') failures.push('dashboard.html: mobile navigation did not become accessible when opened');
+  await studentDashboard.keyboard.press('Escape');
+  if (await studentDashboard.locator('#sidebar').getAttribute('aria-hidden') !== 'true') failures.push('dashboard.html: mobile navigation did not close on Escape');
+  await studentDashboard.setViewportSize({ width: 1280, height: 800 });
+\n  if (studentErrors.length) failures.push(`dashboard.html: authenticated workflow JavaScript errors: ${studentErrors.join(' | ')}`);
   await studentDashboard.close();
 
   // Saved dashboard results must remain visible when only the public exam catalogue fails.
@@ -315,9 +343,13 @@ try {
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ profiles: [{ id: 31, exam_id: 41, exam_code: 'SMOKE', exam_name: 'Stored Examination Name', language: 'English', progress: 20 }] })
   }));
+  await catalogueOutageDashboard.route('**/api/student/dashboard-summary', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ success: true, summary: { totalTests: 1, practiceSeconds: 120, averageNetWpm: 42, bestNetWpm: 42, averageAccuracy: 96 } })
+  }));
   await catalogueOutageDashboard.route(/\/api\/results(?:\?.*)?$/, route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', exam_name: 'Stored Examination Name', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, historical_integrity: 'verified', created_at: new Date().toISOString() }], hasMore: false })
+    body: JSON.stringify({ results: [{ id: 51, examination_profile_id: 31, examination_code: 'SMOKE', exam_name: 'Stored Examination Name', passage_number: 1, net_wpm: 42, accuracy: 96, time_taken: 120, full_mistakes: 2, half_mistakes: 1, wrong_words: 2, omitted_words: 1, historical_integrity: 'verified', created_at: new Date().toISOString() }], hasMore: false })
   }));
   await catalogueOutageDashboard.route('**/api/exams*', route => route.fulfill({
     status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Catalogue temporarily unavailable' })

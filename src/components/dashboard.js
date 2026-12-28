@@ -559,19 +559,8 @@
     location.assign('/login');
   }));
 
-  const dashboardSearch = $('.topbar-search input');
-  if (dashboardSearch) {
-    dashboardSearch.placeholder = 'Filter profiles and recent activity';
-    dashboardSearch.setAttribute('aria-label', 'Filter examination profiles and recent activity');
-    dashboardSearch.setAttribute('autocomplete', 'off');
-    let searchStatus = $('#dashboard-search-status');
-    if (!searchStatus) {
-      searchStatus = document.createElement('span');
-      searchStatus.id = 'dashboard-search-status';
-      searchStatus.className = 'sr-only';
-      searchStatus.setAttribute('aria-live', 'polite');
-      dashboardSearch.parentElement?.appendChild(searchStatus);
-    }
+  const dashboardSearches = [...document.querySelectorAll('.topbar-search input, #dashboard-search-mobile')];
+  dashboardSearches.forEach(dashboardSearch => {
     dashboardSearch.addEventListener('input', () => {
       const query = dashboardSearch.value.trim().toLocaleLowerCase();
       const items = [...document.querySelectorAll('#profiles-grid .profile-card, #activity-list .activity-item')];
@@ -580,11 +569,15 @@
         item.hidden = !visible;
         return visible;
       }).length;
-      searchStatus.textContent = query
+      const searchStatus = dashboardSearch.parentElement?.querySelector('[aria-live="polite"]');
+      if (searchStatus) searchStatus.textContent = query
         ? (matches ? matches + ' matching dashboard items.' : 'No matching profiles or recent activity.')
         : 'Dashboard filters cleared.';
+      dashboardSearches.filter(input => input !== dashboardSearch).forEach(input => {
+        if (input.value !== dashboardSearch.value) input.value = dashboardSearch.value;
+      });
     });
-  }
+  });
 
   $('#chart-period')?.addEventListener('change', event => {
     dashboardChartPeriod = event.target.value;

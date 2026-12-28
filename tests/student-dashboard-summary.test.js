@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import app from '../src/index.js';
+import { signJWT } from '../src/middleware/auth.js';
+
+const secret = 'dashboard-summary-test-secret-with-at-least-32-chars';
+const sessionId = 'dashboard-summary-session-id-0123456789';
+
+function dashboardDb() {
+  const state = { queries: [], summary: { total_tests: 12, practice_seconds: 7200, average_net_wpm: 41.5, best_net_wpm: 63, average_accuracy: 96.25 } };
+  return {
+    state,
+    prepare(sql) {
+      const statement = {
+        values: [],
+        bind(...values) { this.values = values; state.queries.push({ sql, values }); return this; },
+        async first() {
+          if (sql.includes('FROM user_sessions WHERE token_id = ?')) return { id: 1 };
+          if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) return { id: 7, role: 'USER', status: 'active' };
+          if (sql.includes('FROM results r') && sql.includes('JOIN practice_sessions ps')) return state.summary;
+          return null;
+        },
+        async run() { return { meta: { changes: 1 } }; }
+      };
+      return statement;
+    }
+  };
+}
+
+async function request(path, db, withAuth = true) {
+  const headers = {};
+  if (withAuth) {
+    const token = await signJWT({ userId: 7, jti: sessionId }, secret);
+    headers.Authorization = 'Bearer ' + token;
+    db.state.expectedTokenHash = createHash('sha256').update(token).digest('hex');
+  }
+  return app.request(path, { headers }, {
+    DB: db, JWT_SECRET: secret, FRONTEND_URL: 'https://typingskillzone.in'
+  });
+}
+
+test('student dashboard summary returns verified all-time metrics for the authenticated student', async () => {
+  const db = dashboardDb();
+  const response = await request('/api/student/dashboard-summary', db);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body.summary, {
+    totalTests: 12,
+    practiceSeconds: 7200,
+    averageNetWpm: 41.5,
+    bestNetWpm: 63,
+    averageAccuracy: 96.25
+  });
+  const query = db.state.queries.find(item => item.sql.includes('FROM results r'));
+  assert.ok(query);
+  assert.deepEqual(query.values, [7]);
+  assert.match(query.sql, /json_valid\(ps\.attempt_rules_snapshot\) = 1/);
+  assert.match(query.sql, /json_type\(json_extract\(ps\.attempt_rules_snapshot, '\$\.profile_configuration'\)\) = 'object'/);
+  assert.match(query.sql, /ps\.student_id = r\.student_id/);
+  assert.match(query.sql, /ps\.reference_text_snapshot IS NOT NULL/);
+});
+
+test('student dashboard summary requires an authenticated student session', async () => {
+  const response = await request('/api/student/dashboard-summary', dashboardDb(), false);
+  assert.equal(response.status, 401);
+});
+
+test('student dashboard summary handles an empty verified history without invented averages', async () => {
+  const db = dashboardDb();
+  db.state.summary = { total_tests: 0, practice_seconds: 0, average_net_wpm: null, best_net_wpm: null, average_accuracy: null };
+  const response = await request('/api/student/dashboard-summary', db);
+  const body = await response.json();
+  assert.deepEqual(body.summary, {
+    totalTests: 0, practiceSeconds: 0, averageNetWpm: null, bestNetWpm: null, averageAccuracy: null
+  });
+});

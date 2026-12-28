@@ -46,7 +46,7 @@ test('Delhi Police HCM exam detail identifies marks-bearing qualification withou
 test('dashboard keeps saved results visible when the public exam catalogue is unavailable', async () => {
   const dashboard = await read('src/components/dashboard.js');
   assert.match(dashboard, /Promise\.allSettled\(\[/);
-  assert.match(dashboard, /apiGetAllResults\(\)/);
+  assert.match(dashboard, /apiGetRecentResults\(\)/);\n  assert.match(dashboard, /apiGet\('\/api\/student\/dashboard-summary'\)/);\n  assert.doesNotMatch(dashboard, /for\(let page=0;page<1000;page\+\+\)/);
   assert.match(dashboard, /result\.exam_name \|\| examByCode\.get\(code\)\?\.name/);
   assert.match(dashboard, /profile\.exam_name \|\| profile\.exam_code/);
   assert.match(dashboard, /examState\.status === 'rejected'/);
@@ -102,4 +102,44 @@ test('mock exam selection links back to the canonical examination catalogue', as
   assert.match(page, /<h3>Choose an examination<\/h3>/);
   assert.match(page, /href="\/exams" class="btn btn-outline btn-sm">Browse examinations<\/a>/);
   assert.equal(page.includes('>Manage profiles</a>'), false);
+});
+
+test('student dashboard uses all-time verified aggregates without downloading the full result history', async () => {
+  const api = await read('src/index.js');
+  const dashboard = await read('src/components/dashboard.js');
+  assert.match(api, /app\.get\('\/api\/student\/dashboard-summary'/);
+  assert.match(api, /json_valid\(ps\.attempt_rules_snapshot\) = 1/);
+  assert.match(api, /json_type\(json_extract\(ps\.attempt_rules_snapshot, '\$\.profile_configuration'\)\) = 'object'/);
+  assert.match(api, /ps\.student_id = r\.student_id/);
+  assert.match(dashboard, /apiGet\('\/api\/student\/dashboard-summary'\)/);
+  assert.match(dashboard, /All-time totals are complete/);
+});
+
+test('dashboard search and chart-period controls perform real filtering', async () => {
+  const dashboard = await read('src/components/dashboard.js');
+  const html = await read('dashboard.html');
+  assert.match(dashboard, /dashboardSearch\.addEventListener\('input'/);
+  assert.match(dashboard, /item\.hidden = !visible/);
+  assert.match(dashboard, /\$\('#chart-period'\)\?\.addEventListener\('change'/);
+  assert.match(dashboard, /filterResultsForPeriod\(results, period\)/);
+  assert.match(html, /id="dashboard-search"/);
+  assert.match(html, /id="dashboard-search-mobile"/);
+  assert.match(html, /Last 7 days/);
+  assert.match(html, /Last 365 days/);
+});
+
+test('dashboard renders stat icons, real progress rings and responsive charts', async () => {
+  const dashboard = await read('src/components/dashboard.js');
+  const html = await read('dashboard.html');
+  assert.match(dashboard, /iconEl\.innerHTML = icons\[icon\]/);
+  assert.match(html, /profile-progress-circle::before/);
+  assert.match(dashboard, /devicePixelRatio/);
+  assert.match(dashboard, /ResizeObserver/);
+  assert.match(dashboard, /renderMistakeBreakdown\(verifiedResults\)/);
+});
+
+test('dashboard logout revokes the current server session before clearing local credentials', async () => {
+  const dashboard = await read('src/components/dashboard.js');
+  assert.match(dashboard, /fetch\('\/api\/auth\/logout'/);
+  assert.match(dashboard, /clearSession\(\);\s*location\.assign\('\/login'\)/);
 });

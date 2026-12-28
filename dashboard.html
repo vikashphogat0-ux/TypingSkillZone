@@ -120,7 +120,7 @@
         <div class="topbar-right">
           <div class="topbar-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="search" class="form-input" placeholder="Search passages, exams..." aria-label="Search">
+            <input type="search" class="form-input" id="dashboard-search" placeholder="Filter profiles and recent activity" aria-label="Filter examination profiles and recent activity" aria-describedby="dashboard-search-status" autocomplete="off">\n            <span id="dashboard-search-status" class="sr-only" aria-live="polite"></span>
           </div>
 
 
@@ -164,6 +164,11 @@
             <a href="/dashboard/mock-exams" class="btn btn-outline">Take Mock Exam</a>
           </div>
         </section>
+        <div class="dashboard-mobile-search">
+          <label class="sr-only" for="dashboard-search-mobile">Filter examination profiles and recent activity</label>
+          <input type="search" id="dashboard-search-mobile" class="form-input" placeholder="Filter profiles and recent activity" aria-describedby="dashboard-mobile-search-status" autocomplete="off">
+          <span id="dashboard-mobile-search-status" class="sr-only" aria-live="polite"></span>
+        </div>
 
         <!-- Optional account details -->
         <section class="profile-completion-section">
@@ -219,10 +224,10 @@
             <div class="section-header-row">
               <h2 id="charts-title" class="section-title">Performance Overview</h2>
               <select class="form-select chart-period" id="chart-period" aria-label="Time period">
-                <option value="week">This Week</option>
-                <option value="month" selected>This Month</option>
-                <option value="quarter">Last 3 Months</option>
-                <option value="year">This Year</option>
+                <option value="week">Last 7 days</option>
+                <option value="month" selected>Last 30 days</option>
+                <option value="quarter">Last 90 days</option>
+                <option value="year">Last 365 days</option>
               </select>
             </div>
             <div class="charts-grid">
@@ -245,7 +250,7 @@
         <!-- Error Distribution & Weekly Activity -->
         <div class="dashboard-two-column">
           <section class="chart-card" aria-labelledby="error-title">
-            <h3 id="error-title" class="chart-title">Error Distribution</h3>
+            <h3 id="error-title" class="chart-title">Mistake Breakdown</h3>
             <div class="chart-container" id="error-chart">
               <!-- Chart rendered by JS -->
             </div>
@@ -253,7 +258,7 @@
           </section>
 
           <section class="chart-card" aria-labelledby="weekly-title">
-            <h3 id="weekly-title" class="chart-title">Weekly Practice Activity</h3>
+            <h3 id="weekly-title" class="chart-title">Last 7 Days of Practice</h3>
             <div class="chart-container" id="weekly-chart">
               <!-- Chart rendered by JS -->
             </div>
@@ -968,5 +973,47 @@
   @media(max-width:760px) { .dashboard-content{padding:22px 16px 42px}.welcome-section{align-items:flex-start;flex-direction:column;padding:23px 20px}.welcome-actions{display:flex;flex-wrap:wrap;width:100%} }
   @media(prefers-reduced-motion:reduce) { .dashboard-sidebar,.dashboard-sidebar * { transition:none!important; } }
 </style>
-</body>
+<style id="student-dashboard-remediation">
+  .dashboard-layout,.dashboard-main,.dashboard-content { min-width:0; }
+  .dashboard-content { box-sizing:border-box; width:100%; }
+  .dashboard-sidebar { overscroll-behavior:contain; }
+  .stat-icon svg { display:block; width:22px; height:22px; }
+  .stat-icon-profile { background:#EAF1FF; color:#1769FF; }
+  .profile-card { --profile-color:#1769FF; min-width:0; }
+  .profile-progress-circle { display:grid; place-items:center; border-radius:50%; background:conic-gradient(var(--profile-color,#1769FF) var(--progress,0%),#E7EDF5 0); }
+  .profile-progress-circle::before { content:""; position:absolute; inset:5px; border-radius:50%; background:#fff; }
+  .profile-progress-circle .progress-text { z-index:1; }
+  .profile-meta .meta-item { min-width:0; }
+  .activity-empty { margin:0; padding:22px; color:#66758B; font-size:13px; }
+  .activity-item[hidden],.profile-card[hidden] { display:none!important; }
+  .chart-container canvas { max-width:100%; }
+  .chart-legend { color:#66758B; font-size:11px; line-height:1.6; }
+  .topbar-search .form-input { max-width:100%; }
+  .dashboard-mobile-search { display:none; }
+  @media (max-width:1099px) {
+    .dashboard-mobile-search { display:block; margin:0 0 20px; }
+    .dashboard-mobile-search input { width:100%; min-height:42px; padding:9px 13px; border:1px solid #D8E2EF; border-radius:10px; background:#fff; }
+  }
+  @media (max-width:640px) {
+    .dashboard-content { padding:20px 14px 38px; }
+    .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .stats-grid .stat-card { gap:10px; padding:14px 12px; }
+    .stats-grid .stat-icon { width:34px; height:34px; }
+    .stats-grid .stat-icon svg { width:18px; height:18px; }
+    .stats-grid .stat-value { font-size:20px; overflow-wrap:anywhere; }
+    .stats-grid .stat-label { font-size:9px; line-height:1.4; }
+    .profile-meta { flex-direction:row; gap:6px; }
+    .meta-value { font-size:15px; }
+    .meta-label { font-size:10px; }
+    .profile-actions .btn { flex:1 1 100%; }
+    .dashboard-topbar { padding-inline:14px; }
+    .dashboard-topbar .page-title { font-size:21px; }
+    .chart-container { height:210px; }
+  }
+  @media (max-width:360px) { .stats-grid { grid-template-columns:1fr; } .profile-meta { flex-direction:column; } }
+  @media (prefers-reduced-motion:reduce) {
+    .dashboard-layout *, .dashboard-layout *::before, .dashboard-layout *::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; }
+  }
+</style>
+\n</body>
 </html>
