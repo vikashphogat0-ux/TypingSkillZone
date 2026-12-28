@@ -103,6 +103,11 @@ function reportSummaryTable(analysis, inputMetrics) {
   const maximumMarks = inputMetrics.maximumMarks ?? inputMetrics.maximum_marks;
   const wrongWords = inputMetrics.wrongWords ?? inputMetrics.wrong_words;
   const omittedWords = inputMetrics.omittedWords ?? inputMetrics.omitted_words;
+  const extraWords = inputMetrics.extraWords ?? inputMetrics.extra_words;
+  const deductionPerError = inputMetrics.deductionPerError ?? inputMetrics.deduction_per_error;
+  const totalDeduction = inputMetrics.totalDeduction ?? inputMetrics.total_deduction;
+  const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
+  const isAhcScoring = scoringStrategy === 'ahc_word_deduction_v1';
   const errors = inputMetrics.errors ?? inputMetrics.total_errors ?? summary.wordErrorCount;
   const duration = inputMetrics.durationSeconds ?? inputMetrics.elapsed ?? inputMetrics.time_taken;
   const outcome = inputMetrics.practiceOnly === true || inputMetrics.practice_only === true
@@ -118,9 +123,16 @@ function reportSummaryTable(analysis, inputMetrics) {
     ['Tentative speed', grossWpm === undefined ? '—' : Number(grossWpm).toFixed(2) + ' WPM'],
     ['Actual speed', netWpm === undefined ? '—' : Number(netWpm).toFixed(2) + ' WPM'],
     ['Accuracy', accuracy === undefined ? '—' : Number(accuracy).toFixed(1) + '%'],
-    ...(marksObtained === undefined || marksObtained === null ? [] : [['Marks obtained', Number(marksObtained).toFixed(2) + ' / ' + String(maximumMarks ?? '—')], ['Wrong words', formatCount(wrongWords)], ['Omitted words', formatCount(omittedWords)]]),
+    ...(marksObtained === undefined || marksObtained === null ? [] : [
+      ['Marks obtained', Number(marksObtained).toFixed(2) + ' / ' + String(maximumMarks ?? '—')],
+      ['Wrong words', formatCount(wrongWords)],
+      ['Omitted words', formatCount(omittedWords)],
+      ...(extraWords === undefined || extraWords === null ? [] : [['Extra words', formatCount(extraWords)]])
+    ]),
     ...(inputMetrics.minimumNetWPM === undefined || inputMetrics.minimumNetWPM === null ? [] : [['Minimum qualifying speed', Number(inputMetrics.minimumNetWPM) + ' WPM']]),
-    ...(inputMetrics.deductionPerError === undefined || inputMetrics.deductionPerError === null ? [] : [['Wrong-word penalty', Number(inputMetrics.deductionPerError) + ' WPM per mistake']]),
+    ...(isAhcScoring && deductionPerError !== undefined && deductionPerError !== null ? [['Deduction per error', Number(deductionPerError).toFixed(4) + ' marks']] : []),
+    ...(isAhcScoring && totalDeduction !== undefined && totalDeduction !== null ? [['Total deduction', Number(totalDeduction).toFixed(2) + ' marks']] : []),
+    ...(!isAhcScoring && deductionPerError !== undefined && deductionPerError !== null ? [['Wrong-word penalty', Number(deductionPerError) + ' WPM per mistake']] : []),
     ['Total scoring errors', errors === undefined ? '—' : formatCount(errors)],
     ['Test duration', duration === undefined ? '—' : reportDuration(duration)],
     ['Outcome', outcome]
@@ -212,7 +224,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     comparison.append(makeElement(
       'p',
       'analysis-unattempted-note',
-      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. They remain unattempted and are excluded from the error count.'
+      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. ' + (inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'They are counted as omitted-word deductions in this AHC marks calculation.' : 'They remain unattempted and are excluded from the error count.')
     ));
   }
   const passageGrid = makeElement('div', 'analysis-report-comparison-grid');
@@ -236,7 +248,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     summaryCard('Half mistakes', formatCount(summary.halfMistakes), 'Spelling, case, punctuation, spacing or transposition', summary.halfMistakes ? 'warning' : 'success'),
     summaryCard('Character errors', formatCount(summary.characterErrors), 'Only within the attempted reference span'),
     summaryCard('Spacing errors', formatCount(words.spacingErrors), 'Spaces and paragraph separators'),
-    summaryCard('Not attempted', formatCount(words.unattemptedWords), 'Remaining passage · not counted as mistakes', 'neutral')
+    summaryCard('Not attempted', formatCount(words.unattemptedWords), inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'Remaining passage · counted as omitted-word deductions' : 'Remaining passage · not counted as mistakes', 'neutral')
   );
   root.append(cards);
 
@@ -251,9 +263,9 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     ['Words typed', words.typedWords],
     ['Exact words', words.exactWords],
     ['Wrong-word substitutions', words.substitutions],
-    ['Spelling errors (half)', words.spellingErrors],
-    ['Word transpositions (half)', words.transpositionErrors],
-    ['Spacing joins / splits (half)', words.spacingErrors],
+    ['Spelling differences', words.spellingErrors],
+    ['Word transpositions', words.transpositionErrors],
+    ['Spacing joins / splits', words.spacingErrors],
     ['Omitted words inside attempted span', words.omissions],
     ['Extra words', words.extraWords],
     ['Capitalization differences', words.capitalizationErrors],
@@ -298,7 +310,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const note = makeElement(
     'p',
     'analysis-scoring-note',
-    attemptMode + ' · ' + selectedInterface + '. Full/half and word-level categories explain the mapped differences. Your final exam score and net speed continue to use this examination profile’s configured evaluation rules.'
+    attemptMode + ' · ' + selectedInterface + '. ' + (inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'AHC marks deduct the configured value for each wrong, omitted or extra word; diagnostic half-mistake labels do not reduce that per-word deduction.' : 'Full/half and word-level categories explain the mapped differences.') + ' Your final exam score and net speed use this examination profile’s configured evaluation rules.'
   );
   root.append(note);
 
