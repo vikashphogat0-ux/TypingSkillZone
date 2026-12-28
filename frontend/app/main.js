@@ -116,6 +116,23 @@ function bindExamStart(exam,profileId,passages=[]){
  if(button)button.addEventListener('click',()=>{if(!readStudentToken()){location.assign(ROOT+'/login?redirect='+encodeURIComponent(ROOT+'/exams/'+exam.code));return;}if(profileId&&passages.length){location.assign(ROOT+'/test/'+profileId+'/'+passages[0].id);return;}document.getElementById('exam-passage-library')?.scrollIntoView({behavior:'smooth',block:'start'});});
  document.querySelectorAll('[data-start-passage]').forEach(button=>button.addEventListener('click',()=>{if(!profileId)return;const passageId=Number(button.dataset.startPassage);if(Number.isSafeInteger(passageId)&&passageId>0)location.assign(ROOT+'/test/'+profileId+'/'+passageId);}));
 }
+let adminStylesheetPromise;
+function ensureAdminStylesheet(){
+ if(adminStylesheetPromise)return adminStylesheetPromise;
+ const existing=document.querySelector('link[data-admin-stylesheet]');
+ if(existing)return Promise.resolve();
+ adminStylesheetPromise=new Promise((resolve,reject)=>{
+  const link=document.createElement('link');
+  link.rel='stylesheet';
+  link.href='/frontend/styles/admin.css';
+  link.dataset.adminStylesheet='true';
+  link.onload=resolve;
+  link.onerror=()=>reject(new Error('Administrator workspace styles could not be loaded.'));
+  document.head.append(link);
+ });
+ return adminStylesheetPromise;
+}
+
 async function render(){
  if(route==="/"||route===""){app.innerHTML=homePage();await loadHome();return;}
  if(['/about','/contact','/privacy','/terms','/resources','/faq'].includes(route)){renderInfoPage(route==='/faq'?'/resources':route);return;}
@@ -131,7 +148,7 @@ async function render(){
  if(resultMatch){const {renderResultDetail}=await import("./results.js");await renderResultDetail(Number(resultMatch[1]));return;}
  if(route==="/analytics"){const {renderAnalytics}=await import("./results.js");await renderAnalytics();return;}
  if(route==="/profile"){const {renderProfile}=await import("./profile.js");await renderProfile();return;}
- if(route==="/admin"||route.startsWith("/admin/")){const {renderAdmin}=await import("./admin.js");await renderAdmin(route);return;}
+ if(route==="/admin"||route.startsWith("/admin/")){await ensureAdminStylesheet();const {renderAdmin}=await import("./admin.js");await renderAdmin(route);return;}
  if(route==="/practice"){location.replace(ROOT+"/exams");return;}
  const testMatch=route.match(/^\/test\/(\d+)\/(\d+)$/);
  if(testMatch){const {renderTest}=await import("./test.js");await renderTest(Number(testMatch[1]),Number(testMatch[2]));return;}
