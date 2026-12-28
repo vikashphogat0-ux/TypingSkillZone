@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { classifyQualification } from '../src/components/qualification-status.js';
 
 test('known positive qualification outcomes are classified as qualified', () => {
@@ -21,7 +22,7 @@ test('missing and historical qualification labels remain unverified', () => {
 });
 
 test('only verified historical attempts receive a qualified or not-qualified result detail state', () => {
-  const detailSource = require('node:fs').readFileSync(new URL('../src/components/result-detail.js', import.meta.url), 'utf8');
+  const detailSource = readFileSync(new URL('../src/components/result-detail.js', import.meta.url), 'utf8');
   assert.match(detailSource, /result\.historical_integrity==='verified'/);
   assert.match(detailSource, /result-outcome-unverified/);
   assert.match(detailSource, /Historical · unverified/);
