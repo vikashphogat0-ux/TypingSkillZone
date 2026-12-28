@@ -310,3 +310,20 @@ test('catalogue cleanup removes only obsolete CHSL rows and isolates police conf
 test('catalogue cleanup migration is narrowly scoped and removes cross-profile police config', async () => { const migration = await readFile(new URL('../migrations/0032_remove_duplicate_ssc_chsl_profiles_and_isolate_police_config.sql', import.meta.url), 'utf8'); for (const code of ['SSC_CHSL_2025_LDC_JSA_EN','SSC_CHSL_2025_LDC_JSA_HI','SSC_CHSL_2025_DEO_EN','SSC_CHSL_2025_DEO_A_EN']) assert.ok(migration.includes(code)); assert.match(migration, /json_remove/); assert.doesNotMatch(migration, /DELETE FROM (passages|results|practice_sessions|student_profiles)/i); });
 
 test('admin examination updates reject changes to an existing profile code or language',async()=>{const api=await readFile(new URL('../src/index.js',import.meta.url),'utf8');assert.match(api,/data\.code !== undefined && data\.code !== identity\.code/);assert.match(api,/data\.language !== undefined && data\.language !== identity\.language/);assert.match(api,/Examination profile code and language are immutable/);});
+
+
+test('CAPF catalogue migration reconciles display mode and force-specific Backspace controls', async () => {
+  const migration = await readFile(new URL('../migrations/0033_reconcile_capf_catalogue_typing_controls.sql', import.meta.url), 'utf8');
+  for (const code of [
+    'CAPF_DIRECT_2024_ITBP_HCM_EN','CAPF_DIRECT_2024_ITBP_HCM_HI',
+    'CAPF_DIRECT_2024_CISF_HCM_EN','CAPF_DIRECT_2024_CISF_HCM_HI',
+    'CAPF_DIRECT_2024_SSB_HCM_EN','CAPF_DIRECT_2024_SSB_HCM_HI',
+    'CAPF_DIRECT_2024_AR_HAV_CLERK_EN','CAPF_DIRECT_2024_AR_HAV_CLERK_HI',
+    'CAPF_JOINT_HCM_EN','CAPF_JOINT_HCM_HI'
+  ]) assert.ok(migration.includes(code), code);
+  assert.match(migration, /input_mode = 'paper-to-screen'/);
+  assert.match(migration, /THEN 0/);
+  assert.match(migration, /THEN 1/);
+  assert.match(migration, /WHERE code IN/);
+  assert.doesNotMatch(migration, /\\b(DROP|TRUNCATE|DELETE FROM)\\b/i);
+});
