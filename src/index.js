@@ -3064,6 +3064,9 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     category_used: score.categoryUsed ?? null,
     category_required: score.categoryRequired === true,
     category_status: score.categoryStatus ?? null,
+    maximum_error_percentage: score.maximumErrorPercentage ?? null,
+    full_mistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
+    half_mistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
     retype_passes: retypePasses,
     marks_obtained: score.marksObtained ?? null,
     maximum_marks: score.maximumMarks ?? null,
@@ -3150,6 +3153,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       categoryUsed: score.categoryUsed ?? null,
       categoryRequired: score.categoryRequired === true,
       categoryStatus: score.categoryStatus ?? null,
+      fullMistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
+      halfMistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
       maximumErrorPercentage: score.maximumErrorPercentage ?? null,
       qualified: score.qualified,
       practiceOnly: score.practiceOnly === true
