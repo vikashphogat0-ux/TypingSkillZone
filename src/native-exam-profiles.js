@@ -720,6 +720,9 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   } else if (['capf_ldce_typing_v1', 'capf_hcm_direct_typing_v1'].includes(profile.scoringStrategy)) {
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
     rawErrors = counts.affectedWords;
+    scoredFullMistakes = rawErrors;
+    scoredHalfMistakes = 0;
+    errorCount = rawErrors;
     errorAllowancePercentage = Number(profile.errorAllowancePercentage) || 0;
     const grossWords = typedKeystrokes / 5;
     const allowedErrors = counts.typedWords * errorAllowancePercentage / 100;
