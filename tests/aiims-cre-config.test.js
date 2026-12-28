@@ -96,6 +96,27 @@ test('AIIMS evaluator retains stroke counts separately from grapheme-based diagn
   assert.equal(result.grossWPM, 30);
 });
 
+test('AIIMS treats spelling as full and caps each word at one full mistake', () => {
+  const result = evaluateAiimsCreTyping({
+    typedKeystrokes: 3000,
+    analysis: {
+      summary: { fullMistakes: 0, halfMistakes: 1 },
+      rows: [
+        { status: 'partial', errorType: 'spelling', spacingError: null },
+        { status: 'partial', errorType: 'case-and-punctuation', spacingError: { expected: ' ', typed: '' } },
+        { status: 'correct', errorType: 'correct', spacingError: { expected: ' ', typed: '' } },
+        { status: 'wrong', errorType: 'wrong-word', spacingError: { expected: ' ', typed: '' } }
+      ]
+    },
+    durationSeconds: 900
+  });
+  assert.equal(result.fullMistakes, 3);
+  assert.equal(result.halfMistakes, 1);
+  assert.equal(result.totalMistakes, 3.5);
+  assert.equal(result.penaltyStrokes, 175);
+  assert.equal(result.scoringStrategy, 'aiims_cre_typing_v1');
+});
+
 test('AIIMS marks below-minimum gross input as Insufficient Attempt without checking errors', () => {
   const profile = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_EN');
   const raw = evaluateAiimsCreTyping({
