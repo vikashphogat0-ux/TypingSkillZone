@@ -411,8 +411,8 @@ test('Delhi Police HCM retype passes are included in server-authoritative result
     })
   }, db);
 
-  assert.equal(response.status, 200);
   const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
   assert.equal(body.score.errorCount, 0);
   assert.equal(body.score.typedWords, 800);
   assert.equal(body.score.correctWords, 800);
