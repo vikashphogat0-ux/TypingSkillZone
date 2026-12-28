@@ -42,7 +42,7 @@ const server = http.createServer((req, res) => {
   try { pathname = decodeURIComponent(new URL(req.url, base).pathname); }
   catch { res.writeHead(400).end("Bad request"); return; }
   if (pathname === "/" || pathname === "/rebuild" || pathname.startsWith("/rebuild/")
-    || ["/login","/register","/dashboard","/practice","/passages","/exams","/results","/analytics","/profile",
+    || ["/about","/contact","/privacy","/terms","/resources","/faq","/login","/register","/dashboard","/practice","/passages","/exams","/results","/analytics","/profile",
       "/admin/login","/admin","/admin/passages","/admin/profiles","/admin/students","/admin/student-profiles","/admin/roles","/admin/audit","/admin/diagnostics"].includes(pathname)
     || pathname.startsWith("/exams/") || pathname.startsWith("/results/") || pathname.startsWith("/test/")) {
     pathname = "/frontend/index.html";
