@@ -1,5 +1,6 @@
 import {api,getExams,getExam,readStudentToken} from "./api.js";
 import {renderLoginPage,renderRegisterPage,bindAuthPage} from "./auth.js";
+import {renderDashboard,renderPassages} from "./student.js";
 import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js";
 
 const ROOT="/rebuild";
@@ -76,6 +77,8 @@ async function render(){
  if(route==="/login"||route==="/admin/login"){const admin=route==="/admin/login";app.innerHTML=renderLoginPage(admin)+footer();bindAuthPage(admin?"admin-login":"login");return;}
  if(route==="/register"){app.innerHTML=renderRegisterPage()+footer();bindAuthPage("register");return;}
  if(route==="/exams"){app.innerHTML=cataloguePage();await loadCatalogue();return;}
+ if(route==="/dashboard"){await renderDashboard();return;}
+ if(route==="/passages"){await renderPassages();return;}
  const match=route.match(/^\/exams\/([^/]+)$/);
  if(match){app.innerHTML='<div class="state-screen">Loading examination profile…</div>';try{const data=await getExam(decodeURIComponent(match[1]));if(!data.exam)throw new Error("Examination profile not found.");app.innerHTML=detailPage(data.exam);bindExamStart(data.exam);}catch(e){app.innerHTML=nav("exams")+`<main class="container section"><div class="notice" data-kind="error">${esc(e.message)}</div><p><a class="button button-outline" href="${ROOT}/exams">Back to examinations</a></p></main>`+footer();}return;}
  app.innerHTML=nav()+`<main class="container section"><div class="notice">This workspace is being built as part of the new integrated experience. The existing live route remains available until the complete replacement passes verification.</div><p><a class="button button-outline" href="${ROOT}">Return to new homepage</a></p></main>`+footer();
