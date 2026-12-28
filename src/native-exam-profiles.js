@@ -638,7 +638,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   let qualified = false;
   let correctKeystrokesPerHour = null;
   let minimumKeystrokes = null;
-  let keystrokeGateMet = true;
+  let keystrokeGateMet = null;
   let errorAllowancePercentage = null;
   let ignoredErrors = null;
   let excessErrors = null;
