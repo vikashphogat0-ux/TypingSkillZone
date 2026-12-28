@@ -44,6 +44,9 @@
   })[char]);
 
   const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+  const metric = value => value === null || value === undefined || value === ''
+    ? null
+    : (Number.isFinite(Number(value)) ? Number(value) : null);
   const dateLabel = value => {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -105,12 +108,17 @@
       const exams = examState.status === 'fulfilled' ? examState.value.exams || [] : [];
       const examById = new Map(exams.map(exam => [number(exam.id), exam]));
       const examByCode = new Map(exams.map(exam => [String(exam.code).toUpperCase(), exam]));
+      const fallbackSpeeds = verifiedResults.map(result => metric(result.net_wpm)).filter(value => value !== null);
+      const fallbackAccuracies = verifiedResults.map(result => metric(result.accuracy)).filter(value => value !== null);
+      const averageMetric = values => values.length
+        ? values.reduce((total, value) => total + value, 0) / values.length
+        : null;
       const summary = summaryAvailable ? (summaryState.value.summary || {}) : {
         totalTests: verifiedResults.length,
         practiceSeconds: verifiedResults.reduce((total, result) => total + number(result.time_taken), 0),
-        averageNetWpm: verifiedResults.length ? verifiedResults.reduce((total, result) => total + number(result.net_wpm), 0) / verifiedResults.length : null,
-        bestNetWpm: verifiedResults.length ? Math.max(...verifiedResults.map(result => number(result.net_wpm))) : null,
-        averageAccuracy: verifiedResults.length ? verifiedResults.reduce((total, result) => total + number(result.accuracy), 0) / verifiedResults.length : null
+        averageNetWpm: averageMetric(fallbackSpeeds),
+        bestNetWpm: fallbackSpeeds.length ? Math.max(...fallbackSpeeds) : null,
+        averageAccuracy: averageMetric(fallbackAccuracies)
       };
 
       updateAccount(user);
@@ -296,7 +304,8 @@
       passage.textContent = 'Passage ' + String(result.passage_number || '—');
       main.append(exam, passage);
       const meta = document.createElement('div'); meta.className = 'activity-meta';
-      const speed = document.createElement('span'); speed.className = 'activity-speed'; speed.textContent = number(result.net_wpm) + ' WPM';
+      const speed = document.createElement('span'); speed.className = 'activity-speed';
+      speed.textContent = metric(result.net_wpm) === null ? 'Speed unavailable' : metric(result.net_wpm) + ' WPM';
       const accuracy = document.createElement('span'); accuracy.className = 'activity-accuracy';
       accuracy.textContent = result.accuracy === null || result.accuracy === undefined || !Number.isFinite(Number(result.accuracy))
         ? 'Accuracy unavailable'
@@ -404,8 +413,8 @@
 
   function renderDashboardCharts(results, period) {
     const scoped = filterResultsForPeriod(results, period);
-    drawLine('speed-chart', scoped.map(result => number(result.net_wpm)), 'net WPM');
-    drawLine('accuracy-chart', scoped.map(result => number(result.accuracy)), 'accuracy %');
+    drawLine('speed-chart', scoped.map(result => metric(result.net_wpm)).filter(value => value !== null), 'net WPM');
+    drawLine('accuracy-chart', scoped.map(result => metric(result.accuracy)).filter(value => value !== null), 'accuracy %');
   }
 
   function renderMistakeBreakdown(results) {
