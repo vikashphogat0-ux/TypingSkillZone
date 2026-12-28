@@ -3504,6 +3504,26 @@ const cleanFrontendRoutes = [
 ];
 for (const route of cleanFrontendRoutes) app.get(route, serveRebuildApp);
 
+// Keep legacy bookmarks on the canonical replacement workspace instead of
+// exposing the retired dashboard/profile pages as a second UI.
+const legacyWorkspaceRedirects = {
+  '/dashboard/practice': '/practice',
+  '/dashboard/mock-exams': '/exams',
+  '/dashboard/passages': '/passages',
+  '/dashboard/results': '/results',
+  '/dashboard/analytics': '/analytics',
+  '/dashboard/profile': '/profile',
+  '/admin/exams': '/admin/profiles',
+  '/admin/exam-profiles': '/admin/profiles',
+  '/admin/audit-logs': '/admin/audit'
+};
+for (const [legacyPath, canonicalPath] of Object.entries(legacyWorkspaceRedirects)) {
+  app.get(legacyPath, (c) => {
+    const url = new URL(c.req.url);
+    return c.redirect(canonicalPath + url.search, 302);
+  });
+}
+
 const pageAliases = {
   '/login': '/login.html',
   '/admin/login': '/login.html',
