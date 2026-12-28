@@ -147,7 +147,7 @@ test('student profile API accepts Delhi Police HCM and CAPF SSB Hindi layout cho
 });
 
 test('branch-permitted Kruti Dev requires explicit permission only for flagged profile options', async () => {
-  const exam={id:2,language:'Hindi',keyboard:'Mangal Inscript',name:'AIIMS CRE Hindi',code:'AIIMS_CRE_LDC_UDC_JAA_SAA_HI',status:'active'};
+  const exam={id:2,language:'Hindi',keyboard:'Mangal Inscript',name:'AIIMS CRE Hindi',code:'AIIMS_CRE_LDC_UDC_JAA_SAA_HI',status:'active',profile_configuration:JSON.stringify({aiims_cre_config:{branchPermittedKeyboardOptions:['Kruti Dev 010 (branch-permitted only)']}})};
   const denied=await request('/api/student/profiles',{method:'POST',body:JSON.stringify({examId:2,language:'Hindi',keyboard:'Kruti Dev 010',priority:1})},passageDb({exam}));
   assert.equal(denied.status,400);
   const allowed=await request('/api/student/profiles',{method:'POST',body:JSON.stringify({examId:2,language:'Hindi',keyboard:'Kruti Dev 010',krutiDevBranchPermitted:true,priority:1})},passageDb({exam}));
