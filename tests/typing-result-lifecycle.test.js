@@ -420,6 +420,13 @@ test('Delhi Police HCM retype passes are included in server-authoritative result
   assert.equal(JSON.parse(db.state.session.input_metrics).retypePasses, 1);
 });
 
+test('server RRB completion gate checks the final retype pass, not only earlier completed passes', async () => {
+  const source = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(source, /fullPassageCompleted = analysis\.wordStats\.unattemptedWords === 0/);
+  assert.doesNotMatch(source, /fullPassageCompleted = completedPassLengths\.length > 0/);
+  assert.match(source, /Completed passage boundaries do not match the recorded retype count/);
+});
+
 test('saved Delhi Police HCM retype report repeats the reference passage to align with every typed pass', async () => {
   const db = lifecycleDb();
   const repeatedTranscript = referenceText + ' ' + referenceText;
