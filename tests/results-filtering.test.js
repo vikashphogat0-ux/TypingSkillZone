@@ -41,3 +41,13 @@ test('result history uses neutral styling for practice-only outcomes', async () 
   const source = await readFile(new URL('../src/components/results.js', import.meta.url), 'utf8');
   assert.match(source, /outcomeLabel==='Qualified'\?'is-qualified':outcomeLabel==='Not Qualified'\?'is-not-qualified':'result-unverified'/);
 });
+
+
+test('result history preserves unavailable metrics instead of displaying fabricated zeroes', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/components/results.js', import.meta.url), 'utf8');
+  assert.match(source, /const fmtNumber=value=>\{const parsed=nullableNumber\(value\);return parsed===null\?'—'/);
+  assert.match(source, /speeds\.length\?Math\.max\(\.\.\.speeds\)\.toFixed\(2\)\+' WPM':'—'/);
+  assert.match(source, /tentative===undefined\|\|tentative===null\|\|tentative===''\?'—'/);
+  assert.match(source, /nullableNumber\(result\.total_errors\)===null\?'—'/);
+});
