@@ -14,7 +14,8 @@ on:
         description: Confirm migrations 0022-0041 were separately applied and verified on the production D1 database
         required: true
         type: boolean
-        default: false  workflow_run:
+        default: false
+  workflow_run:
     workflows: ["CI"]
     types: [completed]
     branches: [main]
