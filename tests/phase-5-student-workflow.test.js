@@ -207,7 +207,7 @@ test('passage cards never invent a ten-minute duration when an exam duration is 
   assert.match(passages, /Number\(profile\.duration_minutes\?\?exam\.duration_minutes\)\*60/);
   assert.doesNotMatch(passages, /native\.minimumWpm\?\?native\.minimumNetWpm\?\?exam\.passing_wpm\?\?0/);
   assert.match(passages, /No WPM threshold/);
-  assert.match(page, /passages\.js\?v=20261228-no-default-wpm-threshold/);
+  assert.match(page, /passages\.js\?v=20261228-profile-policy-r2/);
 });
 
 
@@ -219,5 +219,5 @@ test('typing engine refuses to start when no valid exam duration is configured',
   assert.match(engine, /A valid timed duration is not configured for this examination profile/);
   assert.match(engine, /duration:Number\(configuredDurationSeconds\)/); 
   const page = await read('test.html'); 
-  assert.ok(page.includes('typing-test-engine.js?v=tsz-simulator-20261228-retype-boundary-r2'));
+  assert.ok(page.includes('typing-test-engine.js?v=tsz-simulator-20261228-scoring-integrity-r3'));
 });
