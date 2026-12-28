@@ -6,8 +6,6 @@ import {renderResults,renderResultDetail,renderAnalytics} from "./results.js";
 import {renderProfile} from "./profile.js";
 import {renderAdmin} from "./admin.js";
 import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js";
-import {renderResults,renderAnalytics,renderProfile} from "./portal.js";
-import {renderAdmin} from "./admin.js";
 
 const ROOT="/rebuild";
 const app=document.getElementById("app");
@@ -86,23 +84,17 @@ async function render(){
  if(route==="/dashboard"){await renderDashboard();return;}
  if(route==="/passages"){await renderPassages();return;}
  if(route==="/results"){await renderResults();return;}
- const resultMatch=route.match(/^\\/results\\/(\\d+)$/);
- if(resultMatch){await renderResults(Number(resultMatch[1]));return;}
- if(route==="/analytics"){await renderAnalytics();return;}
- if(route==="/profile"){await renderProfile();return;}
- if(route==="/admin"||route.startsWith("/admin/")){await renderAdmin(route);return;}
- if(route==="/admin"||route.startsWith("/admin/")){await renderAdmin(route);return;}
- if(route==="/practice"){location.replace(ROOT+"/exams");return;}
- if(route==="/results"){await renderResults();return;}
- if(route==="/analytics"){await renderAnalytics();return;}
- if(route==="/profile"){await renderProfile();return;}
  const resultMatch=route.match(/^\/results\/(\d+)$/);
  if(resultMatch){await renderResultDetail(Number(resultMatch[1]));return;}
+ if(route==="/analytics"){await renderAnalytics();return;}
+ if(route==="/profile"){await renderProfile();return;}
+ if(route==="/admin"||route.startsWith("/admin/")){await renderAdmin(route);return;}
+ if(route==="/practice"){location.replace(ROOT+"/exams");return;}
  const testMatch=route.match(/^\/test\/(\d+)\/(\d+)$/);
  if(testMatch){await renderTest(Number(testMatch[1]),Number(testMatch[2]));return;}
  const match=route.match(/^\/exams\/([^/]+)$/);
- if(match){app.innerHTML='<div class="state-screen">Loading examination profile…</div>';try{const data=await getExam(decodeURIComponent(match[1]));if(!data.exam)throw new Error("Examination profile not found.");app.innerHTML=detailPage(data.exam);bindExamStart(data.exam);}catch(e){app.innerHTML=nav("exams")+`<main class="container section"><div class="notice" data-kind="error">${esc(e.message)}</div><p><a class="button button-outline" href="${ROOT}/exams">Back to examinations</a></p></main>`+footer();}return;}
- app.innerHTML=nav()+`<main class="container section"><div class="notice">This workspace is being built as part of the new integrated experience. The existing live route remains available until the complete replacement passes verification.</div><p><a class="button button-outline" href="${ROOT}">Return to new homepage</a></p></main>`+footer();
+ if(match){app.innerHTML="<div class=\"state-screen\">Loading examination profile…</div>";try{const data=await getExam(decodeURIComponent(match[1]));if(!data.exam)throw new Error("Examination profile not found.");app.innerHTML=detailPage(data.exam);bindExamStart(data.exam);}catch(e){app.innerHTML=nav("exams")+"<main class=\"container section\"><div class=\"notice\" data-kind=\"error\">"+esc(e.message)+"</div><p><a class=\"button button-outline\" href=\""+ROOT+"/exams\">Back to examinations</a></p></main>"+footer();}return;}
+ app.innerHTML=nav()+"<main class=\"container section\"><div class=\"notice\">This section is not yet part of the verified replacement experience. The existing live page remains available.</div><p><a class=\"button button-outline\" href=\""+ROOT+"\">Return to new homepage</a></p></main>"+footer();
 }
 let cachedProfiles=[];
 async function loadHome(){const target=document.getElementById("home-categories");try{const data=await getExams();cachedProfiles=data.exams||[];const recognized=cachedProfiles.filter(p=>!["AIIMS","AHC","CAPF","DELHI_POLICE","SSC","RRB_NTPC","UP_POLICE"].some(prefix=>String(p.code).startsWith(prefix+"_")));target.innerHTML=renderCategories(cachedProfiles,{base:ROOT});if(recognized.length)console.warn("Profiles outside the seven approved families were omitted from the public catalogue.",recognized.map(p=>p.code));}catch(e){target.innerHTML='<div class="notice" data-kind="error">Examination profiles could not be loaded. '+esc(e.message)+'</div>';}}
