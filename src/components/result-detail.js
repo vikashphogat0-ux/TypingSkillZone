@@ -1,4 +1,4 @@
-import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-family-score-r6';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-ssc-report-r7';
 import { classifyQualification } from './qualification-status.js?v=tsz-results-20261228-insufficient-attempt-r1';
 
 (() => {
