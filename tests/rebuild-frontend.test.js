@@ -73,8 +73,12 @@ test("administrator student-profile navigation and diagnostics statuses match th
  const admin=read("../frontend/app/admin.js");
  const css=read("../frontend/styles/admin.css");
  const worker=read("../src/index.js");
- assert.match(admin,/shell\("Student profiles",[\s\S]*?"student-profiles"\)/);
- assert.doesNotMatch(admin,/shell\("Student profiles",[\s\S]*?"students"\)/);
+ const start=admin.indexOf("async function renderStudentProfiles()");
+ const end=admin.indexOf("async function renderAudit()",start);
+ assert.ok(start>=0&&end>start,"Student-profile renderer must remain a distinct route handler");
+ const handler=admin.slice(start,end);
+ assert.equal((handler.match(/"student-profiles"/g)||[]).length,2,"Both success and error views must activate Student profiles navigation");
+ assert.doesNotMatch(handler,/"students"/,"Student-profile views must not activate the Students navigation item");
  assert.match(worker,/status: failed \? 'degraded' : warnings \? 'attention' : 'healthy'/);
  for(const status of ["healthy","attention","degraded"]){assert.ok(css.includes(".status-"+status),`Missing diagnostics status style: ${status}`);}
 });
