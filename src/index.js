@@ -2688,7 +2688,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
   const session = await db.prepare(
     'SELECT * FROM practice_sessions WHERE id = ? AND student_id = ?'
   ).bind(sessionId, userId).first();
-  return c.json({ success: true, session, ...(authoritative ? { score: authoritative.result } : {}) });
+  return c.json({ success: true, session, ...(authoritative ? { score: authoritative.score, result: authoritative.result } : {}) });
 });
 
 app.get('/api/results', async (c) => {
