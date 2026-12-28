@@ -3,11 +3,13 @@ import { spawn } from "node:child_process";
 const port = Number(process.env.ASSET_SECURITY_SMOKE_PORT || 8790);
 const base = "http://127.0.0.1:" + port;
 const persist = process.env.ASSET_SECURITY_PERSIST || ".wrangler/state";
-const child = spawn("npx", ["wrangler", "dev", "--local", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persist], {
+const child = spawn(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "dev", "--local", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persist], {
   stdio: ["ignore", "pipe", "pipe"],
   env: { ...process.env, WRANGLER_SEND_METRICS: "false" }
 });
 let output = "";
+let childError = null;
+child.on("error", error => { childError = error; });
 child.stdout.on("data", chunk => { output += chunk.toString(); });
 child.stderr.on("data", chunk => { output += chunk.toString(); });
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -23,7 +25,8 @@ async function request(path) {
 try {
   let ready = false;
   for (let attempt = 0; attempt < 30; attempt++) {
-    if (child.exitCode !== null) throw new Error("wrangler dev exited early:\n" + output);
+    if (childError) throw childError;
+    if (child.exitCode !== null || child.signalCode !== null) throw new Error("wrangler dev exited early:\n" + output);
     try {
       const response = await request("/");
       if (response.status === 200) { ready = true; break; }
@@ -72,6 +75,12 @@ try {
   console.error(output);
   process.exitCode = 1;
 } finally {
-  child.kill("SIGTERM");
-  await Promise.race([new Promise(resolve => child.once("exit", resolve)), sleep(5000)]);
+  if (child.exitCode === null && child.signalCode === null) child.kill("SIGTERM");
+  const exited = await Promise.race([
+    new Promise(resolve => child.once("exit", () => resolve(true))),
+    sleep(3000).then(() => false)
+  ]);
+  if (!exited && child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+  child.stdout?.destroy();
+  child.stderr?.destroy();
 }
