@@ -15,7 +15,10 @@ test('UP Police catalogue contains exactly the seven post-language profiles desc
   assert.equal(getUpPoliceTypingProfile('UP_POLICE_SI_CONFIDENTIAL_EN').minimumNetWpm,30);
   assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_CLERK_HI').minimumNetWpm,25);
   assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_ACCOUNTANT_HI').minimumNetWpm,15);
-  assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_ACCOUNTANT_HI').targetWords,null);\n  assert.equal(getUpPoliceTypingProfile('UP_POLICE_COMPUTER_OPERATOR_EN').scoringStrategy,'up_police_full_half_v1');\n  assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_CLERK_EN').practiceOnly,true);\n  assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_CLERK_EN').scoringStrategy,'up_police_provisional_word_accuracy_v1');
+  assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_ACCOUNTANT_HI').targetWords,null);
+  assert.equal(getUpPoliceTypingProfile('UP_POLICE_COMPUTER_OPERATOR_EN').scoringStrategy,'up_police_full_half_v1');
+  assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_CLERK_EN').practiceOnly,true);
+  assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_CLERK_EN').scoringStrategy,'up_police_provisional_word_accuracy_v1');
 });
 
 test('UP Police Hindi variants require Unicode Inscript and keep the language keyboard locked', () => {
@@ -139,8 +142,9 @@ test('UP Police SI and ASI expose provisional diagnostics without claiming quali
 test('UP Police SI Confidential keeps the 80 WPM Hindi shorthand assessment separate from typing', () => {
   const profile=getUpPoliceTypingProfile('UP_POLICE_SI_CONFIDENTIAL_HI');
   assert.deepEqual(profile.separateAssessment,{
-    type:'Hindi shorthand',minimumWpm:80,includedInTypingScore:false
+    type:'Hindi shorthand',minimumWpm:80,includedInTypingScore:false,sequence:'after typing test'
   });
+  assert.match(profile.finalSelectionBasis,/Written examination marks/);
 });
 
 test('UP Police profile registry, API, test engine and D1 migration are connected', async () => {
@@ -159,8 +163,10 @@ test('UP Police profile registry, API, test engine and D1 migration are connecte
   for(const code of Object.keys(UP_POLICE_TYPING_PROFILES)) assert.ok(migration.includes(code),code);
   assert.match(asiAccountsMigration,/UP_POLICE_ASI_ACCOUNTANT_HI/);
   assert.match(asiAccountsMigration,/\$\.up_police_typing_config\.targetWords/);
-  assert.match(asiAccountsMigration,/\b250\b/);
-  assert.match(asiAccountsMigration,/targetWords'\) = 400/);
+  assert.match(asiAccountsMigration,/json\('null'\)/);
+  assert.match(asiAccountsMigration,/UP_POLICE_ASI_CLERK_EN/);
+  assert.match(asiAccountsMigration,/UP_POLICE_SI_CONFIDENTIAL_HI/);
+  assert.match(asiAccountsMigration,/up_police_provisional_word_accuracy_v1/);
   assert.doesNotMatch(asiAccountsMigration,/DROP TABLE|TRUNCATE|DELETE FROM/i);
 });
 
