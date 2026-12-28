@@ -90,3 +90,24 @@ The repeated selectors are confirmed. They are not yet classified as accidental 
 ### Verification status
 
 The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cancelled when the follow-up ledger commit arrived. Current HEAD is `7751ca5`; Passage Studio Quality #1937 passed, while CI #1672 is still running the full local D1 migration and regression pipeline. No production deployment has been triggered for these documentation-only commits.
+
+
+## Frontend asset-loading consolidation — 2026-12-28
+
+### Changes committed to `main`
+
+- `frontend/index.html`: removed the global `/frontend/styles/admin.css` stylesheet reference. Public/student routes now load only the shared tokens and app stylesheet.
+- `frontend/app/main.js`: added an idempotent admin stylesheet loader and await it before importing/rendering the admin workspace. The stylesheet remains isolated and is loaded on admin workspace routes only; the admin sign-in page does not load the full workspace stylesheet.
+- `tests/rebuild-frontend.test.js`: added a regression test that asserts the admin stylesheet is absent from the global shell and loaded before the admin workspace module.
+
+### Verification
+
+- Commits: `f6d894c`, `3508929`, `117302a`.
+- CI #1675 and Passage Studio Quality #1940 started for `3508929); their runs are not yet final.
+- The test addition at `117302a` is newer and will receive its own full CI and Passage Studio Quality runs.
+- These are performance/asset-boundary improvements, not a full stylesheet rewrite. The canonical CSS rewrites remain pending until responsive, state, component and admin-workspace rules are mapped and tested.
+- No production deployment has been triggered; these commits do not carry the explicit `[deploy]` release marker.
+
+### Current completed-file policy
+
+`frontend/index.html` and `frontend/app/main.js` are provisionally corrected for stylesheet loading only. They are not marked fully complete until the latest regression and browser checks pass. The full file-by-file audit remains open.
