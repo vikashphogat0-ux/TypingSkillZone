@@ -3536,6 +3536,15 @@ app.patch('/api/institutes/:instituteId', zValidator('json', instituteUpdateSche
   return c.json({ success: true, institute });
 });
 
+// Isolated clean frontend rebuild. This route deliberately serves its own HTML/CSS/JS
+// without injecting legacy presentation scripts or importing legacy stylesheets.
+const serveRebuildApp = (c) => c.env.ASSETS.fetch(new Request(new URL('/frontend/index.html', c.req.url), {
+  method: 'GET',
+  headers: c.req.raw.headers
+}));
+app.get('/rebuild', serveRebuildApp);
+app.get('/rebuild/*', serveRebuildApp);
+
 app.onError((error, c) => {
   console.error('Worker request failed:', error);
   return c.json({ error: 'Internal server error.' }, 500);
