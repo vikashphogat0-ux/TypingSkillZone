@@ -285,3 +285,35 @@
     text-align: center;
   }
 }
+
+
+/* Accessibility pass: maintain readable contrast for secondary navigation and helper text. */
+.student-nav-label { color: #AEBBD0; }
+.student-user-email { color: #AEBBD0; }
+.student-nav a { color: #D7E1F0; }
+.student-muted,
+.student-card-meta,
+.student-card p,
+.student-page-heading p,
+.student-topbar-user { color: #5D6E85; }
+.student-info-banner { color: #344B68; }
+.student-field label { color: #263D5A; }
+.student-message { color: #A12828; }
+.student-message.success { color: #126B49; }
+.student-logout { color: #E0E8F4; }
+.student-logout:hover { color: #FFFFFF; }
+.student-nav a:focus-visible,
+.student-logout:focus-visible,
+.student-mobile-menu:focus-visible,
+.student-brand:focus-visible,
+.student-content a:focus-visible,
+.student-content button:focus-visible,
+.student-content input:focus-visible,
+.student-content select:focus-visible,
+.student-content textarea:focus-visible {
+  outline: 3px solid #1769FF;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .student-sidebar, .student-sidebar-overlay, .student-card { transition: none !important; }
+}

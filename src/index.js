@@ -3185,6 +3185,16 @@ app.post('/api/institutes', zValidator('json', instituteSchema), async (c) => {
   return c.json({ success: true, institute }, 201);
 });
 
+export function injectReturnHomeControl(html, pathname = '/') {
+  if (pathname === '/' || pathname === '/index.html' || typeof html !== 'string') return html;
+  if (html.includes('/src/components/return-home.js')) return html;
+  const script = '<script src="/src/components/return-home.js" defer></script>';
+  const closingBody = html.toLowerCase().lastIndexOf('</body>');
+  return closingBody >= 0
+    ? html.slice(0, closingBody) + script + '\\n' + html.slice(closingBody)
+    : html + script;
+}
+
 async function serveStaticPage(c, path, query = {}) {
   const assetUrl = new URL(path, c.req.url);
   for (const [key, value] of Object.entries(query)) {
@@ -3194,18 +3204,27 @@ async function serveStaticPage(c, path, query = {}) {
     method: 'GET',
     headers: c.req.raw.headers
   }));
+  const contentType = response.headers.get('Content-Type') || '';
+  if (!response.ok || !contentType.toLowerCase().includes('text/html')) return response;
+  const html = await response.text();
+  const enhancedHtml = injectReturnHomeControl(html, path);
+  if (enhancedHtml === html && path !== '/test.html') return response;
+  const headers = new Headers(response.headers);
+  headers.delete('Content-Length');
+  headers.delete('Content-Encoding');
+  headers.delete('ETag');
   if (path === '/test.html') {
-    const headers = new Headers(response.headers);
     headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     headers.set('Pragma', 'no-cache');
     headers.set('Expires', '0');
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers
-    });
+  } else {
+    headers.set('Cache-Control', 'no-cache');
   }
-  return response;
+  return new Response(enhancedHtml, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }
 
 const pageAliases = {
