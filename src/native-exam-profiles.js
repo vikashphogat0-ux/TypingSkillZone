@@ -613,7 +613,7 @@ export function validateNativeExamPassage(examOrCode, content, format) {
   return null;
 }
 
-export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds, profile, candidateCategory = 'UR' }) {
+export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds, profile, candidateCategory = 'UR', fullPassageCompleted }) {
   if (!profile || !analysis) throw new TypeError('Native examination scoring requires a profile and typing analysis.');
   const duration = Number(durationSeconds || profile.durationSeconds);
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('Native examination duration must be positive.');
@@ -630,6 +630,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   let speedGateMet = false;
   let errorGateMet = true;
   let minimumWordsMet = counts.typedWords >= (profile.minimumAttemptedWords || 1);
+  const passageCompleted = typeof fullPassageCompleted === 'boolean' ? fullPassageCompleted : counts.unattemptedWords === 0;
   let qualified = false;
   let correctKeystrokesPerHour = null;
   let requiredSpeed = profile.minimumWpm ?? profile.minimumNetWpm ?? null;
@@ -690,7 +691,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     netWPM = Number((Math.max(0, counts.typedWords - finalErrors * 10) / minutes).toFixed(2));
     accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(2)) : 0;
     speedGateMet = netWPM >= profile.minimumNetWpm;
-    minimumWordsMet = counts.typedWords >= profile.minimumAttemptedWords && (profile.requireFullPassageCompletion !== true || counts.unattemptedWords === 0);
+    minimumWordsMet = counts.typedWords >= profile.minimumAttemptedWords && (profile.requireFullPassageCompletion !== true || passageCompleted);
     qualified = minimumWordsMet && speedGateMet;
     errorCount = finalErrors;
     requiredSpeed = profile.minimumNetWpm;
@@ -724,7 +725,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     correctKeystrokesPerHour, typedKeystrokes,
     correctWords: Number(analysis.wordStats?.exactWords) || 0,
     typedWords: counts.typedWords, unattemptedWords: counts.unattemptedWords,
-    referenceWords: counts.referenceWords, minimumWordsMet,
+    referenceWords: counts.referenceWords, minimumWordsMet, fullPassageCompleted: passageCompleted,
     speedGateMet, errorGateMet, qualified,
     categoryUsed: category, practiceOnly: profile.practiceOnly === true,
     scoringStrategy: profile.scoringStrategy, elapsed: duration,
