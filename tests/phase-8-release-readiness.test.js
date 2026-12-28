@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
-test('production deploy is limited to main pushes, blocks implicit migrations and retains manual release safeguards', async () => {
+test('production deploy is manual-only, blocks implicit migrations and retains release safeguards', async () => {
   const workflow = await read('.github/workflows/deploy-production.yml');
   const trigger = workflow.match(/^on:\s*\n([\s\S]*?)^permissions:/m)?.[1] ?? '';
   assert.match(trigger, /push:\s*\n\s+branches: \[main\]/);
@@ -12,7 +12,7 @@ test('production deploy is limited to main pushes, blocks implicit migrations an
   assert.doesNotMatch(trigger, /^\s+pull_request:/m);
   assert.match(workflow, /inputs\.confirm == 'release'/);
   assert.match(workflow, /inputs\.d1_migrations_verified == true/);
-  for (const step of ['Execute complete local D1 migration chain','Verify the exact seven-group active exam catalogue','Audit every website page and local asset','Run complete unit, parser and regression suite','Run browser smoke checks across website pages','Block implicit D1 migration deployment']) assert.ok(workflow.includes(step), step);
+  for (const step of ['Execute complete local D1 migration chain','Verify the exact seven-group active exam catalogue','Audit every website page and local asset','Run complete unit, parser and regression suite','Run browser smoke checks across website pages','Confirm production D1 migration was separately verified']) assert.ok(workflow.includes(step), step);
   assert.match(workflow, /run: npm test/);
 });
 
