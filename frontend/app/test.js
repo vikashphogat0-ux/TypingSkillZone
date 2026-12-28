@@ -21,15 +21,66 @@ function shell(){return `<main class="test-room"><header class="test-room-header
  <section class="test-input-panel"><div class="test-panel-head"><span>YOUR TYPING AREA</span><span id="input-guidance">Exam rules are active</span></div><textarea id="test-input" rows="7" disabled spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Typing input area" placeholder="Select Start test to prepare your timed session."></textarea><div class="test-controls"><span id="test-input-status">No live speed or error statistics are shown during the test.</span><div><button class="button button-outline" id="test-start" type="button" hidden disabled>Retry session setup</button><button class="button button-outline" id="test-retype" type="button" hidden>Retype passage from beginning</button><button class="button button-primary" id="test-submit" type="button" disabled>Submit test</button></div></div></section>
  <div id="test-message" class="notice" hidden role="status"></div></section></main>`;}
 export function renderResultPage(payload,reference,typed,profileId,passageId){
- const result=payload.result||{},analysis=payload.analysis||{},summary=analysis.summary||{};
- const status=String(result.qualification||result.attempt_status||"Result saved");
- const metrics=[["Gross speed",(result.gross_wpm??result.grossWPM)==null?"—":(result.gross_wpm??result.grossWPM)+" WPM"],["Net speed",(result.net_wpm??result.netWPM)==null?"—":(result.net_wpm??result.netWPM)+" WPM"],["Accuracy",result.accuracy==null?"—":Number(result.accuracy).toFixed(1)+"%"],["Errors",result.total_errors??result.errorCount??summary.wordErrorCount??"—"]];
- const ruleRows=[["Minimum qualifying net speed",result.minimumNetWPM??result.minimumWPM],["Minimum marks",result.minimumMarks],["Maximum marks",result.maximumMarks],["Deduction per error",result.deductionPerError],["Total deduction",result.totalDeduction],["Speed gate",result.speedGateMet===true?"Met":result.speedGateMet===false?"Not met":null],["Marks gate",result.marksGateMet===true?"Met":result.marksGateMet===false?"Not met":null],["Wrong words",result.wrongWords],["Omitted words",result.omittedWords],["Extra words",result.extraWords]].filter(([,value])=>value!==null&&value!==undefined);
- const rulePanel=ruleRows.length?'<section class="result-section"><h2>Exam qualification and marks</h2><div class="result-rule-grid">'+ruleRows.map(([label,value])=>'<article><small>'+esc(label)+'</small><strong>'+esc(typeof value==="number"&&label.toLowerCase().includes("deduction")?value.toFixed(2):value)+'</strong></article>').join("")+'</div></section>':'';
+ const result=payload.result||{},analysis=payload.analysis||{},details=payload.metrics||payload.score||{},summary=analysis.summary||{};
+ const status=String(result.qualification||details.qualification||result.attempt_status||details.attemptStatus||"Result saved");
+ const gate=value=>value===true?"Met":value===false?"Not met":value;
+ const metricRows=[
+  ["Gross speed",result.gross_wpm??details.tentativeWPM??"—"," WPM"],
+  ["Net speed",result.net_wpm??details.actualWPM??"—"," WPM"],
+  ["Accuracy",result.accuracy??details.accuracy??"—","%"],
+  ["Errors",result.total_errors??result.word_mistakes??details.errors??summary.wordErrorCount??"—",""],
+  ["Keystrokes",details.typedKeystrokes??result.typed_keystrokes??"—",""],
+  ["Duration",details.durationSeconds??"—"," sec"]
+ ];
+ if(details.marksObtained!==null&&details.marksObtained!==undefined)metricRows.push(["Marks",details.marksObtained+(details.maximumMarks==null?"":"/"+details.maximumMarks),""]);
+ const metrics=metricRows.map(([label,value,suffix])=>'<article><small>'+esc(label)+'</small><strong>'+esc(value)+esc(suffix)+'</strong></article>').join("");
+ const ruleRows=[
+  ["Evaluation method",details.evaluationMode||details.scoringStrategy||result.scoring_strategy],
+  ["Minimum qualifying net speed",details.minimumNetWPM??details.minimumWPM],
+  ["Minimum keystrokes",details.minimumKeystrokes],
+  ["Keystroke gate",gate(details.keystrokeGateMet)],
+  ["Minimum net keystrokes/hour",details.minimumNetKeystrokesPerHour],
+  ["Gross keystrokes/hour",details.grossKeystrokesPerHour],
+  ["Net keystrokes/hour",details.netKeystrokesPerHour],
+  ["Minimum accuracy",details.minimumAccuracy],
+  ["Accuracy gate",gate(details.accuracyGateMet)],
+  ["WPM gate",gate(details.wpmGateMet)],
+  ["Minimum attempted words",details.minimumAttemptedWords],
+  ["Minimum words gate",gate(details.minimumWordsMet)],
+  ["Error percentage",details.errorPercentage],
+  ["Error limit",details.errorLimit],
+  ["Error gate",gate(details.errorGateMet)],
+  ["Ignored errors",details.ignoredErrors],
+  ["Excess errors",details.excessErrors],
+  ["Penalty words",details.penaltyWords],
+  ["Full mistakes",details.fullMistakes],
+  ["Half mistakes",details.halfMistakes],
+  ["Total mistakes",details.totalMistakes],
+  ["Penalty strokes",details.penaltyStrokes],
+  ["Minimum marks",details.minimumMarks],
+  ["Maximum marks",details.maximumMarks],
+  ["Marks obtained",details.marksObtained],
+  ["Deduction per error",details.deductionPerError],
+  ["Total deduction",details.totalDeduction],
+  ["Speed gate",gate(details.speedGateMet)],
+  ["Marks gate",gate(details.marksGateMet)],
+  ["Wrong words",details.wrongWords],
+  ["Omitted words",details.omittedWords],
+  ["Extra words",details.extraWords],
+  ["Ignored extra words",details.ignoredExtraWords],
+  ["Scored extra words",details.scoredExtraWords],
+  ["Category required",details.categoryRequired===true?"Yes":details.categoryRequired===false?"No":null],
+  ["Category used",details.categoryUsed],
+  ["Category status",details.categoryStatus]
+ ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
+ const rulePanel=ruleRows.length?'<section class="result-section"><h2>Exam rules and qualification gates</h2><div class="result-rule-grid">'+ruleRows.map(([label,value])=>'<article><small>'+esc(label)+'</small><strong>'+esc(typeof value==="number"&&/deduction|percentage|accuracy/i.test(label)?Number(value).toFixed(2):value)+'</strong></article>').join("")+'</div></section>':'';
  const rows=Array.isArray(analysis.rows)?analysis.rows:[];
  const errors=rows.filter(row=>row.status!=="correct"||row.spacingError);
- const errorTable=errors.length?'<div class="result-error-list">'+errors.slice(0,250).map(row=>'<div class="result-error-row"><span>'+esc(row.expected||"—")+'</span><span>'+esc(row.typed||"—")+'</span><small>'+esc(row.errorType||row.status||"Spacing")+'</small></div>').join("")+'</div>':'<div class="notice">No word-level differences were identified in the saved transcript.</div>';
- const html=`<main class="result-page"><header class="result-top"><a class="brand" href="${ROOT}/dashboard"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><span class="result-status">${esc(status)}</span></header><section class="result-content"><p class="section-kicker">SERVER-EVALUATED ATTEMPT</p><h1>Your typing result</h1><p class="result-subtitle">${esc(result.exam_name||result.examination_code||"Examination")} · Passage ${esc(result.passage_number??"—")}</p><div class="result-metrics">${metrics.map(([label,value])=>'<article><small>'+label+'</small><strong>'+esc(value)+'</strong></article>').join("")}</div><div class="notice">This report uses the server-scored attempt and the rule snapshot recorded when the test began. Qualification status: <strong>${esc(status)}</strong>.</div>${rulePanel}<section class="result-section"><h2>Error analysis</h2><p>Each row shows an affected reference word, the submitted word and the evaluator's classification.</p>${errorTable}</section><section class="result-section"><h2>Original and typed passage</h2><div class="result-comparison"><article><h3>Original passage</h3><pre>${esc(reference||"")}</pre></article><article><h3>Your submission</h3><pre>${esc(typed||"")}</pre></article></div></section><div class="result-actions">${profileId>0&&passageId>0?'<a class="button button-primary" href="'+ROOT+'/test/'+profileId+'/'+passageId+'">Retake this passage</a>':'<a class="button button-primary" href="'+ROOT+'/exams">Choose an examination</a>'}<a class="button button-outline" href="${ROOT}/passages?profileId=${profileId}">Back to passage library</a><a class="button button-quiet" href="${ROOT}/results">All results</a></div></section></main>`;
+ const errorChecking=details.errorCheckingPerformed!==false&&result.error_checking_performed!==false;
+ const errorTable=!errorChecking?'<div class="notice">This profile uses its configured keystroke/threshold evaluation. Word-level error classification is not part of this scoring method.</div>':errors.length?'<div class="result-error-list">'+errors.slice(0,300).map(row=>'<div class="result-error-row"><span>'+esc(row.expected||"—")+'</span><span>'+esc(row.typed||"—")+'</span><small>'+esc(row.errorType||row.status||"Spacing")+'</small></div>').join("")+'</div>':'<div class="notice">No word-level differences were identified in the saved transcript.</div>';
+ const retake=profileId>0&&passageId>0?'<a class="button button-primary" href="'+ROOT+'/test/'+profileId+'/'+passageId+'">Retake this passage</a>':'<a class="button button-primary" href="'+ROOT+'/exams">Choose an examination</a>';
+ const back=profileId>0?'<a class="button button-outline" href="'+ROOT+'/passages?profileId='+profileId+'">Back to passage library</a>':'<a class="button button-outline" href="'+ROOT+'/exams">Browse examinations</a>';
+ const html='<main class="result-page"><header class="result-top"><a class="brand" href="'+ROOT+'/dashboard"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><span class="result-status">'+esc(status)+'</span></header><section class="result-content"><p class="section-kicker">SERVER-EVALUATED ATTEMPT</p><h1>Your typing result</h1><p class="result-subtitle">'+esc(result.exam_name||result.examination_code||"Examination")+' · Passage '+esc(result.passage_number??"—")+'</p><div class="result-metrics">'+metrics+'</div><div class="notice">This report uses the server-scored attempt and the rule snapshot recorded when the test began. Qualification status: <strong>'+esc(status)+'</strong>.</div>'+rulePanel+'<section class="result-section"><h2>Error analysis</h2><p>Reference words, submitted words and evaluator classifications are shown below where the profile scoring method supports word-level analysis.</p>'+errorTable+'</section><section class="result-section"><h2>Original and typed passage</h2><div class="result-comparison"><article><h3>Original passage</h3><pre>'+esc(reference||"")+'</pre></article><article><h3>Your submission</h3><pre>'+esc(typed||"")+'</pre></article></div></section><div class="result-actions">'+retake+back+'<a class="button button-quiet" href="'+ROOT+'/results">All results</a></div></section></main>';
  document.getElementById("app").innerHTML=html;
 }
 export async function renderTest(profileId,passageId){
