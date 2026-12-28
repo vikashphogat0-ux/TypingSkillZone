@@ -456,6 +456,48 @@ test('saved Delhi Police HCM retype report repeats the reference passage to alig
   assert.equal(reportBody.analysis.wordStats.typedWords, 800);
 });
 
+test('server rejects a retype completion when pass-boundary telemetry is missing', async () => {
+  const db = lifecycleDb();
+  const response = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      typedText: referenceText + ' ' + referenceText,
+      inputMetrics: {
+        textInputEvents: 800,
+        backspacePresses: 0,
+        deletePresses: 0,
+        enterPresses: 0,
+        tabPresses: 0,
+        retypePasses: 1,
+        displayMode: 'paper-to-screen'
+      },
+      status: 'completed'
+    })
+  }, db);
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error, /pass-boundary telemetry/);
+  assert.equal(db.state.session.status, 'active');
+});
+
+test('historical retype results without pass boundaries remain visible but are not falsely reconstructed', async () => {
+  const db = lifecycleDb();
+  db.state.session.input_metrics = JSON.stringify({ retypePasses: 1 });
+  db.state.result = {
+    id: 55, student_id: 7, examination_profile_id: 3,
+    examination_code: 'DELHI_POLICE_HCM_EN', passage_id: 9, passage_number: 1,
+    gross_wpm: 80, net_wpm: 80, accuracy: 100, total_errors: 0,
+    qualification: 'Qualified', time_taken: 600, source: 'exam',
+    practice_session_id: 41, created_at: '2026-12-08 10:10:00'
+  };
+  const response = await authorizedRequest('/api/results/55/analysis', {}, db);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.result.historical_integrity, 'retype_unverified');
+  assert.equal(body.result.reconstruction_available, false);
+  assert.equal(body.analysis, null);
+  assert.match(body.result.historical_integrity_reason, /pass-boundary telemetry/);
+});
+
 test('server rejects a claimed completed retype pass when its saved transcript segment is incomplete', async () => {
   const db = lifecycleDb();
   const response = await authorizedRequest('/api/practice/sessions/41', {
