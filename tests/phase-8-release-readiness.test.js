@@ -7,13 +7,13 @@ const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 test('production deploy accepts only explicitly gated release events and blocks implicit migration', async () => {
   const workflow = await read('.github/workflows/deploy-production.yml');
   const trigger = workflow.match(/^on:\s*\n([\s\S]*?)^permissions:/m)?.[1] ?? '';
-  assert.doesNotMatch(trigger, /^\\s+push:/m);
+  assert.doesNotMatch(trigger, /^\s+push:/m);
   assert.match(trigger, /^\s+workflow_run:\s*\n\s+workflows: \["CI"\]/m);
   assert.match(trigger, /^\s+workflow_dispatch:/m);
   assert.doesNotMatch(trigger, /^\s+pull_request:/m);
   assert.match(workflow, /github\.event_name == 'workflow_dispatch' && inputs\.confirm == 'release'/);
   assert.match(workflow, /inputs\.d1_migrations_verified == true/);
-  assert.doesNotMatch(workflow, /github\\.event_name == 'push'/);
+  assert.doesNotMatch(workflow, /github\.event_name == 'push'/);
   assert.match(workflow, /github\.event\.head_commit\.message, '\[deploy\]'/);
   assert.match(workflow, /github\.event_name == 'workflow_run' && github\.event\.workflow_run\.conclusion == 'success'/);
   assert.match(workflow, /github\.event\.workflow_run\.head_branch == 'main'/);
