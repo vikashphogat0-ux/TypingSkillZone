@@ -130,6 +130,9 @@ function reportSummaryTable(analysis, inputMetrics) {
       ...(extraWords === undefined || extraWords === null ? [] : [['Extra words', formatCount(extraWords)]])
     ]),
     ...(inputMetrics.minimumNetWPM === undefined || inputMetrics.minimumNetWPM === null ? [] : [['Minimum qualifying speed', Number(inputMetrics.minimumNetWPM) + ' WPM']]),
+    ...(inputMetrics.minimumMarks === undefined || inputMetrics.minimumMarks === null ? [] : [['Minimum qualifying marks', Number(inputMetrics.minimumMarks).toFixed(2)]]),
+    ...(typeof inputMetrics.speedGateMet === 'boolean' ? [['Speed requirement', inputMetrics.speedGateMet ? 'Met' : 'Not met']] : []),
+    ...(typeof inputMetrics.marksGateMet === 'boolean' ? [['Marks requirement', inputMetrics.marksGateMet ? 'Met' : 'Not met']] : []),
     ...(isAhcScoring && deductionPerError !== undefined && deductionPerError !== null ? [['Deduction per error', Number(deductionPerError).toFixed(4) + ' marks']] : []),
     ...(isAhcScoring && totalDeduction !== undefined && totalDeduction !== null ? [['Total deduction', Number(totalDeduction).toFixed(2) + ' marks']] : []),
     ...(!isAhcScoring && deductionPerError !== undefined && deductionPerError !== null ? [['Wrong-word penalty', Number(deductionPerError) + ' WPM per mistake']] : []),
