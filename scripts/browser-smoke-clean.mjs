@@ -12,7 +12,7 @@ const aiims = exams.find(exam => String(exam.code).startsWith("AIIMS_CRE_")) || 
 const passage = {
   id: 21, exam_id: aiims.id, exam_code: aiims.code, exam_name: aiims.name,
   language: "English", passage_number: 1, title: "Browser smoke timed passage",
-  status: "published", duration_minutes: 15, duration_seconds: 900,
+  status: "published", word_count: 80, format: "paragraph", difficulty: "standard", duration_minutes: 15, duration_seconds: 900,
   input_mode: "screen-to-screen", backspace_allowed: 1, delete_allowed: 0,
   arrow_keys_allowed: 0, paste_disabled: 1, passing_wpm: 35, passing_accuracy: 90,
   profile_configuration: JSON.stringify({ aiims_cre_config: {
