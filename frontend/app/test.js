@@ -20,20 +20,60 @@ function shell(){return `<main class="test-room"><header class="test-room-header
  <section class="test-room-content"><div class="test-instructions" id="test-instructions" role="status">Loading your configured exam session…</div><section class="test-reference-panel" id="reference-panel"><div class="test-panel-head"><span>REFERENCE PASSAGE</span><span id="reference-mode">SCREEN TO SCREEN</span></div><div class="test-reference" id="reference-text"></div></section>
  <section class="test-input-panel"><div class="test-panel-head"><span>YOUR TYPING AREA</span><span id="input-guidance">Exam rules are active</span></div><textarea id="test-input" rows="7" disabled spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Typing input area" placeholder="Select Start test to prepare your timed session."></textarea><div class="test-controls"><span id="test-input-status">No live speed or error statistics are shown during the test.</span><div><button class="button button-outline" id="test-start" type="button" hidden disabled>Retry session setup</button><button class="button button-outline" id="test-retype" type="button" hidden>Retype passage from beginning</button><button class="button button-primary" id="test-submit" type="button" disabled>Submit test</button></div></div></section>
  <div id="test-message" class="notice" hidden role="status"></div></section></main>`;}
+function resultErrorLabel(row) {
+ const type=String(row.errorType||"").toLowerCase();
+ if(row.status==="missing")return "OMITTED WORD · FULL";
+ if(row.status==="extra")return "EXTRA WORD · FULL";
+ if(type==="incomplete-word")return "INCOMPLETE WORD · FULL";
+ if(type==="spacing-merge"||type==="spacing-split"||row.spacingError)return "SPACING ERROR · HALF";
+ if(type==="transposition")return "WORD TRANSPOSITION · HALF";
+ if(type==="capitalization")return "CAPITALIZATION · HALF";
+ if(type==="punctuation")return "PUNCTUATION · HALF";
+ if(type==="case-and-punctuation")return "CASE + PUNCTUATION · HALF";
+ if(type==="spelling")return "SPELLING ERROR · HALF";
+ if(row.status==="wrong")return "WRONG WORD · FULL";
+ if(row.status==="partial")return "PARTIAL WORD · HALF";
+ return type?type.replace(/-/g," ").toUpperCase():"WORD ERROR";
+}
+function renderDiffWord(row,side) {
+ const value=String(side==="reference"?(row.expected??""):(row.typed??""));
+ if(!value)return '<span class="result-word-placeholder">— omitted —</span>';
+ if(row.status==="missing"||row.status==="extra")return '<mark class="result-char-error">'+esc(value)+'</mark>';
+ const diffs=Array.isArray(row.characterDiffs)?row.characterDiffs:[];
+ if(row.status==="correct")return '<span class="result-char-correct">'+esc(value)+'</span>';
+ if(!diffs.length)return '<mark class="result-char-error">'+esc(value)+'</mark>';
+ return diffs.map(diff=>{
+  const visible=side==="reference"?diff.expected:diff.typed;
+  if(visible===undefined||visible===null||visible==="")return "";
+  return diff.type==="equal"?'<span class="result-char-correct">'+esc(visible)+'</span>':'<mark class="result-char-error">'+esc(visible)+'</mark>';
+ }).join("");
+}
+function renderSpacingDetail(row) {
+ const spacing=row.spacingError;
+ if(!spacing||typeof spacing!=="object")return "";
+ const visible=value=>String(value??"").replace(/ /g,"·").replace(/\\t/g,"⇥").replace(/\\r/g,"␍").replace(/\\n/g,"↵");
+ return '<p class="result-error-detail"><strong>Spacing comparison</strong><span>Expected: '+esc(visible(spacing.expected))+'</span><span>Typed: '+esc(visible(spacing.typed))+'</span></p>';
+}
 export function renderResultPage(payload,reference,typed,profileId,passageId){
  const result=payload.result||{},analysis=payload.analysis||{},details=payload.metrics||payload.score||{},summary=analysis.summary||{};
  const status=String(result.qualification||details.qualification||result.attempt_status||details.attemptStatus||"Result saved");
+ const errorChecking=details.errorCheckingPerformed!==false&&result.error_checking_performed!==false;
+ const insufficientAttempt=details.attemptStatus==="insufficient-attempt"||result.attempt_status==="insufficient-attempt";
  const gate=value=>value===true?"Met":value===false?"Not met":value;
+ const grossWpm=result.gross_wpm??details.tentativeWPM;
+ const netWpm=result.net_wpm??details.actualWPM;
+ const accuracy=result.accuracy??details.accuracy;
+ const errorCount=result.total_errors??result.word_mistakes??details.errors??summary.wordErrorCount;
  const metricRows=[
-  ["Gross speed",result.gross_wpm??details.tentativeWPM??"—"," WPM"],
-  ["Net speed",result.net_wpm??details.actualWPM??"—"," WPM"],
-  ["Accuracy",result.accuracy??details.accuracy??"—","%"],
-  ["Errors",result.total_errors??result.word_mistakes??details.errors??summary.wordErrorCount??"—",""],
-  ["Keystrokes",details.typedKeystrokes??result.typed_keystrokes??"—",""],
-  ["Duration",details.durationSeconds??"—"," sec"]
+  ["Gross speed",grossWpm==null?"—":Number(grossWpm).toFixed(2)+" WPM"],
+  ["Net speed",errorChecking?(netWpm==null?"—":Number(netWpm).toFixed(2)+" WPM"):"Not evaluated"],
+  ["Accuracy",errorChecking?(accuracy==null?"—":Number(accuracy).toFixed(1)+"%"):"Not evaluated"],
+  ["Errors",errorChecking?(errorCount==null?"—":errorCount):"Not checked"],
+  ["Keystrokes",details.typedKeystrokes??result.typed_keystrokes??"—"],
+  ["Duration",details.durationSeconds==null?"—":Math.round(Number(details.durationSeconds))+" sec"]
  ];
- if(details.marksObtained!==null&&details.marksObtained!==undefined)metricRows.push(["Marks",details.marksObtained+(details.maximumMarks==null?"":"/"+details.maximumMarks),""]);
- const metrics=metricRows.map(([label,value,suffix])=>'<article><small>'+esc(label)+'</small><strong>'+esc(value)+esc(suffix)+'</strong></article>').join("");
+ if(details.marksObtained!==null&&details.marksObtained!==undefined)metricRows.push(["Marks",details.marksObtained+(details.maximumMarks==null?"":"/"+details.maximumMarks)]);
+ const metrics=metricRows.map(([label,value])=>'<article><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></article>').join("");
  const ruleRows=[
   ["Evaluation method",details.evaluationMode||details.scoringStrategy||result.scoring_strategy],
   ["Minimum qualifying net speed",details.minimumNetWPM??details.minimumWPM],
@@ -50,6 +90,7 @@ export function renderResultPage(payload,reference,typed,profileId,passageId){
   ["Error percentage",details.errorPercentage],
   ["Error limit",details.errorLimit],
   ["Error gate",gate(details.errorGateMet)],
+  ["Error checking",errorChecking?"Performed":"Not checked"],
   ["Ignored errors",details.ignoredErrors],
   ["Excess errors",details.excessErrors],
   ["Penalty words",details.penaltyWords],
@@ -57,7 +98,7 @@ export function renderResultPage(payload,reference,typed,profileId,passageId){
   ["Half mistakes",details.halfMistakes],
   ["Total mistakes",details.totalMistakes],
   ["Penalty strokes",details.penaltyStrokes],
-  ["Minimum marks",details.minimumMarks],
+  ["Minimum qualifying marks",details.minimumMarks],
   ["Maximum marks",details.maximumMarks],
   ["Marks obtained",details.marksObtained],
   ["Deduction per error",details.deductionPerError],
@@ -76,11 +117,14 @@ export function renderResultPage(payload,reference,typed,profileId,passageId){
  const rulePanel=ruleRows.length?'<section class="result-section"><h2>Exam rules and qualification gates</h2><div class="result-rule-grid">'+ruleRows.map(([label,value])=>'<article><small>'+esc(label)+'</small><strong>'+esc(typeof value==="number"&&/deduction|percentage|accuracy/i.test(label)?Number(value).toFixed(2):value)+'</strong></article>').join("")+'</div></section>':'';
  const rows=Array.isArray(analysis.rows)?analysis.rows:[];
  const errors=rows.filter(row=>row.status!=="correct"||row.spacingError);
- const errorChecking=details.errorCheckingPerformed!==false&&result.error_checking_performed!==false;
- const errorTable=!errorChecking?'<div class="notice">This profile uses its configured keystroke/threshold evaluation. Word-level error classification is not part of this scoring method.</div>':errors.length?'<div class="result-error-list">'+errors.slice(0,300).map(row=>'<div class="result-error-row"><span>'+esc(row.expected||"—")+'</span><span>'+esc(row.typed||"—")+'</span><small>'+esc(row.errorType||row.status||"Spacing")+'</small></div>').join("")+'</div>':'<div class="notice">No word-level differences were identified in the saved transcript.</div>';
+ const errorTable=!errorChecking
+  ?'<div class="notice">'+(insufficientAttempt?"This was an insufficient attempt. Error checking was not performed; errors are not checked and no typing mistakes are reported.":"This profile uses its configured keystroke/threshold evaluation. Word-level error classification is not part of this scoring method.")+'</div>'
+  :errors.length
+   ?'<div class="result-error-list">'+errors.map(row=>'<article class="result-error-row '+esc(row.status||"error")+'"><div class="result-error-word"><small>Reference</small><strong>'+renderDiffWord(row,"reference")+'</strong></div><div class="result-error-word"><small>Your entry</small><strong>'+renderDiffWord(row,"typed")+'</strong></div><span class="result-error-label">'+esc(resultErrorLabel(row))+'</span>'+renderSpacingDetail(row)+'</article>').join("")+'</div>'
+   :'<div class="notice">No word-level differences were identified in the saved transcript.</div>';
  const retake=profileId>0&&passageId>0?'<a class="button button-primary" href="'+ROOT+'/test/'+profileId+'/'+passageId+'">Retake this passage</a>':'<a class="button button-primary" href="'+ROOT+'/exams">Choose an examination</a>';
  const back=profileId>0?'<a class="button button-outline" href="'+ROOT+'/passages?profileId='+profileId+'">Back to passage library</a>':'<a class="button button-outline" href="'+ROOT+'/exams">Browse examinations</a>';
- const html='<main class="result-page"><header class="result-top"><a class="brand" href="'+ROOT+'/dashboard"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><span class="result-status">'+esc(status)+'</span></header><section class="result-content"><p class="section-kicker">SERVER-EVALUATED ATTEMPT</p><h1>Your typing result</h1><p class="result-subtitle">'+esc(result.exam_name||result.examination_code||"Examination")+' · Passage '+esc(result.passage_number??"—")+'</p><div class="result-metrics">'+metrics+'</div><div class="notice">This report uses the server-scored attempt and the rule snapshot recorded when the test began. Qualification status: <strong>'+esc(status)+'</strong>.</div>'+rulePanel+'<section class="result-section"><h2>Error analysis</h2><p>Reference words, submitted words and evaluator classifications are shown below where the profile scoring method supports word-level analysis.</p>'+errorTable+'</section><section class="result-section"><h2>Original and typed passage</h2><div class="result-comparison"><article><h3>Original passage</h3><pre>'+esc(reference||"")+'</pre></article><article><h3>Your submission</h3><pre>'+esc(typed||"")+'</pre></article></div></section><div class="result-actions">'+retake+back+'<a class="button button-quiet" href="'+ROOT+'/results">All results</a></div></section></main>';
+ const html='<main class="result-page"><header class="result-top"><a class="brand" href="'+ROOT+'/dashboard"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><span class="result-status">'+esc(status)+'</span></header><section class="result-content"><p class="section-kicker">SERVER-EVALUATED ATTEMPT</p><h1>Your typing result</h1><p class="result-subtitle">'+esc(result.exam_name||result.examination_code||"Examination")+' · Passage '+esc(result.passage_number??"—")+'</p><div class="result-metrics">'+metrics+'</div><div class="notice">This report uses the server-scored attempt and the rule snapshot recorded when the test began. Qualification status: <strong>'+esc(status)+'</strong>.</div>'+rulePanel+'<section class="result-section"><h2>Error analysis</h2><p>Reference characters, submitted characters and evaluator classifications are compared below. Error treatment follows the saved examination rules.</p>'+errorTable+'</section><section class="result-section"><h2>Original and typed passage</h2><div class="result-comparison"><article><h3>Original passage</h3><pre>'+esc(reference||"")+'</pre></article><article><h3>Your submission</h3><pre>'+esc(typed||"")+'</pre></article></div></section><div class="result-actions">'+retake+back+'<a class="button button-quiet" href="'+ROOT+'/results">All results</a></div></section></main>';
  document.getElementById("app").innerHTML=html;
 }
 export async function renderTest(profileId,passageId){
