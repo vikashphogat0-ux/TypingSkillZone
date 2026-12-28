@@ -64,7 +64,16 @@ async function init(){
  const root=$('#result-detail-analysis');
  root.replaceChildren();
  if(outcomeStatus==='insufficient-attempt'){
-  showNotice('Insufficient Attempt — the minimum gross input was not reached. Under the AIIMS CRE rule, mistakes are not checked below this threshold, so no error-based score or word-by-word error report is available.','info');
+  showNotice('Insufficient Attempt — the minimum gross input was not reached. Under the AIIMS CRE rule, mistakes are not checked below this threshold. The passage comparison is shown without error markings.','info');
+  const informationalAnalysis={
+   summary:{},
+   wordStats:{typedWords:Number(result.typed_words)||0,unattemptedWords:Number(result.unattempted_words)||0},
+   characterStats:{},
+   rows:[]
+  };
+  renderTypingAnalysis(root,informationalAnalysis,data.referenceText,data.typedText,{
+   ...(data.metrics||{}),errorCheckingPerformed:false,attemptStatus:'insufficient-attempt',qualification:'Insufficient Attempt'
+  });
   return;
  }
 
