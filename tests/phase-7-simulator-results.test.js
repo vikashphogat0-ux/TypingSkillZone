@@ -38,6 +38,10 @@ test('AHC result reports display the actual per-word marks deduction and do not 
   assert.match(renderer, /Error allowance/);
   assert.match(renderer, /Errors within allowance/);
   assert.match(renderer, /Penalty applied/);
+  assert.match(renderer, /Minimum net keystrokes\/hour/);
+  assert.match(renderer, /Minimum accuracy/);
+  assert.match(renderer, /Accuracy requirement/);
+  assert.match(renderer, /Full passage completed/);
   assert.match(renderer, /counted as omitted-word deductions/);
   assert.match(renderer, /Extra words/);
   assert.match(engine, /deductionPerError:result\.deductionPerError/);
@@ -46,6 +50,9 @@ test('AHC result reports display the actual per-word marks deduction and do not 
   assert.match(api, /total_deduction: score\.totalDeduction/);
   assert.match(api, /error_allowance_percentage: score\.errorAllowancePercentage/);
   assert.match(api, /penalty_words: score\.penaltyWords/);
+  assert.match(api, /minimumNetKeystrokesPerHour: score\.minimumNetKeystrokesPerHour/);
+  assert.match(api, /minimumAccuracy: score\.minimumAccuracy/);
+  assert.match(api, /fullPassageCompleted: score\.fullPassageCompleted/);
 });
 
 test('final simulator metrics are reconciled to the server-authoritative score before display', async () => {
