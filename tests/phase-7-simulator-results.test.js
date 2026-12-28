@@ -153,5 +153,5 @@ test('AIIMS insufficient attempts suppress error counts and show Not Evaluated i
   assert.match(engine, /Not performed — insufficient gross input/);
   assert.match(server, /score\.errorCheckingPerformed === false \? null : score\.errorCount/);
   assert.match(server, /score\.attemptStatus === 'insufficient-attempt' \? 'Insufficient Attempt'/);
-  assert.match(page, /typing-test-engine\.js\?v=tsz-simulator-20261228-aiims-error-r14/);
+  assert.match(page, /typing-test-engine\.js\?v=tsz-simulator-20261228-aiims-omissions-r15/);
 });
