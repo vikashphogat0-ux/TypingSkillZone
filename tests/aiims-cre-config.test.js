@@ -117,6 +117,22 @@ test('AIIMS treats spelling as full and caps each word at one full mistake', () 
   assert.equal(result.scoringStrategy, 'aiims_cre_typing_v1');
 });
 
+test('AIIMS counts the untouched passage tail as full omissions after sufficient gross input', () => {
+  const result = evaluateAiimsCreTyping({
+    typedKeystrokes: 3000,
+    analysis: {
+      summary: { fullMistakes: 0, halfMistakes: 0 },
+      wordStats: { unattemptedWords: 2 },
+      rows: [{ status: 'correct', errorType: 'correct', spacingError: null }]
+    },
+    durationSeconds: 900
+  });
+  assert.equal(result.fullMistakes, 2);
+  assert.equal(result.halfMistakes, 0);
+  assert.equal(result.totalMistakes, 2);
+  assert.equal(result.penaltyStrokes, 100);
+});
+
 test('AIIMS marks below-minimum gross input as Insufficient Attempt without checking errors', () => {
   const profile = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_EN');
   const raw = evaluateAiimsCreTyping({
