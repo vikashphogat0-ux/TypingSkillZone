@@ -288,10 +288,37 @@ try {
     body: JSON.stringify({ exams: [{ id: 41, code: 'SMOKE', name: 'Browser Smoke Examination', language: 'English' }] })
   }));
   const studentErrors = [];
+  const studentApiResponses = [];
+  const studentRequestFailures = [];
   studentDashboard.on('pageerror', error => studentErrors.push(error.message));
+  studentDashboard.on('response', response => {
+    const url = new URL(response.url());
+    if (url.pathname.startsWith('/api/')) studentApiResponses.push({ path: url.pathname, status: response.status() });
+  });
+  studentDashboard.on('requestfailed', request => {
+    studentRequestFailures.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' });
+  });
   await studentDashboard.goto(`${baseURL}/dashboard.html`, { waitUntil: 'load' });
-  await studentDashboard.waitForFunction(() => document.querySelectorAll('#stats-grid .stat-card .stat-value').length === 6, null, { timeout: 10000 });
-  const firstStat = await studentDashboard.locator('#stats-grid .stat-card .stat-value').first().textContent();
+  await studentDashboard.waitForFunction(() => {
+    const count = document.querySelectorAll('#stats-grid .stat-card .stat-value').length;
+    const notice = document.querySelector('#dashboard-data-notice');
+    const settledNotice = notice && !notice.hidden && !/Loading your account/i.test(notice.textContent || '');
+    return count === 6 || settledNotice || location.pathname.startsWith('/login');
+  }, null, { timeout: 15000 });
+  const dashboardDiagnostic = await studentDashboard.evaluate(() => ({
+    url: location.pathname,
+    readyState: document.readyState,
+    statCount: document.querySelectorAll('#stats-grid .stat-card .stat-value').length,
+    notice: document.querySelector('#dashboard-data-notice')?.textContent || '',
+    noticeHidden: document.querySelector('#dashboard-data-notice')?.hidden ?? true,
+    scriptPresent: [...document.scripts].some(script => script.src.includes('/src/components/dashboard.js')),
+    scriptLoaded: [...performance.getEntriesByType('resource')].some(entry => entry.name.includes('/src/components/dashboard.js')),
+    tokenPresent: Boolean(localStorage.getItem('tsz_auth_token'))
+  }));
+  const firstStat = await studentDashboard.locator('#stats-grid .stat-card .stat-value').first().textContent().catch(() => null);
+  if (dashboardDiagnostic.statCount !== 6) {
+    failures.push(`dashboard.html: dashboard did not render six stat cards; state=${JSON.stringify(dashboardDiagnostic)}; api=${JSON.stringify(studentApiResponses)}; requestFailures=${JSON.stringify(studentRequestFailures)}; pageErrors=${JSON.stringify(studentErrors)}`);
+  }
   if (firstStat?.trim() !== '1') {
     const diagnostic = await studentDashboard.evaluate(() => ({ stats: document.querySelector('#stats-grid')?.textContent, notice: document.querySelector('#dashboard-data-notice')?.textContent, activity: document.querySelector('#activity-list')?.textContent }));
     failures.push(`dashboard.html: expected one verified saved attempt, received ${firstStat?.trim() || 'no value'}; resultRequests=${JSON.stringify(studentResultRequests)}; state=${JSON.stringify(diagnostic)}`);
