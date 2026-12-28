@@ -170,3 +170,16 @@ test('dashboard labels fallback metrics when all-time summary is unavailable and
   assert.match(dashboard, /'Average net speed' \+ \(stats\.scopeLabel \|\| ''\)/);
   assert.match(dashboard, /Performance cards and charts are based on the latest 250 saved results, not complete all-time totals/);
 });
+
+
+test('dashboard fallback aggregates and charts exclude missing metrics instead of plotting zero', async () => {
+  const dashboard = await read('src/components/dashboard.js');
+  assert.match(dashboard, /const metric = value => value === null \|\| value === undefined \|\| value === ''/);
+  assert.match(dashboard, /fallbackSpeeds = verifiedResults\.map\(result => metric\(result\.net_wpm\)\)\.filter\(value => value !== null\)/);
+  assert.match(dashboard, /fallbackAccuracies = verifiedResults\.map\(result => metric\(result\.accuracy\)\)\.filter\(value => value !== null\)/);
+  assert.match(dashboard, /averageNetWpm: averageMetric\(fallbackSpeeds\)/);
+  assert.match(dashboard, /averageAccuracy: averageMetric\(fallbackAccuracies\)/);
+  assert.match(dashboard, /scoped\.map\(result => metric\(result\.net_wpm\)\)\.filter\(value => value !== null\)/);
+  assert.match(dashboard, /scoped\.map\(result => metric\(result\.accuracy\)\)\.filter\(value => value !== null\)/);
+  assert.match(dashboard, /Speed unavailable/);
+});
