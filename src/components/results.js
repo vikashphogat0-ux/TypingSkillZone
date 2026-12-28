@@ -1,5 +1,5 @@
 import { escapeCsvCell } from './csv-safety.js';
-import { filterResultRecords } from './results-filtering.js';
+import { filterResultRecords, resultOutcomeLabel } from './results-filtering.js';
 (() => {
 'use strict';
 const $=selector=>document.querySelector(selector);
@@ -102,10 +102,11 @@ function render(){
   makeCell(row,result.maximum_marks===null||result.maximum_marks===undefined?'—':fmtNumber(result.marks_obtained)+' / '+fmtNumber(result.maximum_marks));
   makeCell(row,duration(result.time_taken));
   const verifiedAttempt=isVerified(result);
-  const outcomeCell=makeCell(row,verifiedAttempt?(result.isQualified?'Qualified':'Not Qualified'):'Historical · unverified');
+  const outcomeLabel=resultOutcomeLabel(result);
+  const outcomeCell=makeCell(row,outcomeLabel);
   const pill=document.createElement('span');
   pill.className='student-status result-outcome '+(verifiedAttempt?(result.isQualified?'is-qualified':'is-not-qualified'):'result-unverified');
-  pill.textContent=verifiedAttempt?(result.isQualified?'Qualified':'Not Qualified'):'Historical · unverified';
+  pill.textContent=outcomeLabel;
   outcomeCell.replaceChildren(pill);
 
   const actionCell=document.createElement('td');
@@ -127,7 +128,7 @@ function csv(){
   result.created_at,result.examination_code,result.examName,result.passage_number,
   result.typed_keystrokes,result.words_at_keystrokes,result.tentative_wpm,
   result.total_errors,result.net_wpm,result.accuracy,result.marks_obtained,result.maximum_marks,result.time_taken,
-  result.qualification,result.source
+  resultOutcomeLabel(result),result.source
  ]));
  const blob=new Blob(['\uFEFF'+rows.map(row=>row.map(escapeCsvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob);

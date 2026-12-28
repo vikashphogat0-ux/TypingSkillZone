@@ -12,3 +12,8 @@ export function filterResultRecords(records, options = {}) {
     return !query || searchable.includes(query);
   });
 }
+
+export function resultOutcomeLabel(result) {
+  if (result?.historical_integrity !== 'verified') return 'Historical · unverified';
+  return result.isQualified === true ? 'Qualified' : 'Not Qualified';
+}

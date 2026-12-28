@@ -22,3 +22,10 @@ test('outcome, attempt type and search filters compose without classifying legac
   assert.deepEqual(filterResultRecords(records, { status: 'not-qualified', type: 'practice', query: 'ssc' }).map(row => row.id), [2]);
   assert.deepEqual(filterResultRecords(records, { status: 'qualified', query: 'delhi' }), []);
 });
+
+test('result outcome labels remain unverified in the interface and exports for legacy attempts', async () => {
+  const { resultOutcomeLabel } = await import('../src/components/results-filtering.js');
+  assert.equal(resultOutcomeLabel({ historical_integrity: 'legacy', isQualified: false, qualification: 'Not Qualified' }), 'Historical · unverified');
+  assert.equal(resultOutcomeLabel({ historical_integrity: 'verified', isQualified: true }), 'Qualified');
+  assert.equal(resultOutcomeLabel({ historical_integrity: 'verified', isQualified: false }), 'Not Qualified');
+});
