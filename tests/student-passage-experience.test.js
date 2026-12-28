@@ -108,7 +108,7 @@ test('typing launch offers three distinct exam interface modes', () => {
 test('live progress updates during typing while performance metrics remain hidden until submission', () => {
   assert.match(testPage, /#test-stats\[hidden\]\s*\{\s*display:none !important;/);
   assert.match(testPage, /\.progress-bar-container\s*\{\s*display:flex !important;/);
-  const updateStatsBody = testEngine.match(/function updateStats\(\)\{([\s\S]*?)\n\}/)?.[1] || '';
+  const updateStatsBody = testEngine.match(/function updateStats\(resultOverride\)\{([\s\S]*?)\n\}/)?.[1] || '';
   assert.match(updateStatsBody, /elements\.progressFill\.style\.width=progress\+'%'/);
   assert.match(updateStatsBody, /elements\.progressText\.textContent=Math\.round\(progress\)\+'% complete'/);
   assert.match(updateStatsBody, /if\(state\.status!=='finished'\)return;/);
@@ -308,7 +308,7 @@ test('the typing report summary uses the aligned score and RKC keystroke metrics
   assert.match(indexSource, /deriveSavedAttemptMetrics/);
   assert.match(indexSource, /typed_keystrokes: keystrokes/);
   assert.match(indexSource, /stored_accuracy: record\.accuracy/);
-  assert.match(testEngine, /typedKeystrokes:result\.typedLength/);
+  assert.match(testEngine, /typedKeystrokes:units\(scoringTranscript\)\.length/);
 });
 
 test('typing analysis data migration is additive and preserves historic results', () => {
