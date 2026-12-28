@@ -18,6 +18,7 @@
     #tsz-return-home svg { width: 17px; height: 17px; flex: 0 0 auto; }
     @media (max-width: 480px) { #tsz-return-home { min-height: 40px; padding: 0 12px; font-size: 12px; } }
     #tsz-return-home.tsz-test-home { position: static; min-height: 36px; padding: 0 11px; box-shadow: none; flex: 0 0 auto; }
+    #tsz-return-home.tsz-workspace-home { left: auto; right: max(16px, env(safe-area-inset-right)); }
     @media (prefers-reduced-motion: reduce) { #tsz-return-home { transition: none; } }
   `;
   const link = document.createElement('a');
@@ -27,6 +28,7 @@
   link.title = 'Return to Home';
   link.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg><span>Home</span>';
   document.head.append(style);
+  if (document.querySelector('.student-layout, .dashboard-layout')) link.classList.add('tsz-workspace-home');
   const testHeader = document.querySelector('.test-header-left');
   if (testHeader) {
     link.classList.add('tsz-test-home');
