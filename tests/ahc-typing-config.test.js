@@ -86,7 +86,7 @@ test('AHC RO/ARO and Computer Assistant presentation resolve their separate 50-m
   }
 });
 
-test('AHC does not deduct the untouched trailing passage tail as omitted words', () => {
+test('AHC deducts the untouched trailing passage tail as omitted words', () => {
   const profile = getAhcTypingProfile('AHC_JA_PA_EN');
   const rows = Array.from({ length: 150 }, () => ({ status: 'correct', spacingError: false }));
   const score = evaluateAhcTyping({
@@ -97,10 +97,13 @@ test('AHC does not deduct the untouched trailing passage tail as omitted words',
     durationSeconds: 600,
     profile
   });
-  assert.equal(score.omittedWords, 0);
-  assert.equal(score.errorCount, 0);
-  assert.equal(score.marksObtained, 25);
+  assert.equal(score.omittedWords, 150);
+  assert.equal(score.errorCount, 150);
+  assert.equal(score.totalDeduction, 12.5);
+  assert.equal(score.marksObtained, 12.5);
   assert.equal(score.netWPM, 15);
+  assert.equal(score.speedGateMet, false);
+  assert.equal(score.marksGateMet, true);
 });
 
 test('AHC still deducts a genuinely skipped word inside the attempted passage', () => {
