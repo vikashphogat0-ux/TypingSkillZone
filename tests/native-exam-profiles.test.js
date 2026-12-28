@@ -301,8 +301,21 @@ test('RRB NTPC counts internal omissions once while excluding the unattempted pa
   assert.equal(score.netWPM, 18);
 });
 
-test('RRB qualification accepts a partial retype only after the first full passage was completed', () => {
+test('RRB qualification uses the configured minimum attempted words and speed without inventing a full-passage gate', () => {
   const profile = getNativeExamProfile('RRB_NTPC_2025_CEN06_CBTST_EN');
+  assert.equal(profile.requireFullPassageCompletion,false);
+  const partialPassage = evaluateNativeExamTyping({
+    analysis: analysis({referenceWords:400,typedWords:300,unattemptedWords:100,fullMistakes:0,halfMistakes:0,wordErrorCount:0}),
+    typedText:'word '.repeat(300),
+    durationSeconds:600,
+    profile,
+    fullPassageCompleted:false
+  });
+  assert.equal(partialPassage.minimumWordsMet,true);
+  assert.equal(partialPassage.errorPercentage,0);
+  assert.equal(partialPassage.speedGateMet,true);
+  assert.equal(partialPassage.qualified,true);
+
   const partialRetype = evaluateNativeExamTyping({
     analysis: analysis({referenceWords:800,typedWords:500,unattemptedWords:300,fullMistakes:0,halfMistakes:0,wordErrorCount:0}),
     typedText:'word '.repeat(500),
@@ -310,22 +323,11 @@ test('RRB qualification accepts a partial retype only after the first full passa
     profile,
     fullPassageCompleted:true
   });
-  assert.equal(partialRetype.fullPassageCompleted,true);
   assert.equal(partialRetype.minimumWordsMet,true);
-  assert.equal(partialRetype.errorPercentage,0,'unfinished second-pass tail is not a new omission after the first full pass');
   assert.equal(partialRetype.speedGateMet,true);
   assert.equal(partialRetype.qualified,true);
-
-  const incompleteFirstPass = evaluateNativeExamTyping({
-    analysis: analysis({referenceWords:400,typedWords:300,unattemptedWords:100,fullMistakes:0,halfMistakes:0,wordErrorCount:0}),
-    typedText:'word '.repeat(300),
-    durationSeconds:600,
-    profile,
-    fullPassageCompleted:false
-  });
-  assert.equal(incompleteFirstPass.minimumWordsMet,false);
-  assert.equal(incompleteFirstPass.qualified,false);
 });
+
 
 test('RRB session metadata migration is scoped to the four active cycle-language profiles', () => {
   const migration = readFileSync(new URL('../migrations/0038_reconcile_rrb_ntpc_session_metadata.sql', import.meta.url), 'utf8');
