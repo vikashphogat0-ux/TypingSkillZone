@@ -55,8 +55,8 @@ test('validation matrix: untouched trailing reference text is not counted as omi
   assert.deepEqual(mistakeSummary('alpha beta gamma delta', 'alpha beta'), { full: 0, half: 0, total: 0 });
 });
 
-test('validation matrix: Hindi keystrokes count grapheme clusters', () => {
-  const expectedCount = Array.from(new Intl.Segmenter('hi', { granularity: 'grapheme' }).segment('कर्मचारी')).length;
+test('validation matrix: Hindi keystrokes count decomposed Unicode stroke units', () => {
+  const expectedCount = Array.from('कर्मचारी'.normalize('NFD')).length;
   assert.equal(countKeystrokes('कर्मचारी'), expectedCount);
   assert.equal(countCharacterErrors('कर्मचारी व्यवस्था', 'कर्मचारी व्यवस्था'), 0);
 });
