@@ -170,4 +170,20 @@ test('UP Police profile registry, API, test engine and D1 migration are connecte
   assert.doesNotMatch(asiAccountsMigration,/DROP TABLE|TRUNCATE|DELETE FROM/i);
 });
 
-test('UP Police administrator overrides cannot replace profile identity or source provenance',()=>{const base=UP_POLICE_TYPING_PROFILES.UP_POLICE_COMPUTER_OPERATOR_EN;const p=getUpPoliceTypingProfile({code:base.code,profile_configuration:{up_police_typing_config:{code:'FAKE',group:'Fake',posts:['Fake'],language:'Hindi',durationSeconds:1,accuracyThreshold:0,minimumNetWpm:0,targetWords:1,sourceStatus:'fabricated'}}});for(const k of ['code','group','posts','language','sourceStatus'])assert.deepEqual(p[k],base[k]);assert.equal(p.durationSeconds,1);assert.equal(p.accuracyThreshold,0);assert.equal(p.minimumNetWpm,0);assert.equal(p.minimumWpm,0);assert.equal(p.targetWords,1);});
+test('UP Police unpublished SI and ASI settings cannot be upgraded into official qualification by stored overrides', () => {
+  const profile=getUpPoliceTypingProfile({
+    code:'UP_POLICE_ASI_ACCOUNTANT_HI',
+    profile_configuration:{up_police_typing_config:{
+      targetWords:400,
+      practiceOnly:false,
+      scoringStrategy:'up_police_full_half_v1',
+      qualificationStatus:'Qualified'
+    }}
+  });
+  assert.equal(profile.targetWords,null);
+  assert.equal(profile.practiceOnly,true);
+  assert.equal(profile.scoringStrategy,'up_police_provisional_word_accuracy_v1');
+  assert.match(profile.qualificationStatus,/Practice only/);
+});
+
+test('UP Police administrator overrides cannot replace profile identity or source provenance',()=>{const base=UP_POLICE_TYPING_PROFILES.UP_POLICE_COMPUTER_OPERATOR_EN;const p=getUpPoliceTypingProfile({code:base.code,profile_configuration:{up_police_typing_config:{code:'FAKE',group:'Fake',posts:['Fake'],language:'Hindi',durationSeconds:1,accuracyThreshold:0,minimumNetWpm:0,targetWords:1,sourceStatus:'fabricated'}}});for(const k of ['code','group','posts','language','sourceStatus'])assert.deepEqual(p[k],base[k]);assert.equal(p.durationSeconds,1);assert.equal(p.accuracyThreshold,0);assert.equal(p.minimumNetWpm,0);assert.equal(p.minimumWpm,0);assert.equal(p.targetWords,500);assert.equal(p.scoringStrategy,'up_police_full_half_v1');assert.equal(p.practiceOnly,false);});
