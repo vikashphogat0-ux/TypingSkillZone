@@ -116,13 +116,9 @@ function reportSummaryTable(analysis, inputMetrics) {
   const penaltyWords = inputMetrics.penaltyWords ?? inputMetrics.penalty_words;
   const keystrokeGateMet = inputMetrics.keystrokeGateMet ?? inputMetrics.keystroke_gate_met;
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
-  const isSscOmissionScoring = ['ssc_chsl_2026_typing_v1', 'ssc_typing_error_percentage_v1', 'ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(scoringStrategy);
-  const isRrbScoring = scoringStrategy === 'rrb_ntpc_cbtst_full_half_v1';
   const categoryUsed = inputMetrics.categoryUsed ?? inputMetrics.category_used;
   const categoryRequired = inputMetrics.categoryRequired ?? inputMetrics.category_required;
   const maximumErrorPercentage = inputMetrics.maximumErrorPercentage ?? inputMetrics.maximum_error_percentage;
-  const fullMistakes = inputMetrics.fullMistakes ?? inputMetrics.full_mistakes ?? summary.fullMistakes;
-  const halfMistakes = inputMetrics.halfMistakes ?? inputMetrics.half_mistakes ?? summary.halfMistakes;
   const isAhcScoring = scoringStrategy === 'ahc_word_deduction_v1';
   const errors = inputMetrics.errors ?? inputMetrics.total_errors ?? summary.wordErrorCount;
   const duration = inputMetrics.durationSeconds ?? inputMetrics.elapsed ?? inputMetrics.time_taken;
@@ -242,6 +238,11 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const summary = analysis?.summary || {};
   const words = analysis?.wordStats || {};
   const chars = analysis?.characterStats || {};
+  const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
+  const isSscOmissionScoring = ['ssc_chsl_2026_typing_v1', 'ssc_typing_error_percentage_v1', 'ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(scoringStrategy);
+  const isRrbScoring = scoringStrategy === 'rrb_ntpc_cbtst_full_half_v1';
+  const fullMistakes = inputMetrics.fullMistakes ?? inputMetrics.full_mistakes ?? summary.fullMistakes;
+  const halfMistakes = inputMetrics.halfMistakes ?? inputMetrics.half_mistakes ?? summary.halfMistakes;
   root.append(reportSummaryTable(analysis, inputMetrics));
   const comparison = makeElement('section', 'analysis-comparison analysis-report-comparison');
   const heading = makeElement('div', 'analysis-comparison-heading');
@@ -254,7 +255,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     comparison.append(makeElement(
       'p',
       'analysis-unattempted-note',
-      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. ' + (inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'They are counted as omitted-word deductions in this AHC marks calculation.' : isSscOmissionScoring ? 'They are counted as full omissions under this SSC typing error rule.' : isRrbScoring ? 'They do not add a second-pass omission penalty; the first full passage must still be completed.' : 'They remain unattempted and are excluded from the error count.')
+      formatCount(words.unattemptedWords) + ' reference words were not reached before submission. ' + (scoringStrategy === 'ahc_word_deduction_v1' ? 'They are counted as omitted-word deductions in this AHC marks calculation.' : isSscOmissionScoring ? 'They are counted as full omissions under this SSC typing error rule.' : isRrbScoring ? 'They do not add a second-pass omission penalty; the first full passage must still be completed.' : 'They remain unattempted and are excluded from the error count.')
     ));
   }
   const passageGrid = makeElement('div', 'analysis-report-comparison-grid');
