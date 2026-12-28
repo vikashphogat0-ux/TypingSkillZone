@@ -42,6 +42,15 @@ test('AHC result reports display the actual per-word marks deduction and do not 
   assert.match(api, /total_deduction: score\.totalDeduction/);
 });
 
+test('final simulator metrics are reconciled to the server-authoritative score before display', async () => {
+  const engine = await read('src/components/typing-test-engine.js');
+  assert.match(engine, /const completed=await api\('\/api\/practice\/sessions\/'\+state\.sessionId/);
+  assert.match(engine, /state\.authoritativeScore=completed\?\.score\|\|null/);
+  assert.match(engine, /if\(state\.authoritativeScore\)renderFinishedResult\(state\.authoritativeScore/);
+  assert.match(engine, /typedKeystrokes:units\(scoringTranscript\)\.length/);
+  assert.doesNotMatch(engine, /minimumNetWPM:result\.minimumNetWPM\?\?null,deductionPerError:testConfig\.delhiPoliceHcm/);
+});
+
 test('result history table has a named keyboard-reachable scroll region', async () => {
   const html = await read('results.html');
   assert.match(html, /class="table-wrapper result-history-table-wrap" role="region" aria-label="Saved typing result history" tabindex="0"/);
