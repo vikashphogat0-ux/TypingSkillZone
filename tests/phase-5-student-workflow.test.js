@@ -195,3 +195,15 @@ test('practice profile cards never invent a default exam duration when configura
   assert.match(practice, /Number\.isFinite\(duration\)&&duration>0\?duration\+' minute test':null/);
   assert.match(page, /practice\.js\?v=tsz-practice-20261228-r1/);
 });
+
+
+test('passage cards never invent a ten-minute duration when an exam duration is unconfigured', async () => {
+  const passages = await read('src/components/passages.js');
+  const page = await read('passages.html');
+  assert.doesNotMatch(passages, /duration_minutes\|\|10/);
+  assert.doesNotMatch(passages, /durationSeconds\/60\+' min/);
+  assert.match(passages, /const durationFact=Number\.isFinite\(Number\(durationSeconds\)\)&&Number\(durationSeconds\)>0/);
+  assert.match(passages, /Duration not configured/);
+  assert.match(passages, /Number\(profile\.duration_minutes\?\?exam\.duration_minutes\)\*60/);
+  assert.match(page, /passages\.js\?v=20261228-no-default-duration/);
+});

@@ -39,18 +39,19 @@ function renderPassages(payload){
   const desc=document.createElement('p');desc.textContent=[passage.language,formatLabels[passage.format]||passage.format,passage.difficulty].filter(Boolean).join(' · ');
   const meta=document.createElement('div');meta.className='student-card-meta';
   const native=exam.native_exam_config||profile.native_exam_config||{},up=exam.up_police_typing_config||profile.up_police_typing_config||{},delhi=exam.delhi_police_hcm_config||profile.delhi_police_hcm_config||{};
-  const durationSeconds=ahc?.duration_seconds??ahc?.durationSeconds??aiims?.duration_seconds??aiims?.durationSeconds??delhi.duration_seconds??delhi.durationSeconds??up.duration_seconds??up.durationSeconds??native.durationSeconds??Number(exam.duration_minutes||10)*60;
+  const durationSeconds=ahc?.duration_seconds??ahc?.durationSeconds??aiims?.duration_seconds??aiims?.durationSeconds??delhi.duration_seconds??delhi.durationSeconds??up.duration_seconds??up.durationSeconds??native.durationSeconds??(Number(profile.duration_minutes??exam.duration_minutes)*60);
+  const durationFact=Number.isFinite(Number(durationSeconds))&&Number(durationSeconds)>0?(Number(durationSeconds)/60)+' min':'Duration not configured';
   const facts=aiims
-   ? [durationSeconds/60+' min',passage.keystroke_count+' / '+aiims.minimum_keystrokes+' minimum strokes',aiims.minimum_net_wpm==null?'No WPM threshold':aiims.minimum_net_wpm+' net WPM']
+   ? [durationFact,passage.keystroke_count+' / '+aiims.minimum_keystrokes+' minimum strokes',aiims.minimum_net_wpm==null?'No WPM threshold':aiims.minimum_net_wpm+' net WPM']
    : ahc
-    ? [durationSeconds/60+' min',passage.passage_word_count+' / '+ahc.target_words+' target words',ahc.minimum_net_wpm+' net WPM',ahc.maximum_marks+' maximum marks']
+    ? [durationFact,passage.passage_word_count+' / '+ahc.target_words+' target words',ahc.minimum_net_wpm+' net WPM',ahc.maximum_marks+' maximum marks']
     : delhi
-     ? [durationSeconds/60+' min',delhi.minimum_words?delhi.minimum_words+' minimum words':delhi.minimum_keystrokes+' minimum strokes',delhi.minimum_net_wpm+' net WPM',delhi.maximum_marks+' maximum marks']
+     ? [durationFact,delhi.minimum_words?delhi.minimum_words+' minimum words':delhi.minimum_keystrokes+' minimum strokes',delhi.minimum_net_wpm+' net WPM',delhi.maximum_marks+' maximum marks']
      : up
-      ? [durationSeconds/60+' min',passage.word_count+' / '+up.target_words+' target words',up.minimum_net_wpm+' net WPM',up.accuracy_threshold+'% accuracy']
+      ? [durationFact,passage.word_count+' / '+up.target_words+' target words',up.minimum_net_wpm+' net WPM',up.accuracy_threshold+'% accuracy']
       : native.minimumKeystrokesPerHour
-       ? [durationSeconds/60+' min',passage.word_count+' words',native.minimumKeystrokesPerHour.toLocaleString('en-IN')+' correct KDPH']
-       : [passage.word_count+' words',durationSeconds/60+' min test',(native.minimumWpm??native.minimumNetWpm??exam.passing_wpm??0)+' WPM'];
+       ? [durationFact,passage.word_count+' words',native.minimumKeystrokesPerHour.toLocaleString('en-IN')+' correct KDPH']
+       : [passage.word_count+' words',durationFact,(native.minimumWpm??native.minimumNetWpm??exam.passing_wpm??0)+' WPM'];
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions passage-card-actions';
   const policy=getModePolicy();
