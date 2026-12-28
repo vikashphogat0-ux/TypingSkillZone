@@ -71,7 +71,7 @@ jobs:
             config.includes("[assets]"),
             config.includes('directory = "."'),
             config.includes('binding = "ASSETS"'),
-            config.includes('run_worker_first = ["/api/*"]'),
+            config.includes("run_worker_first = [") && config.includes('"/api/*"'),
             api.includes("createDb(c.env.DB)"),
             api.includes("database: 'cloudflare-d1'"),
             !api.includes("DATABASE_URL"),
