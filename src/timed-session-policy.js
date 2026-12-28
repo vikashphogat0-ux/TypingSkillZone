@@ -58,9 +58,10 @@ export function resolveTimedSessionPolicy({ exam = {}, attemptMode = 'exam' } = 
     attemptMode: practice ? 'practice' : String(attemptMode),
     isTimed: !practice,
     durationSeconds: practice ? null : durationSeconds,
-    allowEarlySubmission: practice || explicitEarlySubmit === true,
+    allowEarlySubmission: practice || (explicitEarlySubmit ?? ahc?.allowEarlySubmission) === true,
     earlySubmissionPolicy: practice ? 'practice-unrestricted'
-      : explicitEarlySubmit === true ? 'profile-explicitly-allowed' : 'blocked-by-default'
+      : explicitEarlySubmit === true || (explicitEarlySubmit === undefined && ahc?.allowEarlySubmission === true)
+        ? 'profile-explicitly-allowed' : 'blocked-by-default'
   });
 }
 
