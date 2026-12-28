@@ -15,7 +15,7 @@ test('UP Police catalogue contains exactly the seven post-language profiles desc
   assert.equal(getUpPoliceTypingProfile('UP_POLICE_SI_CONFIDENTIAL_EN').minimumNetWpm,30);
   assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_CLERK_HI').minimumNetWpm,25);
   assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_ACCOUNTANT_HI').minimumNetWpm,15);
-  assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_ACCOUNTANT_HI').targetWords,250);
+  assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_ACCOUNTANT_HI').targetWords,null);\n  assert.equal(getUpPoliceTypingProfile('UP_POLICE_COMPUTER_OPERATOR_EN').scoringStrategy,'up_police_full_half_v1');\n  assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_CLERK_EN').practiceOnly,true);\n  assert.equal(getUpPoliceTypingProfile('UP_POLICE_ASI_CLERK_EN').scoringStrategy,'up_police_provisional_word_accuracy_v1');
 });
 
 test('UP Police Hindi variants require Unicode Inscript and keep the language keyboard locked', () => {
@@ -33,24 +33,39 @@ test('UP Police Hindi variants require Unicode Inscript and keep the language ke
   assert.match(validateUpPoliceTypingPassage('UP_POLICE_COMPUTER_OPERATOR_HI','Only English text','normal'),/Unicode Hindi/);
 });
 
-test('UP Police profiles retain 15-minute duration, 85 percent accuracy and approximate passage targets', () => {
+test('UP Police Computer Operator follows the published 15-minute 500/400-word procedure', () => {
   const en=getUpPoliceTypingProfile('UP_POLICE_COMPUTER_OPERATOR_EN');
   const hi=getUpPoliceTypingProfile('UP_POLICE_COMPUTER_OPERATOR_HI');
   assert.equal(en.durationSeconds,900);
+  assert.equal(en.durationStatus,'Official procedure: 15 minutes for each language test.');
   assert.equal(en.accuracyThreshold,85);
   assert.equal(en.targetWords,500);
   assert.equal(hi.targetWords,400);
+  assert.deepEqual(en.keyboardOptions,['Unicode Inscript']);
+  assert.equal(en.interTestIntervalMinutes,10);
+  assert.equal(en.backspaceAllowed,false);
   assert.equal(en.deleteAllowed,false);
   assert.equal(en.arrowKeysAllowed,false);
   assert.equal(en.pasteDisabled,true);
   assert.match(en.editingControlsStatus,/not specified/);
 });
 
-test('UP Police speed uses total typed words while accuracy uses correct words', () => {
+test('UP Police SI and ASI keep unpublished duration and passage targets provisional', () => {
+  for (const code of ['UP_POLICE_SI_CONFIDENTIAL_EN','UP_POLICE_SI_CONFIDENTIAL_HI','UP_POLICE_ASI_CLERK_EN','UP_POLICE_ASI_CLERK_HI','UP_POLICE_ASI_ACCOUNTANT_HI']) {
+    const profile=getUpPoliceTypingProfile(code);
+    assert.equal(profile.practiceOnly,true,code);
+    assert.equal(profile.targetWords,null,code);
+    assert.match(profile.durationStatus,/Provisional/);
+    assert.match(profile.qualificationStatus,/Practice only/);
+    assert.equal(profile.accuracyThreshold,85);
+  }
+});
+
+test('UP Police Computer Operator applies full mistakes, half mistakes and omissions separately', () => {
   const profile=getUpPoliceTypingProfile('UP_POLICE_COMPUTER_OPERATOR_EN');
   const qualified=evaluateUpPoliceTyping({
     profile,durationSeconds:900,
-    analysis:{wordStats:{referenceWords:500,typedWords:480,exactWords:450},summary:{fullMistakes:30,halfMistakes:0}}
+    analysis:{wordStats:{referenceWords:500,typedWords:480,exactWords:450,unattemptedWords:20,spellingErrors:0},summary:{fullMistakes:30,halfMistakes:0}}
   });
   assert.equal(qualified.grossWPM,32);
   assert.equal(qualified.netWPM,30);
@@ -64,9 +79,19 @@ test('UP Police speed uses total typed words while accuracy uses correct words',
   assert.equal(qualified.halfMistakes,0);
   assert.equal(qualified.totalMistakes,50);
 
+  const half=evaluateUpPoliceTyping({
+    profile,durationSeconds:900,
+    analysis:{wordStats:{referenceWords:500,typedWords:480,exactWords:475,unattemptedWords:10,spellingErrors:0},summary:{fullMistakes:15,halfMistakes:10}}
+  });
+  assert.equal(half.fullMistakes,25);
+  assert.equal(half.halfMistakes,10);
+  assert.equal(half.totalMistakes,30);
+  assert.equal(half.correctWords,470);
+  assert.equal(half.accuracy,94);
+
   const accuracyFail=evaluateUpPoliceTyping({
     profile,durationSeconds:900,
-    analysis:{wordStats:{referenceWords:500,typedWords:430,exactWords:420},summary:{fullMistakes:80,halfMistakes:0}}
+    analysis:{wordStats:{referenceWords:500,typedWords:430,exactWords:420,unattemptedWords:70,spellingErrors:0},summary:{fullMistakes:10,halfMistakes:0}}
   });
   assert.equal(accuracyFail.accuracy,84);
   assert.equal(accuracyFail.accuracyGateMet,false);
@@ -74,7 +99,7 @@ test('UP Police speed uses total typed words while accuracy uses correct words',
 
   const speedFail=evaluateUpPoliceTyping({
     profile,durationSeconds:900,
-    analysis:{wordStats:{referenceWords:500,typedWords:440,exactWords:430},summary:{fullMistakes:70,halfMistakes:0}}
+    analysis:{wordStats:{referenceWords:500,typedWords:440,exactWords:430,unattemptedWords:60,spellingErrors:0},summary:{fullMistakes:10,halfMistakes:0}}
   });
   assert.equal(speedFail.accuracyGateMet,true);
   assert.equal(speedFail.speedGateMet,false);
@@ -82,7 +107,7 @@ test('UP Police speed uses total typed words while accuracy uses correct words',
 
   const grossSpeedPasses = evaluateUpPoliceTyping({
     profile,durationSeconds:900,
-    analysis:{wordStats:{referenceWords:500,typedWords:460,exactWords:430},summary:{fullMistakes:70,halfMistakes:0}}
+    analysis:{wordStats:{referenceWords:500,typedWords:460,exactWords:430,unattemptedWords:40,spellingErrors:0},summary:{fullMistakes:30,halfMistakes:0}}
   });
   assert.equal(grossSpeedPasses.grossWPM,30.67);
   assert.equal(grossSpeedPasses.netWPM,28.67);
@@ -92,25 +117,23 @@ test('UP Police speed uses total typed words while accuracy uses correct words',
   assert.equal(grossSpeedPasses.qualified,true);
 });
 
-test('UP Police SI and ASI profiles apply the official full and half mistake rules', () => {
+test('UP Police SI and ASI expose provisional diagnostics without claiming qualification', () => {
   const profile=getUpPoliceTypingProfile('UP_POLICE_ASI_CLERK_EN');
   const score=evaluateUpPoliceTyping({
-    profile,durationSeconds:900,
+    profile,durationSeconds:600,
     analysis:{
       wordStats:{referenceWords:500,typedWords:480,exactWords:460,spellingErrors:1,unattemptedWords:5,omissions:0,extraWords:1},
       summary:{fullMistakes:20,halfMistakes:5}
     }
   });
-  assert.equal(profile.scoringStrategy,'up_police_full_half_v1');
-  assert.equal(score.fullMistakes,26);
-  assert.equal(score.halfMistakes,4);
-  assert.equal(score.totalMistakes,28);
-  assert.equal(score.correctWords,472);
-  assert.equal(score.accuracy,94.4);
-  assert.equal(score.grossWPM,32);
+  assert.equal(profile.scoringStrategy,'up_police_provisional_word_accuracy_v1');
+  assert.equal(score.grossWPM,48);
+  assert.equal(score.accuracy,92);
   assert.equal(score.speedGateMet,true);
   assert.equal(score.accuracyGateMet,true);
-  assert.equal(score.qualified,true);
+  assert.equal(score.practiceOnly,true);
+  assert.equal(score.qualified,false);
+  assert.match(score.scoringStatus,/Provisional/);
 });
 
 test('UP Police SI Confidential keeps the 80 WPM Hindi shorthand assessment separate from typing', () => {
