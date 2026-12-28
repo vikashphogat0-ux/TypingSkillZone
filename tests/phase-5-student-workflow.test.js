@@ -150,3 +150,10 @@ test('dashboard logout revokes the current server session before clearing local 
   assert.match(dashboard, /fetch\('\/api\/auth\/logout'/);
   assert.match(dashboard, /clearSession\(\);\s*location\.assign\('\/login'\)/);
 });
+
+test('dashboard recent activity report links resolve to the authenticated result detail route', async () => {
+  const dashboard = await read('src/components/dashboard.js');
+  const api = await read('src/index.js');
+  assert.match(dashboard, /report\.href = '\/results\/' \+ encodeURIComponent\(result\.id\)/);
+  assert.match(api, /app\.get\('\/results\/:resultId'/);
+});
