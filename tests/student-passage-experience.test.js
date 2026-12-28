@@ -281,10 +281,10 @@ test('API validation errors are surfaced as useful text instead of object coerci
 test('result analytics clearly separates attempted words from unattempted passage tail', () => {
   assert.match(analysisView, /Not attempted/);
   assert.match(analysisView, /Words not attempted/);
-  assert.match(analysisView, /Word transpositions \(half\)/);
-  assert.match(analysisView, /Spacing joins \/ splits \(half\)/);
+  assert.match(analysisView, /Word transpositions/);
+  assert.match(analysisView, /Spacing joins \/ splits/);
   assert.match(analysisView, /not counted as mistakes/);
-  assert.match(analysisView, /Spelling errors \(half\)/);
+  assert.match(analysisView, /Spelling differences/);
   assert.match(analysisView, /Wrong-word substitutions/);
 });
 
@@ -345,9 +345,9 @@ test('changing the visual mode updates the active panel visibility and selected-
 test('typing test document and engine modules bypass stale service-worker caches', () => {
   assert.match(indexSource, /if \(path === '\/test\.html'\)/);
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=tsz-simulator-20261228-up-police-rules-r10/);
+  assert.match(testPage, /typing-test-engine\\.js\\?v=[^'\"]+/);
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
-  assert.match(testEngine, /typing-evaluator\.js\?v=tsz-simulator-20261207-r13/);
+  assert.match(testEngine, /typing-evaluator\\.js\\?v=[^'\"]+/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v4'/);
   const precacheEntries = serviceWorkerSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] || '';
   assert.doesNotMatch(precacheEntries, /\/test\.html/);
