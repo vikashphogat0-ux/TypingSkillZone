@@ -11,7 +11,7 @@ import {
   validateNativeExamPassage
 } from '../src/native-exam-profiles.js';
 import { getPracticeInputPolicy, getEvaluationPresentation } from '../src/practice-profile-policy.js';
-import { analyzeTyping } from '../src/typing-evaluator.js';
+import { analyzeTyping, countKeystrokes } from '../src/typing-evaluator.js';
 import { resolveTimedSessionPolicy } from '../src/timed-session-policy.js';
 
 function analysis({referenceWords=400,typedWords=400,fullMistakes=0,halfMistakes=0,wordErrorCount=fullMistakes+halfMistakes,unattemptedWords=0,correctCharacters=2000}={}) {
