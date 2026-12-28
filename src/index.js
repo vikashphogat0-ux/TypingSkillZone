@@ -2748,7 +2748,7 @@ app.get('/api/student/dashboard-summary', async (c) => {
   const userId = c.get('user').userId;
   // Match the structural checks used by readAttemptRulesSnapshot without
   // downloading every historical result into the dashboard.
-  const summary = await c.get('db').prepare(\`
+  const summary = await c.get('db').prepare(`
     SELECT COUNT(*) AS total_tests,
            COALESCE(SUM(r.time_taken), 0) AS practice_seconds,
            AVG(r.net_wpm) AS average_net_wpm,
@@ -2764,6 +2764,7 @@ app.get('/api/student/dashboard-summary', async (c) => {
        AND json_valid(ps.attempt_rules_snapshot) = 1
        AND json_type(ps.attempt_rules_snapshot) = 'object'
        AND (json_type(ps.attempt_rules_snapshot, '$.snapshot_version') IS NULL
+            OR json_type(ps.attempt_rules_snapshot, '$.snapshot_version') = 'null'
             OR json_extract(ps.attempt_rules_snapshot, '$.snapshot_version') = 1)
        AND json_type(ps.attempt_rules_snapshot, '$.code') = 'text'
        AND length(trim(json_extract(ps.attempt_rules_snapshot, '$.code'))) > 0
@@ -2778,7 +2779,7 @@ app.get('/api/student/dashboard-summary', async (c) => {
        AND json_type(ps.attempt_rules_snapshot, '$.passing_accuracy') IN ('integer', 'real')
        AND json_valid(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 1
        AND json_type(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 'object'
-  \`).bind(userId).first();
+  `).bind(userId).first();
   const totalTests = Number(summary?.total_tests) || 0;
   const finiteOrNull = value => value === null || value === undefined || !Number.isFinite(Number(value))
     ? null

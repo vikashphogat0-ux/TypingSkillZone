@@ -5,7 +5,7 @@ import app from '../src/index.js';
 import { signJWT } from '../src/middleware/auth.js';
 
 const secret = 'dashboard-summary-test-secret-with-at-least-32-chars';
-const sessionId = 'dashboard-summary-session-id-0123456789';
+const sessionId = 'dashboard-summary-session-id-012345678901';
 
 function dashboardDb() {
   const state = { queries: [], summary: { total_tests: 12, practice_seconds: 7200, average_net_wpm: 41.5, best_net_wpm: 63, average_accuracy: 96.25 } };
