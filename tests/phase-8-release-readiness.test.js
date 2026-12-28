@@ -14,7 +14,8 @@ test('production deploy accepts only explicitly gated release events and blocks 
   assert.match(workflow, /github\.event_name == 'workflow_dispatch' && inputs\.confirm == 'release'/);
   assert.match(workflow, /inputs\.d1_migrations_verified == true/);
   assert.doesNotMatch(workflow, /github\.event_name == 'push'/);
-  assert.match(workflow, /github\.event\.head_commit\.message, '\[deploy\]'/);
+  assert.match(workflow, /contains\(github\.event\.workflow_run\.head_commit\.message, '\\[deploy\\]'\)/);
+  assert.match(workflow, /contains\(github\.event\.workflow_run\.head_commit\.message, '\\[ci-release\\]'\)/);
   assert.match(workflow, /github\.event_name == 'workflow_run' && github\.event\.workflow_run\.conclusion == 'success'/);
   assert.match(workflow, /github\.event\.workflow_run\.head_branch == 'main'/);
   for (const step of ['Execute complete local D1 migration chain','Verify the exact seven-group active exam catalogue','Audit every website page and local asset','Run complete unit, parser and regression suite','Run browser smoke checks across website pages','Confirm production D1 migration was separately verified']) assert.ok(workflow.includes(step), step);

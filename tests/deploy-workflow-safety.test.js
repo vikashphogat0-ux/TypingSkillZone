@@ -16,6 +16,7 @@ test('production Worker deployment only runs for explicitly gated release events
   assert.doesNotMatch(workflow, /github\.event_name == 'push'/);
   assert.match(workflow, /github\.event_name == 'workflow_run' && github\.event\.workflow_run\.conclusion == 'success'/);
   assert.match(workflow, /contains\(github\.event\.workflow_run\.head_commit\.message, '\[deploy\]'\)/);
+  assert.match(workflow, /contains\(github\.event\.workflow_run\.head_commit\.message, '\\[ci-release\\]'\)/);
 });
 
 test('manual production dispatch requires explicit release confirmation and verified D1 migrations', () => {

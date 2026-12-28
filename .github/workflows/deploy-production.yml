@@ -1,5 +1,5 @@
 name: Deploy Typing Skill Zone production
-# Production promotion follows successful CI for an explicit [deploy] release commit, or a
+# Production promotion follows successful CI for an explicit [deploy] [ci-release] commit, or a
 # manually confirmed dispatch. D1 migrations are applied and verified separately through the
 # authorized Cloudflare database connection; the Worker deploy token is not used for D1.
  
