@@ -4,10 +4,6 @@ name: Deploy Typing Skill Zone production
 # authorized Cloudflare database connection; the Worker deploy token is not used for D1.
  
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '.github/workflows/deploy-production.yml'
   workflow_dispatch:
     inputs:
       confirm:
@@ -30,7 +26,7 @@ concurrency:
 
 jobs:
   validate-and-deploy:
-    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm == 'release' && inputs.d1_migrations_verified == true) }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm == 'release' && inputs.d1_migrations_verified == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: production
@@ -97,23 +93,9 @@ jobs:
           console.log("Production Worker configuration validated.");
           NODE
 
-      - name: Block implicit D1 migration deployment
-        if: ${{ github.event_name == 'push' }}
-        run: |
-          changed="$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" -- migrations/ || true)"
-          if [ -n "$changed" ]; then
-            echo "Refusing automatic production deploy because this push changes D1 migrations. Apply and verify the production migration separately, then use the explicit workflow dispatch confirmation."
-            printf '%s\\n' "$changed"
-            exit 1
-          fi
-
       - name: Confirm production D1 migration was separately verified
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "Production D1 migration 0037 was separately applied and verified before this explicit release."
-          else
-            echo "No D1 migration was included in this automatic Worker-only release."
-          fi
+          echo "Production D1 migrations through 0037 were separately applied and verified before this explicit release."
           echo "The Worker deployment uses the existing D1 binding and preserves all unrelated production records."
 
       - name: Deploy production Worker
