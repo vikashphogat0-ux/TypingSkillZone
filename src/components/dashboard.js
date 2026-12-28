@@ -216,7 +216,7 @@
     }));
   }
 
-  function renderProfiles(profiles, results, examById, unavailable = false) {
+  function renderProfiles(profiles, latestProfileResults, examById, unavailable = false) {
     const grid = $('#profiles-grid');
     if (!grid) return;
     grid.replaceChildren();

@@ -361,12 +361,17 @@ try {
   if (studentState.welcome !== 'Smoke') failures.push(`dashboard.html: authenticated student greeting mismatch (${studentState.welcome})`);
   if (!studentState.profile?.includes('Browser Smoke Examination')) failures.push('dashboard.html: authenticated examination profile did not render');
   if (!studentState.activity?.includes('42 WPM')) failures.push('dashboard.html: recent activity did not render mocked result');
-  const dashboardVisualState = await studentDashboard.evaluate(() => ({
-    icons: document.querySelectorAll('#stats-grid .stat-icon svg').length,
-    progressRing: getComputedStyle(document.querySelector('.profile-progress-circle')).backgroundImage,
-    mistakeLegend: document.querySelector('#error-legend')?.textContent,
-    activityDate: document.querySelector('.activity-time')?.textContent
-  }));
+  const dashboardVisualState = await studentDashboard.evaluate(() => {
+    const progressRing = document.querySelector('.profile-progress-circle');
+    return {
+      icons: document.querySelectorAll('#stats-grid .stat-icon svg').length,
+      progressRing: progressRing ? getComputedStyle(progressRing).backgroundImage : '',
+      profileProgressPresent: Boolean(progressRing),
+      mistakeLegend: document.querySelector('#error-legend')?.textContent,
+      activityDate: document.querySelector('.activity-time')?.textContent
+    };
+  });
+  if (!dashboardVisualState.profileProgressPresent) failures.push('dashboard.html: examination profile card did not render its progress ring');
   if (dashboardVisualState.icons !== 6) failures.push('dashboard.html: stat cards are missing their SVG icons');
   if (!dashboardVisualState.progressRing.includes('conic-gradient')) failures.push('dashboard.html: examination progress ring is not rendered');
   if (!dashboardVisualState.mistakeLegend?.includes('Full mistakes')) failures.push('dashboard.html: available mistake categories did not render');
