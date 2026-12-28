@@ -664,7 +664,7 @@ function renderFinishedResult(result,analysis,scoringReference,scoringTranscript
   correctWords:result.correctWords??analysis.wordStats.exactWords,
   incorrectWords:analysis.summary.wordErrorCount,
   grossWPM:result.grossWPM,netWPM:result.netWPM,
-  accuracy:result.accuracy,errors:result.errorCount,
+  accuracy:result.accuracy,errors:result.errorCount,fullMistakes:result.fullMistakes??analysis.summary.fullMistakes,halfMistakes:result.halfMistakes??analysis.summary.halfMistakes,
   marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,categoryUsed:result.categoryUsed??null,categoryRequired:result.categoryRequired===true,categoryStatus:result.categoryStatus??null,maximumErrorPercentage:result.maximumErrorPercentage??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,extraWords:result.extraWords??null,ignoredExtraWords:result.ignoredExtraWords??null,scoredExtraWords:result.scoredExtraWords??null,
   deductionPerError:result.deductionPerError??null,totalDeduction:result.totalDeduction??null,scoringStrategy:result.scoringStrategy??null,
   speedGateMet:result.speedGateMet??null,marksGateMet:result.marksGateMet??null,
