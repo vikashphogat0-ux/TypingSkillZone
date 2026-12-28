@@ -422,10 +422,10 @@ test('Delhi Police HCM retype passes are included in server-authoritative result
   assert.equal(JSON.parse(db.state.session.input_metrics).retypePasses, 1);
 });
 
-test('server RRB completion gate checks the final retype pass, not only earlier completed passes', async () => {
+test('server RRB completion gate accepts one verified full passage before a partial retype', async () => {
   const source = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.match(source, /fullPassageCompleted = analysis\.wordStats\.unattemptedWords === 0/);
-  assert.doesNotMatch(source, /fullPassageCompleted = completedPassLengths\.length > 0/);
+  assert.match(source, /fullPassageCompleted = Boolean\(completedPassLengths\?\.length\) \|\| analysis\.wordStats\.unattemptedWords === 0/);
+  assert.match(source, /Completed passage boundaries do not match the recorded retype count/);
   assert.match(source, /Completed passage boundaries do not match the recorded retype count/);
 });
 
