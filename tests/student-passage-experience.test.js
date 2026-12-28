@@ -45,9 +45,10 @@ test('typing launch screen uses timed-test mode without a free-practice selector
   assert.match(testEngine, /Timed exam uses the examination duration/);
 });
 
-test('Escape cannot pause a new typing session before its first keystroke', () => {
-  assert.match(testEngine, /function pauseTest\(\)\{\s*if\(state\.status!=='running'\|\|!state\.startTime\)return;/);
-  assert.match(testEngine, /state\.status==='running'&&state\.startTime\)pauseTest/);
+test('Escape cannot pause a timed attempt and desynchronize the server clock', () => {
+  assert.match(testEngine, /Timed tests cannot be paused\. The official timer continues\./);
+  assert.doesNotMatch(testEngine, /state\.status==='running'&&state\.startTime\)pauseTest/);
+  assert.match(testEngine, /state\.status==='paused'\)resumeTest/);
   assert.match(testEngine, /timer starts with your first character/i);
 });
 
