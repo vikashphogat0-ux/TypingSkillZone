@@ -1149,7 +1149,7 @@ app.put('/api/user/profile', zValidator('json', profileUpdateSchema), async (c) 
   }
 
   const user = await db.prepare(
-    'SELECT id, name, email, mobile, date_of_birth, gender, state, district, address, role, status, created_at FROM users WHERE id = ?'
+    'SELECT id, name, email, mobile, date_of_birth, gender, state, district, address, candidate_category, role, status, created_at FROM users WHERE id = ?'
   ).bind(userId).first();
   return c.json({ success: true, user, emailChangeRequiresVerification: true });
 });
@@ -3062,6 +3062,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     minimum_keystrokes_per_hour: score.minimumKeystrokesPerHour ?? null,
     minimum_net_keystrokes_per_hour: score.minimumNetKeystrokesPerHour ?? null,
     category_used: score.categoryUsed ?? null,
+    category_required: score.categoryRequired === true,
+    category_status: score.categoryStatus ?? null,
     retype_passes: retypePasses,
     marks_obtained: score.marksObtained ?? null,
     maximum_marks: score.maximumMarks ?? null,
