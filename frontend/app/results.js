@@ -1,7 +1,7 @@
 import {api,readStudentToken} from "./api.js";
 import {escapeHtml} from "./catalogue.js";
 import {renderResultPage} from "./test.js";
-const esc=escapeHtml,ROOT=location.pathname.startsWith("/rebuild")?"/rebuild":"";
+const esc=escapeHtml,currentPath=typeof location!=="undefined"?location.pathname:"/rebuild",ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
 function guard(){if(!readStudentToken()){location.assign(ROOT+"/login?redirect="+encodeURIComponent(location.pathname+location.search));return false;}return true;}
 function shell(title,content){return `<div class="student-workspace"><aside class="student-rail"><a class="brand" href="${ROOT}"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><nav class="student-nav" aria-label="Student workspace"><a href="${ROOT}/dashboard">▦　Dashboard</a><a href="${ROOT}/exams">▤　Examinations</a><a href="${ROOT}/passages">▥　Passage library</a><a href="${ROOT}/results" aria-current="page">▧　Results</a><a href="${ROOT}/analytics">⌁　Analytics</a><a href="${ROOT}/profile">◉　Account</a></nav><div class="student-rail-foot"><a href="${ROOT}">← Back to website</a></div></aside><main class="student-main"><header class="student-top"><div><span class="section-kicker">STUDENT WORKSPACE</span><h1>${esc(title)}</h1></div><div class="student-top-actions"><a class="button button-outline button-small" href="${ROOT}/dashboard">Dashboard</a></div></header><section class="student-content">${content}</section></main></div>`;}
 export async function renderResults(){
