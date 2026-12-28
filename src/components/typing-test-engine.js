@@ -1,5 +1,5 @@
 import { getPracticeInputPolicy, resolvePracticeInputMode } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r1';
-import { evaluateTyping, analyzeTyping, createLiveWordAligner } from '../typing-evaluator.js?v=tsz-simulator-20261207-r13';
+import { evaluateTyping, analyzeTyping, createLiveWordAligner, countKeystrokes } from '../typing-evaluator.js?v=tsz-simulator-20261228-codepoint-strokes-r1';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from '../aiims-cre-config.js?v=aiims-cre-20261208-r1';
 import { getAhcTypingProfile, evaluateAhcTyping } from '../ahc-typing-config.js?v=ahc-20261228-scoring-r3';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from '../delhi-police-hcm-config.js?v=delhi-hcm-20261212-v1';
@@ -462,7 +462,7 @@ function calculateResults(){
  if(testConfig.aiimsCre){
   const analysis=analyzeTyping(scoringReference,scoringTranscript);
   const scored=evaluateAiimsCreTyping({
-   typedKeystrokes:units(scoringTranscript).length,
+   typedKeystrokes:countKeystrokes(scoringTranscript),
    analysis,
    durationSeconds:testConfig.duration,
    penaltyStrokesPerMistake:testConfig.aiimsCreConfig?.penaltyStrokesPerMistake??50
