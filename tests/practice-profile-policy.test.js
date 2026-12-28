@@ -134,6 +134,6 @@ test('active timed attempts start automatically with the configured profile rule
   const cleanTest = await fs.readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
   assert.match(cleanTest, /attemptMode:\s*['"]exam['"]/);
   assert.match(cleanTest, /resolvePracticeDisplayMode/);
-  assert.match(cleanTest, /await begin\(\)/);
+  assert.match(cleanTest, /start\.hidden=true;begin\(\)/);
   assert.doesNotMatch(cleanTest, /Start free practice|Free practice is ready/);
 });
