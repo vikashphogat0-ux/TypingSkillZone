@@ -3495,7 +3495,7 @@ const serveRebuildApp = (c) => c.env.ASSETS.fetch(new Request(new URL('/frontend
 }));
 const cleanFrontendRoutes = [
   '/', '/rebuild', '/rebuild/*',
-  '/login', '/register', '/dashboard', '/practice', '/passages',
+  '/login', '/register', '/forgot-password', '/reset-password', '/dashboard', '/practice', '/passages',
   '/exams', '/exams/:code', '/results', '/results/:resultId',
   '/analytics', '/profile', '/test/:profileId/:passageId',
   '/admin/login', '/admin', '/admin/passages', '/admin/profiles',
