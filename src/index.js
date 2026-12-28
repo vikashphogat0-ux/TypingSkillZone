@@ -3168,7 +3168,6 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     marks_obtained: score.marksObtained ?? null,
     maximum_marks: score.maximumMarks ?? null,
     minimum_marks: score.minimumMarks ?? null,
-    minimum_keystrokes: score.minimumKeystrokes ?? null,
     keystroke_gate_met: score.keystrokeGateMet ?? null,
     error_allowance_percentage: score.errorAllowancePercentage ?? null,
     ignored_errors: score.errorCheckingPerformed === false ? null : score.ignoredErrors ?? null,
