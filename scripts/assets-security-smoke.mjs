@@ -17,7 +17,10 @@ async function request(path) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3000);
   try {
-    return await fetch(base + path, { redirect: "manual", signal: controller.signal });
+    const response = await fetch(base + path, { redirect: "follow", signal: controller.signal });
+    const finalUrl = new URL(response.url);
+    if (finalUrl.origin !== base) throw new Error("Asset request redirected outside the local Worker origin: " + path);
+    return response;
   } finally {
     clearTimeout(timeout);
   }
