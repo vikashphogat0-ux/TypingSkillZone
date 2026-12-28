@@ -6,7 +6,7 @@ import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
 import { getAhcTypingProfile } from '../ahc-typing-config.js?v=ahc-20261228-scoring-r2';
 import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
-import { getNativeExamProfile } from '../native-exam-profiles.js?v=native-ready-20261228-scoring-audit-r3';
+import { getNativeExamProfile } from '../native-exam-profiles.js?v=native-ready-20261228-scoring-audit-r4';
 import { getUpPoliceTypingProfile } from '../up-police-typing-config.js';
 import { validateExamPassageRules } from '../passage-validation.js';
 
