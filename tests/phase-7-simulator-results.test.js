@@ -127,3 +127,17 @@ test('profiles that hide live errors still reveal the final submitted error coun
   assert.doesNotMatch(engine, /elements\.errors\.closest\('\.stat-item'\)[\s\S]*?hidden=true/);
   assert.match(update, /state\.status!=='finished'\)return;[\s\S]*?elements\.errors\.textContent=String\(result\.errorCount\)/);
 });
+
+
+test('AIIMS insufficient attempts suppress error counts and show Not Evaluated in the result report', async () => {
+  const renderer = await read('src/components/typing-analysis-view.js');
+  const engine = await read('src/components/typing-test-engine.js');
+  const server = await read('src/index.js');
+  assert.match(renderer, /errorCheckingPerformed = inputMetrics\.errorCheckingPerformed !== false/);
+  assert.match(renderer, /Total scoring errors', errorCheckingPerformed \?[^:]+: 'Not checked'/);
+  assert.match(renderer, /Actual speed', netWpm === undefined \|\| netWpm === null \? 'Not evaluated'/);
+  assert.match(engine, /elements\.netWpm\.textContent=insufficientAttempt\?'Not evaluated'/);
+  assert.match(engine, /elements\.errors\.textContent=insufficientAttempt\?'Not checked'/);
+  assert.match(server, /score\.errorCheckingPerformed === false \? null : score\.errorCount/);
+  assert.match(server, /score\.attemptStatus === 'insufficient-attempt' \? 'Insufficient Attempt'/);
+});
