@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeTyping, countWordErrors, countCharacterErrors, createLiveWordAligner, evaluateTyping } from '../src/typing-evaluator.js';
+import { analyzeTyping, countWordErrors, countCharacterErrors, countKeystrokes, createLiveWordAligner, evaluateTyping } from '../src/typing-evaluator.js';
 
 
 test('character accuracy uses aligned edits and does not collapse after an omitted word', () => {
@@ -113,6 +113,12 @@ test('whole-word mode qualifies from whole-word error count and configured thres
   assert.equal(result.errorCount, 1);
   assert.equal(result.qualified, true);
   assert.equal(result.requirements.errors.met, true);
+});
+
+test('exam keystroke counts use Unicode code points rather than visual grapheme clusters', () => {
+  assert.equal(countKeystrokes('कर्म'), 4);
+  assert.equal(countKeystrokes('कर्म'), Array.from('कर्म').length);
+  assert.ok(countKeystrokes('कर्म') > Array.from(new Intl.Segmenter('hi', { granularity: 'grapheme' }).segment('कर्म')).length);
 });
 
 test('Hindi graphemes are counted as grapheme clusters, not UTF-16 code units', () => {
