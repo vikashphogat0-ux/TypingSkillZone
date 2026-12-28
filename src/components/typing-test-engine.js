@@ -3,10 +3,10 @@ import { evaluateTyping, analyzeTyping, createLiveWordAligner, countKeystrokes }
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from '../aiims-cre-config.js?v=aiims-cre-20261228-aiims-omissions-r7';
 import { getAhcTypingProfile, evaluateAhcTyping } from '../ahc-typing-config.js?v=ahc-20261228-scoring-r3';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from '../delhi-police-hcm-config.js?v=delhi-hcm-20261212-v1';
-import { getUpPoliceTypingProfile, evaluateUpPoliceTyping } from '../up-police-typing-config.js';
+import { getUpPoliceTypingProfile, evaluateUpPoliceTyping } from '../up-police-typing-config.js?v=up-police-20261228-full-half-r1';
 import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping } from '../delhi-police-awotpo-config.js?v=delhi-awotpo-20251224-v1';
-import { getNativeExamProfile, evaluateNativeExamTyping } from '../native-exam-profiles.js?v=native-ready-20261228-candidate-category-r4';
-import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-up-police-rules-r2';
+import { getNativeExamProfile, evaluateNativeExamTyping } from '../native-exam-profiles.js?v=native-ready-20261228-ssc-stroke-audit-r5';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-ssc-report-r3';
 import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r5';
 (() => {
 'use strict';
