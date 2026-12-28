@@ -199,6 +199,7 @@ function reportSummaryTable(analysis, inputMetrics) {
     ...(targetWordsStatus ? [['Passage target rule', String(targetWordsStatus)]] : []),
     ...(scoringStatus ? [['Scoring status', String(scoringStatus)]] : []),
     ...(qualificationStatus ? [['Qualification status', String(qualificationStatus)]] : []),
+    ...(scoringStrategy === 'ahc_word_deduction_v1' && typeof inputMetrics.typingComponentQualified === 'boolean' ? [['Typing component result', inputMetrics.typingComponentQualified ? 'Qualified' : 'Not qualified']] : []),
     ...(interTestIntervalMinutes ? [['Inter-test interval', String(interTestIntervalMinutes) + ' minutes' + (interTestIntervalStatus ? ' · ' + String(interTestIntervalStatus) : '')]] : []),
     ...(fullMistakes == null ? [] : [['Full mistakes', formatCount(fullMistakes)]]),
     ...(halfMistakes == null ? [] : [['Half mistakes', formatCount(halfMistakes)]]),
