@@ -282,8 +282,13 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const words = analysis?.wordStats || {};
   const chars = analysis?.characterStats || {};
   const errorCheckingPerformed = inputMetrics.errorCheckingPerformed !== false;
-  const diagnosticRows = errorCheckingPerformed ? (analysis?.rows || []) : [];
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
+  const diagnosticRows = errorCheckingPerformed
+    ? (analysis?.rows || []).map(row => scoringStrategy === 'aiims_cre_typing_v1' &&
+      row.status === 'partial' && ['spelling', 'transposition'].includes(row.errorType)
+      ? { ...row, status: 'wrong' }
+      : row)
+    : [];
   const isSscOmissionScoring = ['ssc_chsl_2026_typing_v1', 'ssc_typing_error_percentage_v1', 'ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(scoringStrategy);
   const isRrbScoring = scoringStrategy === 'rrb_ntpc_cbtst_v1';
   const fullMistakes = inputMetrics.fullMistakes ?? inputMetrics.full_mistakes ?? summary.fullMistakes;
