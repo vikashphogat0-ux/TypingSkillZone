@@ -95,7 +95,7 @@ test("Passage Studio wires profile selection, per-profile formatting, preview an
  assert.match(admin,/profileSelect\.addEventListener\("change",renderStudioPreview\)/);
  assert.match(admin,/candidateSelect\.addEventListener\("change",renderStudioPreview\)/);
  assert.match(studio,/library\.addEventListener\("toggle"/);
- assert.match(studio,/clearProfiles\.disabled=true/);
+ assert.match(studio,/if\(preparedImportGroups\)return/);\n assert.match(admin,/function lockPreparedImportControls\(\)/);\n assert.match(admin,/if\(clear\)clear\.disabled=true/);
  assert.match(admin,/profileFormatState,\s*preparedGroups:preparedImportGroups/);
 });
 
