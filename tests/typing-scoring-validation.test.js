@@ -116,6 +116,9 @@ test('validation matrix: qualification fails independently when any one threshol
 test('validation matrix: Hindi stroke counts use Unicode code points, not grapheme clusters', () => {
   assert.equal(countKeystrokes('कर्म'), 4);
   assert.equal(countKeystrokes('किताब'), 5);
+  assert.equal(countKeystrokes('क़'), 2);
+  assert.equal(countKeystrokes('क़'), 2);
+  assert.equal(analyzeTyping('क़', 'क़').characterStats.correctStrokes, 2);
   const hindiAnalysis = analyzeTyping('कर्म', 'कर्म');
   assert.equal(hindiAnalysis.characterStats.correctCharacters, 2);
   assert.equal(hindiAnalysis.characterStats.correctStrokes, 4);
