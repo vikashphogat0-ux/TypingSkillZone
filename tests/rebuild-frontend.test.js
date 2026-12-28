@@ -40,7 +40,7 @@ test("new public routes include category-first exam selection and automatic prof
 });
 
 test("all rebuilt browser modules pass Node syntax parsing",()=>{
- const modules=["api.js","catalogue.js","main.js","auth.js","student.js","test.js","results.js","profile.js","admin.js"];
+ const modules=["api.js","catalogue.js","main.js","auth.js","student-shell.js","student.js","test.js","results.js","profile.js","admin.js"];
  for(const module of modules){
   const path=fileURLToPath(new URL("../frontend/app/"+module,import.meta.url));
   execFileSync(process.execPath,["--check",path],{stdio:"pipe"});
@@ -113,4 +113,20 @@ test("prepared Passage Studio imports lock every destination and formatting cont
  assert.match(admin,/function profileFormatStateFor\(profile\)/);
  assert.match(admin,/defaults\.allowedFormats\.includes\(saved\.format\)/);
  assert.match(admin,/lockPreparedImportControls\(\)/);
+});
+
+test("student workspace pages share navigation, active route state and sign-out",()=>{
+ const shell=read("../frontend/app/student-shell.js");
+ const student=read("../frontend/app/student.js");
+ const results=read("../frontend/app/results.js");
+ const profile=read("../frontend/app/profile.js");
+ assert.match(shell,/aria-current="page"/);
+ assert.match(shell,/data-student-logout/);
+ assert.match(shell,/student-rail-foot/);
+ for(const module of [student,results,profile]){
+  assert.match(module,/studentShell/);
+  assert.match(module,/bindStudentLogout/);
+ }
+ assert.match(profile,/field\("Email address","email",u\.email,"email",true\)/);
+ assert.match(profile,/readonly aria-readonly="true"/);
 });
