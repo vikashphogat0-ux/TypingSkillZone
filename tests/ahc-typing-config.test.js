@@ -73,6 +73,8 @@ test('AHC Stenographer typing is split into English and Hindi sections; shorthan
     assert.equal(profile.shorthandComponent.maximumMarks,50);
     const score=evaluateAhcTyping({analysis:{rows:[{status:'correct'}],wordStats:{referenceWords:profile.targetWords,typedWords:profile.targetWords,unattemptedWords:0}},durationSeconds:600,profile});
     assert.equal(score.practiceOnly,true);
+    assert.equal(score.qualified,true);
+    assert.equal(score.typingComponentQualified,true);
     assert.match(score.qualificationStatus,/shorthand component is pending/);
   }
 });
