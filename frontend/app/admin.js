@@ -6,6 +6,7 @@ import {savePassageImportDraft,loadPassageImportDraft,clearPassageImportDraft} f
 const esc=escapeHtml,currentPath=typeof location!=="undefined"?location.pathname:"/rebuild",ROOT=(currentPath.startsWith("/rebuild")?"/rebuild":"")+"/admin";
 let profiles=[],passages=[],selectedFile=null,extracted=null,passageActionBound=false,importBatchId=null,preparedImportGroups=null,pendingChunkIndex=0,currentAdmin=null,profileFormatState={},passagesLoaded=false;
 const app=()=>document.getElementById("app");
+const $=selector=>document.querySelector(selector);
 
 const secureId=()=>crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=crypto.getRandomValues(new Uint8Array(1))[0]&15;return(c==="x"?r:(r&3|8)).toString(16);});
 async function hashFile(file){const bytes=await file.arrayBuffer(),digest=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");}
