@@ -77,7 +77,7 @@ try {
       else if (pathname === "/api/admin/me") data = { success: true, user: { id: 1, name: "Smoke Administrator", role: "SUPER_ADMIN" } };
       else if (pathname === "/api/admin/exams") data = { success: true, exams };
       else if (pathname === "/api/admin/passages") data = { success: true, passages: [] };
-      else if (pathname === "/api/admin/students") data = { success: true, students: [] };
+      else if (pathname === "/api/admin/students") data = { success: true, students: [{ id: 2, name: "Smoke Candidate", email: "candidate@example.test", role: "USER", status: "active", profile_count: 0, result_count: 0 }] };\n      else if (pathname === "/api/admin/roles") data = { success: true, roles: [{ id: 1, code: "USER", name: "Student", description: "Student account", is_system: 1, user_count: 1, permissions: [{ code: "practice:read", description: "Read practice" }] }, { id: 2, code: "SUPER_ADMIN", name: "Super Admin", description: "Platform administrator", is_system: 1, user_count: 1, permissions: [{ code: "admin:all", description: "All admin operations" }] }] };\n      else if (pathname === "/api/admin/diagnostics") data = { success: true, status: "healthy", checkedAt: "2026-12-28T00:00:00Z", summary: { passed: 8, warnings: 0, failed: 0 }, checks: [{ name: "Cloudflare D1 connection", status: "ok", detail: "Database query completed successfully." }] };
       else if (pathname === "/api/admin/exam-profiles") data = { success: true, profiles: [] };
       else if (pathname === "/api/admin/audit-logs") data = { success: true, logs: [] };
       else if (pathname === "/api/user/profile") data = { success: true, user: { id: 2, name: "Smoke Candidate", email: "candidate@example.test", profileCompletion: 60, plan: "free" } };
@@ -133,6 +133,9 @@ try {
         const text = await page.locator("body").innerText();
         if (!text.includes("Passage Studio") || !text.includes("One upload. Multiple exam profiles.")) failures.push("Passage Studio workspace did not render");
       }
+      if (target === "/admin/roles" && !(await page.locator("body").innerText()).includes("Access and roles")) failures.push("admin roles workspace did not render");
+      if (target === "/admin/diagnostics" && !(await page.locator("body").innerText()).includes("System diagnostics")) failures.push("admin diagnostics workspace did not render");
+      if (target === "/admin/students" && !(await page.locator("body").innerText()).includes("Role")) failures.push("student account role controls did not render");
       if (target === "/admin/profiles") {
         const text = await page.locator("body").innerText();
         if (!text.includes("Approved exam profiles") || !text.includes("Configure rules")) failures.push("admin profile configuration workspace did not render");
