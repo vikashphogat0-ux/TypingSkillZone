@@ -45,7 +45,9 @@ async function init(){
    ? 'Not Qualified'
    : outcomeStatus==='practice-only'
     ? 'Practice Only'
-    : 'Historical · unverified';
+    : outcomeStatus==='insufficient-attempt'
+     ? 'Insufficient Attempt'
+     : 'Historical · unverified';
  outcomeElement.classList.toggle('result-outcome-qualified',outcomeStatus==='qualified');
  outcomeElement.classList.toggle('result-outcome-failed',outcomeStatus==='not-qualified');
  outcomeElement.classList.toggle('result-outcome-unverified',outcomeStatus==='unverified'||outcomeStatus==='practice-only'||outcomeStatus==='insufficient-attempt');
