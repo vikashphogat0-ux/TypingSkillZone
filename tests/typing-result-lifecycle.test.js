@@ -420,6 +420,36 @@ test('Delhi Police HCM retype passes are included in server-authoritative result
   assert.equal(JSON.parse(db.state.session.input_metrics).retypePasses, 1);
 });
 
+test('saved Delhi Police HCM retype report repeats the reference passage to align with every typed pass', async () => {
+  const db = lifecycleDb();
+  const repeatedTranscript = referenceText + ' ' + referenceText;
+  const completed = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      typedText: repeatedTranscript,
+      inputMetrics: { textInputEvents: 800, backspacePresses: 0, deletePresses: 0, enterPresses: 0, tabPresses: 0, retypePasses: 1, displayMode: 'paper-to-screen' },
+      status: 'completed'
+    })
+  }, db);
+  assert.equal(completed.status, 200);
+
+  const saved = await authorizedRequest('/api/results', {
+    method: 'POST',
+    body: JSON.stringify({
+      examinationProfileId: 3, examinationCode: 'DELHI_POLICE_HCM_EN',
+      passageId: 9, passageNumber: 1, sessionId: 41
+    })
+  }, db);
+  assert.equal(saved.status, 201);
+
+  const report = await authorizedRequest('/api/results/55/analysis', {}, db);
+  assert.equal(report.status, 200);
+  const reportBody = await report.json();
+  assert.equal(reportBody.referenceText.trim().split(/\\s+/u).length, 800);
+  assert.equal(reportBody.analysis.wordStats.referenceWords, 800);
+  assert.equal(reportBody.analysis.wordStats.typedWords, 800);
+});
+
 test('active attempt can complete from its immutable snapshot after its passage is deleted', async () => {
   const db = lifecycleDb();
   db.state.passageDeleted = true;
