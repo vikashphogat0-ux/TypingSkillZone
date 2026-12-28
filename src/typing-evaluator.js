@@ -6,11 +6,16 @@ function normalizeComparisonText(value) {
     .replace(/[\u00AD\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu, '');
 }
 
+function strokeCodePoints(value) {
+  // NFD preserves/decomposes Hindi matras and nukta marks as separate
+  // stroke units; invisible formatting characters are not typed strokes.
+  return Array.from(String(value ?? '').normalize('NFD')
+    .replace(/[\\u00AD\\u200B\\u200E\\u200F\\u202A-\\u202E\\u2060-\\u206F\\uFEFF]/gu, ''));
+}
+
 export function countKeystrokes(text) {
   // Exam stroke counts use Unicode code points, not grapheme clusters.
-  // Devanagari conjuncts/matras may form one grapheme while requiring
-  // multiple typed strokes under the exam's five-strokes-per-word rule.
-  return Array.from(normalizeComparisonText(text)).length;
+  return strokeCodePoints(text).length;
 }
 
 function graphemes(text) {
@@ -151,8 +156,8 @@ function tokenizeWithOffsets(text) {
 }
 
 function countMatchingCodePoints(expectedText, typedText) {
-  const expected = Array.from(normalizeComparisonText(expectedText));
-  const typed = Array.from(normalizeComparisonText(typedText));
+  const expected = strokeCodePoints(expectedText);
+  const typed = strokeCodePoints(typedText);
   if (!expected.length || !typed.length) return 0;
   let previous = new Uint32Array(typed.length + 1);
   for (const expectedPoint of expected) {
