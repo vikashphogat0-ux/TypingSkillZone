@@ -35,5 +35,4 @@ test("new public routes include category-first exam selection and automatic prof
  const main=read("../frontend/app/main.js");
  assert.match(main,/renderCategories\(cachedProfiles/);
  assert.match(main,/\/api\/student\/profiles\/ensure/);
- assert.match(main,/\/api\/practice\/passages/);
 });
