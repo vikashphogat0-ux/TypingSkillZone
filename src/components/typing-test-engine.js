@@ -927,7 +927,7 @@ elements.typingInput.addEventListener('copy',event=>{if(testConfig?.pasteDisable
 elements.typingInput.addEventListener('cut',event=>{if(testConfig?.pasteDisabled)event.preventDefault();});
 elements.typingInput.addEventListener('contextmenu',event=>event.preventDefault());
 elements.inputWrapper.addEventListener('click',()=>{if(state.status==='running')elements.typingInput.focus({preventScroll:true});});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(state.status==='running'&&state.startTime)pauseTest();else if(state.status==='paused')resumeTest();}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(state.status==='running'&&state.startTime){event.preventDefault();toast('Timed tests cannot be paused. The official timer continues.');}else if(state.status==='paused')resumeTest();}});
 window.addEventListener('beforeunload',event=>{if(state.status==='running'||state.status==='paused'){event.preventDefault();event.returnValue='';}});
 window.addEventListener('tsz:return-home',async()=>{
  if(state.status==='running'||state.status==='paused'){
