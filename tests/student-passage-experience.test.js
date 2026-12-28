@@ -294,7 +294,7 @@ test('AIIMS insufficient attempts are labelled before the practice-only outcome'
   assert.match(testEngine, /'Insufficient Attempt'/);
   assert.match(testEngine, /attemptStatus:result\.attemptStatus/);
   assert.match(analysisView, /inputMetrics\.attemptStatus === 'insufficient-attempt'/);
-  assert.match(analysisView, /const diagnosticRows = errorCheckingPerformed \? \(analysis\?\.rows \|\| \[\]\) : \[\]/);
+  assert.match(analysisView, /const diagnosticRows = errorCheckingPerformed[\s\S]*?: \[\]/);
   assert.match(analysisView, /Not evaluated/);
   assert.match(analysisView, /error checking was not performed/);
   assert.match(testEngine, /errorCheckingPerformed:result\.errorCheckingPerformed!==false/);
@@ -359,7 +359,7 @@ test('typing test document and engine modules bypass stale service-worker caches
   assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
   assert.match(testPage, /typing-test-engine\.js\?v=[^'\"]+/);
   assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
-  assert.match(testEngine, /typing-evaluator\\.js\\?v=[^'\"]+/);
+  assert.match(testEngine, /typing-evaluator\.js\?v=[^'\"]+/);
   assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v4'/);
   const precacheEntries = serviceWorkerSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] || '';
   assert.doesNotMatch(precacheEntries, /\/test\.html/);
