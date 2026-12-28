@@ -1,6 +1,6 @@
 import {api,readAdminToken,clearAdminSession} from "./api.js";
 import {escapeHtml} from "./catalogue.js";
-import {extractPassageFile,splitPassageBlocks,composePassageBlocks} from "../../src/components/passage-extractors.js";
+import {extractPassageFile,splitPassageBlocks,composePassageBlocks} from "../../src/components/passage-parser/passage-extractors.js";
 import {formatPassageText} from "../../src/components/passage-formatting.js";
 import {fanOutPassageCandidates} from "../../src/components/passage-studio-workflow.js";
 import {savePassageImportDraft,loadPassageImportDraft,clearPassageImportDraft} from "../../src/components/passage-import-draft-store.js";
