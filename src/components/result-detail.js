@@ -81,7 +81,7 @@ async function init(){
   data.typedText,
   data.inputMetrics||{}
  );
- showNotice('Report loaded from the saved attempt. Unattempted passage words are displayed separately and are not treated as mistakes.','success');
+ showNotice('Report reconstructed from the saved attempt. Unattempted passage words are displayed separately; their scoring treatment follows the selected examination rules.','success');
 }
 init().catch(error=>{
  showNotice(error.message||'Unable to load this result report.');
