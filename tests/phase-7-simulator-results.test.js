@@ -144,9 +144,10 @@ test('AIIMS insufficient attempts suppress error counts and show Not Evaluated i
   assert.match(renderer, /errorCheckingPerformed = inputMetrics\.errorCheckingPerformed !== false/);
   assert.match(renderer, /Total scoring errors', errorCheckingPerformed \? \(errors === undefined \? '—' : formatCount\(errors\)\) : 'Not checked'/);
   assert.match(renderer, /Actual speed', netWpm === undefined \|\| netWpm === null \? 'Not evaluated'/);
+  assert.match(renderer, /No error checking is performed because the minimum gross input was not reached/);
   assert.match(engine, /elements\.netWpm\.textContent=insufficientAttempt\?'Not evaluated'/);
   assert.match(engine, /elements\.errors\.textContent=insufficientAttempt\?'Not checked'/);
   assert.match(server, /score\.errorCheckingPerformed === false \? null : score\.errorCount/);
   assert.match(server, /score\.attemptStatus === 'insufficient-attempt' \? 'Insufficient Attempt'/);
-  assert.match(page, /typing-test-engine\.js\?v=tsz-simulator-20261228-insufficient-attempt-r10/);
+  assert.match(page, /typing-test-engine\.js\?v=tsz-simulator-20261228-insufficient-attempt-r11/);
 });
