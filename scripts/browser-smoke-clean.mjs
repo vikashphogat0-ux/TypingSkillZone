@@ -82,7 +82,7 @@ try {
       else if (pathname === "/api/admin/audit-logs") data = { success: true, logs: [] };
       else if (pathname === "/api/user/profile") data = { success: true, user: { id: 2, name: "Smoke Candidate", email: "candidate@example.test", profileCompletion: 60, plan: "free" } };
       else if (pathname === "/api/student/profiles") data = { success: true, profiles: [] };
-      else if (pathname === "/api/practice/passages" && request.method === "GET") data = { success: true, passages: [], availability: { publishedPassages: 0 } };
+      else if (pathname === "/api/practice/passages" && request.method === "GET") data = { success: true, passages: [passage], availability: { publishedPassages: 1 } };
       else if (pathname.startsWith("/api/practice/passages/")) data = { success: true, passage };
       else if (pathname === "/api/practice/sessions" && request.method === "POST") data = { success: true, session: { id: 123 } };
       else if (pathname === "/api/results/1/analysis") data = {
