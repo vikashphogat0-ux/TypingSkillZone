@@ -51,7 +51,7 @@ function renderPassages(payload){
       ? [durationFact,passage.word_count+' / '+up.target_words+' target words',up.minimum_net_wpm+' net WPM',up.accuracy_threshold+'% accuracy']
       : native.minimumKeystrokesPerHour
        ? [durationFact,passage.word_count+' words',native.minimumKeystrokesPerHour.toLocaleString('en-IN')+' correct KDPH']
-       : [passage.word_count+' words',durationFact,(native.minimumWpm??native.minimumNetWpm??exam.passing_wpm??0)+' WPM'];
+       : [passage.word_count+' words',durationFact,(()=>{const threshold=native.minimumWpm??native.minimumNetWpm??exam.passing_wpm;return Number.isFinite(Number(threshold))&&Number(threshold)>0?Number(threshold)+' WPM':'No WPM threshold';})()];
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions passage-card-actions';
   const policy=getModePolicy();
