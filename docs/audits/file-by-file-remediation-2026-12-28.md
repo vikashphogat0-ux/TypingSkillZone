@@ -303,5 +303,27 @@ The audited code and regression checks are ready for promotion. Deployment is no
 - Passage Studio Quality run #1991 passed on the same revision.
 - The latest production D1 checks remain read-only: migrations through 0041, exactly 41 unique active profiles across the seven approved groups, no duplicate codes, and existing user/student/passage/session/result records preserved.
 - No production D1 writes, schema reset, drop, truncate or restore were performed during this audit.
-- This commit is the explicit `[deploy]` `[ci-release]` candidate. Production promotion must wait for CI on this exact commit, then the deployment workflow repeats the full release gate and verifies live D1 health, all 41 profiles, frontend routes and private-asset blocking before the release is considered complete.
+- This earlier marker candidate was superseded by follow-up result-report and legacy-route fixes before deployment. No production Worker update was made; the current candidate is recorded below.
+
+## Final result-report, legacy-route and production release candidate — 2026-12-28
+
+### Final simulator and result report
+- Added character-level expected-versus-typed rendering to the canonical result page, with correct characters and erroneous characters distinguished visually.
+- Added full/half classifications for omissions, extras, spelling, transposition and spacing, plus AHC deduction/qualification metadata in the saved report.
+- Corrected literal whitespace visualisation so actual tab, carriage-return and line-feed characters display as visible markers; distinguished an omitted typed word from an extra word with no reference counterpart.
+- Insufficient attempts explicitly show unchecked errors as “Not checked” and unevaluated metrics as “Not evaluated”, rather than implying zero errors.
+- Added runtime tests that invoke the actual result renderer for character differences, omissions, extras, spacing and insufficient attempts. Preserved server-side AHC result metadata assertions.
+
+### Legacy route retirement
+- Redirected old student dashboard aliases to the canonical student workspace routes, preserving query parameters.
+- Redirected duplicate admin exam/profile and audit-log aliases to the single clean admin profile registry and audit view.
+- Redirected legacy pricing/subscription routes to the free registration/dashboard flow; no retired paid page is exposed from these aliases.
+- Preserved institute and content routes where no equivalent clean replacement exists rather than deleting functionality without a replacement.
+
+### Release-candidate verification
+- Full CI run #1740 passed on the current pre-release revision, including fresh local D1 migrations, parser build, private-asset security, grouped passage import integration, exact 41-profile catalogue, full website asset audit, complete regression suite, Chromium page smoke checks and clean frontend interaction/route checks.
+- Passage Studio Quality run #2005 passed on the same revision.
+- Production D1 remains verified read-only through migration 0041 with exactly 41 unique active profiles across the seven approved families; existing user, student, passage, practice-session and result records remain preserved.
+- No production D1 write, reset, drop, truncate or restore was performed.
+- This is the current explicit `[deploy]` `[ci-release]` candidate. The production workflow will wait for CI on this exact commit, repeat the release checks, deploy the Worker without changing D1, then verify live D1 health, all 41 profile counts, frontend routes and private-asset blocking before declaring deployment complete.
 
