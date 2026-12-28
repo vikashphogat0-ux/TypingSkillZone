@@ -241,7 +241,7 @@ test('RRB session metadata migration is scoped to the four active cycle-language
     'RRB_NTPC_2025_CEN07_CBTST_EN',
     'RRB_NTPC_2025_CEN07_CBTST_HI'
   ]) assert.ok(migration.includes(code), code);
-  assert.match(migration, /json_set\([\s\S]*'\$\.break_seconds', 30[\s\S]*'\$\.require_full_passage_completion', true/);
+  assert.match(migration, /json_set\([\s\S]*'\$\.break_seconds', 30[\s\S]*'\$\.require_full_passage_completion', json\('true'\)/);
   assert.match(migration, /json_extract\(profile_configuration, '\$\.native_exam_profile'\) = code/);
   assert.match(migration, /status = 'active'/);
   assert.doesNotMatch(migration, /DROP|TRUNCATE|DELETE/i);
