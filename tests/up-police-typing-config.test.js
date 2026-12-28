@@ -115,9 +115,10 @@ test('UP Police Computer Operator applies full mistakes, half mistakes and omiss
   assert.equal(grossSpeedPasses.grossWPM,30.67);
   assert.equal(grossSpeedPasses.netWPM,28.67);
   assert.equal(grossSpeedPasses.accuracy,86);
-  assert.equal(grossSpeedPasses.speedGateMet,true);
+  assert.equal(grossSpeedPasses.speedGateMet,false);
+  assert.equal(grossSpeedPasses.requirements.speed.achieved,28.67);
   assert.equal(grossSpeedPasses.accuracyGateMet,true);
-  assert.equal(grossSpeedPasses.qualified,true);
+  assert.equal(grossSpeedPasses.qualified,false);
 });
 
 test('UP Police SI and ASI expose provisional diagnostics without claiming qualification', () => {
