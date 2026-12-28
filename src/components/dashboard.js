@@ -374,15 +374,10 @@
     canvas.height = Math.round(height * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    if (values.length < 2) {
-      ctx.fillStyle = '#64748b'; ctx.font = '13px IBM Plex Sans'; ctx.textAlign = 'center';
-      ctx.fillText(values.length ? 'One verified test in this period' : 'No verified tests in this period', width / 2, height / 2);
-      return;
-    }
     const finiteValues = values.filter(value => Number.isFinite(value));
     if (finiteValues.length < 2) {
       ctx.fillStyle = '#64748b'; ctx.font = '13px IBM Plex Sans'; ctx.textAlign = 'center';
-      ctx.fillText('Not enough valid data to chart', width / 2, height / 2);
+      ctx.fillText(finiteValues.length ? 'One verified test with this metric in this period' : 'No verified metric data in this period', width / 2, height / 2);
       return;
     }
     const min = Math.min(...finiteValues), max = Math.max(...finiteValues), range = Math.max(1, max - min), pad = 30;
@@ -391,13 +386,20 @@
       const y = pad + (height - pad * 2) * index / 4;
       ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(width - pad, y); ctx.stroke();
     }
-    ctx.strokeStyle = '#1769FF'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
-    finiteValues.forEach((value, index) => {
-      const x = pad + (width - pad * 2) * index / (finiteValues.length - 1);
+    ctx.strokeStyle = '#1769FF'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    let segmentOpen = false;
+    values.forEach((value, index) => {
+      if (!Number.isFinite(value)) {
+        segmentOpen = false;
+        return;
+      }
+      const x = pad + (width - pad * 2) * index / Math.max(1, values.length - 1);
       const y = height - pad - (value - min) / range * (height - pad * 2);
-      if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      if (!segmentOpen) ctx.beginPath();
+      if (!segmentOpen) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      ctx.stroke();
+      segmentOpen = true;
     });
-    ctx.stroke();
     ctx.fillStyle = '#66758B'; ctx.font = '10px IBM Plex Sans'; ctx.textAlign = 'center';
     ctx.fillText('Verified results · ' + unit, width / 2, height - 7);
   }
@@ -413,8 +415,8 @@
 
   function renderDashboardCharts(results, period) {
     const scoped = filterResultsForPeriod(results, period);
-    drawLine('speed-chart', scoped.map(result => metric(result.net_wpm)).filter(value => value !== null), 'net WPM');
-    drawLine('accuracy-chart', scoped.map(result => metric(result.accuracy)).filter(value => value !== null), 'accuracy %');
+    drawLine('speed-chart', scoped.map(result => metric(result.net_wpm)), 'net WPM');
+    drawLine('accuracy-chart', scoped.map(result => metric(result.accuracy)), 'accuracy %');
   }
 
   function renderMistakeBreakdown(results) {
