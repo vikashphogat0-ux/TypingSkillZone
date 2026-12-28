@@ -237,6 +237,14 @@ export function getEvaluationPresentation(exam = {}) {
       ['Minimum qualifying marks', String(min)],
       ['Minimum net speed', speed + ' WPM'],
       ['Qualification', 'Both minimum marks and minimum net speed must be met'],
+      ['Duration', Number(c.durationSeconds || 600) / 60 + ' minutes'],
+      ['Input mode', c.inputModeStatus || c.inputMode || 'Configured simulator mode'],
+      ['Backspace', c.backspaceStatus || (c.backspaceAllowed ? 'Enabled in current profile configuration' : 'Disabled in current profile configuration')],
+      ['Retyping', c.retypeStatus || (c.retypeAllowed ? 'Allowed' : 'Disabled in current profile configuration')],
+      ['Editing controls', c.editingControlsStatus || 'Unspecified controls use simulator defaults'],
+      ['Additional assessment', c.shorthandComponent ? 'Separate shorthand component (' + (c.shorthandComponent.status || 'configured') + '); not included in typing score.' : 'No separate shorthand component in this profile.'],
+      ['Qualification status', c.qualificationStatus || (c.practiceOnly ? 'Practice only' : 'Typing component qualification')],
+      ['Source status', c.sourceStatus || 'Profile-specific rules'],
       ['Error display during test', 'Hidden; detailed errors appear in the result']
     ];
   }
