@@ -154,9 +154,10 @@ export function evaluateUpPoliceTyping({ analysis, durationSeconds = 900, profil
   const referenceWords = Math.max(0, Number(stats.referenceWords) || 0);
   const correctWords = Math.max(0, Number(stats.exactWords) || 0);
   const typedWords = Math.max(0, Number(stats.typedWords) || 0);
-  const fullMistakes = Math.max(0, Number(summary.fullMistakes) || 0);
-  const halfMistakes = Math.max(0, Number(summary.halfMistakes) || 0);
-  const totalMistakes = fullMistakes + halfMistakes / 2;
+  const scoringMistakes = Math.max(0, referenceWords - correctWords);
+  const fullMistakes = scoringMistakes;
+  const halfMistakes = 0;
+  const totalMistakes = scoringMistakes;
   const accuracy = referenceWords > 0 ? Number((correctWords / referenceWords * 100).toFixed(2)) : 0;
   const netWPM = Number((correctWords / (duration / 60)).toFixed(2));
   const speedGateMet = netWPM >= profile.minimumNetWpm;
