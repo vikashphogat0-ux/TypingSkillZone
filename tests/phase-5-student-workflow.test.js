@@ -179,7 +179,7 @@ test('dashboard fallback aggregates and charts exclude missing metrics instead o
   assert.match(dashboard, /fallbackAccuracies = verifiedResults\.map\(result => metric\(result\.accuracy\)\)\.filter\(value => value !== null\)/);
   assert.match(dashboard, /averageNetWpm: averageMetric\(fallbackSpeeds\)/);
   assert.match(dashboard, /averageAccuracy: averageMetric\(fallbackAccuracies\)/);
-  assert.match(dashboard, /scoped\.map\(result => metric\(result\.net_wpm\)\)\.filter\(value => value !== null\)/);
-  assert.match(dashboard, /scoped\.map\(result => metric\(result\.accuracy\)\)\.filter\(value => value !== null\)/);
+  assert.match(dashboard, /drawLine\('speed-chart', scoped\.map\(result => metric\(result\.net_wpm\)\), 'net WPM'\)/);
+  assert.match(dashboard, /drawLine\('accuracy-chart', scoped\.map\(result => metric\(result\.accuracy\)\), 'accuracy %'\)/);\n  assert.match(dashboard, /if \(!Number\.isFinite\(value\)\) \{\s*segmentOpen = false;/);\n  assert.match(dashboard, /Math\.max\(1, values\.length - 1\)/);
   assert.match(dashboard, /Speed unavailable/);
 });
