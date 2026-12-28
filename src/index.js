@@ -3002,7 +3002,9 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     ? 'The saved attempt has an invalid elapsed duration and cannot be accurately reconstructed.'
     : ahcProfile?.allowEarlySubmission === true && recordedDuration === null
       ? 'This AHC profile permits early submission, but the saved attempt has no server-recorded elapsed duration.'
-      : null;
+      : delhiPoliceHcmProfile && recordedDuration !== delhiPoliceHcmProfile.durationSeconds
+        ? 'The saved Delhi Police HCM attempt did not use the full configured ten-minute duration.'
+        : null;
   if (timingIntegrityError) {
     const result = {
       ...record,
