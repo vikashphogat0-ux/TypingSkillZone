@@ -150,3 +150,8 @@ test("exam passage number styling is scoped and information-page styles stay org
  assert.match(extension,/\.info-card-copy/);
  assert.match(extension,/\.exam-passage-heading/);
 });
+
+test("Passage Studio library requests the full supported admin page",()=>{
+ const admin=read("../frontend/app/admin.js");
+ assert.match(admin,/api\("\/api\/admin\/passages\?limit=500"/);
+});

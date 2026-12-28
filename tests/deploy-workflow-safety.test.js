@@ -54,3 +54,8 @@ test('no alternate unguarded Worker deployment workflow exists', async () => {
     { code: 'ENOENT' }
   );
 });
+
+test('production D1 evidence lists the exact migration ledger filenames', async () => {
+  const evidence = await readFile(new URL('../docs/PRODUCTION_D1_MIGRATIONS_VERIFIED.md', import.meta.url), 'utf8');
+  for (const name of ['0037_reconcile_capf_catalogue_typing_controls.sql','0038_reconcile_rrb_ntpc_session_metadata.sql','0039_add_candidate_category.sql','0040_aiims_hindi_keyboard_branch_gate.sql','0041_reconcile_up_police_asi_accountant_passage_target.sql']) assert.ok(evidence.includes(name), name);
+});

@@ -256,3 +256,14 @@ Production promotion initiated from this audited main revision. The deployment w
 - Removed the duplicate push-trigger path. Production promotion now runs only after a successful `CI` workflow on `main` whose release commit message contains both `[deploy]` and `[ci-release]`, or through the manual dispatch requiring the explicit `release` confirmation and verified-D1 input.
 - Updated deployment safety and release-readiness tests to enforce the single CI-gated trigger and both release markers.
 - The corrected gate passed full CI #1715 and Passage Studio Quality #1980. This commit carries the two release markers; the deployment workflow will run only after this commit's CI completes successfully.
+
+## Production D1 and release-gate verification — 2026-12-28
+
+- Read-only Cloudflare D1 checks against `typing-skill-zone-current` confirmed the production migration ledger contains versions 0037–0041, `users.candidate_category` exists, and `passage_source_versions.source_format` exists.
+- The exact migration filenames are now recorded in `docs/PRODUCTION_D1_MIGRATIONS_VERIFIED.md`.
+- Production catalogue query returned 41 active profiles: AIIMS CRE 3, AHC 6, CAPF 14, Delhi Police 2, SSC 5, RRB NTPC 4, UP Police 7; no duplicate codes and no non-active examination rows.
+- Production configuration reads confirmed AIIMS CRE Hindi is Mangal Inscript with Kruti Dev 010 branch-restricted, UP Police Computer Operator targets are 500 English / 400 Hindi words, and UP Police ASI Accountant Hindi remains practice-only with no unsupported target.
+- These verification queries were read-only. No production D1 writes, resets, drops, truncates or restores were performed during verification.
+- Release workflow now uses successful CI completion only, requires both `[deploy]` and `[ci-release]` markers, and has no direct push deployment path. The earlier release attempt failed its safety test before Worker deployment; no production Worker update occurred.
+- Latest full CI #1715 and Passage Studio Quality #1980 passed on the pre-release main revision. This release commit will rerun CI before the production workflow can proceed.
+- Passage Studio library now requests the full Worker-supported page size of 500 records. The admin module audit is complete; the remaining release gate is CI followed by live production verification.

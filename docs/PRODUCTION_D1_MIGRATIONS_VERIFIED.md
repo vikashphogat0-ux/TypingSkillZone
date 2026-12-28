@@ -9,13 +9,13 @@
 
 The production `d1_migrations` ledger was checked before the release update. Migration 0036 was the last recorded migration. The following migrations were then applied in sequence and recorded in the ledger:
 
-| Migration | Scope |
-|---|---|
-| 0037 | Reconcile CAPF catalogue typing controls |
-| 0038 | Reconcile RRB NTPC session metadata |
-| 0039 | Add the optional `users.candidate_category` field |
-| 0040 | Reconcile AIIMS CRE Hindi keyboard branch-permission rules |
-| 0041 | Reconcile UP Police ASI Accountant passage target |
+| Migration | Exact production ledger filename | Scope |
+|---|---|---|
+| 0037 | `0037_reconcile_capf_catalogue_typing_controls.sql` | Reconcile CAPF catalogue typing controls |
+| 0038 | `0038_reconcile_rrb_ntpc_session_metadata.sql` | Reconcile RRB NTPC session metadata |
+| 0039 | `0039_add_candidate_category.sql` | Add the optional `users.candidate_category` field |
+| 0040 | `0040_aiims_hindi_keyboard_branch_gate.sql` | Reconcile AIIMS CRE Hindi keyboard branch-permission rules |
+| 0041 | `0041_reconcile_up_police_asi_accountant_passage_target.sql` | Reconcile UP Police ASI Accountant passage target |
 
 Post-application verification confirmed that the ledger contains 0037 through 0041 in order. Migration 0033 was already recorded in production; `passage_source_versions.source_format` was independently confirmed present. The local migration script skips 0033 because the checked-in schema baseline already contains that column.
 
