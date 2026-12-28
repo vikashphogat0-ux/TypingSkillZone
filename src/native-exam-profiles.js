@@ -616,11 +616,11 @@ export function validateNativeExamPassage(examOrCode, content, format) {
   return null;
 }
 
-function sscMistakeCounts(analysis, counts, denominator = counts.referenceWords || counts.typedWords) {
+function sscMistakeCounts(analysis, counts, denominator = counts.referenceWords || counts.typedWords, includeUnattemptedTail = true) {
   const combinedCasePunctuationErrors = Array.isArray(analysis?.rows)
     ? analysis.rows.filter(row => row.errorType === 'case-and-punctuation').length
     : 0;
-  const fullErrors = counts.fullErrors + counts.unattemptedWords;
+  const fullErrors = counts.fullErrors + (includeUnattemptedTail ? counts.unattemptedWords : 0);
   const halfErrors = Math.max(0, counts.halfErrors) + combinedCasePunctuationErrors;
   return {
     fullErrors,
@@ -691,7 +691,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
     requiredSpeed = profile.minimumWpm;
   } else if (profile.scoringStrategy === 'ssc_cgl_dest_practice_only_v1') {
-    const sscErrors = sscMistakeCounts(analysis, counts, counts.typedWords || counts.referenceWords);
+    const sscErrors = sscMistakeCounts(analysis, counts, counts.typedWords || counts.referenceWords, false);
     scoredFullMistakes = sscErrors.fullErrors;
     scoredHalfMistakes = sscErrors.halfErrors;
     errorCount = sscErrors.totalErrors;
