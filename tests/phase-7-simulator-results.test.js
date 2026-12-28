@@ -58,8 +58,8 @@ test('AHC result reports display the actual per-word marks deduction and do not 
   assert.match(api, /minimumAccuracy: score\.minimumAccuracy/);
   assert.match(api, /fullPassageCompleted: score\.fullPassageCompleted/);
   assert.match(api, /full_mistakes: score\.errorCheckingPerformed === false \? null : score\.fullMistakes/);\n  assert.match(api, /omitted_words: score\.errorCheckingPerformed === false \? null : score\.omittedWords/);
-  assert.match(api, /halfMistakes: score\.halfMistakes/);
-  assert.match(api, /totalMistakes: score\.totalMistakes/);
+  assert.match(api, /half_mistakes: score\.errorCheckingPerformed === false \? null : score\.halfMistakes/);
+  assert.match(api, /total_mistakes: score\.errorCheckingPerformed === false \? null : score\.totalMistakes/);
 });
 
 test('final simulator metrics are reconciled to the server-authoritative score before display', async () => {
