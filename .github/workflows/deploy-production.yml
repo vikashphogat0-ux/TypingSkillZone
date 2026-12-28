@@ -173,11 +173,35 @@ jobs:
             "/admin/student-profiles", "/admin/roles", "/admin/audit", "/admin/diagnostics", "/rebuild"
           ];
           for (const page of pages) {
-            const response = await fetch(base + page, { headers: { "Cache-Control": "no-cache" } });
-            const type = response.headers.get("content-type") || "";
-            const html = await response.text();
-            if (!response.ok || !type.includes("text/html") || !html.includes("/frontend/app/main.js")) {
-              throw new Error("Replacement frontend route failed: " + page + " (HTTP " + response.status + ")");
+            let verified = false;
+            let lastStatus = 0;
+            let lastReason = "route did not return the replacement frontend shell";
+            for (let attempt = 1; attempt <= 12; attempt += 1) {
+              const url = new URL(page, base);
+              url.searchParams.set("__release_probe", Date.now() + "-" + attempt);
+              try {
+                const response = await fetch(url, {
+                  headers: { "Cache-Control": "no-cache, no-store", Pragma: "no-cache" }
+                });
+                lastStatus = response.status;
+                const type = response.headers.get("content-type") || "";
+                const html = await response.text();
+                if (response.ok && type.includes("text/html") && html.includes("/frontend/app/main.js")) {
+                  verified = true;
+                  break;
+                }
+                lastReason = !response.ok
+                  ? "HTTP " + response.status
+                  : !type.includes("text/html")
+                    ? "unexpected content type " + type
+                    : "replacement app entry point missing";
+              } catch (error) {
+                lastReason = error.message;
+              }
+              if (attempt < 12) await delay(5000);
+            }
+            if (!verified) {
+              throw new Error("Replacement frontend route failed after 12 cache-busted attempts: " + page + " (" + lastReason + ", HTTP " + lastStatus + ")");
             }
           }
           const blockedPaths = [
