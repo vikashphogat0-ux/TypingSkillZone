@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getPracticeInputPolicy, resolvePracticeInputMode, getEvaluationPresentation } from '../src/practice-profile-policy.js';
+import { getPracticeInputPolicy, resolvePracticeInputMode, getEvaluationPresentation, getInputModeForDisplayMode, resolvePracticeDisplayMode } from '../src/practice-profile-policy.js';
 
 test('paper-to-screen profiles lock timed attempts to the configured paper interface', () => {
   const exam = { code: 'GENERIC_PAPER', input_mode: 'paper-to-screen' };
@@ -92,17 +92,18 @@ test('exam profile UI uses dedicated scoring metadata and a high-contrast hero t
   assert.match(css, /#exam-name \{ color:#FFFFFF !important/);
 });
 
-test('timed exam UI and API enforce the profile input-mode policy', async () => {
+test('active timed exam UI and API separate display mode from exam input policy', async () => {
   const fs = await import('node:fs/promises');
   const passages = await fs.readFile(new URL('../src/components/passages.js', import.meta.url), 'utf8');
   const html = await fs.readFile(new URL('../passages.html', import.meta.url), 'utf8');
-  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  const cleanTest = await fs.readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
   const api = await fs.readFile(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(passages, /getModePolicy/);
   assert.doesNotMatch(html, /id="practice-display-mode"/);
-  assert.match(engine, /resolvePracticeInputMode/);
-  assert.match(engine, /inputPolicy.allowedModes.includes\(radio.value\)/);
-  assert.match(api, /policy.allowedModes.includes\(data.inputMetrics.displayMode\)/);
+  assert.match(cleanTest, /resolvePracticeDisplayMode/);
+  assert.match(cleanTest, /resolvePracticeDisplayMode\(\{\.\.\.passage,code:passage\.exam_code\}\)/);
+  assert.match(api, /getInputModeForDisplayMode\(data\.inputMetrics\.displayMode\)/);
+  assert.match(api, /policy\.allowedModes\.includes\(selectedInputMode\)/);
 });
 
 test('native profile summary avoids displaying zero as a qualifying speed', async () => {
@@ -119,21 +120,20 @@ test('server validates display-mode metadata inside the practice-session update 
   const fs = await import('node:fs/promises');
   const api = await fs.readFile(new URL('../src/index.js', import.meta.url), 'utf8');
   const route = api.indexOf("app.patch('/api/practice/sessions/:sessionId'");
-  const validation = api.indexOf('if (data.inputMetrics?.displayMode', route);
+  const validation = api.indexOf('const selectedInputMode = getInputModeForDisplayMode(data.inputMetrics.displayMode)', route);
   const profileUpdate = api.indexOf("app.put('/api/user/profile'");
   assert.ok(route >= 0 && validation > route && profileUpdate >= 0 && profileUpdate < route);
+  assert.match(api.slice(route), /getInputModeForDisplayMode/);
+  assert.match(api.slice(validation), /policy\.allowedModes\.includes\(selectedInputMode\)/);
   assert.match(api.slice(route), /JOIN student_profiles sp ON sp.id = ps.exam_profile_id/);
   assert.doesNotMatch(api.slice(profileUpdate, route), /inputMetrics/);
 });
 
-test('timed attempts expose no free-practice mode and enforce profile interface restrictions', async () => {
+test('active timed attempts start automatically with the configured profile rules and no free-practice path', async () => {
   const fs = await import('node:fs/promises');
-  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
-  const applyTypingMode = engine.match(/function applyTypingMode\(\)\{([\s\S]*?)\n\}/)?.[1] || '';
-  assert.match(applyTypingMode, /mode=requestedMock\?'mock':'exam'/);
-  assert.match(applyTypingMode, /applyDisplayMode\(displayMode\)/);
-  assert.match(engine, /picker.hidden=!inputPolicy.userMayChoose/);
-  assert.match(engine, /inputPolicy\.allowedModes\.includes\(radio\.value\)/);
-  assert.doesNotMatch(engine, /mode\s*===\s*['"]practice|mode\s*!==\s*['"]practice|Start free practice|Free practice is ready/);
-  assert.match(engine, /await startTest\(\{automatic:true\}\)/);
+  const cleanTest = await fs.readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  assert.match(cleanTest, /attemptMode:\s*['"]exam['"]/);
+  assert.match(cleanTest, /resolvePracticeDisplayMode/);
+  assert.match(cleanTest, /await begin\(\)/);
+  assert.doesNotMatch(cleanTest, /Start free practice|Free practice is ready/);
 });
