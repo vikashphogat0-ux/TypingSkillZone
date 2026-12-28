@@ -394,3 +394,9 @@ test('countdown ticks do not rerun passage alignment or progress rendering', () 
   assert.doesNotMatch(timer[1], /updateStats\(\)|updatePassageWordStates\(\)/);
   assert.match(testEngine, /function handleInput\(event\)[\s\S]*?renderPassage\(\);renderTyped\(\);updateStats\(\);/);
 });
+
+
+test('cancelling the RRB warm-up sequence returns to the selected passage library', () => {
+  assert.match(testEngine, /if\(!completed\)\{location\.assign\('\/passages\?profileId='\+encodeURIComponent\(testConfig\.profileId\)\);return;\}/);
+  assert.match(testEngine, /cancel\.textContent='Cancel and return'/);
+});

@@ -610,7 +610,7 @@ async function startTest({automatic=false}={}){
  try{
   if(testConfig.warmupSeconds+testConfig.breakSeconds>0){
    const completed=await runRrbPreTestSequence(testConfig.nativeExamConfig);
-   if(!completed)return;
+   if(!completed){location.assign('/passages?profileId='+encodeURIComponent(testConfig.profileId));return;}
   }
   const response=await api('/api/practice/sessions',{method:'POST',body:JSON.stringify({passageId:testConfig.passageId,passageNumber:testConfig.passageNumber,examProfileId:testConfig.profileId,attemptMode:mode})});
   state.sessionId=response.session.id;
