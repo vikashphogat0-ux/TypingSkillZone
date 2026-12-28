@@ -187,7 +187,6 @@ function bindStudio(){
 }
 function filterPassages(){const q=$('#passage-search').value.toLowerCase(),status=$('#passage-status').value;const items=passages.filter(p=>(status==='all'||p.status===status)&&[p.title,p.exam_name,p.passage_number].join(' ').toLowerCase().includes(q));$('#passage-records').innerHTML=passageRows(items);}
 async function passageAction(e){const b=e.target.closest('[data-publish],[data-unpublish],[data-preview],[data-edit]');if(!b)return;const id=Number(b.dataset.publish||b.dataset.unpublish||b.dataset.preview||b.dataset.edit),p=passages.find(x=>Number(x.id)===id);if(b.dataset.preview){const w=window.open('','_blank');if(w){w.opener=null;w.document.write('<pre style="white-space:pre-wrap;font:14px/1.7 monospace;padding:30px">'+esc(p?.content||'')+'</pre>');w.document.close();}return;}if(b.dataset.edit){openPassageEditor(p);return;}b.disabled=true;try{await api('/api/admin/passages/'+id+'/'+(b.dataset.publish?'publish':'unpublish'),{method:'POST',admin:true});await renderPassageStudio();}catch(err){alert(err.message);b.disabled=false;}}
-}
 function openPassageEditor(p){
  if(!p)return;
  const profile=profiles.find(x=>String(x.code)===String(p.exam_code)),key=profile?configKey(profile):'native_exam_config',rule=profile?.resolved_configuration?.[key]||{};
