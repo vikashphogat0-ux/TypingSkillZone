@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import app from '../src/index.js';
 import { signJWT } from '../src/middleware/auth.js';
 
@@ -509,4 +510,9 @@ test('result history rejects malformed cursors', async () => {
   const response = await authorizedRequest('/api/results?cursor=not-a-valid-cursor', { method: 'GET' }, db);
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /Invalid result-history cursor/);
+});
+
+test('practice-only saved reports preserve practice status in derived input metrics', async () => {
+  const source = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(source, /practiceOnly: score\.practiceOnly === true/);
 });

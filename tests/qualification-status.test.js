@@ -27,3 +27,7 @@ test('only verified historical attempts receive a qualified or not-qualified res
   assert.match(detailSource, /result-outcome-unverified/);
   assert.match(detailSource, /Historical · unverified/);
 });
+
+test('practice-only is a distinct neutral outcome rather than a qualification failure', () => {
+  assert.equal(classifyQualification('Practice Only'), 'practice-only');
+});

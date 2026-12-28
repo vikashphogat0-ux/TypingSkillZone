@@ -3037,7 +3037,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       minimumMarks: score.minimumMarks ?? null,
       wrongWords: score.wrongWords ?? null,
       omittedWords: score.omittedWords ?? null,
-      qualified: score.qualified
+      qualified: score.qualified,
+      practiceOnly: score.practiceOnly === true
     }
   };
 }
