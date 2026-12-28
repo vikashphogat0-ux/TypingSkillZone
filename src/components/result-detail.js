@@ -1,4 +1,5 @@
 import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261225-r14';
+import { classifyQualification } from './qualification-status.js';
 
 (() => {
 'use strict';
