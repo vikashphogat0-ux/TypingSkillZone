@@ -615,7 +615,7 @@ export function validateNativeExamPassage(examOrCode, content, format) {
 
 export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds, profile, candidateCategory = 'UR', fullPassageCompleted }) {
   if (!profile || !analysis) throw new TypeError('Native examination scoring requires a profile and typing analysis.');
-  const duration = Number(durationSeconds || profile.durationSeconds);
+  const duration = Number(durationSeconds ?? profile.durationSeconds);
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('Native examination duration must be positive.');
   const minutes = duration / 60;
   const counts = countsOf(analysis);
