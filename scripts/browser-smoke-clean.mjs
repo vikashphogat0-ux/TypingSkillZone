@@ -43,7 +43,7 @@ const server = http.createServer((req, res) => {
   catch { res.writeHead(400).end("Bad request"); return; }
   if (pathname === "/" || pathname === "/rebuild" || pathname.startsWith("/rebuild/")
     || ["/login","/register","/dashboard","/practice","/passages","/exams","/results","/analytics","/profile",
-      "/admin/login","/admin","/admin/passages","/admin/profiles","/admin/students","/admin/student-profiles","/admin/audit"].includes(pathname)
+      "/admin/login","/admin","/admin/passages","/admin/profiles","/admin/students","/admin/student-profiles","/admin/roles","/admin/audit","/admin/diagnostics"].includes(pathname)
     || pathname.startsWith("/exams/") || pathname.startsWith("/results/") || pathname.startsWith("/test/")) {
     pathname = "/frontend/index.html";
   }
