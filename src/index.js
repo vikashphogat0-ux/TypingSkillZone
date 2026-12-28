@@ -2917,7 +2917,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       ? JSON.parse(record.input_metrics)
       : (record.input_metrics && typeof record.input_metrics === 'object' ? record.input_metrics : {});
   } catch { savedInputMetrics = {}; }
-  const retypePasses = nativeExamProfile?.retypeAllowed
+  const retypePasses = (nativeExamProfile?.retypeAllowed === true || delhiPoliceHcmProfile?.retypeAllowed === true)
     ? Math.min(10, Math.max(0, Number(savedInputMetrics.retypePasses) || 0))
     : 0;
   const scoringSource = retypePasses ? Array(retypePasses + 1).fill(source).join(' ') : source;
