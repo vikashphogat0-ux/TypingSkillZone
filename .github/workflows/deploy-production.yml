@@ -24,7 +24,7 @@ permissions:
 concurrency:
   group: typingskillzone-production
   # Only this explicit supersession commit may cancel the stale pre-deployment run.
-  cancel-in-progress: ${{ github.event_name == 'push' && github.event.head_commit.message == 'test(ci): supersede stuck predeploy validation run' }}
+  cancel-in-progress: "${{ github.event_name == 'push' && github.event.head_commit.message == 'test(ci): supersede stuck predeploy validation run' }}"
 
 jobs:
   validate-and-deploy:
