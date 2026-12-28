@@ -411,7 +411,7 @@ try {
   if (outageDiagnostic.statValueCount !== 6) {
     failures.push('Catalogue-outage dashboard did not render six stats: ' + JSON.stringify(outageDiagnostic) + '; api=' + JSON.stringify(outageApiResponses) + '; console=' + JSON.stringify(outageConsoleErrors) + '; pageErrors=' + JSON.stringify(outageErrors));
   }
-const outageTotalTests = await catalogueOutageDashboard.locator('#stats-grid .stat-card .stat-value').first().textContent();
+const outageTotalTests = await catalogueOutageDashboard.evaluate(() => document.querySelector('#stats-grid .stat-card .stat-value')?.textContent || null);
 if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected one verified saved attempt during catalogue outage, received ${outageTotalTests?.trim() || 'no value'}`);
   const outageState = await catalogueOutageDashboard.evaluate(() => ({
     profile: document.querySelector('#profiles-grid')?.textContent,
