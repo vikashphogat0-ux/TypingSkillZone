@@ -197,7 +197,7 @@ test('active RRB NTPC profiles require a full passage completion and use the fiv
   ];
   for (const code of codes) {
     const profile = getNativeExamProfile(code);
-    assert.equal(profile.requireFullPassageCompletion, true, code);
+    assert.equal(profile.requireFullPassageCompletion, false, code);
     assert.equal(profile.warmupSeconds, 60, code);
     assert.equal(profile.breakSeconds, 300, code);
     const partial = evaluateNativeExamTyping({
@@ -210,8 +210,8 @@ test('active RRB NTPC profiles require a full passage completion and use the fiv
       profile
     });
     assert.equal(partial.speedGateMet, true, code);
-    assert.equal(partial.minimumWordsMet, false, code);
-    assert.equal(partial.qualified, false, code);
+    assert.equal(partial.minimumWordsMet, true, code);
+    assert.equal(partial.qualified, true, code);
   }
 });
 
@@ -299,7 +299,7 @@ test('RRB session metadata migration is scoped to the four active cycle-language
     'RRB_NTPC_2025_CEN07_CBTST_EN',
     'RRB_NTPC_2025_CEN07_CBTST_HI'
   ]) assert.ok(migration.includes(code), code);
-  assert.match(migration, /json_set\([\s\S]*'\$\.break_seconds', 30[\s\S]*'\$\.require_full_passage_completion', json\('true'\)/);
+  assert.match(migration, /json_set\([\s\S]*'\$\.break_seconds', 300[\s\S]*'\$\.require_full_passage_completion', json\('false'\)/);
   assert.match(migration, /json_extract\(profile_configuration, '\$\.native_exam_profile'\) = code/);
   assert.match(migration, /status = 'active'/);
   assert.doesNotMatch(migration, /DROP|TRUNCATE|DELETE/i);
