@@ -85,7 +85,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Profile', upPolice.posts.join(' / ') + ' — ' + upPolice.language],
       ['Duration', '15 minutes'],
       ['Target passage', 'Approximately ' + upPolice.targetWords.toLocaleString('en-IN') + ' words; not a hard disqualification gate.'],
-      ['Minimum speed', upPolice.minimumNetWpm + ' net WPM'],
+      ['Minimum speed', upPolice.minimumWpm + ' WPM'],
       ['Accuracy gate', upPolice.accuracyThreshold + '% minimum'],
       ['Keyboard options', upPolice.keyboardOptions.join(' / ')],
       ['Interface', 'No word highlighting, no error highlighting, no automatic scrolling'],
