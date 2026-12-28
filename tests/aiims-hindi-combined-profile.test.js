@@ -3,20 +3,21 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { getAiimsCreProfile } from '../src/aiims-cre-config.js';
 
-test('AIIMS CRE combined Hindi profile preserves Mangal and branch-permitted Kruti choices', () => {
+test('AIIMS CRE Hindi defaults to Mangal and keeps Kruti Dev branch-restricted', () => {
   const profile=getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI');
   assert.equal(profile.durationSeconds,900);
   assert.equal(profile.minimumKeystrokes,2250);
   assert.equal(profile.minimumNetWpm,30);
-  assert.deepEqual(profile.keyboardOptions,[
-    'Mangal Inscript',
-    'Kruti Dev 010 (branch-permitted only)'
-  ]);
+  assert.deepEqual(profile.keyboardOptions,['Mangal Inscript']);
+  assert.deepEqual(profile.branchRestrictedKeyboardOptions,['Kruti Dev 010 (branch-permitted only)']);
+  assert.deepEqual(profile.branchPermittedKeyboardOptions,[]);
 });
 
-test('AIIMS CRE Hindi remains one exam profile with the branch-gated keyboard choices', () => {
+test('AIIMS CRE Hindi exposes Kruti Dev only when explicit branch permission is stored', () => {
   const profile=getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI');
-  assert.deepEqual(profile.keyboardOptions,['Mangal Inscript','Kruti Dev 010 (branch-permitted only)']);
+  assert.deepEqual(profile.keyboardOptions,['Mangal Inscript']);
+  const permitted=getAiimsCreProfile({code:'AIIMS_CRE_LDC_UDC_JAA_SAA_HI',profile_configuration:{aiims_cre_config:{branchPermittedKeyboardOptions:['Kruti Dev 010 (branch-permitted only)']}}});
+  assert.deepEqual(permitted.keyboardOptions,['Mangal Inscript','Kruti Dev 010 (branch-permitted only)']);
   assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL'),null);
   assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI'),null);
 });
