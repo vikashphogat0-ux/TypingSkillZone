@@ -55,6 +55,9 @@ jobs:
       - name: Execute complete local D1 migration chain
         run: npm run db:migrate:local
 
+      - name: Verify public asset allowlist and block repository internals
+        run: node scripts/assets-security-smoke.mjs
+
       - name: Exercise grouped passage imports against isolated local D1
         run: node scripts/passage-batch-d1-integration.mjs
 
