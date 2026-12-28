@@ -73,7 +73,8 @@ function aiimsMistakeCounts(analysis) {
   const rows = Array.isArray(analysis?.rows) ? analysis.rows : [];
   if (!rows.length) {
     return {
-      fullMistakes: Math.max(0, Number(analysis?.summary?.fullMistakes) || 0),
+      fullMistakes: Math.max(0, Number(analysis?.summary?.fullMistakes) || 0) +
+        Math.max(0, Number(analysis?.wordStats?.unattemptedWords) || 0),
       halfMistakes: Math.max(0, Number(analysis?.summary?.halfMistakes) || 0)
     };
   }
@@ -93,6 +94,8 @@ function aiimsMistakeCounts(analysis) {
     if (isFullMistake || halfUnits >= 2) fullMistakes += 1;
     else if (halfUnits === 1) halfMistakes += 1;
   }
+  // Once gross input is sufficient, every untouched trailing word is a full omission.
+  fullMistakes += Math.max(0, Number(analysis?.wordStats?.unattemptedWords) || 0);
   return { fullMistakes, halfMistakes };
 }
 
