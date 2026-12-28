@@ -272,7 +272,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const chars = analysis?.characterStats || {};
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
   const isSscOmissionScoring = ['ssc_chsl_2026_typing_v1', 'ssc_typing_error_percentage_v1', 'ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(scoringStrategy);
-  const isRrbScoring = scoringStrategy === 'rrb_ntpc_cbtst_full_half_v1';
+  const isRrbScoring = scoringStrategy === 'rrb_ntpc_cbtst_v1';
   const fullMistakes = inputMetrics.fullMistakes ?? inputMetrics.full_mistakes ?? summary.fullMistakes;
   const halfMistakes = inputMetrics.halfMistakes ?? inputMetrics.half_mistakes ?? summary.halfMistakes;
   root.append(reportSummaryTable(analysis, inputMetrics));
