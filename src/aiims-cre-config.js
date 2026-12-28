@@ -9,7 +9,7 @@ export const AIIMS_CRE_PROFILES = Object.freeze({
     group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
     durationSeconds: 900, minimumKeystrokes: 2250, minimumNetWpm: 30,
     penaltyStrokesPerMistake: 50,
-    keyboardOptions: ['Mangal Inscript', 'Kruti Dev 010 (branch-permitted only)'],
+    keyboardOptions: ['Mangal Inscript'], branchRestrictedKeyboardOptions: ['Kruti Dev 010 (branch-permitted only)'], branchPermittedKeyboardOptions: [],
     passageFormats: ['paragraph', 'tabbed'], wordHighlightingEnabled: false,
     errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, inputMode: 'screen-to-screen', practiceOnly: true, qualificationStatus: 'User-supplied AIIMS CRE simulator rules; exact post/cycle match requires review against the controlling notice.', editingControlsStatus: 'Delete and arrow-key rules are not specified; disabled as simulator defaults.'
   }),
@@ -46,7 +46,13 @@ export function getAiimsCreProfile(examOrCode) {
   profile.minimumNetWpm = profile.minimumNetWpm === null || profile.minimumNetWpm === '' ? null : Number(profile.minimumNetWpm);
   profile.minimumNetKeystrokesPerHour = profile.minimumNetKeystrokesPerHour == null || profile.minimumNetKeystrokesPerHour === '' ? null : Number(profile.minimumNetKeystrokesPerHour);
   profile.penaltyStrokesPerMistake = Number(profile.penaltyStrokesPerMistake ?? 50);
-  profile.keyboardOptions = Array.isArray(profile.keyboardOptions) ? profile.keyboardOptions.map(String) : [];
+  const requestedKeyboardOptions = Array.isArray(profile.keyboardOptions) ? profile.keyboardOptions.map(String) : [];
+  const branchPermittedKeyboardOptions = Array.isArray(profile.branchPermittedKeyboardOptions)
+    ? profile.branchPermittedKeyboardOptions.map(String)
+    : [];
+  profile.keyboardOptions = requestedKeyboardOptions.filter(option =>
+    option === 'Mangal Inscript' || branchPermittedKeyboardOptions.includes(option)
+  );
   profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
   return profile;
 }
