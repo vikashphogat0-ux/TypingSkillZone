@@ -128,7 +128,7 @@ async function restorePassageDraft(){
   console.warn("Passage import draft could not be restored:",error);
  }
 }
-function shell(title,body,active){return '<div class="admin-workspace"><aside class="admin-rail"><a class="brand" href="'+ROOT+'"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><div class="admin-label">ADMINISTRATION</div><nav class="admin-nav"><a class="'+(active==='overview'?'active':'')+'" href="'+ROOT+'">▦　Overview</a><a class="'+(active==='passages'?'active':'')+'" href="'+ROOT+'/passages">▤　Passage Studio</a><a class="'+(active==='profiles'?'active':'')+'" href="'+ROOT+'/profiles">◈　Exam profiles</a><a class="'+(active==='students'?'active':'')+'" href="'+ROOT+'/students">♙　Students</a><a class="'+(active==='student-profiles'?'active':'')+'" href="'+ROOT+'/student-profiles">◉　Student profiles</a><a class="'+(active==='roles'?'active':'')+'" href="'+ROOT+'/roles">♧　Access & roles</a><a class="'+(active==='audit'?'active':'')+'" href="'+ROOT+'/audit">⌁　Audit log</a><a class="'+(active==='diagnostics'?'active':'')+'" href="'+ROOT+'/diagnostics">◌　System diagnostics</a></nav><div class="admin-rail-bottom"><a href="'+(ROOT.endsWith("/admin")?ROOT.slice(0,-6):"")+'">← Public website</a><button type="button" data-admin-logout>Sign out</button></div></aside><main class="admin-main"><header class="admin-topbar"><div><span class="section-kicker">TYPINGSKILLZONE CONTROL CENTRE</span><h1>'+esc(title)+'</h1></div><span class="admin-session-label">Protected administrator session</span></header><section class="admin-content">'+body+'</section></main></div>';}
+function shell(title,body,active){return '<div class="admin-workspace"><aside class="admin-rail"><a class="brand" href="'+ROOT+'"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><div class="admin-label">ADMINISTRATION</div><nav class="admin-nav"><a class="'+(active==='overview'?'active':'')+'" href="'+ROOT+'">▦　Overview</a><a class="'+(active==='passages'?'active':'')+'" href="'+ROOT+'/passages">▤　Passage Studio</a><a class="'+(active==='profiles'?'active':'')+'" href="'+ROOT+'/profiles">◈　Exam profiles</a><a class="'+(active==='institutes'?'active':'')+'" href="'+ROOT+'/institutes">▤　Institutes</a><a class="'+(active==='students'?'active':'')+'" href="'+ROOT+'/students">♙　Students</a><a class="'+(active==='student-profiles'?'active':'')+'" href="'+ROOT+'/student-profiles">◉　Student profiles</a><a class="'+(active==='roles'?'active':'')+'" href="'+ROOT+'/roles">♧　Access & roles</a><a class="'+(active==='audit'?'active':'')+'" href="'+ROOT+'/audit">⌁　Audit log</a><a class="'+(active==='diagnostics'?'active':'')+'" href="'+ROOT+'/diagnostics">◌　System diagnostics</a></nav><div class="admin-rail-bottom"><a href="'+(ROOT.endsWith("/admin")?ROOT.slice(0,-6):"")+'">← Public website</a><button type="button" data-admin-logout>Sign out</button></div></aside><main class="admin-main"><header class="admin-topbar"><div><span class="section-kicker">TYPINGSKILLZONE CONTROL CENTRE</span><h1>'+esc(title)+'</h1></div><span class="admin-session-label">Protected administrator session</span></header><section class="admin-content">'+body+'</section></main></div>';}
 function bindLogout(){document.querySelector('[data-admin-logout]')?.addEventListener('click',async()=>{try{await api('/api/auth/logout',{method:'POST',admin:true});}catch{}clearAdminSession();location.assign(ROOT+'/login');});}
 function empty(title,detail){return '<div class="empty-state"><strong>'+esc(title)+'</strong><p>'+esc(detail)+'</p></div>';}
 async function guard(){if(!readAdminToken()){location.assign(ROOT+'/login');return false;}try{const response=await api('/api/admin/me',{admin:true});currentAdmin=response.user||null;return true;}catch(e){if(e.status===401||e.status===403){clearAdminSession();location.assign(ROOT+'/login');return false;}throw e;}}
@@ -136,6 +136,7 @@ export async function renderAdmin(route){
  if(!await guard())return;
  if(route==='/admin/passages'){await renderPassageStudio();return;}
  if(route==='/admin/profiles'){await renderProfiles();return;}
+ if(route==='/admin/institutes'){await renderInstitutes();return;}
  const profileMatch=route.match(/^\/admin\/profiles\/(\d+)$/);if(profileMatch){await renderProfileDetail(Number(profileMatch[1]));return;}
  if(route==='/admin/student-profiles'){await renderStudentProfiles();return;}
  if(route==='/admin/audit'){await renderAudit();return;}
@@ -198,6 +199,57 @@ async function renderStudentProfiles(){
   app().innerHTML=shell("Student profiles",'<div class="admin-page-intro"><div><p class="section-kicker">STUDENT EXAM PROFILES</p><h2>'+items.length+' profile records</h2><p>Student profiles are created by the timed exam workflow, not manually here.</p></div></div><section class="admin-panel"><div class="admin-student-list">'+rows+'</div></section>',"student-profiles");bindLogout();
  }catch(error){app().innerHTML=shell("Student profiles",message(error.message,"error"),"student-profiles");bindLogout();}
 }
+
+async function renderInstitutes(){
+ try{
+  const data=await api('/api/institutes',{admin:true});
+  let records=data.institutes||[];
+  const body='<div class="admin-page-intro"><div><p class="section-kicker">INSTITUTE MANAGEMENT</p><h2>Institute records</h2><p>Manage institute contacts and status in the existing D1 registry. Plan labels are administrative metadata; billing and seat usage are not enabled.</p></div></div>'+
+   '<div class="admin-metrics"><article><span>Total institutes</span><strong id="institute-total">'+records.length+'</strong></article><article><span>Active</span><strong id="institute-active">'+records.filter(x=>x.status==="active").length+'</strong></article><article><span>Pending</span><strong id="institute-pending">'+records.filter(x=>x.status==="pending").length+'</strong></article><article><span>Inactive / suspended</span><strong id="institute-disabled">'+records.filter(x=>["inactive","suspended"].includes(x.status)).length+'</strong></article></div>'+
+   '<details class="admin-panel"><summary class="admin-panel-head"><strong>Register an institute</strong><span class="status-pill">Create D1 record</span></summary><form id="institute-create-form" class="profile-config-grid" style="padding:18px">'+
+   '<label>Institute name<input name="name" required maxlength="160"></label><label>Unique code<input name="code" required maxlength="64" pattern="[A-Za-z0-9_-]+"></label>'+
+   '<label>Admin contact name<input name="adminName" required maxlength="120"></label><label>Admin email<input name="adminEmail" type="email" required></label>'+
+   '<label>Admin phone<input name="adminPhone" maxlength="30"></label><label>Institute email<input name="email" type="email"></label>'+
+   '<label>Institute phone<input name="phone" maxlength="30"></label><label>Plan label<select name="plan"><option value="basic">Basic</option><option value="trial">Trial</option><option value="institute">Institute</option></select></label>'+
+   '<label>Address<input name="address" maxlength="500"></label><label>City<input name="city" maxlength="100"></label><label>State<input name="state" maxlength="100"></label><label>PIN code<input name="pincode" maxlength="20"></label>'+
+   '<div class="form-actions"><button class="button button-primary" type="submit" id="institute-create-submit">Create institute</button></div><p id="institute-feedback" class="notice" hidden role="status" aria-live="polite"></p></form></details>'+
+   '<div class="admin-toolbar"><input id="institute-search" type="search" placeholder="Search name, code or admin email" aria-label="Search institutes"><span id="institute-count">'+records.length+' institutes</span><button class="button button-outline" id="institute-refresh" type="button">Refresh</button></div>'+
+   '<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Institute</th><th>Admin contact</th><th>Institute contact</th><th>Plan</th><th>Status</th><th>Registered</th><th>Update status</th></tr></thead><tbody id="institute-rows"></tbody></table></div>';
+  app().innerHTML=shell('Institutes',body,'institutes');bindLogout();
+  const search=$('#institute-search'),tbody=$('#institute-rows'),count=$('#institute-count'),feedback=$('#institute-feedback');
+  const setFeedback=(text,kind='success')=>{feedback.hidden=false;feedback.dataset.kind=kind;feedback.textContent=text;};
+  const formatDate=value=>{const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('en-IN');};
+  const render=()=>{
+   const query=search.value.trim().toLowerCase();
+   const visible=records.filter(item=>[item.name,item.code,item.admin_name,item.admin_email,item.email].some(value=>String(value||'').toLowerCase().includes(query)));
+   count.textContent=visible.length+' of '+records.length+' institutes';
+   $('#institute-total').textContent=records.length;
+   $('#institute-active').textContent=records.filter(item=>item.status==='active').length;
+   $('#institute-pending').textContent=records.filter(item=>item.status==='pending').length;
+   $('#institute-disabled').textContent=records.filter(item=>['inactive','suspended'].includes(item.status)).length;
+   tbody.innerHTML=visible.map(item=>'<tr><td><strong>'+esc(item.name)+'</strong><small>'+esc(item.code)+'</small></td><td><strong>'+esc(item.admin_name)+'</strong><small>'+esc(item.admin_email)+'</small></td><td>'+esc([item.email,item.phone].filter(Boolean).join(' · ')||'—')+'</td><td>'+esc(item.plan||'basic')+'</td><td><span class="status-pill">'+esc(item.status||'pending')+'</span></td><td>'+esc(formatDate(item.registered_at))+'</td><td><select aria-label="Update status for '+esc(item.name)+'" data-institute-status="'+Number(item.id)+'">'+['active','pending','suspended','inactive'].map(status=>'<option value="'+status+'"'+(status===(item.status||'pending')?' selected':'')+'>'+status[0].toUpperCase()+status.slice(1)+'</option>').join('')+'</select></td></tr>').join('')||'<tr><td colspan="7">'+empty('No institutes found','No institute records match this search.')+'</td></tr>';
+  };
+  search.addEventListener('input',render);
+  $('#institute-refresh').addEventListener('click',async event=>{const button=event.currentTarget;button.disabled=true;try{const refreshed=await api('/api/institutes',{admin:true});records=refreshed.institutes||[];render();setFeedback('Institute records refreshed.');}catch(error){setFeedback(error.message,'error');}finally{button.disabled=false;}});
+  tbody.addEventListener('change',async event=>{
+   const select=event.target.closest('[data-institute-status]');if(!select)return;
+   const record=records.find(item=>String(item.id)===select.dataset.instituteStatus);if(!record)return;
+   const previous=record.status;select.disabled=true;
+   try{await api('/api/institutes/'+Number(record.id),{method:'PATCH',body:JSON.stringify({status:select.value}),admin:true});record.status=select.value;render();setFeedback('Institute status updated.');}
+   catch(error){select.value=previous;select.disabled=false;setFeedback(error.message,'error');}
+  });
+  $('#institute-create-form').addEventListener('submit',async event=>{
+   event.preventDefault();const form=event.currentTarget,button=$('#institute-create-submit');button.disabled=true;
+   const payload=Object.fromEntries(new FormData(form).entries());
+   for(const key of Object.keys(payload)){payload[key]=String(payload[key]).trim();if(!payload[key])delete payload[key];}
+   try{await api('/api/institutes',{method:'POST',body:JSON.stringify(payload),admin:true});form.reset();const refreshed=await api('/api/institutes',{admin:true});records=refreshed.institutes||[];render();setFeedback('Institute record created.');}
+   catch(error){setFeedback(error.message,'error');}
+   finally{button.disabled=false;}
+  });
+  render();
+ }catch(error){app().innerHTML=shell('Institutes',message(error.message,'error'),'institutes');bindLogout();}
+}
+
 async function renderAudit(){
  try{const data=await api("/api/admin/audit-logs?limit=150",{admin:true}),items=data.logs||[];
   const rows=items.map(log=>'<article class="admin-student-row"><span><strong>'+esc(log.action)+'</strong><small>'+esc(log.actor_user_id||"System")+' · '+esc(log.created_at||"")+'</small></span><span>'+esc(log.resource_type||"")+' · '+esc(log.resource_id||"")+'</span><span>'+esc(log.correlation_id||"")+'</span><span>'+esc(log.ip_address||"")+'</span></article>').join("")||empty("No audit entries","Administrative actions will be recorded here.");

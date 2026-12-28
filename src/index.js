@@ -14,6 +14,7 @@ import { getNativeExamProfile, isApprovedNativeExamProfileCode, evaluateNativeEx
 import { validateExamPassageRules } from './passage-validation.js';
 import { getPracticeInputPolicy, getInputModeForDisplayMode } from './practice-profile-policy.js';
 import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from './timed-session-policy.js';
+import { registerLegacyPageRedirects } from './legacy-page-redirects.js';
 
 const isApprovedExamProfileCode = code => {
   const normalized = String(code || '').trim().toUpperCase();
@@ -3502,6 +3503,7 @@ const cleanFrontendRoutes = [
   '/admin/profiles/:profileId', '/admin/students',
   '/admin/student-profiles', '/admin/roles', '/admin/audit', '/admin/diagnostics'
 ];
+registerLegacyPageRedirects(app);
 for (const route of cleanFrontendRoutes) app.get(route, serveRebuildApp);
 
 // Keep legacy bookmarks on the canonical replacement workspace instead of
