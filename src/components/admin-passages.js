@@ -4,7 +4,7 @@ import { extractPassageZip } from './passage-batch-archive.js';
 import { savePassageImportDraft, loadPassageImportDraft, clearPassageImportDraft } from './passage-import-draft-store.js';
 import { countKeystrokes } from '../typing-evaluator.js';
 import { getAiimsCreProfile } from '../aiims-cre-config.js';
-import { getAhcTypingProfile } from '../ahc-typing-config.js';
+import { getAhcTypingProfile } from '../ahc-typing-config.js?v=ahc-20261228-scoring-r2';
 import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
 import { getNativeExamProfile } from '../native-exam-profiles.js';
 import { getUpPoliceTypingProfile } from '../up-police-typing-config.js';
