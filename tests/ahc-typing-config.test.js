@@ -144,33 +144,43 @@ test('AHC marks use the fixed profile target denominator even when the uploaded 
   assert.equal(score.marksObtained,24);
 });
 
-test('AHC extra words are ignored while wrong and omitted words retain the configured deduction', () => {
+test('AHC ignores trailing words beyond the passage but penalizes inserted words inside it', () => {
   const profile = getAhcTypingProfile('AHC_JA_PA_EN');
-  const rows = [
-    ...Array.from({ length: 300 }, () => ({ status: 'correct', spacingError: false })),
-    { status: 'extra' }
+  const completedRows = Array.from({ length: 300 }, (_, index) => ({
+    status: 'correct', spacingError: false, expectedIndex: index, typedIndex: index
+  }));
+  const trailingExtra = evaluateAhcTyping({
+    analysis: {
+      rows: [...completedRows, { status: 'extra', expectedIndex: -1, typedIndex: 300 }],
+      wordStats: { referenceWords: 300, typedWords: 301, unattemptedWords: 0 }
+    },
+    durationSeconds: 600,
+    profile
+  });
+  assert.equal(trailingExtra.extraWords, 1);
+  assert.equal(trailingExtra.ignoredExtraWords, 1);
+  assert.equal(trailingExtra.scoredExtraWords, 0);
+  assert.equal(trailingExtra.errorCount, 0);
+  assert.equal(trailingExtra.totalDeduction, 0);
+  assert.equal(trailingExtra.marksObtained, 25);
+
+  const insertedRows = [
+    ...completedRows.slice(0, 150),
+    { status: 'extra', expectedIndex: -1, typedIndex: 150 },
+    ...completedRows.slice(150).map(row => ({ ...row, typedIndex: row.typedIndex + 1 }))
   ];
-  const score = evaluateAhcTyping({
-    analysis: { rows, wordStats: { referenceWords: 300, typedWords: 301, unattemptedWords: 0 } },
+  const insertedExtra = evaluateAhcTyping({
+    analysis: { rows: insertedRows, wordStats: { referenceWords: 300, typedWords: 301, unattemptedWords: 0 } },
     durationSeconds: 600,
     profile
   });
-  assert.equal(score.extraWords, 1);
-  assert.equal(score.errorCount, 0);
-  assert.equal(score.deductionPerError, 0.0833);
-  assert.equal(score.totalDeduction, 0);
-  assert.equal(score.marksObtained, 25);
-
-  const withWrongWord = evaluateAhcTyping({
-    analysis: { rows: [...rows.slice(0, 299), { status: 'wrong' }, { status: 'extra' }], wordStats: { referenceWords: 300, typedWords: 301, unattemptedWords: 0 } },
-    durationSeconds: 600,
-    profile
-  });
-  assert.equal(withWrongWord.errorCount, 1);
-  assert.equal(withWrongWord.totalDeduction, 0.08);
-  assert.equal(withWrongWord.marksObtained, 24.92);
+  assert.equal(insertedExtra.extraWords, 1);
+  assert.equal(insertedExtra.ignoredExtraWords, 0);
+  assert.equal(insertedExtra.scoredExtraWords, 1);
+  assert.equal(insertedExtra.errorCount, 1);
+  assert.equal(insertedExtra.totalDeduction, 0.08);
+  assert.equal(insertedExtra.marksObtained, 24.92);
 });
-
 test('AHC trailing unattempted words are full omissions in the marks calculation', () => {
   const profile = getAhcTypingProfile('AHC_JA_PA_EN');
   const rows = Array.from({ length: 290 }, () => ({ status: 'correct', spacingError: false }));
