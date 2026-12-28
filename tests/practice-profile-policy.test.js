@@ -20,6 +20,22 @@ test('screen-to-screen profiles lock timed interface to the configured examinati
   assert.equal(resolvePracticeInputMode(exam, 'highlighted', 'exam'), 'screen-to-screen');
 });
 
+test('AHC and AIIMS input-mode overrides are resolved from the stored JSON family configuration', () => {
+  const ahc = getPracticeInputPolicy({
+    code: 'AHC_JA_PA_EN',
+    input_mode: 'screen-to-screen',
+    profile_configuration: JSON.stringify({ ahc_typing_config: { inputMode: 'paper-to-screen' } })
+  });
+  assert.deepEqual(ahc.allowedModes, ['paper-to-screen']);
+
+  const aiims = getPracticeInputPolicy({
+    code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN',
+    input_mode: 'paper-to-screen',
+    profile_configuration: JSON.stringify({ aiims_cre_config: { inputMode: 'screen-to-screen' } })
+  });
+  assert.deepEqual(aiims.allowedModes, ['screen-to-screen']);
+});
+
 test('dedicated AHC evaluation display uses the actual marks formula, not generic zero penalty', () => {
   const rows = getEvaluationPresentation({ code: 'AHC_JA_PA_EN', error_penalty: 0, ahc_typing_config: { maximum_marks: 25, minimum_marks: 10, minimum_net_wpm: 30 } });
   assert.equal(rows[0][1], 'AHC word-level marks evaluation');
