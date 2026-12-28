@@ -19,7 +19,7 @@ const requestedMock=params.get('mode')==='mock';
 let mode=requestedMock?'mock':'exam';
 let displayMode=['screen-to-screen','highlighted','paper-to-screen'].includes(params.get('displayMode'))?params.get('displayMode'):'screen-to-screen';
 const layout=$('test-layout');
-const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',completedPasses:[],keystrokes:[],isComposing:false,sessionId:null,serverStartPromise:null,sessionSaved:false,resultSaved:false,savedResultId:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
+const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',completedPasses:[],keystrokes:[],isComposing:false,sessionId:null,serverStartPromise:null,sessionSaved:false,resultSaved:false,savedResultId:null,authoritativeScore:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
 let passageContent='';
 let testConfig=null;
 let lastRetypeCheckText=null;
@@ -488,7 +488,7 @@ function calculateResults(){
   minAccuracy:testConfig.minAccuracy
  });
 }
-function updateStats(){
+function updateStats(resultOverride){
  const typedLength=units(state.typedText).length;
  if(retypePassageButton&&testConfig?.retypeAllowed){
   if(state.typedText!==lastRetypeCheckText){
@@ -508,7 +508,7 @@ function updateStats(){
  // only after the attempt is finished and the final result has been calculated.
  if(state.status!=='finished')return;
  if(elements.testStats)elements.testStats.hidden=false;
- const result=calculateResults();
+ const result=resultOverride||calculateResults();
  elements.grossWpm.textContent=String(result.grossWPM);
  elements.netWpm.textContent=String(result.netWPM);
  elements.accuracy.textContent=result.accuracy+'%';
@@ -639,7 +639,8 @@ async function saveResult(result){
  if(!state.sessionId)throw new Error('No practice session is linked to this test.');
  if(!state.sessionSaved){
   const sessionPayload={typedText:getScoringTranscript(),inputMetrics:{textInputEvents:state.inputMetrics.textInputEvents,backspacePresses:state.inputMetrics.backspacePresses,deletePresses:state.inputMetrics.deletePresses,enterPresses:state.inputMetrics.enterPresses,tabPresses:state.inputMetrics.tabPresses,retypePasses:state.inputMetrics.retypePasses,displayMode},status:'completed'};
-  await api('/api/practice/sessions/'+state.sessionId,{method:'PATCH',body:JSON.stringify(sessionPayload)});
+  const completed=await api('/api/practice/sessions/'+state.sessionId,{method:'PATCH',body:JSON.stringify(sessionPayload)});
+  state.authoritativeScore=completed?.score||null;
   state.sessionSaved=true;
  }
  const saved=await api('/api/results',{method:'POST',body:JSON.stringify({
@@ -653,6 +654,27 @@ async function saveResult(result){
  state.resultSaved=true;
  return state.savedResultId;
 }
+function renderFinishedResult(result,analysis,scoringReference,scoringTranscript){
+ state.finishedResults=result;
+ renderTypingAnalysis($('result-analysis'),analysis,scoringReference,scoringTranscript,{
+  ...state.inputMetrics,
+  displayMode,attemptMode:mode,
+  typedKeystrokes:result.typedLength,
+  typedWords:analysis.wordStats.typedWords,
+  correctWords:result.correctWords??analysis.wordStats.exactWords,
+  incorrectWords:analysis.summary.wordErrorCount,
+  grossWPM:result.grossWPM,netWPM:result.netWPM,
+  accuracy:result.accuracy,errors:result.errorCount,
+  marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,extraWords:result.extraWords??null,
+  deductionPerError:result.deductionPerError??null,totalDeduction:result.totalDeduction??null,scoringStrategy:result.scoringStrategy??null,
+  speedGateMet:result.speedGateMet??null,marksGateMet:result.marksGateMet??null,
+  durationSeconds:result.elapsed,qualified:result.qualified,
+  minimumNetWPM:result.minimumNetWPM??null,
+  language:passage?.language||testConfig.language||'—'
+ });
+ updateStats(result);
+ showEndModal(result);
+}
 async function finishTest(){
  if(state.status==='finished'||state.status==='loading')return;
  if(state.serverStartPromise){try{await state.serverStartPromise;}catch{return;}}
@@ -665,28 +687,18 @@ async function finishTest(){
  const scoringReference=getScoringReference();
  const scoringTranscript=getScoringTranscript();
  const analysis=analyzeTyping(scoringReference,scoringTranscript);
- state.finishedAnalysis=analysis;state.finishedResults=result;
- renderTypingAnalysis($('result-analysis'),analysis,scoringReference,scoringTranscript,{
-  ...state.inputMetrics,
-  displayMode,attemptMode:mode,
-  typedKeystrokes:result.typedLength,
-  typedWords:analysis.wordStats.typedWords,
-  correctWords:analysis.wordStats.exactWords,
-  incorrectWords:analysis.summary.wordErrorCount,
-  grossWPM:result.grossWPM,netWPM:result.netWPM,
-  accuracy:result.accuracy,errors:result.errorCount,
-  marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,extraWords:result.extraWords??null,correctWords:result.correctWords??null,
-  deductionPerError:result.deductionPerError??null,totalDeduction:result.totalDeduction??null,scoringStrategy:result.scoringStrategy??null,
-  speedGateMet:result.speedGateMet??null,marksGateMet:result.marksGateMet??null,
-  durationSeconds:result.elapsed,qualified:result.qualified,
-  minimumNetWPM:result.minimumNetWPM??null,deductionPerError:testConfig.delhiPoliceHcm?1:null,
-  language:passage?.language||testConfig.language||'—'
- });
- updateStats();showEndModal(result);
+ state.finishedAnalysis=analysis;
+ renderFinishedResult(result,analysis,scoringReference,scoringTranscript);
  elements.typingInput.readOnly=true;elements.inputWrapper.classList.remove('active');
  const status=$('result-save-status');status.textContent='Saving your result…';status.dataset.kind='info';
- try{await saveResult(result);status.textContent='Result saved to your account.';status.dataset.kind='success';}
- catch(error){status.textContent='Result could not be saved: '+error.message+' You can retry below.';status.dataset.kind='error';$('retry-result-save').hidden=false;}
+ try{
+  await saveResult(result);
+  if(state.authoritativeScore)renderFinishedResult(state.authoritativeScore,analysis,scoringReference,scoringTranscript);
+  status.textContent='Result saved to your account.';status.dataset.kind='success';
+ }catch(error){
+  status.textContent='Result could not be saved: '+error.message+' You can retry below.';
+  status.dataset.kind='error';$('retry-result-save').hidden=false;
+ }
 }
 function showEndModal(result){
  elements.endModalOverlay.hidden=false;elements.endModalOverlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
@@ -701,13 +713,13 @@ function showEndModal(result){
 }
 async function retrySave(){
  if(!state.finishedResults)return;const button=$('retry-result-save');button.disabled=true;
- try{await saveResult(state.finishedResults);$('result-save-status').textContent='Result saved to your account.';$('result-save-status').dataset.kind='success';button.hidden=true;}
+ try{await saveResult(state.finishedResults);if(state.authoritativeScore)renderFinishedResult(state.authoritativeScore,state.finishedAnalysis,getScoringReference(),getScoringTranscript());$('result-save-status').textContent='Result saved to your account.';$('result-save-status').dataset.kind='success';button.hidden=true;}
  catch(error){$('result-save-status').textContent='Save failed: '+error.message;}
  finally{button.disabled=false;}
 }
 function hideEndModal(){elements.endModalOverlay.hidden=true;elements.endModalOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 function resetTest(){
- pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.serverStartPromise=null;state.typedText='';state.completedPasses=[];state.inputMetrics.retypePasses=0;lastRetypeCheckText=null;retypeReady=false;if(retypePassageButton)retypePassageButton.hidden=true;state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.savedResultId=null;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0};
+ pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.serverStartPromise=null;state.typedText='';state.completedPasses=[];state.inputMetrics.retypePasses=0;lastRetypeCheckText=null;retypeReady=false;if(retypePassageButton)retypePassageButton.hidden=true;state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.savedResultId=null;state.authoritativeScore=null;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0};
  elements.timerValue.textContent=formatTime(testConfig.duration);elements.timerValue.className='timer-value';elements.grossWpm.textContent='—';elements.netWpm.textContent='—';elements.accuracy.textContent='—';elements.errors.textContent='—';
  elements.progressFill.style.width='0%';elements.progressText.textContent='0% complete';elements.typingInput.readOnly=true;elements.inputWrapper.classList.remove('active');elements.header.classList.remove('running');if(elements.submitTest)elements.submitTest.hidden=true;resetLiveWordAligner();
  $('result-save-status').textContent='';$('retry-result-save').hidden=true;const reportLink=$('view-result-report');if(reportLink)reportLink.href='/results';renderPassage();renderTyped();updateStats();
