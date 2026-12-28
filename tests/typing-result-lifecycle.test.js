@@ -139,6 +139,8 @@ function lifecycleDb() {
             if (!state.result || this.values[0] !== state.result.id || this.values[1] !== 7) return null;
             return {
               ...state.result,
+              code: state.result.examination_code,
+              exam_code: state.result.examination_code,
               typed_text: state.session.typed_text,
               input_metrics: state.session.input_metrics,
               passage_title: 'Integration fixture',
