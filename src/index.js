@@ -3021,14 +3021,24 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const recordedDuration = record.time_taken === null || record.time_taken === undefined
     ? null
     : Number(record.time_taken);
-  const timingIntegrityError = recordedDuration !== null &&
-      (!Number.isFinite(recordedDuration) || recordedDuration <= 0)
+  let timedPolicy = null;
+  try {
+    timedPolicy = resolveTimedSessionPolicy({
+      exam: record,
+      attemptMode: record.source === 'mock' ? 'mock' : 'exam'
+    });
+  } catch { timedPolicy = null; }
+  const configuredDuration = Number(timedPolicy?.durationSeconds);
+  const timingIntegrityError = recordedDuration === null ||
+      !Number.isFinite(recordedDuration) || recordedDuration <= 0
     ? 'The saved attempt has an invalid elapsed duration and cannot be accurately reconstructed.'
-    : ahcProfile?.allowEarlySubmission === true && recordedDuration === null
-      ? 'This AHC profile permits early submission, but the saved attempt has no server-recorded elapsed duration.'
-      : delhiPoliceHcmProfile && recordedDuration !== delhiPoliceHcmProfile.durationSeconds
-        ? 'The saved Delhi Police HCM attempt did not use the full configured ten-minute duration.'
-        : null;
+    : !Number.isFinite(configuredDuration) || configuredDuration <= 0
+      ? 'The saved attempt has no valid configured duration and cannot be accurately reconstructed.'
+      : timedPolicy.allowEarlySubmission !== true && recordedDuration !== configuredDuration
+        ? 'The saved attempt duration does not match the configured fixed examination duration.'
+        : timedPolicy.allowEarlySubmission === true && recordedDuration > configuredDuration
+          ? 'The saved attempt duration exceeds the configured early-submission window.'
+          : null;
   if (timingIntegrityError) {
     const result = {
       ...record,
