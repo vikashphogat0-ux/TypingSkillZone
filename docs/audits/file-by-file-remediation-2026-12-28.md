@@ -59,3 +59,34 @@ The active Hono + Cloudflare D1 runtime, D1 migration history, production deploy
 ## Completion record
 
 A file is added to the completed list only after the implementation and its tests have been verified. This ledger is the source of truth for avoiding unnecessary rework.
+
+
+## Live route and stylesheet audit — 2026-12-28
+
+### Verified architecture finding
+
+The current Worker registers a clean frontend route table that serves `/frontend/index.html` for the root, student, exam, test, result, and admin paths. A legacy static-page routing layer and its page aliases remain later in the same 3,642-line `src/index.js`. This creates two competing presentation/routing implementations in the repository. The clean route table is registered first, so overlapping paths are handled by the clean frontend; legacy files still exist and may be referenced by non-overlapping routes, tests, or tooling. **Do not delete legacy pages until every route and asset consumer is mapped.**
+
+### Verified stylesheet inventory
+
+| Stylesheet | Lines | CSS rule blocks | Repeated selector groups (top-level scan) |
+|---|---:|---:|---:|
+| `frontend/styles/app.css` | 291 | 401 | 18 of the most frequent groups occur 2–3 times |
+| `frontend/styles/admin.css` | 72 | 322 | 18 of the most frequent groups occur 3–5 times |
+| `src/styles/homepage.css` | 1,136 | 390 | 18 of the most frequent groups occur 4–7 times |
+| `src/styles/site-system.css` | 1,834 | 606 | 18 of the most frequent groups occur 2–5 times |
+| `src/styles/passage-studio.css` | 558 | 322 | 18 of the most frequent groups occur 2–4 times |
+
+The repeated selectors are confirmed. They are not yet classified as accidental overrides versus responsive/state variants. The clean frontend explicitly loads `tokens.css`, `app.css`, and `admin.css`; the legacy homepage explicitly loads `global.css`, `homepage.css`, and `exam-categories.css`. These are separate application shells, not interchangeable style files.
+
+### File disposition
+
+- `src/index.js`: **rewrite candidate**, but only after extracting and testing the complete API/route contract. Do not perform a blind rewrite.
+- `frontend/styles/admin.css`: **canonical rewrite candidate**; selector duplication is high. Preserve all breakpoints, state variants, and Passage Studio layouts during consolidation.
+- `frontend/styles/app.css`: **canonical rewrite candidate**; consolidate repeated base selectors while retaining responsive and component states.
+- `src/styles/homepage.css`, `src/styles/site-system.css`, `src/styles/passage-studio.css`: legacy shell styles; do not merge into the clean frontend styles. First map which still-active non-overlapping routes consume them, then remove the legacy shell as a complete unit if no required feature depends on it.
+- `package.json`: leave unchanged until the browser parser build and postinstall patch are audited together; the patch is currently a deliberate compatibility step for `word-extractor`, not proven dead code.
+
+### Verification status
+
+The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cancelled when the follow-up ledger commit arrived. Current HEAD is `7751ca5`; Passage Studio Quality #1937 passed, while CI #1672 is still running the full local D1 migration and regression pipeline. No production deployment has been triggered for these documentation-only commits.
