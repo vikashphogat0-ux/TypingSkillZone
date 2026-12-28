@@ -50,9 +50,16 @@ export function getAiimsCreProfile(examOrCode) {
   const branchPermittedKeyboardOptions = Array.isArray(profile.branchPermittedKeyboardOptions)
     ? profile.branchPermittedKeyboardOptions.map(String)
     : [];
-  profile.keyboardOptions = requestedKeyboardOptions.filter(option =>
-    option === 'Mangal Inscript' || branchPermittedKeyboardOptions.includes(option)
+  profile.branchRestrictedKeyboardOptions = Array.isArray(base.branchRestrictedKeyboardOptions)
+    ? base.branchRestrictedKeyboardOptions.map(String)
+    : [];
+  profile.branchPermittedKeyboardOptions = branchPermittedKeyboardOptions.filter(option =>
+    profile.branchRestrictedKeyboardOptions.includes(option)
   );
+  profile.keyboardOptions = [
+    ...requestedKeyboardOptions.filter(option => option === 'Mangal Inscript'),
+    ...profile.branchRestrictedKeyboardOptions.filter(option => profile.branchPermittedKeyboardOptions.includes(option))
+  ];
   profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
   return profile;
 }
