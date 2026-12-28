@@ -60,6 +60,7 @@ export function getEvaluationPresentation(exam = {}) {
   const awotpo = getDelhiPoliceAwotpoProfile(exam);
   const upPolice = getUpPoliceTypingProfile(exam);
   const aiimsProfile = getAiimsCreProfile(exam);
+  const ahcProfile = getAhcTypingProfile(exam);
   if (awotpo) {
     return [
       ['Profile', awotpo.name],
@@ -80,12 +81,31 @@ export function getEvaluationPresentation(exam = {}) {
       ['Official notice', awotpo.sourceUrl]
     ];
   }
+  if (ahcProfile) {
+    const profile = ahcProfile;
+    const rows = [
+      ['Profile family', profile.group],
+      ['Profile', profile.posts.join(' / ') + ' — ' + profile.language],
+      ['Duration', (profile.durationSeconds / 60) + ' minutes'],
+      ['Target passage', 'Fixed target: ' + profile.targetWords.toLocaleString('en-IN') + ' words.'],
+      ['Minimum net speed', profile.minimumNetWpm + ' WPM'],
+      ['Marks deduction', profile.maximumMarks + ' ÷ fixed target word count (' + profile.targetWords + ') per error'],
+      ['Maximum marks', String(profile.maximumMarks)],
+      ['Minimum marks', String(profile.minimumMarks)],
+      ['Backspace', profile.backspaceAllowed ? 'Enabled (true)' : 'Disabled (false)'],
+      ['Retyping', profile.retypeAllowed ? 'Allowed' : 'Not specified; disabled as a simulator default.'],
+      ['Editing controls', profile.editingControlsStatus || 'Unspecified controls use simulator defaults.'],
+      ['Qualification status', profile.shorthandComponent?.status === 'pending' ? 'Practice only; separate shorthand component pending.' : 'Typing component evaluation.'],
+      ['Additional assessment', profile.shorthandComponent?.status === 'pending' ? 'Separate shorthand component (pending)' : 'No separate assessment configured.']
+    ];
+    return rows;
+  }
   if (upPolice) {
     const rows = [
       ['Profile family', 'UP Police'],
       ['Profile', upPolice.posts.join(' / ') + ' — ' + upPolice.language],
       ['Duration', upPolice.durationStatus || ((upPolice.durationSeconds / 60) + ' minutes')],
-      ['Target passage', upPolice.targetWords == null ? upPolice.targetWordsStatus : ('Approximately ' + upPolice.targetWords.toLocaleString('en-IN') + ' words.')],
+      ['Target passage', upPolice.targetWordsStatus || (upPolice.targetWords == null ? 'No passage word target is specified.' : ('Approximately ' + upPolice.targetWords.toLocaleString('en-IN') + ' words; not a hard disqualification gate.'))],
       ['Minimum speed', upPolice.minimumWpm + ' WPM'],
       ['Accuracy gate', upPolice.accuracyStatus || (upPolice.accuracyThreshold + '% minimum')],
       ['Keyboard options', upPolice.keyboardOptions.join(' / ') || 'Not specified; simulator default'],
