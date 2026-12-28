@@ -5,7 +5,7 @@ import { studentShell } from '../frontend/app/student-shell.js';
 
 test('every student workspace page has a direct public-home link and a sign-out control', () => {
   const html = studentShell('Results', '<p>Result history</p>');
-  assert.match(html, /class="brand" href="\//);
+  assert.match(html, /class="brand" href="\/rebuild"/);
   assert.match(html, /← Back to website/);
   assert.match(html, /data-student-logout/);
 });
