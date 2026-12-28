@@ -40,7 +40,7 @@ test('category-specific result state is retained in the saved scoring result', a
 
 test('candidate-category migration adds only a nullable constrained column', async () => {
   const migration = await read('migrations/0039_add_candidate_category.sql');
-  assert.match(migration, /ALTER TABLE users ADD COLUMN candidate_category TEXT/);
+  assert.match(migration, /ALTER TABLE users\s+ADD COLUMN candidate_category TEXT/);
   for (const category of ['UR','EWS','OBC','SC','ST','ESM','OH','HH','VH','PWD-OTHERS']) {
     assert.ok(migration.includes("'" + category + "'"), category);
   }
