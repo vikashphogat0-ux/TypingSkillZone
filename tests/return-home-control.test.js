@@ -51,6 +51,9 @@ test('typing workspace home navigation confirms and abandons an active attempt b
   assert.ok(home.includes("document.querySelector('.student-layout, .dashboard-layout, .admin-layout')"));
   assert.ok(home.includes('tsz-workspace-home'));
   assert.ok(home.includes('#tsz-return-home.tsz-workspace-home'));
+  assert.ok(home.includes("link.setAttribute('aria-label', 'Return to TypingSkillZone home page')"));
+  assert.ok(home.includes("link.title = 'Return to Home'"));
+  assert.ok(home.includes('#tsz-return-home:focus-visible { outline: 3px solid #1769FF;'));
   assert.ok(engine.includes("window.addEventListener('tsz:return-home'"));
   assert.ok(engine.includes('await abandonSession();'));
   assert.ok(engine.includes("location.assign('/');"));
