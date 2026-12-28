@@ -289,6 +289,14 @@ test('result analytics clearly separates attempted words from unattempted passag
 });
 
 
+test('AIIMS insufficient attempts are labelled before the practice-only outcome', () => {
+  assert.match(testEngine, /result\.attemptStatus==='insufficient-attempt'/);
+  assert.match(testEngine, /'Insufficient Attempt'/);
+  assert.match(testEngine, /attemptStatus:result\.attemptStatus/);
+  assert.match(analysisView, /inputMetrics\.attemptStatus === 'insufficient-attempt'/);
+  assert.match(analysisView, /'Insufficient Attempt'/);
+});
+
 test('joined and split reference words use the shared live cursor and map every covered reference word', () => {
   assert.match(testEngine, /liveWordAligner\?\.getCurrentExpectedIndex\?\.\(\)/);
   assert.match(testEngine, /wordIndex<=endIndex/);
