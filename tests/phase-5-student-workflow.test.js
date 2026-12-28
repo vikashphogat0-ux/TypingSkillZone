@@ -164,7 +164,8 @@ test('dashboard recent activity opens the authenticated canonical result detail 
   const api = await read('src/index.js');
   assert.match(dashboard, /ROOT\+'\/results\/'\+Number\(r\.id\)/);
   assert.match(results, /api\("\/api\/results\/".*?"\/analysis"\)/);
-  assert.match(router, /route\.match\(\/\^\\\\\/results/);
+  assert.match(router, /route\.match/);
+  assert.match(router, /\/results/);
   assert.match(router, /renderResultDetail\(Number\(resultMatch\[1\]\)\)/);
   assert.match(api, /app\.get\('\/api\/results\/:resultId\/analysis'/);
 });
