@@ -584,6 +584,12 @@ test('AHC early-submission history without server elapsed time is not assigned a
   assert.match(body.result.historical_integrity_reason, /no server-recorded elapsed duration/);
 });
 
+test('server full-passage completion requires the final retype pass to be complete', async () => {
+  const source = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(source, /fullPassageCompleted = analysis\.wordStats\.unattemptedWords === 0;/);
+  assert.doesNotMatch(source, /fullPassageCompleted = Boolean\(completedPassLengths\?\.length\)\s*\|\|/);
+});
+
 test('server rejects a claimed completed retype pass when its saved transcript segment is incomplete', async () => {
   const db = lifecycleDb();
   const response = await authorizedRequest('/api/practice/sessions/41', {
