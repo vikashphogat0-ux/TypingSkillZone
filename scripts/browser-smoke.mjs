@@ -387,18 +387,30 @@ try {
     status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Catalogue temporarily unavailable' })
   }));
   const outageErrors = [];
+  const outageApiResponses = [];
+  const outageConsoleErrors = [];
   catalogueOutageDashboard.on('pageerror', error => outageErrors.push(error.message));
-  await catalogueOutageDashboard.goto(`${baseURL}/dashboard.html`, { waitUntil: 'load' });
-  await catalogueOutageDashboard.waitForFunction(() => document.querySelectorAll('#stats-grid .stat-card .stat-value').length === 6, null, { timeout: 10000 }).catch(async error => {
-    const diagnostic = await catalogueOutageDashboard.evaluate(() => ({
-      url: location.href,
-      stats: document.querySelector('#stats-grid')?.textContent,
-      notice: document.querySelector('#dashboard-data-notice')?.textContent,
-      profile: document.querySelector('#profiles-grid')?.textContent,
-      activity: document.querySelector('#activity-list')?.textContent
-    }));
-    throw new Error('Catalogue-outage dashboard did not finish rendering: ' + JSON.stringify(diagnostic) + '; ' + error.message);
+  catalogueOutageDashboard.on('console', message => { if (message.type() === 'error') outageConsoleErrors.push(message.text()); });
+  catalogueOutageDashboard.on('response', response => {
+    const url = new URL(response.url());
+    if (url.pathname.startsWith('/api/')) outageApiResponses.push({ path: url.pathname, status: response.status() });
   });
+  await catalogueOutageDashboard.goto(`${baseURL}/dashboard.html`, { waitUntil: 'load' });
+  await catalogueOutageDashboard.waitForTimeout(2000);
+  const outageDiagnostic = await catalogueOutageDashboard.evaluate(() => ({
+    url: location.href,
+    statCardCount: document.querySelectorAll('#stats-grid .stat-card').length,
+    statValueCount: document.querySelectorAll('#stats-grid .stat-card .stat-value').length,
+    statsHtml: document.querySelector('#stats-grid')?.innerHTML,
+    notice: document.querySelector('#dashboard-data-notice')?.textContent,
+    noticeHidden: document.querySelector('#dashboard-data-notice')?.hidden,
+    profile: document.querySelector('#profiles-grid')?.textContent,
+    activity: document.querySelector('#activity-list')?.textContent,
+    scriptLoaded: [...performance.getEntriesByType('resource')].some(entry => entry.name.includes('/src/components/dashboard.js'))
+  }));
+  if (outageDiagnostic.statValueCount !== 6) {
+    failures.push('Catalogue-outage dashboard did not render six stats: ' + JSON.stringify(outageDiagnostic) + '; api=' + JSON.stringify(outageApiResponses) + '; console=' + JSON.stringify(outageConsoleErrors) + '; pageErrors=' + JSON.stringify(outageErrors));
+  }
 const outageTotalTests = await catalogueOutageDashboard.locator('#stats-grid .stat-card .stat-value').first().textContent();
 if (outageTotalTests?.trim() !== '1') failures.push(`dashboard.html: expected one verified saved attempt during catalogue outage, received ${outageTotalTests?.trim() || 'no value'}`);
   const outageState = await catalogueOutageDashboard.evaluate(() => ({
