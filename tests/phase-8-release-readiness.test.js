@@ -46,7 +46,10 @@ test('Cloudflare Worker serves static assets and routes API through the shared D
   assert.ok(config.includes('[assets]'));
   assert.ok(config.includes('directory = "."'));
   assert.ok(config.includes('binding = "ASSETS"'));
-  assert.ok(config.includes('run_worker_first = ["/api/*"]'));
+  assert.ok(config.includes('run_worker_first = ['));
+  for (const route of ['"/api/*"', '"/"', '"/admin/*"', '"/exams/*"', '"/results/*"', '"/test/*"']) {
+    assert.ok(config.includes(route), `Worker-first route pattern is missing: ${route}`);
+  }
   assert.ok(api.includes('createDb(c.env.DB)'));
   assert.ok(api.includes("database: 'cloudflare-d1'"));
   assert.ok(!api.includes('DATABASE_URL'));
