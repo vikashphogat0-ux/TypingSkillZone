@@ -2471,7 +2471,7 @@ app.post('/api/practice/sessions', zValidator('json', practiceSessionSchema), as
       : null;
   if (intervalMinutes > 0 && oppositeLanguageCode) {
     const previousLanguageTest = await db.prepare(
-      "SELECT CAST(strftime('%s', 'now') - strftime('%s', ps.ended_at) AS INTEGER) AS seconds_since_completion FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id WHERE ps.student_id = ? AND ps.status = 'completed' AND ps.ended_at IS NOT NULL AND e.code = ? ORDER BY ps.ended_at DESC LIMIT 1"
+      "SELECT CAST(strftime('%s', 'now') - strftime('%s', ps.ended_at) AS INTEGER) AS seconds_since_completion FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id WHERE ps.student_id = ? AND ps.status = 'completed' AND ps.attempt_mode IN ('exam', 'mock') AND ps.ended_at IS NOT NULL AND e.code = ? ORDER BY ps.ended_at DESC LIMIT 1"
     ).bind(userId, oppositeLanguageCode).first();
     const secondsSinceCompletion = Number(previousLanguageTest?.seconds_since_completion);
     const intervalSeconds = intervalMinutes * 60;
