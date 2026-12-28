@@ -70,7 +70,7 @@ export function evaluateAiimsCreTyping({ typedKeystrokes, analysis, durationSeco
   const netWpm = Number((Math.max(0, typed - penaltyStrokes) / denominator).toFixed(2));
   const accuracy = grossWpm > 0 ? Number((netWpm / grossWpm * 100).toFixed(1)) : 0;
   return {
-    grossWPM: grossWpm, netWPM: netWpm, grossKeystrokesPerHour: Number((typed / (duration / 3600)).toFixed(2)),
+    grossWPM: grossWpm, netWPM: netWpm, typedKeystrokes: typed, grossKeystrokesPerHour: Number((typed / (duration / 3600)).toFixed(2)),
     netKeystrokesPerHour: Number((Math.max(0, typed - penaltyStrokes) / (duration / 3600)).toFixed(2)), accuracy, errorCount: totalMistakes,
     fullMistakes, halfMistakes, totalMistakes, penaltyStrokes, typedLength: typed,
     elapsed: duration, qualified: false, requirements: {}
@@ -80,19 +80,20 @@ export function evaluateAiimsCreTyping({ typedKeystrokes, analysis, durationSeco
 export function applyAiimsCreQualification(result, examOrCode) {
   const profile = getAiimsCreProfile(examOrCode);
   if (!profile) return result;
-  const keystrokeGateMet = result.typedLength >= profile.minimumKeystrokes;
+  const achievedKeystrokes = Number(result.typedKeystrokes ?? result.typedLength) || 0;
+  const keystrokeGateMet = achievedKeystrokes >= profile.minimumKeystrokes;
   const wpmGateMet = profile.minimumNetWpm === null || result.netWPM >= profile.minimumNetWpm;
   const kdpHGateMet = profile.minimumNetKeystrokesPerHour == null || result.netKeystrokesPerHour >= profile.minimumNetKeystrokesPerHour;
   const speedGateMet = wpmGateMet && kdpHGateMet;
   return {
     ...result, qualified: keystrokeGateMet && speedGateMet,
-    minimumKeystrokes: profile.minimumKeystrokes, minimumNetWPM: profile.minimumNetWpm,
+    minimumKeystrokes: profile.minimumKeystrokes, typedKeystrokes: achievedKeystrokes, minimumNetWPM: profile.minimumNetWpm,
     minimumNetKeystrokesPerHour: profile.minimumNetKeystrokesPerHour ?? null,
     keystrokeGateMet, speedGateMet, wpmGateMet, kdpHGateMet,
     practiceOnly: profile.practiceOnly === true,
     qualificationStatus: profile.qualificationStatus || null,
     requirements: {
-      keystrokes: { required: profile.minimumKeystrokes, achieved: result.typedLength, met: keystrokeGateMet },
+      keystrokes: { required: profile.minimumKeystrokes, achieved: achievedKeystrokes, met: keystrokeGateMet },
       ...(profile.minimumNetWpm === null ? {} : { netWPM: { required: profile.minimumNetWpm, achieved: result.netWPM, met: wpmGateMet } }),
       ...(profile.minimumNetKeystrokesPerHour == null ? {} : { netKeystrokesPerHour: { required: profile.minimumNetKeystrokesPerHour, achieved: result.netKeystrokesPerHour, met: kdpHGateMet } })
     }
