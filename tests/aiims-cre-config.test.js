@@ -96,6 +96,24 @@ test('AIIMS evaluator retains stroke counts separately from grapheme-based diagn
   assert.equal(result.grossWPM, 30);
 });
 
+test('AIIMS marks below-minimum gross input as Insufficient Attempt without checking errors', () => {
+  const profile = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_EN');
+  const raw = evaluateAiimsCreTyping({
+    typedKeystrokes: 2000,
+    analysis: analysis(8, 6),
+    durationSeconds: 900
+  });
+  const result = applyAiimsCreQualification(raw, profile);
+  assert.equal(result.attemptStatus, 'insufficient-attempt');
+  assert.equal(result.qualificationStatus, 'Insufficient Attempt');
+  assert.equal(result.errorCheckingPerformed, false);
+  assert.equal(result.penaltyStrokes, 0);
+  assert.equal(result.fullMistakes, 0);
+  assert.equal(result.halfMistakes, 0);
+  assert.equal(result.netWPM, 0);
+  assert.equal(result.qualified, false);
+});
+
 test('AIIMS CRE standard qualification enforces both stroke and net-speed gates', () => {
   const belowStrokes = applyAiimsCreQualification({
     ...evaluateAiimsCreTyping({ typedKeystrokes: 2600, analysis: analysis(0, 0) })
