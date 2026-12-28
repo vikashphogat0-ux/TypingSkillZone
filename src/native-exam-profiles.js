@@ -616,18 +616,17 @@ export function validateNativeExamPassage(examOrCode, content, format) {
   return null;
 }
 
-function sscMistakeCounts(analysis, counts) {
-  const spellingErrors = Math.max(0, Number(analysis?.wordStats?.spellingErrors) || 0);
+function sscMistakeCounts(analysis, counts, denominator = counts.referenceWords || counts.typedWords) {
   const combinedCasePunctuationErrors = Array.isArray(analysis?.rows)
     ? analysis.rows.filter(row => row.errorType === 'case-and-punctuation').length
     : 0;
-  const fullErrors = counts.fullErrors + spellingErrors + counts.unattemptedWords;
-  const halfErrors = Math.max(0, counts.halfErrors - spellingErrors) + combinedCasePunctuationErrors;
+  const fullErrors = counts.fullErrors + counts.unattemptedWords;
+  const halfErrors = Math.max(0, counts.halfErrors) + combinedCasePunctuationErrors;
   return {
     fullErrors,
     halfErrors,
     totalErrors: fullErrors + halfErrors / 2,
-    errorPercentage: errorPercentage(fullErrors, halfErrors, counts.referenceWords || counts.typedWords)
+    errorPercentage: errorPercentage(fullErrors, halfErrors, denominator)
   };
 }
 
@@ -692,7 +691,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     qualified = minimumWordsMet && speedGateMet && errorGateMet;
     requiredSpeed = profile.minimumWpm;
   } else if (profile.scoringStrategy === 'ssc_cgl_dest_practice_only_v1') {
-    const sscErrors = sscMistakeCounts(analysis, counts);
+    const sscErrors = sscMistakeCounts(analysis, counts, counts.typedWords || counts.referenceWords);
     scoredFullMistakes = sscErrors.fullErrors;
     scoredHalfMistakes = sscErrors.halfErrors;
     errorCount = sscErrors.totalErrors;
@@ -705,7 +704,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     minimumWordsMet = counts.typedWords > 0;
     speedGateMet = false;
     qualified = false;
-    errorCount = attemptedFullErrors + counts.halfErrors / 2;
+    errorCount = sscErrors.totalErrors;
     requiredSpeed = null;
   } else if (profile.scoringStrategy === 'ssc_deo_keystroke_error_percentage_v1' || profile.scoringStrategy === 'ssc_deo_keystroke_speed_v1') {
     correctKeystrokesPerHour = Number((counts.correctStrokes / minutes * 60).toFixed(2));
