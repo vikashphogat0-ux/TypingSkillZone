@@ -82,10 +82,13 @@ export async function renderTest(profileId,passageId){
  input.addEventListener("keydown",event=>{
   if(event.key==="Backspace"){state.metrics.backspacePresses++;if(!backspaceAllowed)event.preventDefault();}
   if(event.key==="Delete"){state.metrics.deletePresses++;if(!deleteAllowed)event.preventDefault();}
-  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key)&&!arrowsAllowed){event.preventDefault();}
+  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key)&&!arrowsAllowed)event.preventDefault();
+  if((event.ctrlKey||event.metaKey)&&!ctrlAllowed){event.preventDefault();return;}
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="v"&&pasteDisabled)event.preventDefault();
-  if(event.key==="Enter")state.metrics.enterPresses++;
-  if(event.key==="Tab"){event.preventDefault();if(!passage.content.includes("\t"))return;const a=input.selectionStart,b=input.selectionEnd;input.setRangeText("\t",a,b,"end");input.dispatchEvent(new Event("input",{bubbles:true}));state.metrics.tabPresses++;}
+  if(event.key==="Enter"){state.metrics.enterPresses++;if(!enterAllowed)event.preventDefault();}
+  if(event.key==="Escape"&&!escapeAllowed)event.preventDefault();
+  if(event.key==="Tab"){event.preventDefault();if(!tabAllowed)return;const a=input.selectionStart,b=input.selectionEnd;input.setRangeText("\t",a,b,"end");input.dispatchEvent(new Event("input",{bubbles:true}));state.metrics.tabPresses++;}
+  if(event.key===" "&&blockDoubleSpaces){const pos=input.selectionStart;if(input.value[pos-1]===" "||input.value[pos]===" ")event.preventDefault();}
  });
  input.addEventListener("paste",event=>{if(pasteDisabled)event.preventDefault();});
  input.addEventListener("input",async()=>{
