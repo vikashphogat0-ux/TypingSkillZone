@@ -25,10 +25,8 @@ test('AIIMS CRE Hindi preserves 2250 strokes, 30 WPM and branch-limited keyboard
   const profile = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI');
   assert.equal(profile.minimumKeystrokes, 2250);
   assert.equal(profile.minimumNetWpm, 30);
-  assert.deepEqual(profile.keyboardOptions, [
-    'Mangal Inscript',
-    'Kruti Dev 010 (branch-permitted only)'
-  ]);
+  assert.deepEqual(profile.keyboardOptions, ['Mangal Inscript']);
+  assert.deepEqual(profile.branchRestrictedKeyboardOptions, ['Kruti Dev 010 (branch-permitted only)']);
   assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL'), null);
   assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI'), null);
 });
@@ -39,6 +37,29 @@ test('AIIMS CRE DEO Grade A has the supplied 2000-stroke floor without an inferr
   assert.equal(profile.minimumNetWpm, null);
   assert.equal(profile.minimumNetKeystrokesPerHour, null);
   assert.equal(profile.language, 'English');
+});
+
+test('AIIMS Kruti Dev is exposed only when the branch permission is explicitly configured', () => {
+  const restricted = getAiimsCreProfile({
+    code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI',
+    profile_configuration: JSON.stringify({ aiims_cre_config: {
+      keyboardOptions: ['Mangal Inscript', 'Kruti Dev 010 (branch-permitted only)'],
+      branchPermittedKeyboardOptions: []
+    }})
+  });
+  assert.deepEqual(restricted.keyboardOptions, ['Mangal Inscript']);
+
+  const permitted = getAiimsCreProfile({
+    code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI',
+    profile_configuration: JSON.stringify({ aiims_cre_config: {
+      keyboardOptions: ['Mangal Inscript', 'Kruti Dev 010 (branch-permitted only)'],
+      branchPermittedKeyboardOptions: ['Kruti Dev 010 (branch-permitted only)']
+    }})
+  });
+  assert.deepEqual(permitted.keyboardOptions, [
+    'Mangal Inscript',
+    'Kruti Dev 010 (branch-permitted only)'
+  ]);
 });
 
 test('AIIMS profiles lock keyboard selection and mark cycle mapping provisional', () => {
