@@ -27,6 +27,23 @@ test('Delhi Police HCM policy remains fixed at ten minutes', () => {
   assert.equal(policy.allowEarlySubmission, false);
 });
 
+test('UP Police session duration resolves from the dedicated profile configuration', () => {
+  const configured = resolveTimedSessionPolicy({
+    exam: exam('UP_POLICE_ASI_CLERK_EN', 10, {
+      up_police_typing_config: { durationSeconds: 720 }
+    }),
+    attemptMode: 'exam'
+  });
+  assert.equal(configured.durationSeconds, 720);
+  assert.equal(configured.allowEarlySubmission, false);
+
+  const defaultTimer = resolveTimedSessionPolicy({
+    exam: exam('UP_POLICE_COMPUTER_OPERATOR_EN', 10),
+    attemptMode: 'exam'
+  });
+  assert.equal(defaultTimer.durationSeconds, 900);
+});
+
 test('generic timed profiles require a duration and default to blocking early submission', () => {
   const policy = resolveTimedSessionPolicy({ exam: exam('GENERIC_EXAM', 8), attemptMode: 'mock' });
   assert.equal(policy.durationSeconds, 480);
