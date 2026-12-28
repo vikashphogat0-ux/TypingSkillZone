@@ -69,14 +69,40 @@ export function getAiimsCreProfile(examOrCode) {
  * AIIMS CRE scoring uses a five-strokes-per-word denominator. Full mistakes
  * count as 1 and half mistakes as 0.5; no ignored-error category is inferred.
  */
+function aiimsMistakeCounts(analysis) {
+  const rows = Array.isArray(analysis?.rows) ? analysis.rows : [];
+  if (!rows.length) {
+    return {
+      fullMistakes: Math.max(0, Number(analysis?.summary?.fullMistakes) || 0),
+      halfMistakes: Math.max(0, Number(analysis?.summary?.halfMistakes) || 0)
+    };
+  }
+  let fullMistakes = 0;
+  let halfMistakes = 0;
+  for (const row of rows) {
+    const status = String(row?.status ?? '');
+    const errorType = String(row?.errorType ?? '');
+    const isFullMistake = ['missing', 'extra', 'wrong'].includes(status) ||
+      (status === 'partial' && ['spelling', 'transposition'].includes(errorType));
+    let halfUnits = 0;
+    if (!isFullMistake && status === 'partial') {
+      halfUnits += errorType === 'case-and-punctuation' ? 2 : 1;
+    }
+    if (row?.spacingError) halfUnits += 1;
+    // AIIMS caps the total penalty for any one word at one full mistake.
+    if (isFullMistake || halfUnits >= 2) fullMistakes += 1;
+    else if (halfUnits === 1) halfMistakes += 1;
+  }
+  return { fullMistakes, halfMistakes };
+}
+
 export function evaluateAiimsCreTyping({ typedKeystrokes, analysis, durationSeconds = 900, penaltyStrokesPerMistake = 50 }) {
   const duration = Number(durationSeconds);
   if (!Number.isFinite(duration) || duration <= 0 || duration % 60 !== 0) {
     throw new RangeError('AIIMS CRE timed sessions require a valid whole-minute duration.');
   }
   const typed = Math.max(0, Math.floor(Number(typedKeystrokes) || 0));
-  const fullMistakes = Math.max(0, Number(analysis?.summary?.fullMistakes) || 0);
-  const halfMistakes = Math.max(0, Number(analysis?.summary?.halfMistakes) || 0);
+  const { fullMistakes, halfMistakes } = aiimsMistakeCounts(analysis);
   const totalMistakes = fullMistakes + halfMistakes / 2;
   const penaltyStrokes = Math.max(0, Number(penaltyStrokesPerMistake) || 0) * totalMistakes;
   const denominator = 5 * (duration / 60);
@@ -87,7 +113,9 @@ export function evaluateAiimsCreTyping({ typedKeystrokes, analysis, durationSeco
     grossWPM: grossWpm, netWPM: netWpm, typedKeystrokes: typed, grossKeystrokesPerHour: Number((typed / (duration / 3600)).toFixed(2)),
     netKeystrokesPerHour: Number((Math.max(0, typed - penaltyStrokes) / (duration / 3600)).toFixed(2)), accuracy, errorCount: totalMistakes,
     fullMistakes, halfMistakes, totalMistakes, penaltyStrokes, typedLength: typed,
-    elapsed: duration, qualified: false, requirements: {}
+    elapsed: duration, qualified: false, scoringStrategy: 'aiims_cre_typing_v1',
+    summary: { ...(analysis?.summary ?? {}), fullMistakes, halfMistakes, totalMistakes },
+    requirements: {}
   };
 }
 
