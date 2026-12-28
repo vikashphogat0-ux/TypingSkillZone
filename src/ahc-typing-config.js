@@ -132,6 +132,7 @@ export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) 
   return {
     grossWPM, netWPM, accuracy, errorCount, wrongWords, omittedWords, extraWords,
     correctWords, typedWords, marksObtained: marksDisplay,
+    scoringStrategy: 'ahc_word_deduction_v1',
     marksObtainedExact: marksObtained, maximumMarks: profile.maximumMarks,
     minimumMarks: profile.minimumMarks, minimumNetWPM: profile.minimumNetWpm,
     marksPerWordNumerator: profile.maximumMarks,
