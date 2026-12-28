@@ -24,7 +24,7 @@ const passage = {
   content: Array.from({ length: 80 }, (_, i) => ["Government","typing","practice","requires","careful","accuracy","steady","rhythm"][i % 8]).join(" ")
 };
 const routes = [
-  "/", "/exams", "/exams/" + encodeURIComponent(aiims.code),
+  "/", "/about", "/contact", "/privacy", "/terms", "/resources", "/faq", "/exams", "/exams/" + encodeURIComponent(aiims.code),
   "/login", "/register", "/dashboard", "/passages", "/test/11/21",
   "/results", "/results/1", "/analytics", "/profile",
   "/admin/login", "/admin", "/admin/passages", "/admin/profiles",
