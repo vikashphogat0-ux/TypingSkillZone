@@ -143,6 +143,7 @@ const sessionUpdateSchema = z.object({
     enterPresses: z.number().int().min(0).max(200000),
     tabPresses: z.number().int().min(0).max(200000),
     retypePasses: z.number().int().min(0).max(10).optional(),
+    completedPassLengths: z.array(z.number().int().min(1).max(200000)).max(10).optional(),
     displayMode: z.enum(['screen-to-screen', 'highlighted', 'paper-to-screen', 'unhighlighted']).optional()
   }).strict().optional(),
   status: z.enum(['active', 'completed', 'abandoned']).optional()
@@ -2635,6 +2636,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
     enterPresses: data.inputMetrics.enterPresses,
     tabPresses: data.inputMetrics.tabPresses,
     retypePasses: Number(data.inputMetrics.retypePasses) || 0,
+    completedPassLengths: Array.isArray(data.inputMetrics.completedPassLengths) ? data.inputMetrics.completedPassLengths : [],
     displayMode: data.inputMetrics.displayMode || null,
     attemptMode: currentSession.attempt_mode
   } : {};
@@ -2920,8 +2922,34 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const retypePasses = (nativeExamProfile?.retypeAllowed === true || delhiPoliceHcmProfile?.retypeAllowed === true)
     ? Math.min(10, Math.max(0, Number(savedInputMetrics.retypePasses) || 0))
     : 0;
+  const completedPassLengths = Array.isArray(savedInputMetrics.completedPassLengths)
+    ? savedInputMetrics.completedPassLengths : null;
+  let fullPassageCompleted = false;
+  if (completedPassLengths) {
+    if (completedPassLengths.length !== retypePasses) {
+      throw new Error('Completed passage boundaries do not match the recorded retype count.');
+    }
+    let offset = 0;
+    for (const length of completedPassLengths) {
+      const completedPass = transcript.slice(offset, offset + length);
+      if (completedPass.length !== length) throw new Error('A completed retype pass is missing from the saved transcript.');
+      const passAnalysis = analyzeTyping(source, completedPass);
+      if (passAnalysis.wordStats.unattemptedWords > 0 || passAnalysis.wordStats.attemptedReferenceWords < passAnalysis.wordStats.referenceWords) {
+        throw new Error('A recorded completed retype pass does not contain a complete passage attempt.');
+      }
+      offset += length;
+      if (transcript[offset] !== ' ') throw new Error('Completed retype passes must be separated by one space.');
+      offset += 1;
+    }
+    fullPassageCompleted = completedPassLengths.length > 0;
+  } else {
+    // Backward compatibility for attempts saved by the previous client, whose
+    // retype button was only enabled after a complete first passage.
+    fullPassageCompleted = retypePasses > 0;
+  }
   const scoringSource = retypePasses ? Array(retypePasses + 1).fill(source).join(' ') : source;
   const analysis = analyzeTyping(scoringSource, transcript);
+  if (retypePasses === 0) fullPassageCompleted = analysis.wordStats.unattemptedWords === 0;
   let score = delhiPoliceAwotpoProfile
     ? evaluateDelhiPoliceAwotpoTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || delhiPoliceAwotpoProfile.durationSeconds, profile: delhiPoliceAwotpoProfile })
     : delhiPoliceHcmProfile
@@ -2938,7 +2966,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     : upPoliceProfile
     ? evaluateUpPoliceTyping({ analysis, durationSeconds: upPoliceProfile.durationSeconds, profile: upPoliceProfile })
     : nativeExamProfile
-    ? evaluateNativeExamTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || nativeExamProfile.durationSeconds, profile: nativeExamProfile, candidateCategory: record.candidate_category || record.category || 'UR' })
+    ? evaluateNativeExamTyping({ analysis, typedText: transcript, durationSeconds: Number(record.time_taken) || nativeExamProfile.durationSeconds, profile: nativeExamProfile, candidateCategory: record.candidate_category || record.category || 'UR', fullPassageCompleted })
     : evaluateTyping({
         expectedText: source,
         typedText: transcript,
