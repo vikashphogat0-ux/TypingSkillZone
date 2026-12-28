@@ -15,21 +15,32 @@
 
 ## Initial repository inventory
 
-- 300 tracked files at baseline.
+- 300 tracked files at baseline; the audit ledger added one file, bringing the initial audit tree to 301 files before cleanup.
 - High-risk application areas include the Hono API entrypoint, profile configuration/scoring modules, typing engine/evaluator, Passage Studio importer and extractors, student/admin page scripts, and shared styles.
 - `src/index.js` is a 3,642-line API/router monolith and needs a route-by-route contract audit before any safe structural rewrite.
 - `src/components/typing-test-engine.js` is 968 lines and coordinates timed sessions, input restrictions, retyping, display modes, and result submission.
 - `src/typing-evaluator.js` is 1,103 lines and owns Unicode/stroke counting, word alignment, and scoring analysis.
 - The stylesheet inventory shows repeated selectors in `src/styles/site-system.css`, `src/styles/homepage.css`, `src/styles/passage-studio.css`, `frontend/styles/app.css`, and `frontend/styles/admin.css`. Repeated selectors are not automatically defects: responsive and state-specific rules must be merged by intent, not deleted blindly. Any stylesheet found to contain accumulated override layers will be rewritten as one canonical cascade.
 
+## Initial cleanup completed
+
+Removed six verified obsolete artifacts from `main`:
+
+- The inactive Neon/PostgreSQL migration directory and its README.
+- The unused Prisma PostgreSQL schema.
+- The stale Neon cutover guide, which contradicted the active D1-only runtime.
+- The isolated staging deployment workflow, which conflicted with the user's main/live-only release workflow.
+
+The active Hono + Cloudflare D1 runtime, D1 migration history, production deployment workflow, and user data were not changed. The staging branch itself is not managed by the available repository actions; only its unused deployment workflow was removed. CI and Passage Studio Quality are running against the final cleanup commit before this cleanup is considered verified.
+
 ## File status
 
 | File / area | Audit status | Remediation status | Verification |
 |---|---|---|---|
-| `package.json` | Initial inspection | Pending | Pending |
+| `package.json` | Initial inspection; parser dependency/postinstall compatibility requires follow-up | Pending | Pending |
 | `src/index.js` | Initial route inventory; detailed route audit pending | Pending | Pending |
-| `src/middleware/auth.js` | Pending | Pending | Pending |
-| `src/db.js` and D1 schema/migrations | Pending | Pending | Pending |
+| `src/middleware/auth.js` | Inspected; JWT/session/RBAC flow and existing tests reviewed | No verified defect found yet | Pending full-suite confirmation |
+| `src/db.js` and D1 schema/migrations | Adapter inspected; full migration chain currently running in CI | No runtime rewrite justified yet | Pending CI migration gate |
 | `src/native-exam-profiles.js` | Pending | Pending | Pending |
 | `src/aiims-cre-config.js` | Pending | Pending | Pending |
 | `src/ahc-typing-config.js` | Pending | Pending | Pending |
