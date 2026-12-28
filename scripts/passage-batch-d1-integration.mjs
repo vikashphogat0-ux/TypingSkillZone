@@ -8,7 +8,11 @@ const port = 8799;
 const baseUrl = `http://127.0.0.1:${port}`;
 const secret = 'local-passage-batch-integration-secret-2026';
 const nonce = `batch-integration-${Date.now()}`;
-let worker;\nconst workerOutput = [];\nfunction captureWorkerOutput(stream, label) {\n  stream?.on('data', chunk => workerOutput.push(`[${label}] ${chunk.toString()}`));\n}
+let worker;
+const workerOutput = [];
+function captureWorkerOutput(stream, label) {
+  stream?.on('data', chunk => workerOutput.push(`[${label}] ${chunk.toString()}`));
+}
 
 function executeD1(sql) {
   const result = spawnSync('npx', ['wrangler', 'd1', 'execute', database, '--local', '--json', '--command', sql], {
@@ -43,7 +47,7 @@ function sqlString(value) {
 async function waitForWorker() {
   let lastError;
   for (let attempt = 0; attempt < 60; attempt += 1) {
-    if (worker.exitCode !== null) throw new Error(`Wrangler dev exited before becoming ready (code ${worker.exitCode}).\\n${workerOutput.join('')}`);
+    if (worker.exitCode !== null) throw new Error(`Wrangler dev exited before becoming ready (code ${worker.exitCode}).\n${workerOutput.join('')}`);
     try {
       const response = await fetch(baseUrl + '/api/health');
       if (response.ok) return;
@@ -113,7 +117,9 @@ try {
   worker = spawn('npx', [
     'wrangler', 'dev', '--local', '--ip', '127.0.0.1', '--port', String(port),
     '--var', `JWT_SECRET:${secret}`
-  ], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI: '1' } });\n  captureWorkerOutput(worker.stdout, 'stdout');\n  captureWorkerOutput(worker.stderr, 'stderr');
+  ], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI: '1' } });
+  captureWorkerOutput(worker.stdout, 'stdout');
+  captureWorkerOutput(worker.stderr, 'stderr');
   await waitForWorker();
 
   const unauthenticated = await fetch(baseUrl + '/api/admin/passages/import-batch-resumable', {
