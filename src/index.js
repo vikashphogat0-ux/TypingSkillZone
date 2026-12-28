@@ -3487,6 +3487,23 @@ async function serveStaticPage(c, path, query = {}) {
   });
 }
 
+// Isolated replacement frontend. Route these product experiences before
+// legacy HTML aliases so the clean implementation is the single route owner.
+const serveRebuildApp = (c) => c.env.ASSETS.fetch(new Request(new URL('/frontend/index.html', c.req.url), {
+  method: 'GET',
+  headers: c.req.raw.headers
+}));
+const cleanFrontendRoutes = [
+  '/', '/rebuild', '/rebuild/*',
+  '/login', '/register', '/dashboard', '/practice', '/passages',
+  '/exams', '/exams/:code', '/results', '/results/:resultId',
+  '/analytics', '/profile', '/test/:profileId/:passageId',
+  '/admin/login', '/admin', '/admin/passages', '/admin/profiles',
+  '/admin/profiles/:profileId', '/admin/students',
+  '/admin/student-profiles', '/admin/audit'
+];
+for (const route of cleanFrontendRoutes) app.get(route, serveRebuildApp);
+
 const pageAliases = {
   '/login': '/login.html',
   '/admin/login': '/login.html',
@@ -3577,14 +3594,7 @@ app.patch('/api/institutes/:instituteId', zValidator('json', instituteUpdateSche
   return c.json({ success: true, institute });
 });
 
-// Isolated clean frontend rebuild. This route deliberately serves its own HTML/CSS/JS
-// without injecting legacy presentation scripts or importing legacy stylesheets.
-const serveRebuildApp = (c) => c.env.ASSETS.fetch(new Request(new URL('/frontend/index.html', c.req.url), {
-  method: 'GET',
-  headers: c.req.raw.headers
-}));
-app.get('/rebuild', serveRebuildApp);
-app.get('/rebuild/*', serveRebuildApp);
+
 
 app.onError((error, c) => {
   console.error('Worker request failed:', error);
