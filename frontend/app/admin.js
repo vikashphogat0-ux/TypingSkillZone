@@ -4,7 +4,7 @@ import {formatPassageText} from "../../src/components/passage-formatting.js";
 import {fanOutPassageCandidates,PASSAGE_STUDIO_LIMITS,resolveProfilePassageFormatter} from "../../src/components/passage-studio-workflow.js";
 import {savePassageImportDraft,loadPassageImportDraft,clearPassageImportDraft} from "../../src/components/passage-import-draft-store.js";
 const esc=escapeHtml,currentPath=typeof location!=="undefined"?location.pathname:"/rebuild",ROOT=(currentPath.startsWith("/rebuild")?"/rebuild":"")+"/admin";
-let profiles=[],passages=[],selectedFile=null,extracted=null,passageActionBound=false,importBatchId=null,preparedImportGroups=null,pendingChunkIndex=0,currentAdmin=null;
+let profiles=[],passages=[],selectedFile=null,extracted=null,passageActionBound=false,importBatchId=null,preparedImportGroups=null,pendingChunkIndex=0,currentAdmin=null,profileFormatState={},passagesLoaded=false;
 const app=()=>document.getElementById("app");
 
 const secureId=()=>crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=crypto.getRandomValues(new Uint8Array(1))[0]&15;return(c==="x"?r:(r&3|8)).toString(16);});
