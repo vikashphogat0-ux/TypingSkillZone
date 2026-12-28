@@ -81,6 +81,18 @@ test('all active SSC profiles disable unspecified Delete and arrow navigation by
   }
 });
 
+test('native SSC error percentages exclude an untouched trailing passage tail', () => {
+  const chsl=getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
+  const deo=getNativeExamProfile('SSC_CHSL_2026_DEO_EN');
+  for (const profile of [chsl,deo]) {
+    const score=evaluateNativeExamTyping({
+      analysis:analysis({referenceWords:100,typedWords:50,fullMistakes:0,halfMistakes:0,wordErrorCount:0,unattemptedWords:50,correctCharacters:250}),
+      typedText:'x'.repeat(250),durationSeconds:profile.durationSeconds,profile
+    });
+    assert.equal(score.errorPercentage,0,profile.code+' must not convert an untouched tail into typing errors');
+  }
+});
+
 test('SSC CHSL 2026 uses the supplied CHSL error formula but remains practice-labelled pending cycle confirmation', () => {
   const profile=getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
   assert.equal(profile.scoringStrategy,'ssc_typing_error_percentage_v1');
