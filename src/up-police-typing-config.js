@@ -4,6 +4,7 @@
  */
 const profile = value => Object.freeze({
   durationSeconds: 900,
+  minimumWpm: value.minimumWpm ?? value.minimumNetWpm,
   accuracyThreshold: 85,
   inputMode: 'screen-to-screen',
   inputModeStatus: 'UPPRPB split-screen interface; passage and input remain visible together.',
@@ -28,6 +29,7 @@ const profile = value => Object.freeze({
 export const UP_POLICE_TYPING_PROFILES = Object.freeze({
   UP_POLICE_COMPUTER_OPERATOR_EN: profile({
     code: 'UP_POLICE_COMPUTER_OPERATOR_EN',
+    scoringStrategy: 'up_police_computer_operator_v1',
     group: 'UP Police',
     posts: ['Computer Operator Grade A'],
     language: 'English',
@@ -38,6 +40,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
   }),
   UP_POLICE_COMPUTER_OPERATOR_HI: profile({
     code: 'UP_POLICE_COMPUTER_OPERATOR_HI',
+    scoringStrategy: 'up_police_computer_operator_v1',
     group: 'UP Police',
     posts: ['Computer Operator Grade A'],
     language: 'Hindi',
@@ -50,6 +53,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
   }),
   UP_POLICE_SI_CONFIDENTIAL_EN: profile({
     code: 'UP_POLICE_SI_CONFIDENTIAL_EN',
+    scoringStrategy: 'up_police_full_half_v1',
     group: 'UP Police',
     posts: ['Sub Inspector (Confidential)'],
     language: 'English',
@@ -61,6 +65,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
   }),
   UP_POLICE_SI_CONFIDENTIAL_HI: profile({
     code: 'UP_POLICE_SI_CONFIDENTIAL_HI',
+    scoringStrategy: 'up_police_full_half_v1',
     group: 'UP Police',
     posts: ['Sub Inspector (Confidential)'],
     language: 'Hindi',
@@ -74,6 +79,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
   }),
   UP_POLICE_ASI_CLERK_EN: profile({
     code: 'UP_POLICE_ASI_CLERK_EN',
+    scoringStrategy: 'up_police_full_half_v1',
     group: 'UP Police',
     posts: ['Assistant Sub Inspector (Clerk)'],
     language: 'English',
@@ -84,6 +90,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
   }),
   UP_POLICE_ASI_CLERK_HI: profile({
     code: 'UP_POLICE_ASI_CLERK_HI',
+    scoringStrategy: 'up_police_full_half_v1',
     group: 'UP Police',
     posts: ['Assistant Sub Inspector (Clerk)'],
     language: 'Hindi',
@@ -96,6 +103,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
   }),
   UP_POLICE_ASI_ACCOUNTANT_HI: profile({
     code: 'UP_POLICE_ASI_ACCOUNTANT_HI',
+    scoringStrategy: 'up_police_full_half_v1',
     group: 'UP Police',
     posts: ['Assistant Sub Inspector (Accounts)'],
     language: 'Hindi',
@@ -145,45 +153,68 @@ export function validateUpPoliceTypingPassage(examOrCode, content, format) {
   return null;
 }
 
-export function evaluateUpPoliceTyping({ analysis, durationSeconds = 900, profile }) {
-  if (!profile || !analysis) throw new TypeError('UP Police scoring requires a profile and typing analysis.');
-  const duration = Number(durationSeconds);
-  if (duration !== profile.durationSeconds) throw new RangeError('UP Police typing duration does not match the selected profile.');
-  const stats = analysis.wordStats || {};
-  const referenceWords = Math.max(0, Number(stats.referenceWords) || 0);
-  const correctWords = Math.max(0, Number(stats.exactWords) || 0);
-  const typedWords = Math.max(0, Number(stats.typedWords) || 0);
-  const scoringMistakes = Math.max(0, referenceWords - correctWords);
-  const fullMistakes = scoringMistakes;
-  const halfMistakes = 0;
-  const totalMistakes = scoringMistakes;
-  const accuracy = referenceWords > 0 ? Number((correctWords / referenceWords * 100).toFixed(2)) : 0;
-  const netWPM = Number((correctWords / (duration / 60)).toFixed(2));
-  const speedGateMet = netWPM >= profile.minimumNetWpm;
-  const accuracyGateMet = accuracy >= profile.accuracyThreshold;
+export function evaluateUpPoliceTyping({ analysis, durationSeconds, profile }) {
+  if (!analysis || !profile) return null;
+  const minutes = Math.max(1 / 60, Number(durationSeconds) / 60 || Number(profile.durationSeconds) / 60 || 1);
+  const referenceWords = Math.max(0, Number(analysis.wordStats?.referenceWords) || 0);
+  const typedWords = Math.max(0, Number(analysis.wordStats?.typedWords) || 0);
+  const exactWords = Math.max(0, Number(analysis.wordStats?.exactWords) || 0);
+  const minimumWPM = Number(profile.minimumWpm ?? profile.minimumNetWpm) || 0;
+  const minimumAccuracy = Number(profile.accuracyThreshold) || 85;
+  const scoringStrategy = profile.scoringStrategy || 'up_police_computer_operator_v1';
+  let correctWords = Math.min(referenceWords, exactWords);
+  let fullMistakes = Math.max(0, referenceWords - correctWords);
+  let halfMistakes = 0;
+  let partialWordFullErrors = 0;
+
+  if (scoringStrategy === 'up_police_full_half_v1') {
+    const partialWords = Math.max(0, Number(analysis.wordStats?.partialWords) || 0);
+    const caseErrors = Math.min(partialWords, Math.max(0, Number(analysis.wordStats?.caseErrors) || 0));
+    partialWordFullErrors = Math.max(0, partialWords - caseErrors);
+    const unattemptedWords = Math.max(0, Number(analysis.wordStats?.unattemptedWords) || 0);
+    fullMistakes = Math.max(0, Number(analysis.summary?.fullMistakes) || 0) + partialWordFullErrors + unattemptedWords;
+    halfMistakes = Math.max(0, (Number(analysis.summary?.halfMistakes) || 0) - partialWordFullErrors);
+    const totalMistakes = fullMistakes + halfMistakes / 2;
+    correctWords = Math.max(0, referenceWords - totalMistakes);
+  }
+
+  const totalMistakes = fullMistakes + halfMistakes / 2;
+  const grossWPM = Number((typedWords / minutes).toFixed(2));
+  const netWPM = Number((correctWords / minutes).toFixed(2));
+  const accuracy = referenceWords ? Number((correctWords / referenceWords * 100).toFixed(2)) : 0;
+  const speedGateMet = grossWPM >= minimumWPM;
+  const accuracyGateMet = accuracy >= minimumAccuracy;
   const qualified = speedGateMet && accuracyGateMet;
+  const extraWords = Math.max(0, Number(analysis.wordStats?.extraWords) || 0);
+  const omittedWords = Math.max(0, Number(analysis.wordStats?.omissions) || 0) +
+    Math.max(0, Number(analysis.wordStats?.unattemptedWords) || 0);
+
   return {
-    grossWPM: Number((typedWords / (duration / 60)).toFixed(2)),
+    grossWPM,
     netWPM,
     accuracy,
-    errorCount: totalMistakes,
+    errorCount: Number(totalMistakes.toFixed(2)),
     fullMistakes,
     halfMistakes,
-    totalMistakes,
+    totalMistakes: Number(totalMistakes.toFixed(2)),
+    partialWordFullErrors,
+    extraWords,
+    omittedWords,
+    correctWords: Number(correctWords.toFixed(2)),
     typedWords,
-    referenceWords,
-    correctWords,
-    minimumNetWPM: profile.minimumNetWpm,
-    minimumAccuracy: profile.accuracyThreshold,
-    elapsed: duration,
-    qualified,
+    minimumWPM,
+    minimumAccuracy,
     speedGateMet,
     accuracyGateMet,
-    practiceOnly: false,
-    scoringStrategy: 'up_police_word_accuracy_v1',
+    qualified,
+    scoringStrategy,
+    evaluationMode: scoringStrategy === 'up_police_full_half_v1'
+      ? 'UP Police full and half mistake accuracy evaluation'
+      : 'UP Police exact-word accuracy evaluation',
     requirements: {
-      netWPM: { required: profile.minimumNetWpm, achieved: netWPM, met: speedGateMet },
-      accuracy: { required: profile.accuracyThreshold, achieved: accuracy, met: accuracyGateMet }
-    }
+      speed: { required: minimumWPM, achieved: grossWPM, met: speedGateMet },
+      accuracy: { required: minimumAccuracy, achieved: accuracy, met: accuracyGateMet }
+    },
+    practiceOnly: Boolean(profile.separateAssessment)
   };
 }
