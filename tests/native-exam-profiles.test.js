@@ -188,7 +188,7 @@ test('RRB NTPC CEN 06/2025 graduate and CEN 07/2025 undergraduate keep independe
   assert.equal(score.qualified,true);
 });
 
-test('active RRB NTPC profiles require a full passage completion and use the five-minute break sequence', () => {
+test('active RRB NTPC profiles use the minimum-word gate and five-minute break sequence', () => {
   const codes = [
     'RRB_NTPC_2025_CEN06_CBTST_EN',
     'RRB_NTPC_2025_CEN06_CBTST_HI',
