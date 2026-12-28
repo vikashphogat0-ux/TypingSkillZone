@@ -586,7 +586,8 @@ function countsOf(analysis) {
     unattemptedWords: Math.max(0, Number(stats.unattemptedWords) || 0),
     fullErrors: full + spelling,
     halfErrors: Math.max(0, half - spelling),
-    affectedWords: Math.max(0, Number(summary.wordErrorCount) || rows.filter(row => row.status !== 'correct').length)
+    affectedWords: Math.max(0, Number(summary.wordErrorCount) || rows.filter(row => row.status !== 'correct').length),
+    correctStrokes: Math.max(0, Number(analysis?.characterStats?.correctStrokes ?? analysis?.characterStats?.correctCharacters) || 0)
   };
 }
 
@@ -647,9 +648,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   let requiredSpeed = profile.minimumWpm ?? profile.minimumNetWpm ?? null;
 
   if (profile.scoringStrategy === 'ssc_chsl_2026_typing_v1') {
-    const characterStats = analysis.characterStats || {};
-    const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
-    correctKeystrokesPerHour = Number((correctCharacters / minutes * 60).toFixed(2));
+    correctKeystrokesPerHour = Number((counts.correctStrokes / minutes * 60).toFixed(2));
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
     netWPM = Number((correctKeystrokesPerHour / 300).toFixed(2));
     const fullErrorsIncludingUnattempted = counts.fullErrors + counts.unattemptedWords;
@@ -661,9 +660,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     qualified = speedGateMet;
     requiredSpeed = profile.minimumKeystrokesPerHour;
   } else if (profile.scoringStrategy === 'ssc_typing_error_percentage_v1') {
-    const characterStats = analysis.characterStats || {};
-    const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
-    correctKeystrokesPerHour = Number((correctCharacters / minutes * 60).toFixed(2));
+    correctKeystrokesPerHour = Number((counts.correctStrokes / minutes * 60).toFixed(2));
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
     netWPM = Number((correctKeystrokesPerHour / 300).toFixed(2));
     const fullErrorsIncludingUnattempted = counts.fullErrors + counts.unattemptedWords;
@@ -685,16 +682,15 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     maximumErrorPercentage = profile.errorLimitsByCategory ? (category ? (profile.errorLimitsByCategory[category] ?? profile.maximumErrorPercentage ?? null) : (profile.maximumErrorPercentage ?? null)) : profile.maximumErrorPercentage ?? null;
     errorGateMet = maximumErrorPercentage === null || errorPercentageValue <= maximumErrorPercentage;
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
-    netWPM = grossWPM;
+    correctKeystrokesPerHour = Number((counts.correctStrokes / minutes * 60).toFixed(2));
+    netWPM = Number((correctKeystrokesPerHour / 300).toFixed(2));
     minimumWordsMet = counts.typedWords > 0;
     speedGateMet = false;
     qualified = false;
     errorCount = attemptedFullErrors + counts.halfErrors / 2;
     requiredSpeed = null;
   } else if (profile.scoringStrategy === 'ssc_deo_keystroke_error_percentage_v1' || profile.scoringStrategy === 'ssc_deo_keystroke_speed_v1') {
-    const characterStats = analysis.characterStats || {};
-    const correctCharacters = Math.max(0, Number(characterStats.correctCharacters) || 0);
-    correctKeystrokesPerHour = Number((correctCharacters / minutes * 60).toFixed(2));
+    correctKeystrokesPerHour = Number((counts.correctStrokes / minutes * 60).toFixed(2));
     const fullErrorsIncludingUnattempted = counts.fullErrors + counts.unattemptedWords;
     scoredFullMistakes = fullErrorsIncludingUnattempted;
     errorCount = fullErrorsIncludingUnattempted + counts.halfErrors / 2;
@@ -759,7 +755,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     excessErrors,
     penaltyWords,
     rawErrors,
-    correctKeystrokesPerHour, typedKeystrokes,
+    correctKeystrokesPerHour, correctStrokes: counts.correctStrokes, typedKeystrokes,
     correctWords: Number(analysis.wordStats?.exactWords) || 0,
     typedWords: counts.typedWords, unattemptedWords: counts.unattemptedWords,
     referenceWords: counts.referenceWords, minimumWordsMet, fullPassageCompleted: passageCompleted,
