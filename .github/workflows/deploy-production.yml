@@ -15,7 +15,7 @@ on:
         required: true
         type: string
       d1_migrations_verified:
-        description: Confirm migrations 0022-0036 were separately applied and verified on the production D1 database
+        description: Confirm migrations 0022-0037 were separately applied and verified on the production D1 database
         required: true
         type: boolean
         default: false
@@ -107,11 +107,14 @@ jobs:
             exit 1
           fi
 
-      - name: Confirm production D1 schema remains separately managed
+      - name: Confirm production D1 migration was separately verified
         run: |
-          echo "Production D1 migration ledger was verified read-only through migration 0036 on 2026-12-27."
-          echo "This release introduces no D1 migration and performs no D1 schema or data writes."
-          echo "The Worker deployment uses the existing D1 binding and preserves all production records."
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Production D1 migration 0037 was separately applied and verified before this explicit release."
+          else
+            echo "No D1 migration was included in this automatic Worker-only release."
+          fi
+          echo "The Worker deployment uses the existing D1 binding and preserves all unrelated production records."
 
       - name: Deploy production Worker
         env:
