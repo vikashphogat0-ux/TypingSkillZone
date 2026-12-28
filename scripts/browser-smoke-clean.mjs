@@ -85,13 +85,13 @@ try {
       else if (pathname === "/api/admin/diagnostics") data = { success: true, status: "healthy", checkedAt: "2026-12-28T00:00:00Z", summary: { passed: 8, warnings: 0, failed: 0 }, checks: [{ name: "Cloudflare D1 connection", status: "ok", detail: "Database query completed successfully." }] };
       else if (pathname === "/api/admin/exam-profiles") data = { success: true, profiles: [] };
       else if (pathname === "/api/admin/audit-logs") data = { success: true, logs: [] };
-      else if (pathname === "/api/student/profiles/ensure" && request.method === "POST") data = { success: true, profile: { id: 11, exam_id: aiims.id, language: "English", keyboard: "QWERTY" } };
+      else if (pathname === "/api/student/profiles/ensure" && request.method() === "POST") data = { success: true, profile: { id: 11, exam_id: aiims.id, language: "English", keyboard: "QWERTY" } };
       else if (pathname === "/api/user/profile") data = { success: true, user: { id: 2, name: "Smoke Candidate", email: "candidate@example.test", profileCompletion: 60, plan: "free" } };
       else if (pathname === "/api/student/profiles") data = { success: true, profiles: [] };
       else if (pathname === "/api/practice/passages" && request.method === "GET") data = { success: true, passages: [passage], availability: { publishedPassages: 1 } };
       else if (pathname.startsWith("/api/practice/passages/")) data = { success: true, passage };
-      else if (pathname === "/api/practice/sessions" && request.method === "POST") data = { success: true, session: { id: 123 } };
-      else if (pathname === "/api/practice/sessions/123/start" && request.method === "POST") { timerStartRequests++; data = { success: true, session: { id: 123, typing_started_at: new Date().toISOString() } }; }
+      else if (pathname === "/api/practice/sessions" && request.method() === "POST") data = { success: true, session: { id: 123 } };
+      else if (pathname === "/api/practice/sessions/123/start" && request.method() === "POST") { timerStartRequests++; data = { success: true, session: { id: 123, typing_started_at: new Date().toISOString() } }; }
       else if (pathname === "/api/results/1/analysis") data = {
         success: true,
         result: { id: 1, exam_name: aiims.name, examination_code: aiims.code, passage_number: 1, gross_wpm: 40, net_wpm: 36, accuracy: 94, total_errors: 3, qualification: "Qualified" },
@@ -99,6 +99,7 @@ try {
       };
       else if (pathname === "/api/results" || pathname === "/api/results/recent") data = { success: true, results: [] };
       else if (pathname === "/api/student/dashboard-summary") data = { success: true, summary: { totalTests: 0, averageNetWpm: null, bestNetWpm: null, averageAccuracy: null }, latestProfileResults: [] };
+      if (apiRequests.length) apiRequests[apiRequests.length - 1].response = data;
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(data) });
     });
     page.on("pageerror", error => pageErrors.push(error.message));
@@ -128,7 +129,8 @@ try {
       if (!(await page.title()).includes("TypingSkillZone")) failures.push(target + ": missing product title");
       if (pageErrors.length) failures.push(target + ": JS errors: " + pageErrors.join(" | "));
       if (assetErrors.length) failures.push(target + ": asset errors: " + assetErrors.join(" | "));
-      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) failures.push(target + ": horizontal overflow at 390px");
+      const overflow = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, offenders: [...document.querySelectorAll("body *")].filter(el => { const r=el.getBoundingClientRect(); return r.width>0 && (r.right>innerWidth+1 || r.left < -1) && getComputedStyle(el).position!=="fixed"; }).slice(0,8).map(el => ({tag:el.tagName, className:typeof el.className==="string"?el.className:"", id:el.id, width:Math.round(el.getBoundingClientRect().width), left:Math.round(el.getBoundingClientRect().left), right:Math.round(el.getBoundingClientRect().right)})) }));
+      if (overflow.width > 391) failures.push(target + ": horizontal overflow at 390px: " + JSON.stringify(overflow));
       if (target === "/") {
         const state = await page.evaluate(() => ({
           categories: document.querySelectorAll("details.category").length,
@@ -165,7 +167,8 @@ try {
         if (!text.includes("Approved exam profiles") || !text.includes("Configure rules")) failures.push("admin profile configuration workspace did not render");
       }
     } catch (error) {
-      failures.push(target + ": " + error.message);
+      const diagnostic = await page.evaluate(() => ({ title: document.title, text: (document.querySelector("#app")?.innerText || document.body?.innerText || "").slice(0,1800) })).catch(() => ({}));
+      failures.push(target + ": " + error.message + " | diagnostics=" + JSON.stringify({ diagnostic, pageErrors, apiRequests }));
     } finally {
       await page.close();
     }
