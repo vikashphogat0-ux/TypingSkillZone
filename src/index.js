@@ -3444,52 +3444,6 @@ app.post('/api/institutes', zValidator('json', instituteSchema), async (c) => {
   return c.json({ success: true, institute }, 201);
 });
 
-export function injectReturnHomeControl(html, pathname = '/') {
-  if (pathname === '/' || pathname === '/index.html' || typeof html !== 'string') return html;
-  if (html.includes('/src/components/return-home.js')) return html;
-  const script = '<script src="/src/components/return-home.js" defer></script>';
-  const closingBody = html.toLowerCase().lastIndexOf('</body>');
-  return closingBody >= 0
-    ? html.slice(0, closingBody) + script + '\n' + html.slice(closingBody)
-    : html + script;
-}
-
-async function serveStaticPage(c, path, query = {}) {
-  const assetUrl = new URL(path, c.req.url);
-  for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && value !== null) assetUrl.searchParams.set(key, String(value));
-  }
-  const response = await c.env.ASSETS.fetch(new Request(assetUrl.toString(), {
-    method: 'GET',
-    headers: c.req.raw.headers
-  }));
-  const contentType = response.headers.get('Content-Type') || '';
-  if (!response.ok || !contentType.toLowerCase().includes('text/html')) return response;
-  // Leave the homepage response untouched; all other HTML pages receive the shared Home control.
-  if (path === '/' || path === '/index.html') return response;
-  const html = await response.text();
-  const enhancedHtml = injectReturnHomeControl(html, path);
-  // The original response body has been consumed above, so always return a fresh response.
-  const headers = new Headers(response.headers);
-  headers.delete('Content-Length');
-  headers.delete('Content-Encoding');
-  headers.delete('ETag');
-  if (path === '/test.html') {
-    headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
-    headers.set('Pragma', 'no-cache');
-    headers.set('Expires', '0');
-  } else {
-    headers.set('Cache-Control', 'no-cache');
-  }
-  return new Response(enhancedHtml, {
-    status: response.status,
-    statusText: response.statusText,
-    headers
-  });
-}
-
-// Isolated replacement frontend. Route these product experiences before
-// legacy HTML aliases so the clean implementation is the single route owner.
 const serveRebuildApp = (c) => c.env.ASSETS.fetch(new Request(new URL('/frontend/index.html', c.req.url), {
   method: 'GET',
   headers: c.req.raw.headers
@@ -3505,80 +3459,6 @@ const cleanFrontendRoutes = [
 ];
 registerLegacyPageRedirects(app);
 for (const route of cleanFrontendRoutes) app.get(route, serveRebuildApp);
-
-const pageAliases = {
-  '/login': '/login.html',
-  '/admin/login': '/login.html',
-  '/register': '/register.html',
-  '/forgot-password': '/forgot-password.html',
-  '/reset-password': '/reset-password.html',
-  '/dashboard': '/dashboard.html',
-  '/dashboard/practice': '/practice.html',
-  '/dashboard/mock-exams': '/mock-exams.html',
-  '/dashboard/passages': '/passages.html',
-  '/dashboard/results': '/results.html',
-  '/dashboard/analytics': '/analytics.html',
-  '/dashboard/profile': '/profile.html',
-  '/dashboard/subscription': '/subscription.html',
-  '/practice': '/practice.html',
-  '/passages': '/passages.html',
-  '/exams': '/exams.html',
-  '/results': '/results.html',
-  '/analytics': '/analytics.html',
-  '/profile': '/profile.html',
-  '/library': '/passages.html',
-  '/mock-exams': '/mock-exams.html',
-  '/subscription': '/subscription.html',
-  '/pricing': '/pricing.html',
-  '/admin': '/admin.html',
-  '/admin/students': '/admin-students.html',
-  '/admin/institutes': '/admin-institutes.html',
-  '/admin/exams': '/admin-exams.html',
-  '/admin/exam-profiles': '/admin-exam-profiles.html',
-  '/admin/passages': '/admin-passages.html',
-  '/admin/roles': '/admin-roles.html',
-  '/admin/content': '/admin-content.html',
-  '/admin/audit-logs': '/admin-audit-logs.html',
-  '/admin/diagnostics': '/admin-diagnostics.html',
-  '/privacy': '/privacy.html',
-  '/terms': '/terms.html',
-  '/contact': '/contact.html',
-  '/resources': '/resources.html'
-};
-
-for (const [route, asset] of Object.entries(pageAliases)) {
-  app.get(route, (c) => serveStaticPage(c, asset));
-}
-
-app.get('/guidelines', (c) => c.redirect('/resources#guidelines', 302));
-app.get('/keyboard-layouts', (c) => c.redirect('/resources#keyboard-layouts', 302));
-app.get('/help', (c) => c.redirect('/resources#faq', 302));
-
-app.get('/results/:resultId', (c) => {
-  const resultId = Number(c.req.param('resultId'));
-  if (!Number.isSafeInteger(resultId) || resultId <= 0) return c.redirect('/results', 302);
-  return serveStaticPage(c, '/result-detail.html');
-});
-
-app.get('/admin/content/:section', (c) => serveStaticPage(c, '/admin-content.html', { section: c.req.param('section') }));
-app.get('/faq', (c) => c.redirect('/#home-faq-title', 302));
-app.get('/about', (c) => serveStaticPage(c, '/about.html'));
-app.get('/exams/:examCode', (c) => serveStaticPage(c, '/exam-detail.html', { code: c.req.param('examCode') }));
-app.get('/test/:profileId/next', (c) => c.redirect('/passages?profileId=' + encodeURIComponent(c.req.param('profileId')), 302));
-app.get('/test/:profileId/:passageId', (c) => {
-  const profileId = c.req.param('profileId');
-  const passageId = c.req.param('passageId');
-  const url = new URL(c.req.url);
-  if (url.searchParams.get('profileId') !== profileId || url.searchParams.get('passageId') !== passageId) {
-    url.searchParams.set('profileId', profileId);
-    url.searchParams.set('passageId', passageId);
-    return c.redirect(url.toString(), 302);
-  }
-  // Preserve simulator selection through the static-asset handoff.
-  // The shared engine depends on mode=exam|practice|mock and displayMode.
-  const query = Object.fromEntries(url.searchParams.entries());
-  return serveStaticPage(c, '/test.html', { ...query, profileId, passageId });
-});
 
 app.patch('/api/institutes/:instituteId', zValidator('json', instituteUpdateSchema), async (c) => {
   const instituteId = Number(c.req.param('instituteId'));
