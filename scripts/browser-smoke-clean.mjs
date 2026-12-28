@@ -28,7 +28,7 @@ const routes = [
   "/login", "/register", "/dashboard", "/passages", "/test/11/21",
   "/results", "/results/1", "/analytics", "/profile",
   "/admin/login", "/admin", "/admin/passages", "/admin/profiles",
-  "/admin/students", "/admin/student-profiles", "/admin/audit", "/rebuild"
+  "/admin/students", "/admin/student-profiles", "/admin/roles", "/admin/audit", "/admin/diagnostics", "/rebuild"
 ];
 const mime = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
