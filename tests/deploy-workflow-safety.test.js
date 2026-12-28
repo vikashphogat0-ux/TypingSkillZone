@@ -7,11 +7,15 @@ const workflow = await readFile(
   'utf8'
 );
 
-test('production Worker deployment is manual-only and never runs on pushes or pull requests', () => {
+test('production Worker deployment only runs for explicitly gated release events', () => {
   const triggerBlock = workflow.match(/^on:\s*\n([\s\S]*?)^permissions:/m)?.[1] ?? '';
   assert.match(triggerBlock, /^\s+workflow_dispatch:/m);
-  assert.doesNotMatch(triggerBlock, /^\s+push:/m);
+  assert.match(triggerBlock, /^\s+push:\s*\n\s+branches: \[main\]/m);
+  assert.match(triggerBlock, /^\s+workflow_run:\s*\n\s+workflows: \["CI"\]/m);
   assert.doesNotMatch(triggerBlock, /^\s+pull_request:/m);
+  assert.match(workflow, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && contains\(github\.event\.head_commit\.message, '\[deploy\]'\)/);
+  assert.match(workflow, /github\.event_name == 'workflow_run' && github\.event\.workflow_run\.conclusion == 'success'/);
+  assert.match(workflow, /contains\(github\.event\.workflow_run\.head_commit\.message, '\[deploy\]'\)/);
 });
 
 test('manual production dispatch requires explicit release confirmation and verified D1 migrations', () => {
