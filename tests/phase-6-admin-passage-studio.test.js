@@ -48,3 +48,8 @@ test('Passage Studio upload summary includes ZIP alongside the accepted source f
   assert.match(html, /TXT · DOCX · DOC · PDF · HTML · RTF · MD · CSV · ZIP/);
   assert.match(html, /accept="[^"]*\.zip/);
 });
+
+test('Passage Studio library requests the full supported passage page size', async () => {
+  const controller = await readFile(new URL('../frontend/app/admin.js', import.meta.url), 'utf8');
+  assert.match(controller, /api\("\/api\/admin\/passages\?limit=500",\{admin:true\}\)/);
+});
