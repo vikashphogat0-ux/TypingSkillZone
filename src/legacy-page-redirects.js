@@ -10,7 +10,7 @@ const STATIC_REDIRECTS = Object.freeze({
   '/forgot-password.html': '/forgot-password',
   '/reset-password.html': '/reset-password',
   '/dashboard.html': '/dashboard',
-  '/practice.html': '/exams',
+  '/practice.html': '/practice',
   '/passages.html': '/passages',
   '/exams.html': '/exams',
   '/results.html': '/results',
@@ -32,7 +32,7 @@ const STATIC_REDIRECTS = Object.freeze({
 });
 
 const CANONICAL_REDIRECTS = Object.freeze({
-  '/dashboard/practice': '/exams',
+  '/dashboard/practice': '/practice',
   '/dashboard/mock-exams': '/exams',
   '/dashboard/passages': '/passages',
   '/dashboard/results': '/results',
