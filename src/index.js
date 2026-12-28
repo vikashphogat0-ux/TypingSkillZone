@@ -3066,6 +3066,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     minimum_marks: score.minimumMarks ?? null,
     deduction_per_error: score.deductionPerError ?? null,
     total_deduction: score.totalDeduction ?? null,
+    ignored_extra_words: score.ignoredExtraWords ?? null,
+    scored_extra_words: score.scoredExtraWords ?? null,
     wrong_words: score.wrongWords ?? null,
     omitted_words: score.omittedWords ?? null,
     correct_words: score.correctWords ?? null,
@@ -3125,6 +3127,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       wrongWords: score.wrongWords ?? null,
       omittedWords: score.omittedWords ?? null,
       extraWords: score.extraWords ?? null,
+      ignoredExtraWords: score.ignoredExtraWords ?? null,
+      scoredExtraWords: score.scoredExtraWords ?? null,
       scoringStrategy: score.scoringStrategy || null,
       qualified: score.qualified,
       practiceOnly: score.practiceOnly === true
