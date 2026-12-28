@@ -1,0 +1,84 @@
+import {api,readStudentToken} from "./api.js";
+import {escapeHtml} from "./catalogue.js";
+import {resolveTimedSessionPolicy} from "../../src/timed-session-policy.js";
+import {getPracticeInputPolicy} from "../../src/practice-profile-policy.js";
+const esc=escapeHtml,ROOT="/rebuild";
+const formatTime=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");};
+const parseObject=value=>{if(value&&typeof value==="object")return value;try{return JSON.parse(value||"{}");}catch{return{};}};
+const tokens=text=>String(text||"").match(/\S+|\s+/gu)||[];
+function renderReference(text,currentWord,highlight){
+ let index=0;return tokens(text).map(token=>{if(/^\s+$/u.test(token))return esc(token);const cls=highlight&&index===currentWord?' class="reference-word is-current"':' class="reference-word"';index++;return '<span'+cls+'>'+esc(token)+'</span>';}).join("");
+}
+function shell(){return `<main class="test-room"><header class="test-room-header"><a class="brand" href="${ROOT}/dashboard"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><div class="test-room-title"><span id="test-exam">Loading examination…</span><small id="test-passage-title">Preparing passage</small></div><div class="test-room-clock"><span id="timer-caption">TIME REMAINING</span><strong id="test-clock">--:--</strong></div><a class="button button-outline button-small" id="test-exit" href="${ROOT}/dashboard">Exit test</a></header>
+ <section class="test-room-content"><div class="test-instructions" id="test-instructions" role="status">Loading your configured exam session…</div><section class="test-reference-panel" id="reference-panel"><div class="test-panel-head"><span>REFERENCE PASSAGE</span><span id="reference-mode">SCREEN TO SCREEN</span></div><div class="test-reference" id="reference-text"></div></section>
+ <section class="test-input-panel"><div class="test-panel-head"><span>YOUR TYPING AREA</span><span id="input-guidance">Exam rules are active</span></div><textarea id="test-input" rows="7" disabled spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Typing input area" placeholder="Select Start test to prepare your timed session."></textarea><div class="test-controls"><span id="test-input-status">No live speed or error statistics are shown during the test.</span><div><button class="button button-outline" id="test-start" type="button" disabled>Start test</button><button class="button button-primary" id="test-submit" type="button" disabled>Submit test</button></div></div></section>
+ <div id="test-message" class="notice" hidden role="status"></div></section></main>`;}
+function resultPage(payload,reference,typed,profileId,passageId){
+ const result=payload.result||{},analysis=payload.analysis||{},summary=analysis.summary||{};
+ const status=String(result.qualification||result.attempt_status||"Result saved");
+ const metrics=[["Gross speed",result.gross_wpm==null?"—":result.gross_wpm+" WPM"],["Net speed",result.net_wpm==null?"—":result.net_wpm+" WPM"],["Accuracy",result.accuracy==null?"—":Number(result.accuracy).toFixed(1)+"%"],["Errors",result.total_errors??summary.wordErrorCount??"—"]];
+ const rows=Array.isArray(analysis.rows)?analysis.rows:[];
+ const errors=rows.filter(row=>row.status!=="correct"||row.spacingError);
+ const errorTable=errors.length?'<div class="result-error-list">'+errors.slice(0,250).map(row=>'<div class="result-error-row"><span>'+esc(row.expected||"—")+'</span><span>'+esc(row.typed||"—")+'</span><small>'+esc(row.errorType||row.status||"Spacing")+'</small></div>').join("")+'</div>':'<div class="notice">No word-level differences were identified in the saved transcript.</div>';
+ const html=`<main class="result-page"><header class="result-top"><a class="brand" href="${ROOT}/dashboard"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><span class="result-status">${esc(status)}</span></header><section class="result-content"><p class="section-kicker">SERVER-EVALUATED ATTEMPT</p><h1>Your typing result</h1><p class="result-subtitle">${esc(result.exam_name||result.examination_code||"Examination")} · Passage ${esc(result.passage_number??"—")}</p><div class="result-metrics">${metrics.map(([label,value])=>'<article><small>'+label+'</small><strong>'+esc(value)+'</strong></article>').join("")}</div><div class="notice">This report uses the server-scored attempt and the rule snapshot recorded when the test began. Qualification status: <strong>${esc(status)}</strong>.</div><section class="result-section"><h2>Error analysis</h2><p>Each row shows an affected reference word, the submitted word and the evaluator's classification.</p>${errorTable}</section><section class="result-section"><h2>Original and typed passage</h2><div class="result-comparison"><article><h3>Original passage</h3><pre>${esc(reference||"")}</pre></article><article><h3>Your submission</h3><pre>${esc(typed||"")}</pre></article></div></section><div class="result-actions"><a class="button button-primary" href="${ROOT}/test/${profileId}/${passageId}">Retake this passage</a><a class="button button-outline" href="${ROOT}/passages?profileId=${profileId}">Back to passage library</a><a class="button button-quiet" href="${ROOT}/results">All results</a></div></section></main>`;
+ document.getElementById("app").innerHTML=html;
+}
+export async function renderTest(profileId,passageId){
+ if(!readStudentToken()){location.assign(ROOT+"/login?redirect="+encodeURIComponent(location.pathname+location.search));return;}
+ const root=document.getElementById("app");root.innerHTML='<div class="state-screen">Preparing your examination workspace…</div>';
+ let passage;
+ try{const response=await api("/api/practice/passages/"+passageId+"?profileId="+profileId);passage=response.passage;if(!passage)throw new Error("Published passage is not available for this examination profile.");}
+ catch(error){root.innerHTML='<main class="container section"><div class="notice" data-kind="error">'+esc(error.message)+'</div><a class="button button-outline" href="'+ROOT+'/passages?profileId='+profileId+'">Back to passage library</a></main>';return;}
+ const policy=resolveTimedSessionPolicy({exam:passage,attemptMode:"exam"});
+ const inputPolicy=getPracticeInputPolicy({...passage,code:passage.exam_code});
+ const duration=Number(policy.durationSeconds);
+ if(!Number.isFinite(duration)||duration<=0){root.innerHTML='<main class="container section"><div class="notice" data-kind="error">This profile does not have a verified timed duration. The attempt cannot be started.</div></main>';return;}
+ const displayMode=inputPolicy.examMode;
+ const config=parseObject(passage.profile_configuration);
+ const native=passage.native_exam_config||{};
+ const backspaceAllowed=typeof passage.backspace_allowed==="boolean"?passage.backspace_allowed:(native.backspaceRule!=="disabled"&&native.backspaceRule!=="none");
+ const deleteAllowed=passage.delete_allowed===true||native.deleteAllowed===true;
+ const arrowsAllowed=passage.arrow_keys_allowed===true||native.arrowKeysAllowed===true;
+ const pasteDisabled=passage.paste_disabled!==false&&native.pasteDisabled!==false;
+ const autoScroll=native.autoScrollEnabled===true||config.autoScrollEnabled===true;
+ const isPaper=displayMode==="paper-to-screen";
+ root.innerHTML=shell();
+ const $=id=>document.getElementById(id);
+ $("test-exam").textContent=passage.exam_name||passage.exam_code;
+ $("test-passage-title").textContent="Passage "+String(passage.passage_number).padStart(2,"0")+" · "+(passage.title||"Typing assessment");
+ $("test-clock").textContent=formatTime(duration);
+ $("reference-mode").textContent=displayMode.replace(/-/g," ").toUpperCase();
+ $("test-instructions").textContent=isPaper?"Paper-to-screen mode is configured for this examination. Use your authorised printed reference; the on-screen passage is hidden during the attempt.":"Your profile rules are active. The timer begins with your first typed character. Live WPM and error counts are intentionally hidden.";
+ $("reference-text").innerHTML=isPaper?"<p class='paper-reference-note'>Use your printed reference passage. The reference text is not displayed during this test.</p>":renderReference(passage.content||"",0,displayMode==="highlighted");
+ $("reference-panel").hidden=isPaper;
+ $("input-guidance").textContent=[backspaceAllowed?"Backspace allowed":"Backspace disabled",pasteDisabled?"Paste disabled":"Paste allowed"].join(" · ");
+ const input=$("test-input"),start=$("test-start"),submit=$("test-submit"),clock=$("test-clock"),message=$("test-message");
+ const state={sessionId:null,status:"ready",startAt:null,timer:null,startPromise:null,elapsed:0,metrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0}};
+ const notify=(text,kind="info")=>{message.hidden=!text;message.dataset.kind=kind;message.textContent=text||"";};
+ const remaining=()=>Math.max(0,duration-Math.floor((Date.now()-state.startAt)/1000));
+ const updateTimer=()=>{const seconds=remaining();clock.textContent=formatTime(seconds);clock.dataset.urgent=String(seconds<=60);submit.disabled=state.status!=="running"||(!policy.allowEarlySubmission&&seconds>0);if(seconds<=0&&state.status==="running")finish();};
+ async function startServerTimer(){if(state.startPromise)return state.startPromise;state.startPromise=api("/api/practice/sessions/"+state.sessionId+"/start",{method:"POST"});try{await state.startPromise;state.startAt=Date.now();state.timer=setInterval(updateTimer,250);updateTimer();}catch(error){state.startPromise=null;state.status="paused";input.disabled=true;notify(error.message,"error");throw error;}}
+ async function begin(){if(state.status!=="ready")return;start.disabled=true;try{const data=await api("/api/practice/sessions",{method:"POST",body:JSON.stringify({passageId:Number(passage.id),passageNumber:Number(passage.passage_number),examProfileId:Number(passage.profile_id),attemptMode:"exam"})});state.sessionId=Number(data.session?.id);if(!state.sessionId)throw new Error("The server did not create a valid practice session.");state.status="running";input.disabled=false;input.placeholder="Begin typing the reference passage…";start.hidden=true;input.focus();notify("Session prepared. Your official timer starts with your first character.","success");}catch(error){start.disabled=false;notify(error.message,"error");}}
+ async function finish(){if(state.status!=="running")return;if(!state.startAt){notify("Start typing before submitting the test.");return;}state.status="saving";if(state.timer)clearInterval(state.timer);submit.disabled=true;input.disabled=true;notify("Submitting and evaluating your attempt on the server…");
+  try{const payload={typedText:input.value,inputMetrics:{...state.metrics,displayMode},status:"completed"};const completed=await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify(payload)});const saved=await api("/api/results",{method:"POST",body:JSON.stringify({examinationProfileId:Number(passage.profile_id),examinationCode:passage.exam_code,passageId:Number(passage.id),passageNumber:Number(passage.passage_number),sessionId:state.sessionId})});const resultId=Number(saved.result?.id);if(!resultId)throw new Error("The server scored the attempt but did not return a saved result ID.");const report=await api("/api/results/"+resultId+"/analysis");resultPage(report,report.referenceText??passage.content,input.value,profileId,passageId);}
+  catch(error){state.status="running";input.disabled=false;submit.disabled=!policy.allowEarlySubmission&&remaining()>0;notify(error.message,"error");if(state.startAt&&remaining()>0&&!state.timer)state.timer=setInterval(updateTimer,250);}
+ }
+ start.addEventListener("click",begin);submit.addEventListener("click",finish);
+ input.addEventListener("keydown",event=>{
+  if(event.key==="Backspace"){state.metrics.backspacePresses++;if(!backspaceAllowed)event.preventDefault();}
+  if(event.key==="Delete"){state.metrics.deletePresses++;if(!deleteAllowed)event.preventDefault();}
+  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key)&&!arrowsAllowed){event.preventDefault();}
+  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="v"&&pasteDisabled)event.preventDefault();
+  if(event.key==="Enter")state.metrics.enterPresses++;
+  if(event.key==="Tab"){event.preventDefault();if(!passage.content.includes("\t"))return;const a=input.selectionStart,b=input.selectionEnd;input.setRangeText("\t",a,b,"end");input.dispatchEvent(new Event("input",{bubbles:true}));state.metrics.tabPresses++;}
+ });
+ input.addEventListener("paste",event=>{if(pasteDisabled)event.preventDefault();});
+ input.addEventListener("input",async()=>{
+  if(state.status!=="running")return;state.metrics.textInputEvents++;
+  if(!state.startAt){try{await startServerTimer();}catch{return;}}
+  const wordCount=(input.value.match(/\S+/gu)||[]).length;
+  if(displayMode==="highlighted"||autoScroll){const target=document.querySelectorAll("#reference-text .reference-word")[Math.max(0,wordCount)];if(target){if(displayMode==="highlighted"){document.querySelectorAll(".reference-word.is-current").forEach(node=>node.classList.remove("is-current"));target.classList.add("is-current");}if(autoScroll)target.scrollIntoView({block:"nearest",behavior:"auto"});}}
+ });
+ $("test-exit").addEventListener("click",async event=>{if(state.status==="running"||state.status==="saving"){event.preventDefault();if(!confirm("Exit this active test? Your current attempt will be abandoned."))return;try{await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify({status:"abandoned"})});}catch{}location.assign(ROOT+"/passages?profileId="+profileId);}});
+ start.disabled=false;
+}
