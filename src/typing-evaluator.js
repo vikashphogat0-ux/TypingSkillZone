@@ -150,6 +150,23 @@ function tokenizeWithOffsets(text) {
   return tokens;
 }
 
+function countMatchingCodePoints(expectedText, typedText) {
+  const expected = Array.from(normalizeComparisonText(expectedText));
+  const typed = Array.from(normalizeComparisonText(typedText));
+  if (!expected.length || !typed.length) return 0;
+  let previous = new Uint32Array(typed.length + 1);
+  for (const expectedPoint of expected) {
+    const current = new Uint32Array(typed.length + 1);
+    for (let column = 1; column <= typed.length; column += 1) {
+      current[column] = expectedPoint === typed[column - 1]
+        ? previous[column - 1] + 1
+        : Math.max(previous[column], current[column - 1]);
+    }
+    previous = current;
+  }
+  return previous[typed.length];
+}
+
 function stripPunctuation(value) {
   return normalizeComparisonText(value).replace(/[\p{P}\p{S}]/gu, '');
 }
@@ -970,6 +987,7 @@ export function analyzeTyping(expectedText, typedText) {
   };
   const characterStats = {
     correctCharacters: 0,
+    correctStrokes: 0,
     substitutions: 0,
     missingCharacters: 0,
     extraCharacters: 0
@@ -981,6 +999,7 @@ export function analyzeTyping(expectedText, typedText) {
     if (entry.status === 'correct') {
       wordStats.exactWords += 1;
       characterStats.correctCharacters += graphemes(normalizeComparisonText(entry.expected)).length;
+      characterStats.correctStrokes += Array.from(normalizeComparisonText(entry.expected)).length;
     } else if (entry.status === 'missing') {
       wordStats.omissions += 1;
       fullMistakes += 1;
@@ -990,6 +1009,7 @@ export function analyzeTyping(expectedText, typedText) {
       fullMistakes += 1;
       characterStats.extraCharacters += graphemes(entry.typed).length;
     } else {
+      characterStats.correctStrokes += countMatchingCodePoints(entry.expected, entry.typed);
       if (entry.status === 'wrong') {
         wordStats.substitutions += 1;
         fullMistakes += 1;
@@ -1027,6 +1047,7 @@ export function analyzeTyping(expectedText, typedText) {
       typedTokens[previousTypedEnd].end,
       typedTokens[current.typedIndex].start
     );
+    characterStats.correctStrokes += countMatchingCodePoints(expectedGap, typedGap);
     for (const diff of alignWordCharacters(expectedGap, typedGap)) {
       if (diff.type === 'equal') characterStats.correctCharacters += 1;
       else if (diff.type === 'substitution') characterStats.substitutions += 1;
