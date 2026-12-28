@@ -1004,7 +1004,7 @@ export function analyzeTyping(expectedText, typedText) {
     if (entry.status === 'correct') {
       wordStats.exactWords += 1;
       characterStats.correctCharacters += graphemes(normalizeComparisonText(entry.expected)).length;
-      characterStats.correctStrokes += Array.from(normalizeComparisonText(entry.expected)).length;
+      characterStats.correctStrokes += strokeCodePoints(entry.expected).length;
     } else if (entry.status === 'missing') {
       wordStats.omissions += 1;
       fullMistakes += 1;
