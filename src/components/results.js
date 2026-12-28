@@ -17,7 +17,8 @@ const fmtDate=value=>{
  return Number.isNaN(date.getTime())?'—':date.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 };
 const duration=value=>{
- const seconds=Math.max(0,Math.floor(Number(value)||0));
+ if(nullableNumber(value)===null)return '—';
+ const seconds=Math.max(0,Math.floor(Number(value)));
  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
 };
 const number=value=>Number.isFinite(Number(value))?Number(value):0;
@@ -72,8 +73,9 @@ function render(){
  $('#result-average-accuracy').textContent=accuracies.length
   ?(accuracies.reduce((sum,value)=>sum+value,0)/accuracies.length).toFixed(1)+'%'
   :'—';
- const totalStrokes=verified.reduce((sum,result)=>sum+number(result.typed_keystrokes),0);
- $('#result-total-keystrokes').textContent=totalStrokes.toLocaleString('en-IN');
+ const knownStrokeValues=verified.map(result=>nullableNumber(result.typed_keystrokes)).filter(value=>value!==null);
+ const totalStrokes=knownStrokeValues.reduce((sum,value)=>sum+value,0);
+ $('#result-total-keystrokes').textContent=verified.length&&knownStrokeValues.length!==verified.length?'—':totalStrokes.toLocaleString('en-IN');
  $('#result-empty').hidden=records.length>0;
 
  if(!list.length){
@@ -91,8 +93,8 @@ function render(){
   examCell.classList.add('result-exam-cell');
   makeCell(row,'Passage '+String(result.passage_number||'—'));
   const hasTranscript=result.typed_text_available!==false;
-  makeCell(row,hasTranscript?number(result.typed_keystrokes).toLocaleString('en-IN'):'—');
-  makeCell(row,hasTranscript?number(result.words_at_keystrokes).toLocaleString('en-IN'):'—');
+  makeCell(row,hasTranscript&&nullableNumber(result.typed_keystrokes)!==null?number(result.typed_keystrokes).toLocaleString('en-IN'):'—');
+  makeCell(row,hasTranscript&&nullableNumber(result.words_at_keystrokes)!==null?number(result.words_at_keystrokes).toLocaleString('en-IN'):'—');
   const tentative=result.tentative_wpm??result.gross_wpm;
   makeCell(row,tentative===undefined||tentative===null||tentative===''?'—':fmtNumber(tentative)+' WPM');
   makeCell(row,nullableNumber(result.total_errors)===null?'—':number(result.total_errors).toLocaleString('en-IN'));

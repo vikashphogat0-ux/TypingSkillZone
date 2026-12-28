@@ -51,3 +51,13 @@ test('result history preserves unavailable metrics instead of displaying fabrica
   assert.match(source, /tentative===undefined\|\|tentative===null\|\|tentative===''\?'—'/);
   assert.match(source, /nullableNumber\(result\.total_errors\)===null\?'—'/);
 });
+
+
+test('result history does not convert missing keystroke, word-count or duration values to zero', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/components/results.js', import.meta.url), 'utf8');
+  assert.match(source, /if\(nullableNumber\(value\)===null\)return '—'/);
+  assert.match(source, /hasTranscript&&nullableNumber\(result\.typed_keystrokes\)!==null\?/);
+  assert.match(source, /hasTranscript&&nullableNumber\(result\.words_at_keystrokes\)!==null\?/);
+  assert.match(source, /knownStrokeValues\.length!==verified\.length\?'—'/);
+});
