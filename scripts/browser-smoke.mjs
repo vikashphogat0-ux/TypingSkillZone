@@ -329,7 +329,8 @@ try {
   await studentDashboard.keyboard.press('Escape');
   if (await studentDashboard.locator('#sidebar').getAttribute('aria-hidden') !== 'true') failures.push('dashboard.html: mobile navigation did not close on Escape');
   await studentDashboard.setViewportSize({ width: 1280, height: 800 });
-\n  if (studentErrors.length) failures.push(`dashboard.html: authenticated workflow JavaScript errors: ${studentErrors.join(' | ')}`);
+
+  if (studentErrors.length) failures.push(`dashboard.html: authenticated workflow JavaScript errors: ${studentErrors.join(' | ')}`);
   await studentDashboard.close();
 
   // Saved dashboard results must remain visible when only the public exam catalogue fails.
