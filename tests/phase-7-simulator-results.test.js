@@ -25,6 +25,8 @@ test('saved result analysis displays character-level differences and RKC-style e
   assert.match(renderer, /result-char-error/);
   assert.match(renderer, /OMITTED WORD · FULL/);
   assert.match(renderer, /EXTRA WORD · FULL/);
+  assert.match(renderer, /no reference/);
+  assert.match(renderer, /omitted/);
   assert.match(renderer, /SPACING ERROR · HALF/);
   assert.match(renderer, /spacingError/);
   assert.match(renderer, /Deduction per error/);
