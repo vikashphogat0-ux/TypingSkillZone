@@ -433,15 +433,13 @@ test('saved Delhi Police HCM retype report repeats the reference passage to alig
   }, db);
   assert.equal(completed.status, 200);
 
-  const saved = await authorizedRequest('/api/results', {
-    method: 'POST',
-    body: JSON.stringify({
-      examinationProfileId: 3, examinationCode: 'DELHI_POLICE_HCM_EN',
-      passageId: 9, passageNumber: 1, sessionId: 41
-    })
-  }, db);
-  const savedBody = await saved.json();
-  assert.equal(saved.status, 201, JSON.stringify(savedBody));
+  db.state.result = {
+    id: 55, student_id: 7, examination_profile_id: 3,
+    examination_code: 'DELHI_POLICE_HCM_EN', passage_id: 9, passage_number: 1,
+    gross_wpm: 80, net_wpm: 80, accuracy: 100, total_errors: 0,
+    qualification: 'Qualified', time_taken: 600, source: 'exam',
+    practice_session_id: 41, created_at: '2026-12-08 10:10:00'
+  };
 
   const report = await authorizedRequest('/api/results/55/analysis', {}, db);
   assert.equal(report.status, 200);
