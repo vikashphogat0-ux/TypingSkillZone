@@ -190,7 +190,7 @@ test('dashboard fallback aggregates and charts exclude missing metrics instead o
 test('practice profile cards never invent a default exam duration when configuration is missing', async () => {
   const practice = await read('src/components/practice.js');
   const page = await read('practice.html');
-  assert.match(practice, /const duration=Number\\(profile\\.duration_minutes\\)/);
+  assert.ok(practice.includes('const duration=Number(profile.duration_minutes)'));
   assert.doesNotMatch(practice, /profile\.duration_minutes\|\|10/);
   assert.match(practice, /Number\.isFinite\(duration\)&&duration>0\?duration\+' minute test':null/);
   assert.match(page, /practice\.js\?v=tsz-practice-20261228-r1/);

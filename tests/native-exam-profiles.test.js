@@ -203,7 +203,7 @@ test('CAPF Times New Roman and Mangal font choices are supported in admin and ti
   assert.match(api,/times-new-roman/);
   assert.match(api,/delhiPoliceHcmConfig/);
   assert.match(api,/branchPermittedOnly/);
-  assert.ok(practicePage.includes('type="module" src="/src/components/practice.js"'));
+  assert.match(practicePage,/type="module" src="\/src\/components\/practice\.js\?v=tsz-practice-20261228-r1"/);
 });
 
 test('CAPF five-percent forgiveness retains its fractional allowance instead of rounding it down', () => {
