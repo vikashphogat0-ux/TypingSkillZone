@@ -153,7 +153,7 @@ export function evaluateAhcTyping({ analysis, durationSeconds, profile }) {
     marksPerWordDenominator: marksDenominator,
     deductionPerError: Number((profile.maximumMarks / marksDenominator).toFixed(4)),
     totalDeduction: Number(deduction.toFixed(2)),
-    elapsed: duration, qualified: speedGateMet && marksGateMet,
+    elapsed: duration, qualified: speedGateMet && marksGateMet, typingComponentQualified: speedGateMet && marksGateMet,
     practiceOnly: profile.shorthandComponent?.status === 'pending',
     qualificationStatus: profile.shorthandComponent?.status === 'pending'
       ? 'Typing component only; the separate shorthand component is pending.'
