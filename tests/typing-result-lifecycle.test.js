@@ -451,7 +451,7 @@ test('saved Delhi Police HCM retype report repeats the reference passage to alig
   const report = await authorizedRequest('/api/results/55/analysis', {}, db);
   assert.equal(report.status, 200);
   const reportBody = await report.json();
-  assert.equal(reportBody.referenceText.trim().split(/\\s+/u).length, 800);
+  assert.equal(reportBody.referenceText.trim().split(/\s+/u).length, 800);
   assert.equal(reportBody.analysis.wordStats.referenceWords, 800);
   assert.equal(reportBody.analysis.wordStats.typedWords, 800);
 });
