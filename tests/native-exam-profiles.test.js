@@ -90,7 +90,7 @@ test('SSC full-half scoring promotes spelling to full and counts each combined h
   assert.equal(score.errorPercentage, 5);
 });
 
-test('SSC CGL DEST diagnostics count omissions against the master passage, not only typed words', () => {
+test('SSC CGL DEST does not convert an untouched trailing passage tail into typed-word errors', () => {
   const profile = getNativeExamProfile('SSC_CGL_2026_DEST_EN');
   const score = evaluateNativeExamTyping({
     analysis: {
@@ -104,9 +104,10 @@ test('SSC CGL DEST diagnostics count omissions against the master passage, not o
     },
     typedText: 'x'.repeat(1000), durationSeconds: 900, profile
   });
-  assert.equal(score.fullMistakes, 4);
+  assert.equal(score.fullMistakes, 1);
   assert.equal(score.halfMistakes, 2);
-  assert.equal(score.errorPercentage, 5);
+  assert.equal(score.errorCount, 2);
+  assert.equal(score.errorPercentage, 2.06);
 });
 
 test('SSC Hindi speed uses correct Unicode strokes while retaining grapheme diagnostics', () => {
