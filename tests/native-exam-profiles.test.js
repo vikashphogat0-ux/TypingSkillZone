@@ -375,8 +375,11 @@ test('CAPF five-percent forgiveness retains its fractional allowance instead of 
   const score=evaluateNativeExamTyping({analysis:analysis({typedWords:101,fullMistakes:6,wordErrorCount:6}),typedText:'x'.repeat(505),durationSeconds:600,profile});
   assert.equal(score.errorCount,6);
   assert.equal(score.netWPM,9.15);
-  const strokeBased=evaluateNativeExamTyping({analysis:analysis({typedWords:100,fullMistakes:6,wordErrorCount:6}),typedText:'x'.repeat(500),durationSeconds:600,profile});
-  assert.equal(strokeBased.netWPM,9);
+  const strokeBased=evaluateNativeExamTyping({analysis:analysis({typedWords:80,fullMistakes:6,wordErrorCount:6}),typedText:'x'.repeat(500),durationSeconds:600,profile});
+  assert.equal(strokeBased.netWPM,8);
+  assert.equal(strokeBased.ignoredErrors,4);
+  assert.equal(strokeBased.excessErrors,2);
+  assert.equal(strokeBased.penaltyWords,20);
 });
 
 test('native evaluator rejects an explicitly zero duration instead of substituting the profile duration', () => {
