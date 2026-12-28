@@ -397,6 +397,13 @@ test('CAPF direct scoring applies the five-percent exemption and ten-word penalt
   });
   assert.equal(score.errorCount,24);
   assert.equal(score.netWPM,36);
+  assert.equal(score.minimumKeystrokes,1750);
+  assert.equal(score.keystrokeGateMet,true);
+  assert.equal(score.errorAllowancePercentage,5);
+  assert.equal(score.ignoredErrors,20);
+  assert.equal(score.excessErrors,4);
+  assert.equal(score.penaltyWords,40);
+  assert.equal(score.requirements.keystrokes.required,1750);
   assert.equal(score.qualified,true);
   assert.equal(validateNativeExamPassage(profile,'word '.repeat(349),profile.passageFormats[0]),null);
 });
