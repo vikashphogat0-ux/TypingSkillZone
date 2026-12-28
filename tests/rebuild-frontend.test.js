@@ -54,3 +54,17 @@ test("administrator styles load only when the administrator workspace is entered
  assert.match(main,/link\.href='\/frontend\/styles\/admin\.css'/);
  assert.match(main,/await ensureAdminStylesheet\(\);const \{renderAdmin\}=await import\("\.\/admin\.js"\)/);
 });
+
+test("administrator stylesheet covers the complete Passage Studio and admin workspaces",()=>{
+ const css=read("../frontend/styles/admin.css");
+ const admin=read("../frontend/app/admin.js");
+ for(const selector of [".admin-workspace{",".admin-rail{",".admin-topbar{",".studio-flow{",".destination-groups{",".destination-group-items{",".profile-format-card{",".profile-format-grid{",".studio-preview-grid{",".studio-preview-content{",".studio-global-controls{",".studio-import-summary{",".library-body{",".profile-config-grid{",".role-grid{",".diagnostic-row{"]){
+  assert.ok(css.includes(selector),`Missing administrator style rule: ${selector}`);
+ }
+ for(const className of ["studio-flow","destination-groups","destination-group-items","profile-format-cards","studio-preview-grid","studio-preview-controls","studio-preview-content","studio-global-controls","studio-import-summary","library-body","profile-config-grid","role-grid","diagnostic-row"]){
+  assert.ok(admin.includes(className),`Admin module no longer contains expected workspace class: ${className}`);
+ }
+ assert.doesNotMatch(css,/grid-template-columns:250px|min-height:100vh;min-width:0;display:grid/);
+ assert.match(css,/@media\(max-width:680px\)/);
+ assert.match(css,/@media\(max-width:440px\)/);
+});
