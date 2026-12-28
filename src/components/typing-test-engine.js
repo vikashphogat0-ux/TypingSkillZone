@@ -1,5 +1,5 @@
 import { getPracticeInputPolicy, resolvePracticeInputMode } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r1';
-import { evaluateTyping, analyzeTyping, createLiveWordAligner, countKeystrokes } from '../typing-evaluator.js?v=tsz-simulator-20261228-codepoint-strokes-r1';
+import { evaluateTyping, analyzeTyping, createLiveWordAligner, countKeystrokes } from '../typing-evaluator.js?v=tsz-simulator-20261228-codepoint-strokes-r2';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from '../aiims-cre-config.js?v=aiims-cre-20261228-branch-gate-r4';
 import { getAhcTypingProfile, evaluateAhcTyping } from '../ahc-typing-config.js?v=ahc-20261228-scoring-r3';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from '../delhi-police-hcm-config.js?v=delhi-hcm-20261212-v1';
