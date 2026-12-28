@@ -3014,6 +3014,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     result,
     analysis,
     score,
+    scoringReference: scoringSource,
     metrics: {
       typedKeystrokes: keystrokes,
       typedWords: analysis.wordStats.typedWords,
@@ -3108,7 +3109,7 @@ app.get('/api/results/:resultId/analysis', async (c) => {
   return c.json({
     success: true,
     result: derived.result,
-    referenceText,
+    referenceText: derived.scoringReference ?? referenceText,
     typedText,
     inputMetrics: combinedMetrics,
     metrics: derived.score,
