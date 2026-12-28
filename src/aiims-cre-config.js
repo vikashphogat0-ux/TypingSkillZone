@@ -61,6 +61,7 @@ export function getAiimsCreProfile(examOrCode) {
     ...profile.branchRestrictedKeyboardOptions.filter(option => profile.branchPermittedKeyboardOptions.includes(option))
   ];
   profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
+  profile.code = code;
   return profile;
 }
 
