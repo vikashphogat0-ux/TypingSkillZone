@@ -3500,7 +3500,7 @@ const cleanFrontendRoutes = [
   '/analytics', '/profile', '/test/:profileId/:passageId',
   '/admin/login', '/admin', '/admin/passages', '/admin/profiles',
   '/admin/profiles/:profileId', '/admin/students',
-  '/admin/student-profiles', '/admin/audit'
+  '/admin/student-profiles', '/admin/roles', '/admin/audit', '/admin/diagnostics'
 ];
 for (const route of cleanFrontendRoutes) app.get(route, serveRebuildApp);
 
