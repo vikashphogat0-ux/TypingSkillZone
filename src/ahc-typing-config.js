@@ -116,8 +116,17 @@ export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) 
     (row.status === 'correct' && Boolean(row.spacingError))
   ).length;
   const extraWords = rows.filter(row => row.status === 'extra').length;
-  // AHC instructions explicitly say extra words beyond the passage are ignored.
-  const errorCount = wrongWords + omittedWords;
+  const lastMappedTypedIndex = rows.reduce((last, row) => {
+    if (row.expectedIndex < 0 || row.typedIndex < 0) return last;
+    return Math.max(last, Number(row.typedIndexEnd ?? row.typedIndex));
+  }, -1);
+  const ignoredExtraWords = Number(analysis.wordStats?.unattemptedWords) === 0
+    ? rows.filter(row => row.status === 'extra' && row.typedIndex > lastMappedTypedIndex).length
+    : 0;
+  const scoredExtraWords = Math.max(0, extraWords - ignoredExtraWords);
+  // Only words beyond the completed passage are ignored; inserted words
+  // inside the passage are full mistakes under the AHC marking scheme.
+  const errorCount = wrongWords + omittedWords + scoredExtraWords;
   const referenceWords = Math.max(1, Number(analysis.wordStats?.referenceWords) || profile.targetWords);
   const typedWords = Number(analysis.wordStats?.typedWords) || 0;
   const correctWords = rows.filter(row => row.status === 'correct' && !row.spacingError).length;
@@ -132,7 +141,7 @@ export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) 
   const speedGateMet = netWPM >= profile.minimumNetWpm;
   const marksGateMet = marksObtained >= profile.minimumMarks;
   return {
-    grossWPM, netWPM, accuracy, errorCount, wrongWords, omittedWords, extraWords,
+    grossWPM, netWPM, accuracy, errorCount, wrongWords, omittedWords, extraWords, ignoredExtraWords, scoredExtraWords,
     correctWords, typedWords, marksObtained: marksDisplay,
     scoringStrategy: 'ahc_word_deduction_v1',
     marksObtainedExact: marksObtained, maximumMarks: profile.maximumMarks,
