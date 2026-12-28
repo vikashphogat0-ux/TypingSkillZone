@@ -127,7 +127,7 @@ function reportSummaryTable(analysis, inputMetrics) {
       ['Marks obtained', Number(marksObtained).toFixed(2) + ' / ' + String(maximumMarks ?? '—')],
       ['Wrong words', formatCount(wrongWords)],
       ['Omitted words', formatCount(omittedWords)],
-      ...(extraWords === undefined || extraWords === null ? [] : [['Extra words', formatCount(extraWords)]])
+      ...(extraWords === undefined || extraWords === null ? [] : [['Extra words' + (isAhcScoring ? ' (ignored)' : ''), formatCount(extraWords)]])
     ]),
     ...(inputMetrics.minimumNetWPM === undefined || inputMetrics.minimumNetWPM === null ? [] : [['Minimum qualifying speed', Number(inputMetrics.minimumNetWPM) + ' WPM']]),
     ...(inputMetrics.minimumMarks === undefined || inputMetrics.minimumMarks === null ? [] : [['Minimum qualifying marks', Number(inputMetrics.minimumMarks).toFixed(2)]]),
@@ -313,7 +313,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const note = makeElement(
     'p',
     'analysis-scoring-note',
-    attemptMode + ' · ' + selectedInterface + '. ' + (inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'AHC marks deduct the configured value for each wrong, omitted or extra word; diagnostic half-mistake labels do not reduce that per-word deduction.' : 'Full/half and word-level categories explain the mapped differences.') + ' Your final exam score and net speed use this examination profile’s configured evaluation rules.'
+    attemptMode + ' · ' + selectedInterface + '. ' + (inputMetrics.scoringStrategy === 'ahc_word_deduction_v1' ? 'AHC marks deduct the configured value for each wrong or omitted word; extra words are ignored under the official marking scheme. Diagnostic half-mistake labels do not change the AHC per-word deduction.' : 'Full/half and word-level categories explain the mapped differences.') + ' Your final exam score and net speed use this examination profile’s configured evaluation rules.'
   );
   root.append(note);
 
