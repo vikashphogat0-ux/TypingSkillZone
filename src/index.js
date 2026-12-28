@@ -2661,7 +2661,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
       minimumNetWPM: authoritative.metrics.minimumNetWPM,
       minimumWPM: authoritative.metrics.minimumWPM,
       deductionPerError: authoritative.metrics.deductionPerError,
-      qualification: score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified',
+      qualification: score.attemptStatus === 'insufficient-attempt' ? 'Insufficient Attempt' : score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified',
       practiceOnly: score.practiceOnly === true,
       scoringStrategy: score.scoringStrategy || null,
       serverScored: true
@@ -3039,18 +3039,18 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const result = {
     ...record,
     historical_integrity: 'verified',
-    reconstruction_available: true,
+    reconstruction_available: score.errorCheckingPerformed !== false,
     stored_gross_wpm: record.gross_wpm,
     stored_net_wpm: record.net_wpm,
     stored_accuracy: record.accuracy,
     stored_total_errors: record.total_errors,
     stored_qualification: record.qualification,
     gross_wpm: score.grossWPM,
-    net_wpm: score.netWPM,
-    accuracy: score.accuracy,
-    total_errors: score.errorCount,
-    full_mistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
-    half_mistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
+    net_wpm: score.errorCheckingPerformed === false ? null : score.netWPM,
+    accuracy: score.errorCheckingPerformed === false ? null : score.accuracy,
+    total_errors: score.errorCheckingPerformed === false ? null : score.errorCount,
+    full_mistakes: score.errorCheckingPerformed === false ? null : score.fullMistakes ?? analysis.summary.fullMistakes,
+    half_mistakes: score.errorCheckingPerformed === false ? null : score.halfMistakes ?? analysis.summary.halfMistakes,
     total_mistakes: score.totalMistakes ?? analysis.summary.totalMistakes,
     penalty_strokes: score.penaltyStrokes ?? null,
     minimum_keystrokes: score.minimumKeystrokes ?? null,
@@ -3089,12 +3089,14 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     practice_only: score.practiceOnly === true,
     qualification_only: score.qualificationOnly === true,
     scoring_strategy: score.scoringStrategy || null,
-    error_percentage: score.errorPercentage ?? null,
+    error_percentage: score.errorCheckingPerformed === false ? null : score.errorPercentage ?? null,
+    error_checking_performed: score.errorCheckingPerformed !== false,
+    attempt_status: score.attemptStatus ?? null,
     typed_keystrokes: keystrokes,
     words_at_keystrokes: Math.round(keystrokes / 5),
     tentative_wpm: score.grossWPM,
     typed_words: analysis.wordStats.typedWords,
-    word_mistakes: analysis.summary.wordErrorCount,
+    word_mistakes: score.errorCheckingPerformed === false ? null : analysis.summary.wordErrorCount,
     unattempted_words: analysis.wordStats.unattemptedWords,
     typed_text_available: true
   };
@@ -3106,18 +3108,18 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   delete result.input_metrics;
   return {
     result,
-    analysis,
+    analysis: score.errorCheckingPerformed === false ? null : analysis,
     score,
     scoringReference: scoringSource,
     metrics: {
       typedKeystrokes: keystrokes,
       typedWords: analysis.wordStats.typedWords,
       correctWords: analysis.wordStats.exactWords,
-      incorrectWords: analysis.summary.wordErrorCount,
+      incorrectWords: score.errorCheckingPerformed === false ? null : analysis.summary.wordErrorCount,
       tentativeWPM: score.grossWPM,
-      actualWPM: score.netWPM,
-      accuracy: score.accuracy,
-      errors: score.errorCount,
+      actualWPM: score.errorCheckingPerformed === false ? null : score.netWPM,
+      accuracy: score.errorCheckingPerformed === false ? null : score.accuracy,
+      errors: score.errorCheckingPerformed === false ? null : score.errorCount,
       durationSeconds: score.elapsed,
       language: record.passage_language || record.exam_language || '—',
       evaluationMode: delhiPoliceAwotpoProfile ? 'Delhi Police AWO/TPO 2025 English word-processing qualifying test' : delhiPoliceHcmProfile ? 'Delhi Police HCM one-word/one-WPM scoring' : ahcProfile ? 'AHC word-level marks scoring' : aiimsProfile ? 'AIIMS CRE full/half mistake scoring' : nativeExamProfile ? nativeExamProfile.scoringStrategy : (record.evaluation_mode || 'character'),
@@ -3291,7 +3293,7 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
   ).bind(
     userId, data.examinationProfileId, String(profile.code).toUpperCase(), data.passageId,
     data.passageNumber, score.grossWPM, score.netWPM, score.accuracy, score.errorCount,
-    score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified', timeTaken, source, data.sessionId,
+    score.attemptStatus === 'insufficient-attempt' ? 'Insufficient Attempt' : score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified', timeTaken, source, data.sessionId,
     data.sessionId, userId
   ).run();
   if (inserted.meta?.changes !== 1) {
