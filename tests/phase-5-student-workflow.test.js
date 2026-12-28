@@ -219,5 +219,5 @@ test('typing engine refuses to start when no valid exam duration is configured',
   assert.match(engine, /A valid timed duration is not configured for this examination profile/);
   assert.match(engine, /duration:Number\(configuredDurationSeconds\)/); 
   const page = await read('test.html'); 
-  assert.ok(page.includes('typing-test-engine.js?v=tsz-simulator-20261228-duration-guard'));
+  assert.ok(page.includes('typing-test-engine.js?v=tsz-simulator-20261228-scoring-audit-r1'));
 });
