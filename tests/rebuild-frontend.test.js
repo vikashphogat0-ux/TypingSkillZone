@@ -98,3 +98,17 @@ test("Passage Studio wires profile selection, per-profile formatting, preview an
  assert.match(studio,/clearProfiles\.disabled=true/);
  assert.match(admin,/profileFormatState,\s*preparedGroups:preparedImportGroups/);
 });
+
+test("prepared Passage Studio imports lock every destination and formatting control",()=>{
+ const admin=read("../frontend/app/admin.js");
+ const start=admin.indexOf("function lockPreparedImportControls");
+ const end=admin.indexOf("function renderProfileFormatterCards",start);
+ const lock=admin.slice(start,end);
+ assert.match(lock,/destination-profiles input/);
+ assert.match(lock,/clear\.disabled=true/);
+ assert.match(lock,/difficulty\.disabled=true/);
+ assert.match(lock,/profile-format-cards \[data-profile-format\]/);
+ assert.match(admin,/function profileFormatStateFor\(profile\)/);
+ assert.match(admin,/defaults\.allowedFormats\.includes\(saved\.format\)/);
+ assert.match(admin,/lockPreparedImportControls\(\)/);
+});

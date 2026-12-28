@@ -24,6 +24,22 @@ function profileFormatDefaults(profile){
  if(!fontFamilyOptions.includes(formatterConfig.fontFamily))formatterConfig.fontFamily=fontFamilyOptions[0]||"auto";
  return {format:resolved.format||"continuous",formatterConfig,allowedFormats:resolved.allowedFormats?.length?resolved.allowedFormats:["continuous","paragraph","normal","tabbed"],fontFamilyOptions};
 }
+function profileFormatStateFor(profile){
+ const id=String(profile.id),defaults=profileFormatDefaults(profile),saved=profileFormatState[id]||{};
+ const format=defaults.allowedFormats.includes(saved.format)?saved.format:defaults.format;
+ const formatterConfig={...defaults.formatterConfig,...(saved.formatterConfig||{})};
+ if(!defaults.fontFamilyOptions.includes(formatterConfig.fontFamily))formatterConfig.fontFamily=defaults.fontFamilyOptions[0]||"auto";
+ const state={format,formatterConfig};
+ profileFormatState[id]=state;
+ return state;
+}
+function lockPreparedImportControls(){
+ document.querySelectorAll("#destination-profiles input").forEach(input=>input.disabled=true);
+ const clear=$("#clear-profiles"),difficulty=$("#studio-difficulty");
+ if(clear)clear.disabled=true;
+ if(difficulty)difficulty.disabled=true;
+ document.querySelectorAll("#profile-format-cards [data-profile-format]").forEach(control=>control.disabled=true);
+}
 function renderProfileFormatterCards(selectedProfiles){
  const root=$("#profile-format-cards");
  if(!root)return;
@@ -32,10 +48,7 @@ function renderProfileFormatterCards(selectedProfiles){
   return;
  }
  root.innerHTML=selectedProfiles.map(profile=>{
-  const id=String(profile.id),defaults=profileFormatDefaults(profile),saved=profileFormatState[id]||{};
-  const state={format:saved.format||defaults.format,formatterConfig:{...defaults.formatterConfig,...(saved.formatterConfig||{})}};
-  profileFormatState[id]=state;
-  const cfg=state.formatterConfig;
+  const id=String(profile.id),defaults=profileFormatDefaults(profile),state=profileFormatStateFor(profile),cfg=state.formatterConfig;
   const formatOptions=defaults.allowedFormats.map(value=>'<option value="'+esc(value)+'" '+(value===state.format?'selected':'')+'>'+esc(value==="normal"?"Normal / line-separated":value[0].toUpperCase()+value.slice(1))+'</option>').join("");
   const fontOptions=defaults.fontFamilyOptions.map(value=>'<option value="'+esc(value)+'" '+(value===cfg.fontFamily?'selected':'')+'>'+esc(value.replace(/-/g," ").replace(/\b\w/g,ch=>ch.toUpperCase()))+'</option>').join("");
   const select=(key,label,options)=>'<label>'+label+'<select data-profile-format="'+key+'" data-profile-id="'+id+'">'+options+'</select></label>';
@@ -63,14 +76,17 @@ function refreshStudioPreviewOptions(){
 }
 function selectedStudioProfiles(){const ids=[...document.querySelectorAll("#destination-profiles input:checked")].map(input=>String(input.value));return profiles.filter(profile=>ids.includes(String(profile.id)));}
 function renderStudioPreview(){
- const root=$("#studio-preview-content");if(!root)return;
+ const root=$("#studio-preview-content");
+ if(!root)return;
  const profileId=$("#studio-preview-profile")?.value,candidateIndex=Number($("#studio-preview-candidate")?.value||0),profile=profiles.find(item=>String(item.id)===String(profileId)),candidate=extracted?.candidates?.[candidateIndex];
- if(!profile||!candidate){root.innerHTML='<div class="studio-preview-empty">Select a destination profile and an extracted passage to preview the final profile-specific layout.</div>';return;}
- const defaults=profileFormatDefaults(profile),state=profileFormatState[String(profile.id)]||defaults,cfg=state.formatterConfig||defaults.formatterConfig;
- const text=formatPassageText(candidate.passageText,state.format||defaults.format,cfg);
+ if(!profile||!candidate){
+  root.innerHTML='<div class="studio-preview-empty">Select a destination profile and an extracted passage to preview the final profile-specific layout.</div>';
+  return;
+ }
+ const state=profileFormatStateFor(profile),cfg=state.formatterConfig,text=formatPassageText(candidate.passageText,state.format,cfg);
  const fontStacks={auto:String(profile.language).toLowerCase()==="hindi"?"Mangal, 'Noto Sans Devanagari', sans-serif":"'IBM Plex Mono', monospace","times-new-roman":"'Times New Roman', Times, serif","ibm-plex-mono":"'IBM Plex Mono', monospace",arial:"Arial, sans-serif","courier-new":"'Courier New', monospace","noto-sans-devanagari":"'Noto Sans Devanagari', Mangal, sans-serif",mangal:"Mangal, 'Noto Sans Devanagari', sans-serif"};
  const font=fontStacks[cfg.fontFamily]||fontStacks.auto,size=Math.min(24,Math.max(10,Number(cfg.fontSize)||16)),line=Math.min(3,Math.max(1,Number(cfg.lineSpacing)||1.9)),width=Math.min(1200,Math.max(480,Number(cfg.containerWidth)||1180)),align=["left","right","center","justify"].includes(cfg.textAlign)?cfg.textAlign:"left",tabs=Math.min(16,Math.max(2,Number(cfg.tabWidth)||8));
- root.innerHTML='<div class="studio-preview-meta"><span>'+esc(profile.name)+'</span><span>'+esc(state.format||defaults.format)+'</span><span>'+size+' px · '+line+' line height</span></div><pre class="studio-preview-text" style="font-family:'+font+';font-size:'+size+'px;line-height:'+line+';max-width:'+width+'px;text-align:'+align+';tab-size:'+tabs+';--passage-paragraph-spacing:'+Number(cfg.paragraphSpacing||16)+'px">'+esc(text)+'</pre>';
+ root.innerHTML='<div class="studio-preview-meta"><span>'+esc(profile.name)+'</span><span>'+esc(state.format)+'</span><span>'+size+' px · '+line+' line height</span></div><pre class="studio-preview-text" style="font-family:'+font+';font-size:'+size+'px;line-height:'+line+';max-width:'+width+'px;text-align:'+align+';tab-size:'+tabs+';--passage-paragraph-spacing:'+Number(cfg.paragraphSpacing||16)+'px">'+esc(text)+'</pre>';
 }
 function renderCandidatePreview(){
  const root=$("#candidate-preview");
@@ -100,9 +116,7 @@ async function restorePassageDraft(){
   });
   if(draft.queue.difficulty)$("#studio-difficulty").value=draft.queue.difficulty;
   if(preparedImportGroups){
-   document.querySelectorAll("#destination-profiles input").forEach(input=>input.disabled=true);
-   $("#clear-profiles").disabled=true;
-   $("#studio-difficulty").disabled=true;
+   lockPreparedImportControls();
    const button=$("#import-passages");
    button.disabled=!selectedStudioProfiles().length;
    button.textContent="Resume saved import →";
@@ -229,11 +243,6 @@ function passageRows(items){return items.map(p=>'<article class="passage-admin-r
 function bindStudio(){
  const fileInput=$("#studio-file"),feedback=$("#studio-feedback"),extractState=$("#extract-state"),importButton=$("#import-passages"),clearProfiles=$("#clear-profiles"),formatRoot=$("#profile-format-cards"),profileSearch=$("#profile-search"),library=$("#passage-library");
  const selected=()=>[...document.querySelectorAll("#destination-profiles input:checked")];
- const lockPreparedControls=()=>{
-  document.querySelectorAll("#destination-profiles input").forEach(input=>input.disabled=true);
-  clearProfiles.disabled=true;
-  $("#studio-difficulty").disabled=true;
- };
  const update=()=>{
   const checks=selected(),languages=new Set(checks.map(input=>String(input.dataset.language||"").toLowerCase()));
   $("#profile-select-count").textContent=checks.length+" profiles selected"+(languages.size>1?" · mixed languages":"");
@@ -273,8 +282,7 @@ function bindStudio(){
   if(!control)return;
   const profileId=String(control.dataset.profileId||""),profile=profiles.find(item=>String(item.id)===profileId);
   if(!profile)return;
-  const defaults=profileFormatDefaults(profile),saved=profileFormatState[profileId]||{};
-  const state={format:saved.format||defaults.format,formatterConfig:{...defaults.formatterConfig,...(saved.formatterConfig||{})}};
+  const state=profileFormatStateFor(profile);
   const key=control.dataset.profileFormat;
   if(key==="format")state.format=control.value;
   else if(["fontSize","lineSpacing","paragraphSpacing","tabWidth","containerWidth"].includes(key))state.formatterConfig[key]=Number(control.value);
@@ -358,8 +366,7 @@ function bindStudio(){
    if(!preparedImportGroups){
     const profileEdits={};
     for(const profile of selectedProfiles){
-     const id=String(profile.id),defaults=profileFormatDefaults(profile),saved=profileFormatState[id]||{};
-     const state={format:saved.format||defaults.format,formatterConfig:{...defaults.formatterConfig,...(saved.formatterConfig||{})}};
+     const id=String(profile.id),state=profileFormatStateFor(profile);
      profileFormatState[id]=state;
      profileEdits[id]=extracted.candidates.map(()=>({format:state.format,formatterConfig:{...state.formatterConfig}}));
     }
@@ -367,7 +374,7 @@ function bindStudio(){
     preparedImportGroups=fanout.groups;
     importBatchId=importBatchId||secureId();
     pendingChunkIndex=0;
-    lockPreparedControls();
+    lockPreparedImportControls();
    }
    const chunks=Math.ceil(extracted.candidates.length/10);
    const saveDraft=()=>savePassageImportDraft(importBatchId,{

@@ -171,3 +171,11 @@ The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cance
 - The prior full CI run #1681 failed because the navigation regression test's negative regex spanned unrelated functions; the application change itself passed syntax parsing. The test scope is corrected in this commit.
 - Full CI and Passage Studio Quality are pending for the consolidated module update.
 - No production deployment has been triggered.
+
+
+## Passage Studio import-state integrity — 2026-12-28
+
+- Locked destination checkboxes, clear-selection, draft difficulty and all per-profile formatting controls as soon as a resumable batch is prepared. This prevents a user from changing visible settings after immutable formatter snapshots and candidate IDs have already been saved.
+- Applied the same lock when restoring a saved batch after reload, so resumed imports cannot diverge from the saved snapshot.
+- Added `profileFormatStateFor(profile)` as the single resolver for per-profile formatting. It merges defaults, restores saved settings, and falls back to currently allowed formats and fonts if a profile configuration has changed since the draft was saved.
+- The dedicated Passage Studio Quality run #1951 and full CI #1686 passed before this follow-up. Verification for this state-integrity correction is pending.
