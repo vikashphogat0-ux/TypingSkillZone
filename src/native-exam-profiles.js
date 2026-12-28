@@ -637,6 +637,13 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
   const passageCompleted = typeof fullPassageCompleted === 'boolean' ? fullPassageCompleted : counts.unattemptedWords === 0;
   let qualified = false;
   let correctKeystrokesPerHour = null;
+  let minimumKeystrokes = null;
+  let keystrokeGateMet = true;
+  let errorAllowancePercentage = null;
+  let ignoredErrors = null;
+  let excessErrors = null;
+  let penaltyWords = null;
+  let rawErrors = null;
   let requiredSpeed = profile.minimumWpm ?? profile.minimumNetWpm ?? null;
 
   if (profile.scoringStrategy === 'ssc_chsl_2026_typing_v1') {
@@ -716,16 +723,20 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     requiredSpeed = profile.minimumNetWpm;
   } else if (['capf_ldce_typing_v1', 'capf_hcm_direct_typing_v1'].includes(profile.scoringStrategy)) {
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
-    const rawErrors = counts.affectedWords;
+    rawErrors = counts.affectedWords;
+    errorAllowancePercentage = Number(profile.errorAllowancePercentage) || 0;
     const grossWords = typedKeystrokes / 5;
-    const allowedErrors = grossWords * profile.errorAllowancePercentage / 100;
-    const excessErrors = Math.max(0, rawErrors - allowedErrors);
-    const penalizedWords = excessErrors * profile.excessErrorPenaltyWords;
-    netWPM = Number((Math.max(0, grossWPM * minutes - penalizedWords) / minutes).toFixed(2));
+    const allowedErrors = grossWords * errorAllowancePercentage / 100;
+    ignoredErrors = Math.min(rawErrors, allowedErrors);
+    excessErrors = Math.max(0, rawErrors - allowedErrors);
+    penaltyWords = excessErrors * profile.excessErrorPenaltyWords;
+    minimumKeystrokes = profile.minimumWpm * 5 * minutes;
+    keystrokeGateMet = typedKeystrokes >= minimumKeystrokes;
+    netWPM = Number((Math.max(0, grossWPM * minutes - penaltyWords) / minutes).toFixed(2));
     errorPercentageValue = Number((rawErrors / Math.max(1, counts.typedWords) * 100).toFixed(2));
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     speedGateMet = netWPM >= profile.minimumWpm;
-    qualified = speedGateMet;
+    qualified = speedGateMet && keystrokeGateMet;
     errorCount = rawErrors;
     requiredSpeed = profile.minimumWpm;
   }
@@ -741,6 +752,13 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     minimumNetWPM: profile.minimumNetWpm ?? null,
     minimumWPM: profile.minimumWpm ?? null,
     minimumKeystrokesPerHour: profile.minimumKeystrokesPerHour ?? null,
+    minimumKeystrokes,
+    keystrokeGateMet,
+    errorAllowancePercentage,
+    ignoredErrors,
+    excessErrors,
+    penaltyWords,
+    rawErrors,
     correctKeystrokesPerHour, typedKeystrokes,
     correctWords: Number(analysis.wordStats?.exactWords) || 0,
     typedWords: counts.typedWords, unattemptedWords: counts.unattemptedWords,
@@ -755,6 +773,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
       ...(profile.minimumWpm == null ? {} : { wpm: { required: profile.minimumWpm, achieved: netWPM, met: speedGateMet } }),
       ...(profile.minimumNetWpm == null ? {} : { netWPM: { required: profile.minimumNetWpm, achieved: netWPM, met: speedGateMet } }),
       ...(profile.minimumKeystrokesPerHour == null ? {} : { correctKeystrokesPerHour: { required: profile.minimumKeystrokesPerHour, achieved: correctKeystrokesPerHour, met: speedGateMet } }),
+      ...(minimumKeystrokes == null ? {} : { keystrokes: { required: minimumKeystrokes, achieved: typedKeystrokes, met: keystrokeGateMet } }),
       ...(profile.minimumAttemptedWords == null ? {} : { attemptedWords: { required: profile.minimumAttemptedWords, achieved: counts.typedWords, met: minimumWordsMet } }),
       ...(profile.maximumErrorPercentage == null && !profile.errorLimitsByCategory ? {} : { errorPercentage: { required: profile.errorLimitsByCategory ? categoryLimit(profile, category) : profile.maximumErrorPercentage, achieved: errorPercentageValue, met: errorGateMet } })
     }
