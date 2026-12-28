@@ -24,7 +24,7 @@ export function bindStudentLogout(){
   button.dataset.bound="true";
   button.addEventListener("click",async()=>{
    button.disabled=true;
-   try{await api("/api/auth/logout",{method:"POST"});}catch{}
+   try{await Promise.race([api("/api/auth/logout",{method:"POST",keepalive:true}),new Promise(resolve=>window.setTimeout(resolve,1200))]);}catch{}
    clearStudentSession();
    location.assign(ROOT+"/login");
   });
