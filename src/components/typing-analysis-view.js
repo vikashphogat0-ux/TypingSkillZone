@@ -137,6 +137,12 @@ function reportSummaryTable(analysis, inputMetrics) {
   const totalMistakes = inputMetrics.totalMistakes ?? inputMetrics.total_mistakes;
   const evaluationMode = inputMetrics.evaluationMode ?? inputMetrics.evaluation_mode;
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
+  const durationStatus = inputMetrics.durationStatus ?? inputMetrics.duration_status;
+  const targetWordsStatus = inputMetrics.targetWordsStatus ?? inputMetrics.target_words_status;
+  const scoringStatus = inputMetrics.scoringStatus ?? inputMetrics.scoring_status;
+  const qualificationStatus = inputMetrics.qualificationStatus ?? inputMetrics.qualification_status;
+  const interTestIntervalMinutes = inputMetrics.interTestIntervalMinutes ?? inputMetrics.inter_test_interval_minutes;
+  const interTestIntervalStatus = inputMetrics.interTestIntervalStatus ?? inputMetrics.inter_test_interval_status;
   const categoryUsed = inputMetrics.categoryUsed ?? inputMetrics.category_used;
   const categoryRequired = inputMetrics.categoryRequired ?? inputMetrics.category_required;
   const maximumErrorPercentage = inputMetrics.maximumErrorPercentage ?? inputMetrics.maximum_error_percentage;
@@ -189,6 +195,11 @@ function reportSummaryTable(analysis, inputMetrics) {
     ...(typeof wpmGateMet === 'boolean' ? [['WPM requirement', wpmGateMet ? 'Met' : 'Not met']] : []),
     ...(typeof kdpHGateMet === 'boolean' ? [['Keystrokes/hour requirement', kdpHGateMet ? 'Met' : 'Not met']] : []),
     ...(evaluationMode ? [['Scoring method', String(evaluationMode)]] : []),
+    ...(durationStatus ? [['Duration rule', String(durationStatus)]] : []),
+    ...(targetWordsStatus ? [['Passage target rule', String(targetWordsStatus)]] : []),
+    ...(scoringStatus ? [['Scoring status', String(scoringStatus)]] : []),
+    ...(qualificationStatus ? [['Qualification status', String(qualificationStatus)]] : []),
+    ...(interTestIntervalMinutes ? [['Inter-test interval', String(interTestIntervalMinutes) + ' minutes' + (interTestIntervalStatus ? ' · ' + String(interTestIntervalStatus) : '')]] : []),
     ...(fullMistakes == null ? [] : [['Full mistakes', formatCount(fullMistakes)]]),
     ...(halfMistakes == null ? [] : [['Half mistakes', formatCount(halfMistakes)]]),
     ...(totalMistakes == null ? [] : [['Weighted mistakes', Number(totalMistakes).toFixed(2)]]),
