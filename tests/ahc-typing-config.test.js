@@ -99,7 +99,7 @@ test('AHC evaluator defaults to the selected profile duration, including 20-minu
   assert.equal(score.qualified, true);
 });
 
-test('AHC excludes the untouched trailing passage tail from omitted-word deductions', () => {
+test('AHC counts the untouched trailing passage tail as omitted-word deductions', () => {
   const profile = getAhcTypingProfile('AHC_JA_PA_EN');
   const rows = Array.from({ length: 150 }, () => ({ status: 'correct', spacingError: false }));
   const score = evaluateAhcTyping({
@@ -110,12 +110,12 @@ test('AHC excludes the untouched trailing passage tail from omitted-word deducti
     durationSeconds: 600,
     profile
   });
-  assert.equal(score.omittedWords, 0);
-  assert.equal(score.errorCount, 0);
-  assert.equal(score.fullMistakes,0);
+  assert.equal(score.omittedWords, 150);
+  assert.equal(score.errorCount, 150);
+  assert.equal(score.fullMistakes,150);
   assert.equal(score.halfMistakes,0);
-  assert.equal(score.totalDeduction, 0);
-  assert.equal(score.marksObtained, 25);
+  assert.equal(score.totalDeduction, 12.5);
+  assert.equal(score.marksObtained, 12.5);
   assert.equal(score.netWPM, 15);
   assert.equal(score.speedGateMet, false);
   assert.equal(score.marksGateMet, true);
