@@ -102,6 +102,7 @@ export function applyAiimsCreQualification(result, examOrCode) {
       netKeystrokesPerHour: 0,
       accuracy: 0,
       errorCount: 0,
+      errorPercentage: null,
       fullMistakes: 0,
       halfMistakes: 0,
       totalMistakes: 0,
