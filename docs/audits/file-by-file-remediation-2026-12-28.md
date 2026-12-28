@@ -325,5 +325,21 @@ The audited code and regression checks are ready for promotion. Deployment is no
 - Passage Studio Quality run #2024 passed on the same commit.
 - Production D1 remains verified read-only through migration 0041 with exactly 41 unique active profiles across the seven approved families; existing user, student, passage, practice-session and result records remain preserved.
 - No production D1 write, reset, drop, truncate or restore was performed.
-- The fully verified predecessor is `c25558e5d14d237cd861e42413e238c6484a8e8a`. This release-marker commit requests production promotion with `[deploy]` and `[ci-release]`; the controlled workflow must rerun CI on the exact marker commit, repeat the release checks, deploy only the Worker without changing D1, then verify live D1 health, all 41 profile counts, frontend routes and private-asset blocking before declaring deployment complete.
+- The release-marker commit `47850aae5601afdfca6fe87d2a27922214b60cda` passed CI and was deployed successfully to production. The completed deployment and live verification are recorded below.
+
+## Production deployment and live verification — 2026-12-28
+
+- **Production release workflow:** run #372 — successful.
+- **Deployed main commit:** `47850aae5601afdfca6fe87d2a27922214b60cda`.
+- **Cloudflare Worker:** `typing-skill-zone-v2`.
+- **Deployed Worker version:** `1ef06111-c086-49e0-842b-e0a2e20243f9`.
+- **Live domain:** https://typingskillzone.in.
+- **Post-deploy health:** passed; API confirmed a healthy Cloudflare D1-backed Worker.
+- **Profile catalogue:** passed; exactly 41 active profiles, with family counts AIIMS CRE 3, AHC 6, CAPF 14, Delhi Police 2, SSC 5, RRB NTPC 4 and UP Police 7.
+- **Frontend routing:** passed; all 25 production frontend routes returned the rebuilt application shell.
+- **Repository security:** passed; all 10 tested internal source/configuration/documentation paths returned HTTP 404.
+- **Production database protection:** deployment changed the Worker only. Production D1 was not reset, dropped, truncated, restored or replaced; the separately verified migration ledger remains through 0041 and existing user, student, passage, session and result data remain preserved.
+- **Release gates:** CI run #1760 and Passage Studio Quality run #2025 passed on the exact deployed commit before production promotion. The production workflow repeated the local migration, asset-security, passage-import, catalogue, website-audit, complete regression and browser checks before deployment.
+
+**Deployment status: complete.** The release is live and the automated production verification passed.
 
