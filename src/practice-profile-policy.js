@@ -80,23 +80,28 @@ export function getEvaluationPresentation(exam = {}) {
     ];
   }
   if (upPolice) {
-    return [
+    const rows = [
       ['Profile family', 'UP Police'],
       ['Profile', upPolice.posts.join(' / ') + ' — ' + upPolice.language],
-      ['Duration', '15 minutes'],
-      ['Target passage', 'Approximately ' + upPolice.targetWords.toLocaleString('en-IN') + ' words; not a hard disqualification gate.'],
+      ['Duration', upPolice.durationStatus || ((upPolice.durationSeconds / 60) + ' minutes')],
+      ['Target passage', upPolice.targetWords == null ? upPolice.targetWordsStatus : ('Approximately ' + upPolice.targetWords.toLocaleString('en-IN') + ' words.')],
       ['Minimum speed', upPolice.minimumWpm + ' WPM'],
-      ['Accuracy gate', upPolice.accuracyThreshold + '% minimum'],
-      ['Keyboard options', upPolice.keyboardOptions.join(' / ')],
+      ['Accuracy gate', upPolice.accuracyStatus || (upPolice.accuracyThreshold + '% minimum')],
+      ['Keyboard options', upPolice.keyboardOptions.join(' / ') || 'Not specified; simulator default'],
       ['Interface', 'No word highlighting, no error highlighting, no automatic scrolling'],
       ['Input mode', upPolice.inputModeStatus],
-      ['Backspace', upPolice.backspaceStatus || 'Backspace follows the configured simulator default.'],
-      ['Retyping', upPolice.retypeAllowed ? 'Allowed' : 'Not specified; disabled by simulator default.'],
-      ['Editing controls', upPolice.editingControlsStatus || 'Unspecified controls use simulator defaults.'],
-      ['Scoring', 'Correct words ÷ total passage words × 100; speed is based on correct words per minute.'],
-      ['Additional assessment', upPolice.separateAssessment ? 'Separate ' + upPolice.separateAssessment.type + ' at ' + upPolice.separateAssessment.minimumWpm + ' WPM; not included in typing score.' : 'No additional typing component in this profile.'],
-      ['Source status', upPolice.sourceStatus]
+      ['Backspace', upPolice.backspaceStatus],
+      ['Retyping', upPolice.retypeStatus || (upPolice.retypeAllowed ? 'Allowed' : 'Not specified; disabled by simulator default.')],
+      ['Editing controls', upPolice.editingControlsStatus],
+      ['Scoring', upPolice.scoringStatus || 'See the configured scoring strategy.'],
+      ['Qualification', upPolice.qualificationStatus || (upPolice.practiceOnly ? 'Practice only' : 'Qualifying')],
+      ['Additional assessment', upPolice.separateAssessment ? 'Separate ' + upPolice.separateAssessment.type + ' at ' + upPolice.separateAssessment.minimumWpm + ' WPM; ' + (upPolice.separateAssessment.sequence || 'separate from typing') + '; not included in typing score.' : 'No additional typing component in this profile.']
     ];
+    if (upPolice.interTestIntervalMinutes) rows.push(['Inter-test interval', upPolice.interTestIntervalMinutes + ' minutes · ' + (upPolice.interTestIntervalStatus || 'configured interval')]);
+    if (upPolice.finalSelectionBasis) rows.push(['Final selection', upPolice.finalSelectionBasis]);
+    rows.push(['Source status', upPolice.sourceStatus]);
+    if (upPolice.sourceUrl) rows.push(['Official notice', upPolice.sourceUrl]);
+    return rows;
   }
   if (native) {
     const rows = [
