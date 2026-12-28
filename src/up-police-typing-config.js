@@ -241,9 +241,12 @@ export function evaluateUpPoliceTyping({ analysis, durationSeconds, profile }) {
 
   if (scoringStrategy === 'up_police_full_half_v1') {
     partialWordFullErrors = Math.max(0, Number(analysis.wordStats?.spellingErrors) || 0);
+    const combinedCasePunctuationErrors = Array.isArray(analysis.rows)
+      ? analysis.rows.filter(row => row.errorType === 'case-and-punctuation').length
+      : 0;
     const unattemptedWords = Math.max(0, Number(analysis.wordStats?.unattemptedWords) || 0);
     fullMistakes = Math.max(0, Number(analysis.summary?.fullMistakes) || 0) + partialWordFullErrors + unattemptedWords;
-    halfMistakes = Math.max(0, (Number(analysis.summary?.halfMistakes) || 0) - partialWordFullErrors);
+    halfMistakes = Math.max(0, (Number(analysis.summary?.halfMistakes) || 0) - partialWordFullErrors) + combinedCasePunctuationErrors;
     const totalMistakes = fullMistakes + halfMistakes / 2;
     correctWords = Math.max(0, referenceWords - totalMistakes);
   }
@@ -269,6 +272,7 @@ export function evaluateUpPoliceTyping({ analysis, durationSeconds, profile }) {
     halfMistakes,
     totalMistakes: Number(totalMistakes.toFixed(2)),
     partialWordFullErrors,
+    combinedCasePunctuationErrors: scoringStrategy === 'up_police_full_half_v1' ? (Array.isArray(analysis.rows) ? analysis.rows.filter(row => row.errorType === 'case-and-punctuation').length : 0) : 0,
     extraWords,
     omittedWords,
     correctWords: Number(correctWords.toFixed(2)),
