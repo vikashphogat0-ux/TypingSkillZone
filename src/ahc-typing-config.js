@@ -32,6 +32,7 @@ export const AHC_TYPING_PROFILES = Object.freeze({
   AHC_RO_ARO_EN: Object.freeze({
     group: 'AHC High Court Cadre', posts: ['Review Officer', 'Assistant Review Officer'], language: 'English',
     durationSeconds: 1200, targetWords: 500, minimumNetWpm: 25, maximumMarks: 50, minimumMarks: 25,
+    allowEarlySubmission: true,
     keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
     backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, languageChoiceLocked: true, editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied AHC profile; disabled as simulator defaults.', inputMode: 'screen-to-screen', shorthandComponent: null
@@ -113,7 +114,7 @@ export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) 
     (row.status === 'correct' && Boolean(row.spacingError))
   ).length;
   const extraWords = rows.filter(row => row.status === 'extra').length;
-  const errorCount = wrongWords + omittedWords;
+  const errorCount = wrongWords + omittedWords + extraWords;
   const referenceWords = Math.max(1, Number(analysis.wordStats?.referenceWords) || profile.targetWords);
   const typedWords = Number(analysis.wordStats?.typedWords) || 0;
   const correctWords = rows.filter(row => row.status === 'correct' && !row.spacingError).length;
@@ -134,6 +135,8 @@ export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) 
     minimumMarks: profile.minimumMarks, minimumNetWPM: profile.minimumNetWpm,
     marksPerWordNumerator: profile.maximumMarks,
     marksPerWordDenominator: marksDenominator,
+    deductionPerError: Number((profile.maximumMarks / marksDenominator).toFixed(4)),
+    totalDeduction: Number(deduction.toFixed(2)),
     elapsed: duration, qualified: speedGateMet && marksGateMet,
     practiceOnly: profile.shorthandComponent?.status === 'pending',
     qualificationStatus: profile.shorthandComponent?.status === 'pending'
