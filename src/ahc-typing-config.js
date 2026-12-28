@@ -145,7 +145,7 @@ export function evaluateAhcTyping({ analysis, durationSeconds, profile }) {
   const speedGateMet = netWPM >= profile.minimumNetWpm;
   const marksGateMet = marksObtained >= profile.minimumMarks;
   return {
-    grossWPM, netWPM, accuracy, errorCount, wrongWords, omittedWords, extraWords, ignoredExtraWords, scoredExtraWords,
+    grossWPM, netWPM, accuracy, errorCount, fullMistakes: errorCount, halfMistakes: 0, totalMistakes: errorCount, wrongWords, omittedWords, extraWords, ignoredExtraWords, scoredExtraWords,
     correctWords, typedWords, marksObtained: marksDisplay,
     scoringStrategy: 'ahc_word_deduction_v1',
     marksObtainedExact: marksObtained, maximumMarks: profile.maximumMarks,
