@@ -48,7 +48,7 @@ async function init(){
     : 'Historical · unverified';
  outcomeElement.classList.toggle('result-outcome-qualified',outcomeStatus==='qualified');
  outcomeElement.classList.toggle('result-outcome-failed',outcomeStatus==='not-qualified');
- outcomeElement.classList.toggle('result-outcome-unverified',outcomeStatus==='unverified'||outcomeStatus==='practice-only');
+ outcomeElement.classList.toggle('result-outcome-unverified',outcomeStatus==='unverified'||outcomeStatus==='practice-only'||outcomeStatus==='insufficient-attempt');
 
  const passagesLink=$('#result-detail-passages');
  if(result.examination_code&&result.passage_id){passagesLink.href='/passages?examCode='+encodeURIComponent(result.examination_code)+'&passageId='+encodeURIComponent(result.passage_id)+'#passage-'+encodeURIComponent(result.passage_id);passagesLink.hidden=false;}
@@ -61,6 +61,11 @@ async function init(){
  }
  const root=$('#result-detail-analysis');
  root.replaceChildren();
+ if(outcomeStatus==='insufficient-attempt'){
+  showNotice('Insufficient Attempt — the minimum gross input was not reached. Under the AIIMS CRE rule, mistakes are not checked below this threshold, so no error-based score or word-by-word error report is available.','info');
+  return;
+ }
+
  if(!data.analysis||data.typedText===null||data.typedText===undefined||data.referenceText===null||data.referenceText===undefined){
   const missing=[];
   if(data.typedText===null||data.typedText===undefined)missing.push('typed transcript');
