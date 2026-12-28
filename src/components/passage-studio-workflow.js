@@ -23,7 +23,7 @@ function parseObject(value, label) {
   return structuredClone(value);
 }
 
-function profileFormatter(profile) {
+export function resolveProfilePassageFormatter(profile) {
   const root = parseObject(profile.profile_configuration ?? profile.profileConfiguration, 'Profile configuration');
   const resolved = parseObject(profile.resolved_configuration ?? profile.resolvedConfiguration, 'Resolved profile configuration');
   const native = parseObject(resolved.native_exam_config, 'Native profile configuration');
@@ -44,7 +44,7 @@ function profileFormatter(profile) {
   const formatterConfig = parseObject(nested.formatterConfig ?? nested.config ?? {}, 'Formatter settings');
   const resolvedFont = nested.fontFamily ?? profileRules.defaultFontFamily ?? (String(profile.language || '').toLowerCase() === 'hindi' ? 'mangal' : null);
   if (resolvedFont != null && formatterConfig.fontFamily == null) formatterConfig.fontFamily = resolvedFont;
-  return { format, formatterConfig, allowedFormats: allowed };
+  return { format, formatterConfig, allowedFormats: allowed, fontFamilyOptions: Array.isArray(profileRules.fontFamilyOptions) ? profileRules.fontFamilyOptions.map(value => String(value)) : [] };
 }
 
 function isActive(profile) {
@@ -73,7 +73,7 @@ export function fanOutPassageCandidates(candidates, profiles, selectedProfileIds
     const profile = byId.get(id);
     if (!isActive(profile)) throw new Error('A selected destination profile is missing or inactive.');
     if (!String(profile.language || '').trim()) throw new Error('Every selected profile must have a configured language.');
-    return { profile, presentation: profileFormatter(profile) };
+    return { profile, presentation: resolveProfilePassageFormatter(profile) };
   });
   const languages = new Set(destinations.map(({ profile }) => String(profile.language).trim().toLowerCase()));
   if (languages.size !== 1) throw new Error('Select profiles in one language per upload. English passages cannot be distributed to Hindi profiles without translation.');
