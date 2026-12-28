@@ -31,6 +31,9 @@ test('AHC result reports display the actual per-word marks deduction and do not 
   assert.match(renderer, /ahc_word_deduction_v1/);
   assert.match(renderer, /Deduction per error/);
   assert.match(renderer, /Total deduction/);
+  assert.match(renderer, /Minimum qualifying marks/);
+  assert.match(renderer, /Marks requirement/);
+  assert.match(renderer, /Speed requirement/);
   assert.match(renderer, /counted as omitted-word deductions/);
   assert.match(renderer, /Extra words/);
   assert.match(engine, /deductionPerError:result\.deductionPerError/);
