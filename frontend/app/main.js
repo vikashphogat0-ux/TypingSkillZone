@@ -4,6 +4,7 @@ import {renderDashboard,renderPassages} from "./student.js";
 import {renderTest} from "./test.js";
 import {renderResults,renderResultDetail,renderAnalytics} from "./results.js";
 import {renderProfile} from "./profile.js";
+import {renderAdmin} from "./admin.js";
 import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js";
 import {renderResults,renderAnalytics,renderProfile} from "./portal.js";
 import {renderAdmin} from "./admin.js";
@@ -89,6 +90,7 @@ async function render(){
  if(resultMatch){await renderResults(Number(resultMatch[1]));return;}
  if(route==="/analytics"){await renderAnalytics();return;}
  if(route==="/profile"){await renderProfile();return;}
+ if(route==="/admin"||route.startsWith("/admin/")){await renderAdmin(route);return;}
  if(route==="/admin"||route.startsWith("/admin/")){await renderAdmin(route);return;}
  if(route==="/practice"){location.replace(ROOT+"/exams");return;}
  if(route==="/results"){await renderResults();return;}
