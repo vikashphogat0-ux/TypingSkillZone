@@ -138,10 +138,12 @@ function reportSummaryTable(analysis, inputMetrics) {
   const isAhcScoring = scoringStrategy === 'ahc_word_deduction_v1';
   const errors = inputMetrics.errors ?? inputMetrics.total_errors ?? summary.wordErrorCount;
   const duration = inputMetrics.durationSeconds ?? inputMetrics.elapsed ?? inputMetrics.time_taken;
-  const outcome = inputMetrics.practiceOnly === true || inputMetrics.practice_only === true
-    ? 'Practice Only'
-    : inputMetrics.qualification ||
-      (typeof inputMetrics.qualified === 'boolean' ? (inputMetrics.qualified ? 'Qualified' : 'Not Qualified') : '—');
+  const outcome = inputMetrics.attemptStatus === 'insufficient-attempt' || inputMetrics.qualificationStatus === 'Insufficient Attempt'
+    ? 'Insufficient Attempt'
+    : inputMetrics.practiceOnly === true || inputMetrics.practice_only === true
+      ? 'Practice Only'
+      : inputMetrics.qualification ||
+        (typeof inputMetrics.qualified === 'boolean' ? (inputMetrics.qualified ? 'Qualified' : 'Not Qualified') : '—');
   const rows = [
     ['Test language', inputMetrics.language || inputMetrics.passageLanguage || '—'],
     ['Total type keystrokes', keystrokes === '' ? '—' : formatCount(keystrokes)],
