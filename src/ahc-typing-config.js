@@ -104,9 +104,9 @@ export function validateAhcTypingPassage(examOrCode, content, format, formatterC
   return null;
 }
 
-export function evaluateAhcTyping({ analysis, durationSeconds = 600, profile }) {
+export function evaluateAhcTyping({ analysis, durationSeconds, profile }) {
   if (!profile || !analysis) throw new TypeError('AHC scoring requires a profile and typing analysis.');
-  const duration = Number(durationSeconds);
+  const duration = Number(durationSeconds ?? profile?.durationSeconds);
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('AHC timed practice requires a positive duration.');
   const rows = Array.isArray(analysis.rows) ? analysis.rows : [];
   const omittedWords = rows.filter(row => row.status === 'missing').length +
