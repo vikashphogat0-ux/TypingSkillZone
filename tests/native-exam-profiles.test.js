@@ -81,7 +81,7 @@ test('all active SSC profiles disable unspecified Delete and arrow navigation by
   }
 });
 
-test('native SSC error percentages exclude an untouched trailing passage tail', () => {
+test('SSC typing error percentages count an untouched trailing passage tail as omitted words', () => {
   const chsl=getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
   const deo=getNativeExamProfile('SSC_CHSL_2026_DEO_EN');
   for (const profile of [chsl,deo]) {
@@ -89,8 +89,18 @@ test('native SSC error percentages exclude an untouched trailing passage tail', 
       analysis:analysis({referenceWords:100,typedWords:50,fullMistakes:0,halfMistakes:0,wordErrorCount:0,unattemptedWords:50,correctCharacters:250}),
       typedText:'x'.repeat(250),durationSeconds:profile.durationSeconds,profile
     });
-    assert.equal(score.errorPercentage,0,profile.code+' must not convert an untouched tail into typing errors');
+    assert.equal(score.errorPercentage,50,profile.code+' must count untyped passage words as full omissions under SSC typing guidance');
+    assert.equal(score.fullMistakes,50,profile.code);
+    assert.equal(score.errorCount,50,profile.code);
   }
+  assert.equal(evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:100,typedWords:50,fullMistakes:0,halfMistakes:0,wordErrorCount:0,unattemptedWords:50,correctCharacters:250}),
+    typedText:'x'.repeat(250),durationSeconds:600,profile:chsl
+  }).errorGateMet,false);
+  assert.equal(evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:100,typedWords:50,fullMistakes:0,halfMistakes:0,wordErrorCount:0,unattemptedWords:50,correctCharacters:250}),
+    typedText:'x'.repeat(250),durationSeconds:900,profile:deo
+  }).errorGateMet,true);
 });
 
 test('SSC CHSL 2026 uses the supplied CHSL error formula but remains practice-labelled pending cycle confirmation', () => {
@@ -219,6 +229,7 @@ test('RRB qualification accepts a partial retype only after the first full passa
   });
   assert.equal(partialRetype.fullPassageCompleted,true);
   assert.equal(partialRetype.minimumWordsMet,true);
+  assert.equal(partialRetype.errorPercentage,0,'unfinished second-pass tail is not a new omission after the first full pass');
   assert.equal(partialRetype.speedGateMet,true);
   assert.equal(partialRetype.qualified,true);
 
