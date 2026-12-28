@@ -11,6 +11,11 @@ test('retired dashboard and duplicate admin aliases redirect to the canonical re
     ['/dashboard/results', '/results'],
     ['/dashboard/analytics', '/analytics'],
     ['/dashboard/profile', '/profile'],
+    ['/dashboard/subscription', '/dashboard'],
+    ['/library', '/passages'],
+    ['/mock-exams', '/exams'],
+    ['/subscription', '/dashboard'],
+    ['/pricing', '/register'],
     ['/admin/exams', '/admin/profiles'],
     ['/admin/exam-profiles', '/admin/profiles'],
     ['/admin/audit-logs', '/admin/audit']
