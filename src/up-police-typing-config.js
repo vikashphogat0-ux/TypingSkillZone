@@ -92,7 +92,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
     targetWords: null,
     keyboardPolicy: 'English QWERTY; simulator default',
     separateAssessment: { type: 'Hindi shorthand', minimumWpm: 80, includedInTypingScore: false, sequence: 'after typing test' },
-    finalSelectionBasis: 'Written examination marks determine final selection; typing and shorthand are qualifying.'
+    finalSelectionBasis: 'Written examination marks determine final selection; typing and shorthand are qualifying.',
     sourceStatus: 'UPPRPB 2026 SI/ASI notice confirms the post-specific typing speed and 85% accuracy; detailed duration, passage length, error classification and editing controls are to be prescribed separately by the Board.',
     sourceUrl: UP_SI_ASI_2026_SOURCE,
     durationStatus: 'Provisional 15-minute simulator timer; the 2026 notice does not specify duration.',
@@ -114,7 +114,7 @@ export const UP_POLICE_TYPING_PROFILES = Object.freeze({
     defaultKeyboard: 'Unicode Inscript',
     keyboardPolicy: 'Unicode Inscript keyboard; use Unicode Hindi text',
     separateAssessment: { type: 'Hindi shorthand', minimumWpm: 80, includedInTypingScore: false, sequence: 'after typing test' },
-    finalSelectionBasis: 'Written examination marks determine final selection; typing and shorthand are qualifying.'
+    finalSelectionBasis: 'Written examination marks determine final selection; typing and shorthand are qualifying.',
     sourceStatus: 'UPPRPB 2026 SI/ASI notice confirms the post-specific typing speed and 85% accuracy; detailed duration, passage length, error classification and editing controls are to be prescribed separately by the Board.',
     sourceUrl: UP_SI_ASI_2026_SOURCE,
     durationStatus: 'Provisional 15-minute simulator timer; the 2026 notice does not specify duration.',
