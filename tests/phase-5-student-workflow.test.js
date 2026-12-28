@@ -161,3 +161,12 @@ test('dashboard recent activity report links resolve to the authenticated result
   assert.match(dashboard, /report\.href = '\/results\/' \+ encodeURIComponent\(result\.id\)/);
   assert.match(api, /app\.get\('\/results\/:resultId'/);
 });
+
+
+test('dashboard labels fallback metrics when all-time summary is unavailable and recent history is truncated', async () => {
+  const dashboard = await read('src/components/dashboard.js');
+  assert.match(dashboard, /const summaryScopeLabel = !summaryAvailable && dashboardHistoryTruncated \? ' · latest 250' : ''/);
+  assert.match(dashboard, /'Verified tests' \+ \(stats\.scopeLabel \|\| ''\)/);
+  assert.match(dashboard, /'Average net speed' \+ \(stats\.scopeLabel \|\| ''\)/);
+  assert.match(dashboard, /Performance cards and charts are based on the latest 250 saved results, not complete all-time totals/);
+});

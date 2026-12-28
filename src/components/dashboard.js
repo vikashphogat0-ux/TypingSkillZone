@@ -114,13 +114,15 @@
       };
 
       updateAccount(user);
+      const summaryScopeLabel = !summaryAvailable && dashboardHistoryTruncated ? ' · latest 250' : '';
       renderStats({
         totalTests: number(summary.totalTests),
         time: formatTime(summary.practiceSeconds),
         averageSpeed: summary.averageNetWpm,
         bestSpeed: summary.bestNetWpm,
         averageAccuracy: summary.averageAccuracy,
-        profileCount: profiles.length
+        profileCount: profiles.length,
+        scopeLabel: summaryScopeLabel
       });
       renderProfiles(profiles, verifiedResults, examById, !profilesAvailable);
       renderActivity(recentResults, examByCode);
@@ -134,7 +136,10 @@
       if (!summaryAvailable) unavailable.push('all-time performance totals');
       if (examState.status === 'rejected') unavailable.push('the examination catalogue');
       if (unavailable.length) {
-        showNotice('Some dashboard data could not be loaded: ' + unavailable.join(', ') + '. Available account and practice data are still shown.', 'warning');
+        const partialHistoryNote = !summaryAvailable && dashboardHistoryTruncated
+          ? ' Performance cards and charts are based on the latest 250 saved results, not complete all-time totals.'
+          : '';
+        showNotice('Some dashboard data could not be loaded: ' + unavailable.join(', ') + '. Available account and practice data are still shown.' + partialHistoryNote, 'warning');
       } else if (dashboardHistoryTruncated) {
         showNotice('All-time totals are complete. Charts and recent activity use your latest 250 saved results; open Results to browse the full history.', 'info');
       } else if (!profiles.length && !recentResults.length) {
@@ -181,11 +186,11 @@
       ? '—'
       : (suffix === '%' ? Number(value).toFixed(1) + suffix : Math.round(Number(value)) + suffix);
     const entries = [
-      ['Verified tests', number(stats.totalTests), 'clipboard'],
-      ['Practice time', stats.time, 'clock'],
-      ['Average net speed', metric(stats.averageSpeed, ' WPM'), 'speed'],
-      ['Best net speed', metric(stats.bestSpeed, ' WPM'), 'trophy'],
-      ['Average accuracy', metric(stats.averageAccuracy, '%'), 'target'],
+      ['Verified tests' + (stats.scopeLabel || ''), number(stats.totalTests), 'clipboard'],
+      ['Practice time' + (stats.scopeLabel || ''), stats.time, 'clock'],
+      ['Average net speed' + (stats.scopeLabel || ''), metric(stats.averageSpeed, ' WPM'), 'speed'],
+      ['Best net speed' + (stats.scopeLabel || ''), metric(stats.bestSpeed, ' WPM'), 'trophy'],
+      ['Average accuracy' + (stats.scopeLabel || ''), metric(stats.averageAccuracy, '%'), 'target'],
       ['Exam profiles', stats.profileCount, 'profile']
     ];
     const icons = {
