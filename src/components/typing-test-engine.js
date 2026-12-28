@@ -668,6 +668,8 @@ function renderFinishedResult(result,analysis,scoringReference,scoringTranscript
   marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,categoryUsed:result.categoryUsed??null,categoryRequired:result.categoryRequired===true,categoryStatus:result.categoryStatus??null,maximumErrorPercentage:result.maximumErrorPercentage??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,extraWords:result.extraWords??null,ignoredExtraWords:result.ignoredExtraWords??null,scoredExtraWords:result.scoredExtraWords??null,
   deductionPerError:result.deductionPerError??null,totalDeduction:result.totalDeduction??null,scoringStrategy:result.scoringStrategy??null,
   speedGateMet:result.speedGateMet??null,marksGateMet:result.marksGateMet??null,
+  minimumKeystrokes:result.minimumKeystrokes??null,minimumWPM:result.minimumWPM??null,keystrokeGateMet:result.keystrokeGateMet??null,
+  errorAllowancePercentage:result.errorAllowancePercentage??null,ignoredErrors:result.ignoredErrors??null,excessErrors:result.excessErrors??null,penaltyWords:result.penaltyWords??null,rawErrors:result.rawErrors??null,
   durationSeconds:result.elapsed,qualified:result.qualified,
   minimumNetWPM:result.minimumNetWPM??null,
   language:passage?.language||testConfig.language||'—'
