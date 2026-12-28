@@ -141,7 +141,7 @@ function reportSummaryTable(analysis, inputMetrics) {
   const categoryRequired = inputMetrics.categoryRequired ?? inputMetrics.category_required;
   const maximumErrorPercentage = inputMetrics.maximumErrorPercentage ?? inputMetrics.maximum_error_percentage;
   const isAhcScoring = scoringStrategy === 'ahc_word_deduction_v1';
-  const errors = errorCheckingPerformed ? (inputMetrics.errors ?? inputMetrics.total_errors ?? summary.wordErrorCount) : null;
+  const errors = errorCheckingPerformed ? (inputMetrics.errors ?? inputMetrics.total_errors ?? (scoringStrategy === 'aiims_cre_typing_v1' ? (inputMetrics.totalMistakes ?? inputMetrics.total_mistakes ?? summary.totalMistakes) : summary.wordErrorCount)) : null;
   const duration = inputMetrics.durationSeconds ?? inputMetrics.elapsed ?? inputMetrics.time_taken;
   const outcome = inputMetrics.attemptStatus === 'insufficient-attempt' || inputMetrics.qualificationStatus === 'Insufficient Attempt'
     ? 'Insufficient Attempt'
