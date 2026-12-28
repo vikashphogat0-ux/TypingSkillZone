@@ -2904,7 +2904,27 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     return { result, analysis: null, score: null, metrics: null };
   }
   if (typedText === null || typedText === undefined) {
-    const result = { ...record, historical_integrity: 'verified', reconstruction_available: false, typed_text_available: false };
+    let savedInputMetrics = {};
+    try {
+      savedInputMetrics = record.input_metrics && typeof record.input_metrics === 'string'
+        ? JSON.parse(record.input_metrics)
+        : (record.input_metrics && typeof record.input_metrics === 'object' ? record.input_metrics : {});
+    } catch { savedInputMetrics = {}; }
+    const nativeProfile = getNativeExamProfile(record);
+    const hcmProfile = getDelhiPoliceHcmProfile(record);
+    const retypePasses = (nativeProfile?.retypeAllowed === true || hcmProfile?.retypeAllowed === true)
+      ? Math.min(10, Math.max(0, Number(savedInputMetrics.retypePasses) || 0))
+      : 0;
+    const retypeUnverified = retypePasses > 0;
+    const result = {
+      ...record,
+      historical_integrity: retypeUnverified ? 'retype_unverified' : 'verified',
+      historical_integrity_reason: retypeUnverified
+        ? 'The saved retype attempt has no transcript available to verify its pass boundaries.'
+        : record.historical_integrity_reason ?? null,
+      reconstruction_available: false,
+      typed_text_available: false
+    };
     delete result.typed_text;
     delete result.reference_text;
     delete result.input_metrics;
