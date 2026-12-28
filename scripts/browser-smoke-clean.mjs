@@ -68,6 +68,7 @@ try {
       localStorage.setItem("tsz_admin_auth_token", "browser-smoke-admin-token");
       localStorage.setItem("tsz_auth_token", "browser-smoke-student-token");
     });
+    let timerStartRequests = 0;
     await page.route("**/api/**", async route => {
       const request = route.request();
       const pathname = new URL(request.url()).pathname;
@@ -88,6 +89,7 @@ try {
       else if (pathname === "/api/practice/passages" && request.method === "GET") data = { success: true, passages: [passage], availability: { publishedPassages: 1 } };
       else if (pathname.startsWith("/api/practice/passages/")) data = { success: true, passage };
       else if (pathname === "/api/practice/sessions" && request.method === "POST") data = { success: true, session: { id: 123 } };
+      else if (pathname === "/api/practice/sessions/123/start" && request.method === "POST") { timerStartRequests++; data = { success: true, startedAt: "2026-12-28T00:00:00Z" }; }
       else if (pathname === "/api/results/1/analysis") data = {
         success: true,
         result: { id: 1, exam_name: aiims.name, examination_code: aiims.code, passage_number: 1, gross_wpm: 40, net_wpm: 36, accuracy: 94, total_errors: 3, qualification: "Qualified" },
@@ -134,7 +136,7 @@ try {
           startVisible: Boolean(document.querySelector("#test-start") && !document.querySelector("#test-start").hidden),
           liveStats: document.querySelectorAll(".test-live-stat,.live-wpm,.live-errors").length
         }));
-        if (!state.inputReady || state.startVisible || state.liveStats) failures.push("timed test did not auto-open cleanly: " + JSON.stringify(state));
+        if (!state.inputReady || state.startVisible || state.liveStats || timerStartRequests !== 1) failures.push("timed test did not auto-open with an active server timer: " + JSON.stringify({ ...state, timerStartRequests }));
       }
       if (target === "/admin/passages") {
         const text = await page.locator("body").innerText();
