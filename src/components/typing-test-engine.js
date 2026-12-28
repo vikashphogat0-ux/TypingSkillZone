@@ -5,7 +5,7 @@ import { getAhcTypingProfile, evaluateAhcTyping } from '../ahc-typing-config.js?
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from '../delhi-police-hcm-config.js?v=delhi-hcm-20261212-v1';
 import { getUpPoliceTypingProfile, evaluateUpPoliceTyping } from '../up-police-typing-config.js';
 import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping } from '../delhi-police-awotpo-config.js?v=delhi-awotpo-20251224-v1';
-import { getNativeExamProfile, evaluateNativeExamTyping } from '../native-exam-profiles.js?v=native-ready-20261219-v1';
+import { getNativeExamProfile, evaluateNativeExamTyping } from '../native-exam-profiles.js?v=native-ready-20261228-retype-r1';
 import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-ahc-deductions-r1';
 import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r5';
 (() => {
@@ -475,7 +475,7 @@ function calculateResults(){
  }
  if(testConfig.nativeExam){
   const analysis=analyzeTyping(scoringReference,scoringTranscript);
-  return evaluateNativeExamTyping({analysis,typedText:scoringTranscript,durationSeconds:mode==='exam'?testConfig.duration:Math.max(1,state.elapsedTime),profile:testConfig.nativeExamConfig});
+  return evaluateNativeExamTyping({analysis,typedText:scoringTranscript,durationSeconds:mode==='exam'?testConfig.duration:Math.max(1,state.elapsedTime),profile:testConfig.nativeExamConfig,fullPassageCompleted:state.completedPasses.length>0||analysis.wordStats.unattemptedWords===0});
  }
  return evaluateTyping({
   expectedText:scoringReference,
@@ -638,7 +638,7 @@ async function saveResult(result){
  if(state.resultSaved&&state.savedResultId)return state.savedResultId;
  if(!state.sessionId)throw new Error('No practice session is linked to this test.');
  if(!state.sessionSaved){
-  const sessionPayload={typedText:getScoringTranscript(),inputMetrics:{textInputEvents:state.inputMetrics.textInputEvents,backspacePresses:state.inputMetrics.backspacePresses,deletePresses:state.inputMetrics.deletePresses,enterPresses:state.inputMetrics.enterPresses,tabPresses:state.inputMetrics.tabPresses,retypePasses:state.inputMetrics.retypePasses,displayMode},status:'completed'};
+  const sessionPayload={typedText:getScoringTranscript(),inputMetrics:{textInputEvents:state.inputMetrics.textInputEvents,backspacePresses:state.inputMetrics.backspacePresses,deletePresses:state.inputMetrics.deletePresses,enterPresses:state.inputMetrics.enterPresses,tabPresses:state.inputMetrics.tabPresses,retypePasses:state.inputMetrics.retypePasses,completedPassLengths:state.completedPasses.map(pass=>pass.length),displayMode},status:'completed'};
   const completed=await api('/api/practice/sessions/'+state.sessionId,{method:'PATCH',body:JSON.stringify(sessionPayload)});
   state.authoritativeScore=completed?.score||null;
   state.sessionSaved=true;
