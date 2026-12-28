@@ -15,12 +15,16 @@ function captureWorkerOutput(stream, label) {
 }
 
 function executeD1(sql) {
+  console.log('[local-d1] executing: ' + sql.replace(/\s+/g, ' ').slice(0, 140));
   const result = spawnSync('npx', ['wrangler', 'd1', 'execute', database, '--local', '--json', '--command', sql], {
     encoding: 'utf8',
     env: { ...process.env, CI: '1' },
-    maxBuffer: 10 * 1024 * 1024
+    maxBuffer: 10 * 1024 * 1024,
+    timeout: 30000,
+    killSignal: 'SIGKILL'
   });
-  if (result.status !== 0) throw new Error(`Local D1 command failed:\n${result.stderr}\n${result.stdout}`);
+  if (result.error || result.status !== 0) throw new Error(`Local D1 command failed: ${result.error?.message || ''}\n${result.stderr}\n${result.stdout}`);
+  console.log('[local-d1] command completed');
   const output = result.stdout || '';
   const start = Math.min(...['[', '{'].map(char => {
     const index = output.indexOf(char);
@@ -47,23 +51,28 @@ function sqlString(value) {
 async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
   // Keep the timeout signal alive while the caller consumes response.json(),
   // not just until fetch resolves its response headers.
-  return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+  const method = options.method || 'GET';
+  console.log(`[local-worker] ${method} ${new URL(url).pathname}`);
+  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+  console.log(`[local-worker] ${method} ${new URL(url).pathname} -> ${response.status}`);
+  return response;
 }
 
 async function waitForWorker() {
   let lastError;
-  for (let attempt = 0; attempt < 60; attempt += 1) {
+  for (let attempt = 0; attempt < 45; attempt += 1) {
     if (worker.exitCode !== null || !worker.pid) throw new Error(`Wrangler dev exited before becoming ready (code ${worker.exitCode}).\n${workerOutput.join('')}`);
     try {
-      const response = await fetchWithTimeout(baseUrl + '/api/health', {}, 3000);
+      const response = await fetchWithTimeout(baseUrl + '/api/health', {}, 2000);
       if (response.ok) return;
       lastError = new Error(`Health endpoint returned HTTP ${response.status}`);
     } catch (error) {
       lastError = error;
     }
+    if (attempt % 10 === 9) console.log(`[local-worker] waiting for health check (${attempt + 1}/45): ${String(lastError?.message || lastError)}`);
     await delay(1000);
   }
-  throw new Error('Local Worker did not become ready: ' + String(lastError?.message || lastError));
+  throw new Error('Local Worker did not become ready: ' + String(lastError?.message || lastError) + '\n' + workerOutput.join(''));
 }
 
 function candidate(label, format = 'paragraph', originalContent) {
@@ -85,6 +94,7 @@ function candidate(label, format = 'paragraph', originalContent) {
 }
 
 async function postImport(token, batchId, groups) {
+  console.log(`[local-import] batch ${batchId}: ${groups.length} profile group(s)`);
   return fetchWithTimeout(baseUrl + '/api/admin/passages/import-batch-resumable', {
     method: 'POST',
     headers: {
