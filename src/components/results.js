@@ -105,7 +105,7 @@ function render(){
   const outcomeLabel=resultOutcomeLabel(result);
   const outcomeCell=makeCell(row,outcomeLabel);
   const pill=document.createElement('span');
-  pill.className='student-status result-outcome '+(verifiedAttempt?(result.isQualified?'is-qualified':'is-not-qualified'):'result-unverified');
+  pill.className='student-status result-outcome '+(outcomeLabel==='Qualified'?'is-qualified':outcomeLabel==='Not Qualified'?'is-not-qualified':'result-unverified');
   pill.textContent=outcomeLabel;
   outcomeCell.replaceChildren(pill);
 

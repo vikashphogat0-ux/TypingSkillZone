@@ -35,3 +35,9 @@ test('practice-only result rows and exports are not mislabeled as failed', async
   assert.equal(resultOutcomeLabel({ historical_integrity: 'verified', qualification: 'Practice Only', isQualified: false }), 'Practice Only');
   assert.equal(resultOutcomeLabel({ historical_integrity: 'verified', isQualified: null }), 'Historical · unverified');
 });
+
+test('result history uses neutral styling for practice-only outcomes', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/components/results.js', import.meta.url), 'utf8');
+  assert.match(source, /outcomeLabel==='Qualified'\?'is-qualified':outcomeLabel==='Not Qualified'\?'is-not-qualified':'result-unverified'/);
+});
