@@ -51,7 +51,7 @@ function renderDiffWord(row,side) {
 function renderSpacingDetail(row) {
  const spacing=row.spacingError;
  if(!spacing||typeof spacing!=="object")return "";
- const visible=value=>String(value??"").replace(/ /g,"·").replace(/\\t/g,"⇥").replace(/\\r/g,"␍").replace(/\\n/g,"↵");
+ const visible=value=>String(value??"").replace(/ /g,"·").replace(/\t/g,"⇥").replace(/\r/g,"␍").replace(/\n/g,"↵");
  return '<p class="result-error-detail"><strong>Spacing comparison</strong><span>Expected: '+esc(visible(spacing.expected))+'</span><span>Typed: '+esc(visible(spacing.typed))+'</span></p>';
 }
 export function renderResultPage(payload,reference,typed,profileId,passageId){
