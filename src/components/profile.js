@@ -20,6 +20,7 @@ function render(user){
  $('#account-mobile').value=user.mobile||'';
  $('#account-dob').value=user.date_of_birth?String(user.date_of_birth).slice(0,10):'';
  $('#account-gender').value=user.gender||'';
+ $('#account-candidate-category').value=user.candidate_category||'';
  $('#account-state').value=user.state||'';
  $('#account-district').value=user.district||'';
  $('#account-address').value=user.address||'';
@@ -81,12 +82,13 @@ $('#account-form').addEventListener('submit',async event=>{
   mobile:$('#account-mobile').value.trim(),
   dateOfBirth:$('#account-dob').value,
   gender:$('#account-gender').value,
+  candidateCategory:$('#account-candidate-category').value,
   state:$('#account-state').value.trim(),
   district:$('#account-district').value.trim(),
   address:$('#account-address').value.trim()
  };
  // Empty optional profile fields are explicit clears, not omitted updates.
- for (const key of ['mobile','dateOfBirth','gender','state','district','address']) {
+ for (const key of ['mobile','dateOfBirth','gender','candidateCategory','state','district','address']) {
   if (payload[key] === '') payload[key] = null;
  }
  try{
