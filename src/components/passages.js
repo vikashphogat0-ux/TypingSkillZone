@@ -1,4 +1,4 @@
-import { getPracticeInputPolicy } from '../practice-profile-policy.js';
+import { getPracticeInputPolicy } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r1';
 
 (() => {
 'use strict';
