@@ -121,6 +121,7 @@ test('dashboard search and chart-period controls perform real filtering', async 
   const dashboard = await read('src/components/dashboard.js');
   const html = await read('dashboard.html');
   assert.match(dashboard, /dashboardSearch\.addEventListener\('input'/);
+  assert.match(dashboard, /searchStatus\.hidden = !query/);
   assert.match(dashboard, /item\.hidden = !visible/);
   assert.match(dashboard, /\$\('#chart-period'\)\?\.addEventListener\('change'/);
   assert.match(dashboard, /filterResultsForPeriod\(results, period\)/);
@@ -137,7 +138,11 @@ test('dashboard renders stat icons, real progress rings and responsive charts', 
   assert.match(html, /profile-progress-circle::before/);
   assert.match(dashboard, /devicePixelRatio/);
   assert.match(dashboard, /ResizeObserver/);
-  assert.match(dashboard, /renderMistakeBreakdown\(verifiedResults\)/);\n  assert.match(dashboard, /renderActivity\(recentResults, examByCode\)/);\n  assert.match(dashboard, /Historical score not revalidated/);\n  assert.match(dashboard, /activity-report-link/);
+  assert.match(dashboard, /chartResizeObserver = new ResizeObserver/);
+  assert.match(dashboard, /renderMistakeBreakdown\(verifiedResults\)/);
+  assert.match(dashboard, /renderActivity\(recentResults, examByCode\)/);
+  assert.match(dashboard, /Historical score not revalidated/);
+  assert.match(dashboard, /activity-report-link/);
 });
 
 test('dashboard logout revokes the current server session before clearing local credentials', async () => {
