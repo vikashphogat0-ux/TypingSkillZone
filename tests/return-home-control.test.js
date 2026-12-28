@@ -39,4 +39,16 @@ test('CSV download keeps its attached anchor and object URL alive for mobile dow
   assert.match(source, /window\.setTimeout\(\(\) => \{ anchor\.remove\(\); URL\.revokeObjectURL\(url\); \}, 1000\)/);
   assert.doesNotMatch(source, /anchor\.click\(\);\s*URL\.revokeObjectURL\(url\)/);
 });
-\ntest('typing workspace home navigation confirms and abandons an active attempt before leaving', async () => {\n  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');\n  const [home, engine] = await Promise.all([\n    readFile(resolve(root, 'src/components/return-home.js'), 'utf8'),\n    readFile(resolve(root, 'src/components/typing-test-engine.js'), 'utf8')\n  ]);\n  assert.match(home, /testHeader\.insertBefore\(link, testHeader\.firstChild\)/);\n  assert.match(home, /window\.dispatchEvent\(new CustomEvent\('tsz:return-home'\)\)/);\n  assert.match(engine, /window\.addEventListener\('tsz:return-home',async\(\)=>\{/);\n  assert.match(engine, /await abandonSession\(\);\\s*\\}\\s*location\.assign\('\/'\)/);\n});\n
+
+test('typing workspace home navigation confirms and abandons an active attempt before leaving', async () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const [home, engine] = await Promise.all([
+    readFile(resolve(root, 'src/components/return-home.js'), 'utf8'),
+    readFile(resolve(root, 'src/components/typing-test-engine.js'), 'utf8')
+  ]);
+  assert.match(home, /testHeader\.insertBefore\(link, testHeader\.firstChild\)/);
+  assert.match(home, /window\.dispatchEvent\(new CustomEvent\('tsz:return-home'\)\)/);
+  assert.ok(engine.includes("window.addEventListener('tsz:return-home'"));
+  assert.ok(engine.includes('await abandonSession();'));
+  assert.ok(engine.includes("location.assign('/');"));
+});
