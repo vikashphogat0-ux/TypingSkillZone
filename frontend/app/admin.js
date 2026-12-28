@@ -3,8 +3,9 @@ import {escapeHtml} from "./catalogue.js";
 import {extractPassageFile,splitPassageBlocks,composePassageBlocks} from "../../src/components/passage-extractors.js";
 import {formatPassageText} from "../../src/components/passage-formatting.js";
 import {fanOutPassageCandidates} from "../../src/components/passage-studio-workflow.js";
+import {savePassageImportDraft,loadPassageImportDraft,clearPassageImportDraft} from "../../src/components/passage-import-draft-store.js";
 const esc=escapeHtml,ROOT="/rebuild/admin";
-let profiles=[],passages=[],selectedFile=null,extracted=null,passageActionBound=false;
+let profiles=[],passages=[],selectedFile=null,extracted=null,passageActionBound=false,importBatchId=null;
 const app=()=>document.getElementById("app");
 const message=(text,type="info")=>'<div class="notice" data-kind="'+type+'" role="status">'+esc(text)+'</div>';
 function shell(title,body,active){return '<div class="admin-workspace"><aside class="admin-rail"><a class="brand" href="'+ROOT+'"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><div class="admin-label">ADMINISTRATION</div><nav class="admin-nav"><a class="'+(active==='overview'?'active':'')+'" href="'+ROOT+'">▦　Overview</a><a class="'+(active==='passages'?'active':'')+'" href="'+ROOT+'/passages">▤　Passage Studio</a><a class="'+(active==='profiles'?'active':'')+'" href="'+ROOT+'/profiles">◈　Exam profiles</a><a class="'+(active==='students'?'active':'')+'" href="'+ROOT+'/students">♙　Students</a></nav><div class="admin-rail-bottom"><a href="/rebuild">← Public website</a><button type="button" data-admin-logout>Sign out</button></div></aside><main class="admin-main"><header class="admin-topbar"><div><span class="section-kicker">TYPINGSKILLZONE CONTROL CENTRE</span><h1>'+esc(title)+'</h1></div><span class="admin-session-label">Protected administrator session</span></header><section class="admin-content">'+body+'</section></main></div>';}
