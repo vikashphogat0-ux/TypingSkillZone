@@ -26,6 +26,10 @@ try {
   }
   if (!ready) throw new Error("wrangler dev did not become ready:\n" + output);
 
+  const home = await request("/");
+  const homeHtml = await home.text();
+  if (home.status !== 200 || !homeHtml.includes("/frontend/app/main.js")) throw new Error("Root route did not execute the replacement frontend Worker route.");
+
   const publicAssets = [
     "/frontend/index.html",
     "/frontend/app/main.js",
