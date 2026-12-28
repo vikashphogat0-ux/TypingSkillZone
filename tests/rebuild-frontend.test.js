@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 const read=path=>readFileSync(new URL(path,import.meta.url),"utf8");
 
 test("rebuild entry is independent of legacy HTML and stylesheets",()=>{
@@ -35,4 +37,12 @@ test("new public routes include category-first exam selection and automatic prof
  const main=read("../frontend/app/main.js");
  assert.match(main,/renderCategories\(cachedProfiles/);
  assert.match(main,/\/api\/student\/profiles\/ensure/);
+});
+
+test("all rebuilt browser modules pass Node syntax parsing",()=>{
+ const modules=["api.js","catalogue.js","main.js","auth.js","student.js","test.js","results.js","profile.js","admin.js"];
+ for(const module of modules){
+  const path=fileURLToPath(new URL("../frontend/app/"+module,import.meta.url));
+  execFileSync(process.execPath,["--check",path],{stdio:"pipe"});
+ }
 });
