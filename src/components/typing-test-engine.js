@@ -5,7 +5,7 @@ import { getAhcTypingProfile, evaluateAhcTyping } from '../ahc-typing-config.js?
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from '../delhi-police-hcm-config.js?v=delhi-hcm-20261212-v1';
 import { getUpPoliceTypingProfile, evaluateUpPoliceTyping } from '../up-police-typing-config.js';
 import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping } from '../delhi-police-awotpo-config.js?v=delhi-awotpo-20251224-v1';
-import { getNativeExamProfile, evaluateNativeExamTyping } from '../native-exam-profiles.js?v=native-ready-20261228-retype-r1';
+import { getNativeExamProfile, evaluateNativeExamTyping } from '../native-exam-profiles.js?v=native-ready-20261228-candidate-category-r1';
 import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261228-ahc-deductions-r2';
 import { downloadPassageA4Pdf } from './passage-pdf.js?v=tsz-simulator-20261207-r5';
 (() => {
@@ -475,7 +475,7 @@ function calculateResults(){
  }
  if(testConfig.nativeExam){
   const analysis=analyzeTyping(scoringReference,scoringTranscript);
-  return evaluateNativeExamTyping({analysis,typedText:scoringTranscript,durationSeconds:mode==='exam'?testConfig.duration:Math.max(1,state.elapsedTime),profile:testConfig.nativeExamConfig,fullPassageCompleted:state.completedPasses.length>0||analysis.wordStats.unattemptedWords===0});
+  return evaluateNativeExamTyping({analysis,typedText:scoringTranscript,durationSeconds:mode==='exam'?testConfig.duration:Math.max(1,state.elapsedTime),profile:testConfig.nativeExamConfig,candidateCategory:testConfig.candidateCategory,fullPassageCompleted:state.completedPasses.length>0||analysis.wordStats.unattemptedWords===0});
  }
  return evaluateTyping({
   expectedText:scoringReference,
@@ -665,7 +665,7 @@ function renderFinishedResult(result,analysis,scoringReference,scoringTranscript
   incorrectWords:analysis.summary.wordErrorCount,
   grossWPM:result.grossWPM,netWPM:result.netWPM,
   accuracy:result.accuracy,errors:result.errorCount,
-  marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,extraWords:result.extraWords??null,ignoredExtraWords:result.ignoredExtraWords??null,scoredExtraWords:result.scoredExtraWords??null,
+  marksObtained:result.marksObtained??null,maximumMarks:result.maximumMarks??null,minimumMarks:result.minimumMarks??null,categoryUsed:result.categoryUsed??null,categoryRequired:result.categoryRequired===true,categoryStatus:result.categoryStatus??null,maximumErrorPercentage:result.maximumErrorPercentage??null,wrongWords:result.wrongWords??null,omittedWords:result.omittedWords??null,extraWords:result.extraWords??null,ignoredExtraWords:result.ignoredExtraWords??null,scoredExtraWords:result.scoredExtraWords??null,
   deductionPerError:result.deductionPerError??null,totalDeduction:result.totalDeduction??null,scoringStrategy:result.scoringStrategy??null,
   speedGateMet:result.speedGateMet??null,marksGateMet:result.marksGateMet??null,
   durationSeconds:result.elapsed,qualified:result.qualified,
@@ -709,6 +709,12 @@ function showEndModal(result){
   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key==='netWPM'?'Minimum Net WPM':key==='marks'?'Minimum Marks':key==='accuracy'?'Minimum Accuracy':key==='keystrokes'?'Minimum Keystrokes':key==='passageWords'?'Passage Words':key==='durationSeconds'?'Test Duration':'Maximum Errors';
   dd.textContent=String(item.achieved)+' / '+String(item.required)+' '+(item.met?'✓ Met':'✗ Not met');list.append(dt,dd);
  });
+ if(result.categoryRequired || result.categoryUsed){
+  const dt=document.createElement('dt'),dd=document.createElement('dd');
+  dt.textContent='SSC candidate category';
+  dd.textContent=result.categoryUsed ? result.categoryUsed+(result.maximumErrorPercentage==null?'':' · '+result.maximumErrorPercentage+'% error limit') : 'Not set — category-based error gate not evaluated';
+  list.append(dt,dd);
+ }
  if(testConfig?.ahcTyping || testConfig?.delhiPoliceHcm){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent='Marks Obtained';dd.textContent=String(result.marksObtained)+' / '+String(result.maximumMarks);list.append(dt,dd);}
 }
 async function retrySave(){
@@ -853,7 +859,7 @@ async function loadTest(){
   if(!Number.isFinite(Number(configuredDurationSeconds))||Number(configuredDurationSeconds)<=0){throw new Error('A valid timed duration is not configured for this examination profile. Please contact the administrator before starting this test.');}
   testConfig={
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
-   examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,keyboardLayout:delhiPoliceAwotpoProfile?'English (US) · simulator default (not prescribed by notice)':(passage.profile_keyboard||passage.exam_keyboard||''),
+   examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,candidateCategory:passage.candidate_category||null,keyboardLayout:delhiPoliceAwotpoProfile?'English (US) · simulator default (not prescribed by notice)':(passage.profile_keyboard||passage.exam_keyboard||''),
    aiimsCre:Boolean(aiimsCreProfile),aiimsCreConfig:aiimsCreProfile,ahcTyping:Boolean(ahcTypingProfile),ahcTypingConfig:ahcTypingProfile,upPolice:Boolean(upPoliceProfile),upPoliceConfig:upPoliceProfile,delhiPoliceHcm:Boolean(delhiPoliceHcmProfile),delhiPoliceHcmConfig:delhiPoliceHcmProfile,delhiPoliceAwotpo:Boolean(delhiPoliceAwotpoProfile),delhiPoliceAwotpoConfig:delhiPoliceAwotpoProfile,nativeExam:Boolean(nativeExamProfile),nativeExamConfig:nativeExamProfile,minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??delhiPoliceAwotpoProfile?.minimumKeystrokes??null,
    duration:Number(configuredDurationSeconds),
    warmupSeconds:nativeExamProfile?.warmupSeconds??0,breakSeconds:nativeExamProfile?.breakSeconds??0,
