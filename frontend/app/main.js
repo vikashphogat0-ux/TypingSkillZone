@@ -1,5 +1,5 @@
 import {api,getExams,getExam,readStudentToken} from "./api.js";
-import {renderLoginPage,renderRegisterPage,bindAuthPage} from "./auth.js";
+import {renderLoginPage,renderRegisterPage,renderForgotPasswordPage,renderResetPasswordPage,bindAuthPage} from "./auth.js";
 import {renderDashboard,renderPassages} from "./student.js";
 import {renderTest} from "./test.js";
 import {renderResults,renderResultDetail,renderAnalytics} from "./results.js";
@@ -81,6 +81,8 @@ async function render(){
  if(route==="/"||route===""){app.innerHTML=homePage();await loadHome();return;}
  if(route==="/login"||route==="/admin/login"){const admin=route==="/admin/login";app.innerHTML=renderLoginPage(admin)+footer();bindAuthPage(admin?"admin-login":"login");return;}
  if(route==="/register"){app.innerHTML=renderRegisterPage()+footer();bindAuthPage("register");return;}
+ if(route==="/forgot-password"){app.innerHTML=renderForgotPasswordPage()+footer();bindAuthPage("forgot");return;}
+ if(route==="/reset-password"){app.innerHTML=renderResetPasswordPage()+footer();bindAuthPage("reset");return;}
  if(route==="/exams"){app.innerHTML=cataloguePage();await loadCatalogue();return;}
  if(route==="/dashboard"){await renderDashboard();return;}
  if(route==="/passages"){await renderPassages();return;}
