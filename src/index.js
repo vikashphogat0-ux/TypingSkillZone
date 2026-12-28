@@ -3224,8 +3224,6 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       categoryUsed: score.categoryUsed ?? null,
       categoryRequired: score.categoryRequired === true,
       categoryStatus: score.categoryStatus ?? null,
-      fullMistakes: score.fullMistakes ?? analysis.summary.fullMistakes,
-      halfMistakes: score.halfMistakes ?? analysis.summary.halfMistakes,
       maximumErrorPercentage: score.maximumErrorPercentage ?? null,
       qualified: score.qualified,
       practiceOnly: score.practiceOnly === true
