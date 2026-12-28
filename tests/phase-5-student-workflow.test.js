@@ -221,7 +221,7 @@ test('typing engine refuses to start when no valid exam duration is configured',
   const page = await read('test.html'); 
   assert.ok(page.includes('typing-test-engine.js?v=tsz-simulator-20261228-scoring-matrix-r8'));
   assert.match(engine, /typing-evaluator\.js\?v=tsz-simulator-20261228-codepoint-strokes-r1/);
-  assert.match(engine, /aiims-cre-config\.js\?v=aiims-cre-20261228-codepoint-strokes-r3/);
+  assert.match(engine, /aiims-cre-config\.js\?v=aiims-cre-20261228-branch-gate-r4/);
   assert.match(engine, /ahc-typing-config\.js\?v=ahc-20261228-scoring-r3/);
   assert.match(engine, /native-exam-profiles\.js\?v=native-ready-20261228-scoring-audit-r4/);
 });
