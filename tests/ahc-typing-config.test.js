@@ -8,6 +8,7 @@ import {
   evaluateAhcTyping
 } from '../src/ahc-typing-config.js';
 import { getEvaluationPresentation } from '../src/practice-profile-policy.js';
+import { resolveTimedSessionPolicy } from '../src/timed-session-policy.js';
 
 const words = count => Array.from({length:count},(_,i)=>'word'+i).join(' ');
 
@@ -108,6 +109,40 @@ test('AHC marks use the fixed profile target denominator even when the uploaded 
   const score=evaluateAhcTyping({analysis:{rows,wordStats:{referenceWords:350,typedWords:350,unattemptedWords:0}},durationSeconds:600,profile});
   assert.equal(score.marksPerWordDenominator,300);
   assert.equal(score.marksObtained,24);
+});
+
+test('AHC marks evaluator deducts for inserted words and exposes per-error and total deductions', () => {
+  const profile = getAhcTypingProfile('AHC_JA_PA_EN');
+  const rows = [
+    ...Array.from({ length: 300 }, () => ({ status: 'correct', spacingError: false })),
+    { status: 'extra' }
+  ];
+  const score = evaluateAhcTyping({
+    analysis: { rows, wordStats: { referenceWords: 300, typedWords: 301, unattemptedWords: 0 } },
+    durationSeconds: 600,
+    profile
+  });
+  assert.equal(score.extraWords, 1);
+  assert.equal(score.errorCount, 1);
+  assert.equal(score.deductionPerError, 0.0833);
+  assert.equal(score.totalDeduction, 0.08);
+  assert.equal(score.marksObtained, 24.92);
+});
+
+test('AHC 20-minute RO/ARO and Computer Assistant profiles permit early submission under the official 2026 rules', () => {
+  for (const code of ['AHC_RO_ARO_EN', 'AHC_COMPUTER_ASSISTANT_EN']) {
+    const policy = resolveTimedSessionPolicy({ exam: { code }, attemptMode: 'exam' });
+    assert.equal(policy.durationSeconds, 1200);
+    assert.equal(policy.allowEarlySubmission, true);
+    assert.equal(policy.earlySubmissionPolicy, 'profile-explicitly-allowed');
+  }
+  const groupC = resolveTimedSessionPolicy({ exam: { code: 'AHC_JA_PA_EN' }, attemptMode: 'exam' });
+  assert.equal(groupC.allowEarlySubmission, false);
+  const explicitBlock = resolveTimedSessionPolicy({
+    exam: { code: 'AHC_RO_ARO_EN', profile_configuration: { timed_practice: { allowEarlySubmission: false } } },
+    attemptMode: 'exam'
+  });
+  assert.equal(explicitBlock.allowEarlySubmission, false);
 });
 
 test('AHC Hindi passages require Mangal Unicode and supported passage formatting', () => {
