@@ -54,6 +54,46 @@ export function resolvePracticeInputMode(exam, requestedMode) {
   return policy.allowedModes.includes(requestedMode) ? requestedMode : policy.examMode;
 }
 
+export function getInputModeForDisplayMode(displayMode) {
+  const mode = String(displayMode ?? '').trim().toLowerCase();
+  if (mode === 'paper-to-screen') return 'paper-to-screen';
+  if (['screen-to-screen', 'highlighted', 'unhighlighted'].includes(mode)) return 'screen-to-screen';
+  return null;
+}
+
+export function resolvePracticeDisplayMode(exam, requestedMode) {
+  const policy = getPracticeInputPolicy(exam);
+  const stored = readProfileConfiguration(exam);
+  const native = getNativeExamProfile(exam);
+  const hcm = getDelhiPoliceHcmProfile(exam);
+  const upPolice = getUpPoliceTypingProfile(exam);
+  const aiims = getAiimsCreProfile(exam);
+  const ahc = getAhcTypingProfile(exam);
+  const nestedRules = [
+    stored.native_exam_config,
+    stored.aiims_cre_config,
+    stored.ahc_typing_config,
+    stored.delhi_police_hcm_config,
+    stored.up_police_typing_config
+  ].filter(value => value && typeof value === 'object' && !Array.isArray(value));
+  const highlightingEnabled = [
+    native?.wordHighlightingEnabled,
+    hcm?.wordHighlightingEnabled,
+    upPolice?.wordHighlightingEnabled,
+    aiims?.wordHighlightingEnabled,
+    ahc?.wordHighlightingEnabled,
+    stored.wordHighlightingEnabled,
+    stored.word_highlighting_enabled,
+    ...nestedRules.flatMap(rule => [rule.wordHighlightingEnabled, rule.word_highlighting_enabled])
+  ].some(value => value === true || value === 1 || value === '1');
+  const configuredMode = requestedMode ?? stored.displayMode ?? stored.display_mode ??
+    (highlightingEnabled ? 'highlighted' : policy.examMode);
+  const mode = String(configuredMode ?? policy.examMode).trim().toLowerCase();
+  const inputMode = getInputModeForDisplayMode(mode);
+  if (!inputMode || !policy.allowedModes.includes(inputMode)) return policy.examMode;
+  return mode === 'unhighlighted' ? 'screen-to-screen' : mode;
+}
+
 export function getEvaluationPresentation(exam = {}) {
   const code = String(exam.code || exam.exam_code || '').toUpperCase();
   const native = getNativeExamProfile(exam);

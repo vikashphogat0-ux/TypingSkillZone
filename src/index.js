@@ -12,7 +12,7 @@ import { getUpPoliceTypingProfile, evaluateUpPoliceTyping } from './up-police-ty
 import { getDelhiPoliceAwotpoProfile, evaluateDelhiPoliceAwotpoTyping } from './delhi-police-awotpo-config.js';
 import { getNativeExamProfile, isApprovedNativeExamProfileCode, evaluateNativeExamTyping } from './native-exam-profiles.js';
 import { validateExamPassageRules } from './passage-validation.js';
-import { getPracticeInputPolicy } from './practice-profile-policy.js';
+import { getPracticeInputPolicy, getInputModeForDisplayMode } from './practice-profile-policy.js';
 import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from './timed-session-policy.js';
 
 const isApprovedExamProfileCode = code => {
@@ -2622,7 +2622,8 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
       ahc_typing_config: ahcConfig ? { input_mode: ahcConfig.inputMode } : undefined,
       delhi_police_hcm_config: delhiPoliceHcmConfig || undefined
     });
-    if (!policy.allowedModes.includes(data.inputMetrics.displayMode)) {
+    const selectedInputMode = getInputModeForDisplayMode(data.inputMetrics.displayMode);
+    if (!selectedInputMode || !policy.allowedModes.includes(selectedInputMode)) {
       return c.json({ error: 'Selected typing interface is not permitted by this examination profile. Use ' + policy.examMode + '.' }, 400);
     }
   }

@@ -1,8 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateConfiguredTimedPracticePassage } from '../src/timed-practice-rules.js';
+import { getInputModeForDisplayMode, resolvePracticeDisplayMode } from '../src/practice-profile-policy.js';
 
 const exam = config => ({ profile_configuration: JSON.stringify({ timed_practice: config }) });
+
+test('highlighted presentation is separate from the screen-to-screen input policy', () => {
+  const highlightedAiims = {
+    code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN',
+    profile_configuration: JSON.stringify({ aiims_cre_config: { wordHighlightingEnabled: true } })
+  };
+  const paperOnlyDelhi = { code: 'DELHI_POLICE_HCM_EN' };
+
+  assert.equal(resolvePracticeDisplayMode(highlightedAiims), 'highlighted');
+  assert.equal(getInputModeForDisplayMode('highlighted'), 'screen-to-screen');
+  assert.equal(resolvePracticeDisplayMode(highlightedAiims, 'paper-to-screen'), 'screen-to-screen');
+  assert.equal(resolvePracticeDisplayMode(paperOnlyDelhi, 'highlighted'), 'paper-to-screen');
+  assert.equal(resolvePracticeDisplayMode(paperOnlyDelhi, 'screen-to-screen'), 'paper-to-screen');
+  assert.equal(getInputModeForDisplayMode('unknown'), null);
+});
 
 test('generic timed-practice rules allow a compatible published passage', () => {
   assert.equal(validateConfiguredTimedPracticePassage(

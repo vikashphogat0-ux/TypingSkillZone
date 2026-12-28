@@ -734,3 +734,52 @@ test('practice-only saved reports preserve practice status in derived input metr
   const source = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(source, /practiceOnly: score\.practiceOnly === true/);
 });
+
+test('server accepts highlighted presentation for a screen-to-screen examination profile', async () => {
+  const db = lifecycleDb();
+  db.state.session.attempt_rules_snapshot = JSON.stringify({
+    code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_EN',
+    profile_configuration: JSON.stringify({ aiims_cre_config: { inputMode: 'screen-to-screen' } }),
+    duration_minutes: 15,
+    evaluation_mode: 'word',
+    error_penalty: 50,
+    max_errors: null,
+    passing_wpm: 35,
+    passing_accuracy: 0,
+    input_mode: 'screen-to-screen'
+  });
+  const response = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      inputMetrics: {
+        textInputEvents: 10,
+        backspacePresses: 0,
+        deletePresses: 0,
+        enterPresses: 0,
+        tabPresses: 0,
+        displayMode: 'highlighted'
+      }
+    })
+  }, db);
+  assert.equal(response.status, 200);
+  assert.equal(JSON.parse(db.state.session.input_metrics).displayMode, 'highlighted');
+});
+
+test('server rejects highlighted presentation when an examination mandates paper-to-screen input', async () => {
+  const db = lifecycleDb();
+  const response = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({
+      inputMetrics: {
+        textInputEvents: 10,
+        backspacePresses: 0,
+        deletePresses: 0,
+        enterPresses: 0,
+        tabPresses: 0,
+        displayMode: 'highlighted'
+      }
+    })
+  }, db);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /interface is not permitted/);
+});

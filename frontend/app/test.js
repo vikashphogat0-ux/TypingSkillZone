@@ -1,7 +1,7 @@
 import {api,readStudentToken} from "./api.js";
 import {escapeHtml} from "./catalogue.js";
 import {resolveTimedSessionPolicy} from "../../src/timed-session-policy.js";
-import {getPracticeInputPolicy} from "../../src/practice-profile-policy.js";
+import {resolvePracticeDisplayMode} from "../../src/practice-profile-policy.js";
 import {analyzeTyping} from "../../src/typing-evaluator.js";
 import {getNativeExamProfile} from "../../src/native-exam-profiles.js";
 import {getDelhiPoliceHcmProfile} from "../../src/delhi-police-hcm-config.js";
@@ -90,12 +90,11 @@ export async function renderTest(profileId,passageId){
  try{const response=await api("/api/practice/passages/"+passageId+"?profileId="+profileId);passage=response.passage;if(!passage)throw new Error("Published passage is not available for this examination profile.");}
  catch(error){root.innerHTML='<main class="container section"><div class="notice" data-kind="error">'+esc(error.message)+'</div><a class="button button-outline" href="'+ROOT+'/passages?profileId='+profileId+'">Back to passage library</a></main>';return;}
  const policy=resolveTimedSessionPolicy({exam:passage,attemptMode:"exam"});
- const inputPolicy=getPracticeInputPolicy({...passage,code:passage.exam_code});
  const duration=Number(policy.durationSeconds);
  if(!Number.isFinite(duration)||duration<=0){root.innerHTML='<main class="container section"><div class="notice" data-kind="error">This profile does not have a verified timed duration. The attempt cannot be started.</div></main>';return;}
- const displayMode=inputPolicy.examMode;
  const config=parseObject(passage.profile_configuration);
  const native=getNativeExamProfile(passage)||null,hcm=getDelhiPoliceHcmProfile(passage),aiims=getAiimsCreProfile(passage),ahc=getAhcTypingProfile(passage),up=getUpPoliceTypingProfile(passage);
+ const displayMode=resolvePracticeDisplayMode({...passage,code:passage.exam_code});
  const retypeAllowed=native?.retypeAllowed===true||hcm?.retypeAllowed===true||up?.retypeAllowed===true;
  const backspaceAllowed=native?native.backspaceRule!=="disabled":hcm?true:(aiims||ahc)?(ahc?.backspaceAllowed??aiims?.backspaceAllowed)!==false:up?up.backspaceAllowed===true:Number(passage.backspace_allowed)!==0;
  const deleteAllowed=native?native.deleteAllowed:(hcm?hcm.deleteAllowed:(aiims||ahc)?false:up?up.deleteAllowed===true:Number(passage.delete_allowed)===1);
