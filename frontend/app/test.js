@@ -2,6 +2,9 @@ import {api,readStudentToken} from "./api.js";
 import {escapeHtml} from "./catalogue.js";
 import {resolveTimedSessionPolicy} from "../../src/timed-session-policy.js";
 import {getPracticeInputPolicy} from "../../src/practice-profile-policy.js";
+import {analyzeTyping} from "../../src/typing-evaluator.js";
+import {getNativeExamProfile} from "../../src/native-exam-profiles.js";
+import {getDelhiPoliceHcmProfile} from "../../src/delhi-police-hcm-config.js";
 const esc=escapeHtml,ROOT="/rebuild";
 const formatTime=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");};
 const parseObject=value=>{if(value&&typeof value==="object")return value;try{return JSON.parse(value||"{}");}catch{return{};}};
@@ -36,7 +39,9 @@ export async function renderTest(profileId,passageId){
  if(!Number.isFinite(duration)||duration<=0){root.innerHTML='<main class="container section"><div class="notice" data-kind="error">This profile does not have a verified timed duration. The attempt cannot be started.</div></main>';return;}
  const displayMode=inputPolicy.examMode;
  const config=parseObject(passage.profile_configuration);
- const native=passage.native_exam_config||{};
+ const native=getNativeExamProfile(passage)||passage.native_exam_config||{};
+ const hcm=getDelhiPoliceHcmProfile(passage);
+ const retypeAllowed=native.retypeAllowed===true||hcm?.retypeAllowed===true;
  const backspaceAllowed=passage.backspace_allowed!==null&&passage.backspace_allowed!==undefined?flag(passage.backspace_allowed):!(native.backspaceRule==="disabled"||native.backspaceRule==="none");
  const deleteAllowed=flag(passage.delete_allowed,flag(native.deleteAllowed));
  const arrowsAllowed=flag(passage.arrow_keys_allowed,flag(native.arrowKeysAllowed));
@@ -54,15 +59,16 @@ export async function renderTest(profileId,passageId){
  $("reference-panel").hidden=isPaper;
  if(isPaper){const printButton=document.createElement("button");printButton.type="button";printButton.className="button button-outline button-small";printButton.textContent="Print A4 reference";$("test-instructions").append(" ",printButton);printButton.addEventListener("click",()=>{ $("reference-text").innerHTML=renderReference(passage.content||"",0,false);document.body.classList.add("print-reference");window.print();document.body.classList.remove("print-reference");});}
  $("input-guidance").textContent=[backspaceAllowed?"Backspace allowed":"Backspace disabled",pasteDisabled?"Paste disabled":"Paste allowed"].join(" · ");
- const input=$("test-input"),start=$("test-start"),submit=$("test-submit"),clock=$("test-clock"),message=$("test-message");
- const state={sessionId:null,status:"ready",startAt:null,timer:null,startPromise:null,elapsed:0,metrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0}};
+ const input=$("test-input"),start=$("test-start"),retype=$("test-retype"),submit=$("test-submit"),clock=$("test-clock"),message=$("test-message");
+ const state={sessionId:null,status:"ready",startAt:null,timer:null,startPromise:null,elapsed:0,completedPasses:[],metrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
  const notify=(text,kind="info")=>{message.hidden=!text;message.dataset.kind=kind;message.textContent=text||"";};
  const remaining=()=>Math.max(0,duration-Math.floor((Date.now()-state.startAt)/1000));
- const updateTimer=()=>{const seconds=remaining();clock.textContent=formatTime(seconds);clock.dataset.urgent=String(seconds<=60);submit.disabled=state.status!=="running"||(!policy.allowEarlySubmission&&seconds>0);if(seconds<=0&&state.status==="running")finish();};
+ const updateRetype=()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0||state.completedPasses.length>=10||!input.value.trim()){retype.hidden=true;return;}const check=analyzeTyping(passage.content,input.value);retype.hidden=!(check.wordStats.unattemptedWords===0&&check.wordStats.attemptedReferenceWords>=check.wordStats.referenceWords);};
+ const updateTimer=()=>{const seconds=remaining();clock.textContent=formatTime(seconds);clock.dataset.urgent=String(seconds<=60);submit.disabled=state.status!=="running"||(!policy.allowEarlySubmission&&seconds>0);if(seconds<=0)retype.hidden=true;if(seconds<=0&&state.status==="running")finish();};
  async function startServerTimer(){if(state.startPromise)return state.startPromise;state.startPromise=api("/api/practice/sessions/"+state.sessionId+"/start",{method:"POST"});try{await state.startPromise;state.startAt=Date.now();state.timer=setInterval(updateTimer,250);updateTimer();}catch(error){state.startPromise=null;state.status="running";input.disabled=true;start.hidden=false;start.disabled=false;start.textContent="Retry timer start";notify(error.message,"error");throw error;}}
  async function begin(){if(state.status!=="ready")return;start.disabled=true;try{const data=await api("/api/practice/sessions",{method:"POST",body:JSON.stringify({passageId:Number(passage.id),passageNumber:Number(passage.passage_number),examProfileId:Number(passage.profile_id),attemptMode:"exam"})});state.sessionId=Number(data.session?.id);if(!state.sessionId)throw new Error("The server did not create a valid practice session.");state.status="running";input.disabled=false;input.placeholder="Begin typing the reference passage…";start.hidden=true;input.focus();notify("Session prepared. Your official timer starts with your first character.","success");}catch(error){start.hidden=false;start.disabled=false;start.textContent="Retry session setup";notify(error.message,"error");}}
  async function finish(){if(state.status!=="running")return;if(!state.startAt){notify("Start typing before submitting the test.");return;}state.status="saving";if(state.timer)clearInterval(state.timer);submit.disabled=true;input.disabled=true;notify("Submitting and evaluating your attempt on the server…");
-  try{const payload={typedText:input.value,inputMetrics:{...state.metrics,displayMode},status:"completed"};const completed=await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify(payload)});const saved=await api("/api/results",{method:"POST",body:JSON.stringify({examinationProfileId:Number(passage.profile_id),examinationCode:passage.exam_code,passageId:Number(passage.id),passageNumber:Number(passage.passage_number),sessionId:state.sessionId})});const resultId=Number(saved.result?.id);if(!resultId)throw new Error("The server scored the attempt but did not return a saved result ID.");const report=await api("/api/results/"+resultId+"/analysis");renderResultPage(report,report.referenceText??passage.content,input.value,profileId,passageId);}
+  try{const finalPass=input.value.trimEnd();const transcript=state.completedPasses.length?[...state.completedPasses,finalPass].join(" "):finalPass;const payload={typedText:transcript,inputMetrics:{...state.metrics,retypePasses:state.completedPasses.length,completedPassLengths:state.completedPasses.map(pass=>pass.length),displayMode},status:"completed"};const completed=await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify(payload)});const saved=await api("/api/results",{method:"POST",body:JSON.stringify({examinationProfileId:Number(passage.profile_id),examinationCode:passage.exam_code,passageId:Number(passage.id),passageNumber:Number(passage.passage_number),sessionId:state.sessionId})});const resultId=Number(saved.result?.id);if(!resultId)throw new Error("The server scored the attempt but did not return a saved result ID.");const report=await api("/api/results/"+resultId+"/analysis");renderResultPage(report,report.referenceText??passage.content,input.value,profileId,passageId);}
   catch(error){state.status="running";input.disabled=false;submit.disabled=!policy.allowEarlySubmission&&remaining()>0;notify(error.message,"error");if(state.startAt&&remaining()>0&&!state.timer)state.timer=setInterval(updateTimer,250);}
  }
  start.addEventListener("click",()=>{if(state.sessionId){startServerTimer().then(()=>{start.hidden=true;input.disabled=false;input.focus();}).catch(()=>{});return;}begin();});submit.addEventListener("click",finish);
@@ -78,7 +84,7 @@ export async function renderTest(profileId,passageId){
  input.addEventListener("input",async()=>{
   if(state.status!=="running")return;state.metrics.textInputEvents++;
   if(!state.startAt){try{await startServerTimer();}catch{return;}}
-  const wordCount=(input.value.match(/\S+/gu)||[]).length;
+  const wordCount=(input.value.match(/\S+/gu)||[]).length;updateRetype();
   if(displayMode==="highlighted"||autoScroll){const target=document.querySelectorAll("#reference-text .reference-word")[Math.max(0,wordCount)];if(target){if(displayMode==="highlighted"){document.querySelectorAll(".reference-word.is-current").forEach(node=>node.classList.remove("is-current"));target.classList.add("is-current");}if(autoScroll)target.scrollIntoView({block:"nearest",behavior:"auto"});}}
  });
  $("test-exit").addEventListener("click",async event=>{if(state.status==="running"||state.status==="saving"){event.preventDefault();if(!confirm("Exit this active test? Your current attempt will be abandoned."))return;try{await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify({status:"abandoned"})});}catch{}location.assign(ROOT+"/passages?profileId="+profileId);}});
