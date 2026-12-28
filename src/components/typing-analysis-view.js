@@ -115,6 +115,22 @@ function reportSummaryTable(analysis, inputMetrics) {
   const excessErrors = inputMetrics.excessErrors ?? inputMetrics.excess_errors;
   const penaltyWords = inputMetrics.penaltyWords ?? inputMetrics.penalty_words;
   const keystrokeGateMet = inputMetrics.keystrokeGateMet ?? inputMetrics.keystroke_gate_met;
+  const minimumNetKeystrokesPerHour = inputMetrics.minimumNetKeystrokesPerHour ?? inputMetrics.minimum_net_keystrokes_per_hour;
+  const grossKeystrokesPerHour = inputMetrics.grossKeystrokesPerHour ?? inputMetrics.gross_keystrokes_per_hour;
+  const netKeystrokesPerHour = inputMetrics.netKeystrokesPerHour ?? inputMetrics.net_keystrokes_per_hour;
+  const minimumKeystrokesPerHour = inputMetrics.minimumKeystrokesPerHour ?? inputMetrics.minimum_keystrokes_per_hour;
+  const correctKeystrokesPerHour = inputMetrics.correctKeystrokesPerHour ?? inputMetrics.correct_keystrokes_per_hour;
+  const penaltyStrokes = inputMetrics.penaltyStrokes ?? inputMetrics.penalty_strokes;
+  const minimumAccuracy = inputMetrics.minimumAccuracy ?? inputMetrics.minimum_accuracy;
+  const accuracyGateMet = inputMetrics.accuracyGateMet ?? inputMetrics.accuracy_gate_met;
+  const minimumAttemptedWords = inputMetrics.minimumAttemptedWords ?? inputMetrics.minimum_attempted_words;
+  const minimumWordsMet = inputMetrics.minimumWordsMet ?? inputMetrics.minimum_words_met;
+  const fullPassageCompleted = inputMetrics.fullPassageCompleted ?? inputMetrics.full_passage_completed;
+  const errorPercentage = inputMetrics.errorPercentage ?? inputMetrics.error_percentage;
+  const errorLimit = inputMetrics.errorLimit ?? inputMetrics.error_limit ?? inputMetrics.maximumErrorPercentage;
+  const errorGateMet = inputMetrics.errorGateMet ?? inputMetrics.error_gate_met;
+  const wpmGateMet = inputMetrics.wpmGateMet ?? inputMetrics.wpm_gate_met;
+  const kdpHGateMet = inputMetrics.kdpHGateMet ?? inputMetrics.kdpH_gate_met;
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
   const categoryUsed = inputMetrics.categoryUsed ?? inputMetrics.category_used;
   const categoryRequired = inputMetrics.categoryRequired ?? inputMetrics.category_required;
@@ -149,6 +165,22 @@ function reportSummaryTable(analysis, inputMetrics) {
     ...(categoryRequired === true ? [['SSC candidate category', 'Not set — category-based error gate not evaluated']] : categoryUsed ? [['SSC candidate category', String(categoryUsed) + (maximumErrorPercentage == null ? '' : ' · ' + Number(maximumErrorPercentage) + '% error limit')]] : []),
     ...(minimumKeystrokes === undefined || minimumKeystrokes === null ? [] : [['Minimum required keystrokes', formatCount(minimumKeystrokes)]]),
     ...(typeof keystrokeGateMet === 'boolean' ? [['Keystroke requirement', keystrokeGateMet ? 'Met' : 'Not met']] : []),
+    ...(minimumNetKeystrokesPerHour == null ? [] : [['Minimum net keystrokes/hour', formatCount(minimumNetKeystrokesPerHour)]]),
+    ...(grossKeystrokesPerHour == null ? [] : [['Gross keystrokes/hour', formatCount(grossKeystrokesPerHour)]]),
+    ...(netKeystrokesPerHour == null ? [] : [['Net keystrokes/hour', formatCount(netKeystrokesPerHour)]]),
+    ...(minimumKeystrokesPerHour == null ? [] : [['Minimum correct keystrokes/hour', formatCount(minimumKeystrokesPerHour)]]),
+    ...(correctKeystrokesPerHour == null ? [] : [['Correct keystrokes/hour', formatCount(correctKeystrokesPerHour)]]),
+    ...(penaltyStrokes == null ? [] : [['Penalty strokes', formatCount(penaltyStrokes)]]),
+    ...(minimumAccuracy == null ? [] : [['Minimum accuracy', Number(minimumAccuracy).toFixed(2) + '%']]),
+    ...(typeof accuracyGateMet === 'boolean' ? [['Accuracy requirement', accuracyGateMet ? 'Met' : 'Not met']] : []),
+    ...(minimumAttemptedWords == null ? [] : [['Minimum attempted words', formatCount(minimumAttemptedWords)]]),
+    ...(typeof minimumWordsMet === 'boolean' ? [['Minimum words requirement', minimumWordsMet ? 'Met' : 'Not met']] : []),
+    ...(typeof fullPassageCompleted === 'boolean' ? [['Full passage completed', fullPassageCompleted ? 'Yes' : 'No']] : []),
+    ...(errorPercentage == null ? [] : [['Error percentage', Number(errorPercentage).toFixed(2) + '%']]),
+    ...(errorLimit == null ? [] : [['Maximum allowed errors', Number(errorLimit).toFixed(2) + '%']]),
+    ...(typeof errorGateMet === 'boolean' ? [['Error limit requirement', errorGateMet ? 'Met' : 'Not met']] : []),
+    ...(typeof wpmGateMet === 'boolean' ? [['WPM requirement', wpmGateMet ? 'Met' : 'Not met']] : []),
+    ...(typeof kdpHGateMet === 'boolean' ? [['Keystrokes/hour requirement', kdpHGateMet ? 'Met' : 'Not met']] : []),
     ...(errorAllowancePercentage === undefined || errorAllowancePercentage === null ? [] : [['Error allowance', Number(errorAllowancePercentage) + '%']]),
     ...(ignoredErrors === undefined || ignoredErrors === null ? [] : [['Errors within allowance', Number(ignoredErrors).toFixed(2)]]),
     ...(excessErrors === undefined || excessErrors === null ? [] : [['Errors above allowance', Number(excessErrors).toFixed(2)]]),
