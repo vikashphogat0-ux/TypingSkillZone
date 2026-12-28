@@ -675,7 +675,7 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     scoredFullMistakes = attemptedFullErrors;
     errorCount = attemptedFullErrors + counts.halfErrors / 2;
     errorPercentageValue = errorPercentage(attemptedFullErrors, counts.halfErrors, counts.typedWords || 1);
-    maximumErrorPercentage = category ? (profile.errorLimitsByCategory?.[category] ?? null) : null;
+    maximumErrorPercentage = profile.errorLimitsByCategory ? (category ? (profile.errorLimitsByCategory[category] ?? profile.maximumErrorPercentage ?? null) : (profile.maximumErrorPercentage ?? null)) : profile.maximumErrorPercentage ?? null;
     errorGateMet = maximumErrorPercentage === null || errorPercentageValue <= maximumErrorPercentage;
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     netWPM = grossWPM;
