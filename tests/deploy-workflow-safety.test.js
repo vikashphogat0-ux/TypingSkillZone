@@ -18,7 +18,7 @@ test('manual production dispatch requires explicit release confirmation and veri
   assert.match(workflow, /confirm:\s*\n\s+description: Type release to deploy the production Worker/);
   assert.match(workflow, /d1_migrations_verified:/);
   assert.match(workflow, /default: false/);
-  assert.match(workflow, /github\.event_name == 'push'/);
+  assert.match(workflow, /github\.event_name == 'workflow_dispatch'/);
   assert.match(workflow, /inputs\.confirm == 'release'/);
   assert.match(workflow, /inputs\.d1_migrations_verified == true/);
 });
