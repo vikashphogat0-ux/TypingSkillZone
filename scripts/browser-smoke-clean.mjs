@@ -10,7 +10,7 @@ const fixture = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/exam-
 const exams = fixture.map((exam, index) => ({ ...exam, id: exam.id || index + 1, status: "active" }));
 const aiims = exams.find(exam => String(exam.code).startsWith("AIIMS_CRE_")) || exams[0];
 const passage = {
-  id: 21, exam_id: aiims.id, exam_code: aiims.code, exam_name: aiims.name,
+  id: 21, profile_id: 11, exam_id: aiims.id, exam_code: aiims.code, exam_name: aiims.name,
   language: "English", passage_number: 1, title: "Browser smoke timed passage",
   status: "published", word_count: 80, format: "paragraph", difficulty: "standard", duration_minutes: 15, duration_seconds: 900,
   input_mode: "screen-to-screen", backspace_allowed: 1, delete_allowed: 0,
