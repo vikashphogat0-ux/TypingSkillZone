@@ -155,14 +155,16 @@ test('SSC CGL DEST diagnostic uses total typed words as its error denominator an
     typedText:'x'.repeat(250),durationSeconds:900,profile
   });
   assert.equal(score.errorPercentage,12);
-  assert.equal(score.maximumErrorPercentage,20);
+  assert.equal(score.maximumErrorPercentage,null,'do not assume UR for a category-specific reference threshold');
   assert.equal(score.errorGateMet,true);
+  const urScore=evaluateNativeExamTyping({analysis:analysis({referenceWords:100,typedWords:50,fullMistakes:5,halfMistakes:2,wordErrorCount:6,unattemptedWords:50}),typedText:'x'.repeat(250),durationSeconds:900,profile,candidateCategory:'UR'});
+  assert.equal(urScore.maximumErrorPercentage,20);
   assert.equal(score.practiceOnly,true);
   assert.equal(score.qualified,false);
 
   const aboveReference=evaluateNativeExamTyping({
     analysis:analysis({referenceWords:100,typedWords:50,fullMistakes:13,wordErrorCount:13,unattemptedWords:50}),
-    typedText:'x'.repeat(250),durationSeconds:900,profile
+    typedText:'x'.repeat(250),durationSeconds:900,profile,candidateCategory:'UR'
   });
   assert.equal(aboveReference.errorPercentage,26);
   assert.equal(aboveReference.errorGateMet,false);
