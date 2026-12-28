@@ -162,6 +162,24 @@ try {
         }));
         failures.push(filename + ': browser document title is empty after page load; diagnostic=' + JSON.stringify(diagnostic));
       }
+      if (filename !== 'index.html') {
+        const homeControl = page.locator('#tsz-return-home');
+        await homeControl.waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+        const homeState = await page.evaluate(() => {
+          const link = document.querySelector('#tsz-return-home');
+          return {
+            count: document.querySelectorAll('#tsz-return-home').length,
+            href: link?.getAttribute('href') || null,
+            label: link?.getAttribute('aria-label') || null,
+            text: link?.textContent?.trim() || null
+          };
+        });
+        if (homeState.count !== 1 || homeState.href !== '/' || homeState.label !== 'Return to TypingSkillZone home page' || homeState.text !== 'Home') {
+          failures.push(filename + ': universal Home control is missing, duplicated or inaccessible (' + JSON.stringify(homeState) + ')');
+        }
+      } else if (await page.locator('#tsz-return-home').count()) {
+        failures.push('index.html: the homepage should not render a redundant Return to Home control');
+      }
       if (pageErrors.length) failures.push(`${filename}: JavaScript errors: ${pageErrors.join(' | ')}`);
       if (resourceErrors.length) failures.push(`${filename}: local asset errors: ${resourceErrors.join(' | ')}`);
       if (filename === 'index.html' || filename === 'exams.html') {

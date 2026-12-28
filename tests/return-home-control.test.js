@@ -20,7 +20,7 @@ test('supports HTML documents without a closing body tag', () => {
   assert.match(injectReturnHomeControl('<main>Page</main>', '/profile'), /return-home\.js/);
 });
 
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -57,4 +57,14 @@ test('typing workspace home navigation confirms and abandons an active attempt b
   assert.ok(engine.includes("window.addEventListener('tsz:return-home'"));
   assert.ok(engine.includes('await abandonSession();'));
   assert.ok(engine.includes("location.assign('/');"));
+});
+
+test('every root HTML page except the homepage loads the shared Home control directly', async () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const pages = (await readdir(root)).filter(name => name.toLowerCase().endsWith('.html') && name !== 'index.html');
+  assert.equal(pages.length, 32);
+  for (const page of pages) {
+    const source = await readFile(resolve(root, page), 'utf8');
+    assert.match(source, /src="\/src\/components\/return-home\.js" defer/, page + ' is missing the shared Home control loader');
+  }
 });
