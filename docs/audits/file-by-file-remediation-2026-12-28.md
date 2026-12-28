@@ -41,10 +41,10 @@ The active Hono + Cloudflare D1 runtime, D1 migration history, production deploy
 | `src/index.js` | Initial route inventory; detailed route audit pending | Pending | Pending |
 | `src/middleware/auth.js` | Inspected; JWT/session/RBAC flow and existing tests reviewed | No verified defect found yet | Pending full-suite confirmation |
 | `src/db.js` and D1 schema/migrations | Adapter inspected; full migration chain currently running in CI | No runtime rewrite justified yet | Pending CI migration gate |
-| `src/native-exam-profiles.js` | Pending | Pending | Pending |
-| `src/aiims-cre-config.js` | Pending | Pending | Pending |
-| `src/ahc-typing-config.js` | Pending | Pending | Pending |
-| `src/delhi-police-hcm-config.js` | Pending | Pending | Pending |
+| `src/native-exam-profiles.js` | CAPF direct/joint rules reviewed; Times New Roman/Mangal locked; six-force scope and ITBP Backspace description corrected | Partial: SSC/RRB and full source-by-source profile audit remain | Full CI #1703 and native-profile tests passed |
+| `src/aiims-cre-config.js` | Reviewed English/Hindi/DEO timing, stroke/WPM gates and branch-restricted Hindi keyboard options | No mismatch found in the supplied AIIMS configuration; deeper result-case audit remains | Full CI #1703 passed |
+| `src/ahc-typing-config.js` | Reviewed duration, speed/marks gates and fixed per-word deduction calculation | Partial: expanded scenario matrix remains | Full CI #1703 passed |
+| `src/delhi-police-hcm-config.js` | Reviewed 10-minute duration, language WPM/keystroke thresholds, marks gates, paper-to-screen and editing rules | No mismatch found in the supplied configuration; deeper case audit remains | Full CI #1703 passed |
 | `src/up-police-typing-config.js` | Pending | Pending | Pending |
 | `src/practice-profile-policy.js` | Pending | Pending | Pending |
 | `src/timed-session-policy.js` | Pending | Pending | Pending |
@@ -52,9 +52,9 @@ The active Hono + Cloudflare D1 runtime, D1 migration history, production deploy
 | `src/components/typing-test-engine.js` | Initial size/structure inspection | Pending | Pending |
 | `src/components/admin-passages.js` | Initial size/structure inspection | Pending | Pending |
 | `src/components/passage-extractors.js` | Initial size/structure inspection | Pending | Pending |
-| Shared/public/admin styles | Duplicate-selector inventory | Pending | Pending |
-| HTML routes and page scripts | Pending | Pending | Pending |
-| Tests, workflows, and deployment configuration | Current release gate passed; deeper coverage audit pending | Pending | Pending |
+| Shared/public/admin styles | Admin workspace stylesheet consolidated; information/exam tail organized; exam passage number rule scoped to its card | Partial: remaining legacy styles and full responsive visual audit remain | Passage Studio Quality #1968 and full CI #1703 passed |
+| HTML routes and page scripts | Browser smoke checks cover all website pages; student workspace shell consolidated | Partial: page-by-page functional review beyond smoke coverage remains | Full CI #1703 passed |
+| Tests, workflows, and deployment configuration | Full CI and Passage Studio Quality pass on latest code revision | Partial: deeper security/coverage review and production deployment remain | CI #1703 and Passage Studio Quality #1968 passed |
 
 ## Completion record
 
@@ -143,7 +143,7 @@ The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cance
 - Matched the diagnostics status pill to the Worker response contract (`healthy`, `attention`, `degraded`) with explicit success, warning and failure styles.
 - Added regression coverage for both the route/navigation contract and the server diagnostics status values.
 - No wholesale rewrite of `admin.js` was warranted from this pass: the confirmed functional issue was isolated to the navigation key. Continue auditing Passage Studio import/retry behavior and the remaining admin actions before marking the module complete.
-- Verification is pending on the latest full CI and Passage Studio Quality runs. No production deployment has been triggered.
+- Verified: full CI #1703 and Passage Studio Quality #1968 passed, including the admin diagnostics and student-profile navigation regressions. No production deployment has been triggered.
 
 
 ## Passage Studio interaction and retry rewrite — 2026-12-28
@@ -168,8 +168,8 @@ The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cance
 
 ### Verification
 
-- The prior full CI run #1681 failed because the navigation regression test's negative regex spanned unrelated functions; the application change itself passed syntax parsing. The test scope is corrected in this commit.
-- Full CI and Passage Studio Quality are pending for the consolidated module update.
+- The prior CI failure was a test-scope false positive, not an application regression. The selector assertion was narrowed to the renderer function.
+- Full CI #1703 and Passage Studio Quality #1968 passed the consolidated Passage Studio interaction and retry implementation.
 - No production deployment has been triggered.
 
 
@@ -178,7 +178,7 @@ The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cance
 - Locked destination checkboxes, clear-selection, draft difficulty and all per-profile formatting controls as soon as a resumable batch is prepared. This prevents a user from changing visible settings after immutable formatter snapshots and candidate IDs have already been saved.
 - Applied the same lock when restoring a saved batch after reload, so resumed imports cannot diverge from the saved snapshot.
 - Added `profileFormatStateFor(profile)` as the single resolver for per-profile formatting. It merges defaults, restores saved settings, and falls back to currently allowed formats and fonts if a profile configuration has changed since the draft was saved.
-- The dedicated Passage Studio Quality run #1951 and full CI #1686 passed before this follow-up. Verification for this state-integrity correction is pending.
+- The dedicated Passage Studio Quality run #1968 and full CI #1703 passed after the state-integrity follow-up.
 
 ## Timed-test lifecycle and result recovery audit — 2026-12-28
 
@@ -198,8 +198,8 @@ The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cance
 - Session list retrieval is student-scoped; result analysis is student-scoped; scoring is derived from server timing and the saved attempt snapshot.
 
 ### Verification
-- Full CI run #1697 passed, including the parser build, full Node test suite, D1 migration/catalogue checks, static asset routing, Chromium page smoke checks and clean frontend interaction smoke checks.
-- Passage Studio Quality run #1962 passed.
+- Full CI run #1703 passed, including the parser build, full Node test suite, D1 migration/catalogue checks, static asset routing, Chromium page smoke checks and clean frontend interaction smoke checks.
+- Passage Studio Quality run #1968 passed.
 - Production D1 was independently checked read-only on 2026-12-28: migration ledger through 0041; 41 unique active profiles with counts 3 / 6 / 14 / 2 / 5 / 4 / 7; no duplicate profile codes; existing users, student profiles, passages, practice sessions and results remain present.
 - No production data was modified by this verification.
 - No deployment has been triggered for this audit batch.
@@ -234,3 +234,19 @@ The timed-test completion/recovery contract and the clean student result-return 
 The audited source changes are ready for the explicit production promotion. The next release commit will trigger the full deployment workflow; deployment is not considered complete until that workflow succeeds and the live domain, D1 health, all 41 profile counts, frontend routes and private-asset blocking checks pass.
 
 Production promotion initiated from this audited main revision. The deployment workflow must pass its full release gate and post-deploy live verification before the release is marked complete.
+
+## Student workspace and timed-result reliability — 2026-12-28
+
+- Added `frontend/app/student-shell.js` as the shared student workspace shell for dashboard, passage library, result history and account pages.
+- Removed duplicated student shell/logout markup from those modules; active navigation is route-aware and sign-out is available consistently.
+- Made the account email read-only because email changes require a separate verification workflow.
+- Hardened `frontend/app/test.js` result submission: a lost session-completion response is reconciled against the authenticated session record; a duplicate result response can reuse the existing result ID; a completed attempt stays locked while result recovery is retried.
+- Added regression tests for shared navigation, sign-out, read-only email and idempotent result recovery.
+
+## Shared stylesheet and CAPF rule corrections — 2026-12-28
+
+- Reorganized the information-page and exam-passage stylesheet tail into readable component and responsive sections.
+- Scoped the exam-card passage-number style to `.exam-passage-card .passage-number` so it no longer changes the student passage-list component.
+- Corrected CAPF direct and joint profile fonts: English is Times New Roman only, Hindi is Mangal only, and the font choice is locked. Updated the ITBP Backspace description to the supplied rule and corrected the Assam Rifles catalogue comment.
+- A read-only production D1 query checked all 14 CAPF direct/joint profile rows; `native_exam_config` has no stored font overrides, so the code-owned font rules are authoritative. No production data was changed.
+- Full CI #1703 and Passage Studio Quality #1968 passed after these changes. No production deployment has been triggered.
