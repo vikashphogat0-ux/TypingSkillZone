@@ -35,13 +35,14 @@ test('detail component fetches the selected active examination through the publi
   assert.match(script, /description\.textContent = value/);
 });
 
-test('examination detail route serves the dedicated template', async () => {
-  const source = await readProjectFile('src/index.js');
-  assert.match(
-    source,
-    /app\.get\('\/exams\/:examCode', \(c\) => serveStaticPage\(c, '\/exam-detail\.html', \{ code: c\.req\.param\('examCode'\) \}\)\)/
-  );
+test('examination detail route is owned by the canonical frontend router', async () => {
+  const source = await readProjectFile('frontend/app/main.js');
+  assert.match(source, /const match=route\.match\(\/\^\\\\\/exams/);
+  assert.match(source, /getExam\(decodeURIComponent\(match\[1\]\)\)/);
+  assert.match(source, /renderExamDetail\(data\.exam\)/);
 });
+
+
 
 test('detail component JavaScript parses as an ES module', async () => {
   const filePath = fileURLToPath(new URL('../src/components/exam-detail.js', import.meta.url));

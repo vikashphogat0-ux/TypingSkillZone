@@ -128,26 +128,23 @@ test('completed attempt records keyboard metrics and links to its saved report',
   assert.match(testEngine, /tabPresses\+\+|tabPresses\+=1/);
 });
 
-test('result history follows the RKC metric columns and opens a dedicated report page', () => {
-  assert.match(resultsPage, /result-history-table/);
-  assert.match(resultsPage, /Total No\. of Strokes Typed/);
-  assert.match(resultsPage, /Words @ 5 Strokes/);
-  assert.match(resultsPage, /Tentative Speed/);
-  assert.match(resultsPage, /No\. of Mistakes Done/);
-  assert.match(resultsPage, /Actual Speed/);
-  assert.match(resultsPage, /View Typing Result/);
-  assert.match(resultsController, /href='\/results\/'/);
-  assert.match(indexSource, /app\.get\('\/results\/:resultId'/);
-  assert.match(resultDetailPage, /Your Report/);
-  assert.match(resultDetailPage, /result-detail-analysis/);
-  assert.match(resultDetailController, /\/api\/results\/.*\/analysis/);
-  assert.match(resultDetailController, /renderTypingAnalysis/);
-  assert.match(analysisView, /QUESTION PARAGRAPH/);
-  assert.match(analysisView, /YOUR RESPONSE WITH EVALUATION/);
-  assert.match(analysisView, /Substituted characters/);
-  assert.match(analysisView, /Omitted words/);
-  assert.match(analysisView, /Spacing errors/);
+test('canonical result history opens the server-evaluated report with the saved transcript', async () => {
+  const [results, router, testModule, api] = await Promise.all([
+    readFile(new URL('../frontend/app/results.js', import.meta.url), 'utf8'),
+    readFile(new URL('../frontend/app/main.js', import.meta.url), 'utf8'),
+    readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/index.js', import.meta.url), 'utf8')
+  ]);
+  assert.match(results, /api\("\/api\/results\?limit=100"\)/);
+  assert.match(results, /ROOT\+"\/results\/"+Number\(r\.id\)/);
+  assert.match(results, /renderResultPage\(report/);
+  assert.match(router, /route\.match\(\/\^\\\\\/results/);
+  assert.match(router, /renderResultDetail\(Number\(resultMatch\[1\]\)\)/);
+  assert.match(testModule, /export function renderResultPage/);
+  assert.match(api, /app\.get\('\/api\/results\/:resultId\/analysis'/);
 });
+
+
 
 test('result details are scoped to the current student and the exact completed practice session', () => {
   assert.match(indexSource, /app\.get\('\/api\/results\/:resultId\/analysis'/);
@@ -155,16 +152,24 @@ test('result details are scoped to the current student and the exact completed p
   assert.match(indexSource, /WHERE ps\.id = \? AND ps\.student_id = \? AND ps\.exam_profile_id = \? AND ps\.passage_id = \? AND ps\.passage_number = \? AND ps\.status = 'completed'/);
 });
 
-test('timed passage and mock routes preserve display selections through the static-page handoff', () => {
-  assert.match(indexSource, /const query = Object\.fromEntries\(url\.searchParams\.entries\(\)\)/);
-  assert.match(indexSource, /serveStaticPage\(c, '\/test\.html', \{ \.\.\.query, profileId, passageId \}\)/);
-  assert.match(libraryController, /mode=exam/);
-  assert.doesNotMatch(libraryController, /mode=practice/);
-  assert.match(mockController, /mode=mock/);
-  assert.match(testPage, /name="display-mode" value="screen-to-screen"/);
-  assert.match(testPage, /name="display-mode" value="highlighted"/);
-  assert.match(testPage, /name="display-mode" value="paper-to-screen"/);
+test('timed passage links open the canonical configured test route without a mode-selection detour', async () => {
+  const [student, router, testModule, policy, legacy] = await Promise.all([
+    readFile(new URL('../frontend/app/student.js', import.meta.url), 'utf8'),
+    readFile(new URL('../frontend/app/main.js', import.meta.url), 'utf8'),
+    readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/practice-profile-policy.js', import.meta.url), 'utf8'),
+    readFile(new URL('../src/legacy-page-redirects.js', import.meta.url), 'utf8')
+  ]);
+  assert.match(student, /ROOT\+"\/test\/"+profileId\+"/);
+  assert.match(router, /const testMatch=route\.match\(\/\^\\\\\/test/);
+  assert.match(router, /renderTest\(Number\(testMatch\[1\]\),Number\(testMatch\[2\]\)\)/);
+  assert.match(testModule, /resolvePracticeDisplayMode\(/);
+  assert.match(testModule, /const displayMode=resolvePracticeDisplayMode/);
+  assert.match(policy, /paper-to-screen/);
+  assert.match(legacy, /const displayMode = url\.searchParams\.get\('displayMode'\)/);
 });
+
+
 
 test('student analytics aggregates saved transcript error categories without changing exam scoring', () => {
   assert.match(analyticsPage, /Typing error analysis/);
@@ -354,17 +359,21 @@ test('changing the visual mode updates the active panel visibility and selected-
 });
 
 
-test('typing test document and engine modules bypass stale service-worker caches', () => {
-  assert.match(indexSource, /if \(path === '\/test\.html'\)/);
-  assert.match(indexSource, /Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'/);
-  assert.match(testPage, /typing-test-engine\.js\?v=[^'\"]+/);
-  assert.match(testPage, /navigator\.serviceWorker\.getRegistration\('\/'\)[\s\S]*?registration\.update\(\)/);
-  assert.match(testEngine, /typing-evaluator\.js\?v=[^'\"]+/);
-  assert.match(serviceWorkerSource, /const CACHE_NAME = 'typing-skill-zone-v4'/);
-  const precacheEntries = serviceWorkerSource.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] || '';
-  assert.doesNotMatch(precacheEntries, /\/test\.html/);
-  assert.match(serviceWorkerSource, /path\.startsWith\('\/test\/'\)/);
+test('timed test routes bypass service-worker caches and use the canonical evaluator module', async () => {
+  const [router, testModule, serviceWorker] = await Promise.all([
+    readFile(new URL('../frontend/app/main.js', import.meta.url), 'utf8'),
+    readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8'),
+    readFile(new URL('../service-worker.js', import.meta.url), 'utf8')
+  ]);
+  assert.match(router, /const testMatch=route\.match\(\/\^\\\\\/test/);
+  assert.match(testModule, /from "\.\.\/\.\.\/src\/typing-evaluator\.js"/);
+  assert.match(testModule, /analyzeTyping\(/);
+  assert.match(serviceWorker, /path\.startsWith\('\/test\/'\)/);
+  assert.match(serviceWorker, /path\.startsWith\('\/api\/'\)/);
+  assert.doesNotMatch(serviceWorker.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1]||'', /\/test\.html/);
 });
+
+
 
 
 test('reference-matched exam layouts keep each configured typing mode visually distinct', () => {

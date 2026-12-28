@@ -55,17 +55,16 @@ test('About, catalogue and exam-detail public pages retain responsive readable s
   assert.match(detail, /@media\s*\(max-width:\s*620px\)[\s\S]*?\.exam-detail-description\s*\{\s*font-size:\s*14px/);
 });
 
-test('resource shortcuts open their corresponding sections instead of the top of one generic page', () => {
-  const routes = read('src/index.js');
-  const resources = read('resources.html');
-  assert.match(routes, /'\/resources':\s*'\/resources\.html'/);
+test('resource shortcuts resolve to anchored sections in the canonical resources page', () => {
+  const routes = read('src/legacy-page-redirects.js');
+  const app = read('frontend/app/main.js');
   assert.match(routes, /app\.get\('\/guidelines',[\s\S]*?\/resources#guidelines/);
   assert.match(routes, /app\.get\('\/keyboard-layouts',[\s\S]*?\/resources#keyboard-layouts/);
   assert.match(routes, /app\.get\('\/help',[\s\S]*?\/resources#faq/);
   for (const id of ['guidelines', 'keyboard-layouts', 'faq']) {
-    assert.match(resources, new RegExp('id="' + id + '"'));
+    assert.ok(app.includes('id="' + id + '"'), 'resources page is missing anchor ' + id);
   }
-  assert.doesNotMatch(routes, /'\/guidelines':\s*'\/resources\.html'/);
-  assert.doesNotMatch(routes, /'\/keyboard-layouts':\s*'\/resources\.html'/);
-  assert.doesNotMatch(routes, /'\/help':\s*'\/resources\.html'/);
+  assert.match(app, /'\/resources':\{eyebrow:'PREPARATION GUIDE'/);
 });
+
+

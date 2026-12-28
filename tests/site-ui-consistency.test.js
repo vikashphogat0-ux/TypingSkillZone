@@ -77,12 +77,15 @@ test('public information and account pages share the common header', () => {
   }
 });
 
-test('exams route continues to serve a dedicated dynamic profile page', () => {
-  const routes = read('src/index.js');
-  const page = read('src/components/exam-detail.js');
-  assert.match(routes, /app\.get\('\/exams\/:examCode'/);
-  assert.match(page, /\/api\/exams\//);
+test('exam profile details are rendered by the canonical dynamic frontend route', () => {
+  const routes = read('frontend/app/main.js');
+  const page = read('frontend/app/main.js');
+  assert.match(routes, /route\.match\(\/\^\\\\\/exams/);
+  assert.match(page, /getExam\(decodeURIComponent\(match\[1\]\)\)/);
+  assert.match(page, /renderExamDetail\(data\.exam\)/);
 });
+
+
 
 
 test('catalogue preserves the display order supplied by the database API', () => {

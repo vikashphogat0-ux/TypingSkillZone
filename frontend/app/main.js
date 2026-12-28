@@ -66,7 +66,8 @@ function renderInfoPage(route){
   ]}
  };
  const page=pages[route]||pages['/resources'];
- const sections=page.sections.map((item,index)=>'<article class="info-card"><span class="info-card-index">'+String(index+1).padStart(2,'0')+'</span><div><h2>'+esc(item[0])+'</h2><div class="info-card-copy">'+item[1]+'</div></div></article>').join('');
+ const resourceAnchors={'Practice guidelines':'guidelines','Keyboard layouts':'keyboard-layouts','Frequently asked questions':'faq'};
+ const sections=page.sections.map((item,index)=>'<article class="info-card"'+(route==='/resources'&&resourceAnchors[item[0]]?' id="'+resourceAnchors[item[0]]+'"':'')+'><span class="info-card-index">'+String(index+1).padStart(2,'0')+'</span><div><h2>'+esc(item[0])+'</h2><div class="info-card-copy">'+item[1]+'</div></div></article>').join('');
  const faqLink=route==='/resources'?'<a class="button button-outline" href="'+ROOT+'/exams">Explore exam profiles</a>':'';
  app.innerHTML=nav()+'<main class="info-page"><div class="info-shell"><p class="section-kicker">'+esc(page.eyebrow)+'</p><h1>'+esc(page.title)+'</h1><p class="info-intro">'+esc(page.intro)+'</p><div class="info-sections">'+sections+'</div>'+(page.note?'<p class="info-note">'+esc(page.note)+'</p>':'')+faqLink+'</div></main>'+footer();
 }

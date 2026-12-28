@@ -60,33 +60,22 @@ test('all student workspace landing pages load the shared student shell and styl
   }
 });
 
-test('all static local page links resolve to a configured page or supported dynamic route', () => {
-  const routes = read('src/index.js');
-  const block = routes.match(/const pageAliases = \{([\s\S]*?)\n\};/);
-  assert.ok(block, 'page alias table must exist');
-  const aliases = new Set([...block[1].matchAll(/'([^']+)'\s*:/g)].map(match => match[1]));
-  // Public shortcut routes may be implemented as explicit redirects rather than
-  // static page aliases. Count only routes that have a real app.get redirect.
-  const redirects = new Set(
-    [...routes.matchAll(/app\.get\('([^']+)',\s*\(c\)\s*=>\s*c\.redirect\(/g)]
-      .map(match => match[1])
-  );
-  const allowedDynamic = (route) =>
-    /^\/admin\/content\/[^/]+$/.test(route) ||
-    /^\/exams\/[^/]+$/.test(route) ||
-    /^\/test\/[^/]+\/(next|[^/]+)$/.test(route);
+test('legacy HTML pages all redirect to the canonical rebuilt frontend', () => {
+  const redirects = read('src/legacy-page-redirects.js');
+  const worker = read('src/index.js');
+  const staticRoutes = new Set([...redirects.matchAll(/'([^']+\.html)'\s*:/g)].map(match => match[1]));
   for (const file of readdirSync(process.cwd()).filter(name => name.endsWith('.html'))) {
-    const html = read(file);
-    for (const match of html.matchAll(/href\s*=\s*["']([^"']+)["']/gi)) {
-      const href = match[1];
-      if (!href.startsWith('/') || href.startsWith('/#') ||
-          /^\/[^?#]+\.(?:css|js|json|png|jpe?g|svg|webp|ico|woff2?)($|[?#])/i.test(href)) continue;
-      const route = href.split(/[?#]/)[0].replace(/\/$/, '') || '/';
-      if (route === '/' || route === '/about' || route === '/faq' || aliases.has(route) || redirects.has(route) || allowedDynamic(route)) continue;
-      assert.fail(file + ' links to unconfigured local route ' + href);
+    const route = '/' + file;
+    if (['/test.html','/exam-detail.html','/result-detail.html'].includes(route)) {
+      assert.ok(redirects.includes("app.get('" + route + "'"), route + ' must have a parameter-aware legacy redirect');
+    } else {
+      assert.ok(staticRoutes.has(route), route + ' must redirect to its canonical replacement');
     }
   }
+  assert.match(worker, /registerLegacyPageRedirects\(app\)/);
 });
+
+
 
 
 test('admin desktop shell separates the sidebar and content into non-overlapping columns', () => {

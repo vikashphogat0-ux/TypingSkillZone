@@ -8,13 +8,14 @@ test('administrator login is owned by the clean frontend and uses a separate API
   const worker = read('src/index.js');
   const main = read('frontend/app/main.js');
   const auth = read('frontend/app/auth.js');
-  assert.match(worker, /'\\/admin\\/login'/);
-  assert.match(worker, /app\\.post\\('\\/api\\/admin\\/auth\\/login'/);
-  assert.match(main, /route===\"\\/login\"\\|\\|route===\"\\/admin\\/login\"/);
-  assert.match(auth, /admin\\?\"\\/api\\/admin\\/auth\\/login\":\"\\/api\\/auth\\/login\"/);
-  assert.match(auth, /writeAdminSession\\(result\\)/);
-  assert.match(auth, /writeStudentSession\\(result\\)/);
+  assert.ok(main.includes('route==="/login"||route==="/admin/login"'));
+  assert.ok(worker.includes("app.post('/api/admin/auth/login'"));
+  assert.ok(auth.includes('admin?"/api/admin/auth/login":"/api/auth/login"'));
+  assert.ok(auth.includes('writeAdminSession(result)'));
+  assert.ok(auth.includes('writeStudentSession(result)'));
 });
+
+
 
 test('ordinary sign-in cannot create an administrator session through the user endpoint', () => {
   const worker = read('src/index.js');

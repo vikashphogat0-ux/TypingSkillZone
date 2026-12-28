@@ -15,16 +15,18 @@ test('dashboard and practice centre open the selected exam passage library by ex
   assert.doesNotMatch(practice, /\/passages\?profileId=/);
 });
 
-test('passage library resolves legacy profileId links to the matching active exam', async () => {
-  const passages = await read('src/components/passages.js');
-  const router = await read('src/index.js');
-  assert.match(passages, /const legacyProfileId=params\.get\('profileId'\)/);
-  assert.match(passages, /api\('\/api\/student\/profiles'\)/);
-  assert.match(passages, /Number\(item\.id\)===profileId/);
-  assert.match(passages, /canonicalUrl\.searchParams\.set\('examCode',examCode\)/);
-  assert.match(passages, /canonicalUrl\.searchParams\.delete\('profileId'\)/);
-  assert.match(router, /app\.get\('\/test\/:profileId\/next',[\s\S]*?\/passages\?profileId=/);
+test('passage library resolves legacy profileId links to the selected active profile', async () => {
+  const passages = await read('frontend/app/student.js');
+  const router = await read('frontend/app/main.js');
+  const legacy = await read('src/legacy-page-redirects.js');
+  assert.match(passages, /params=new URLSearchParams\(location\.search\),profileId=Number\(params\.get\("profileId"\)\)/);
+  assert.match(passages, /api\("\/api\/practice\/passages\?profileId="/);
+  assert.match(passages, /ROOT\+"\/test\/"+profileId\+"/);
+  assert.match(router, /route==="\/passages"/);
+  assert.match(legacy, /app\.get\('\/test\/:profileId\/next',[\s\S]*?\/passages\?profileId=/);
 });
+
+
 
 test('results page forwards profile filters and API scopes them to the authenticated student', async () => {
   const results = await read('src/components/results.js');
@@ -155,12 +157,19 @@ test('dashboard logout revokes the current server session before clearing local 
   assert.match(dashboard, /clearSession\(\);\s*location\.assign\('\/login'\)/);
 });
 
-test('dashboard recent activity report links resolve to the authenticated result detail route', async () => {
-  const dashboard = await read('src/components/dashboard.js');
+test('dashboard recent activity opens the authenticated canonical result detail route', async () => {
+  const dashboard = await read('frontend/app/student.js');
+  const results = await read('frontend/app/results.js');
+  const router = await read('frontend/app/main.js');
   const api = await read('src/index.js');
-  assert.match(dashboard, /report\.href = '\/results\/' \+ encodeURIComponent\(result\.id\)/);
-  assert.match(api, /app\.get\('\/results\/:resultId'/);
+  assert.match(dashboard, /ROOT\+"\/results\/"+Number\(r\.id\)/);
+  assert.match(results, /api\("\/api\/results\/".*?"\/analysis"\)/);
+  assert.match(router, /route\.match\(\/\^\\\\\/results/);
+  assert.match(router, /renderResultDetail\(Number\(resultMatch\[1\]\)\)/);
+  assert.match(api, /app\.get\('\/api\/results\/:resultId\/analysis'/);
 });
+
+
 
 
 test('dashboard labels fallback metrics when all-time summary is unavailable and recent history is truncated', async () => {
