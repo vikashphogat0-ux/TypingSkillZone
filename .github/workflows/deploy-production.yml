@@ -164,7 +164,7 @@ jobs:
             if (actual !== count) throw new Error(prefix + " catalogue count mismatch: " + actual + " instead of " + count);
           }
           const pages = [
-            "/", "/login", "/register", "/dashboard", "/passages", "/exams",
+            "/", "/about", "/contact", "/privacy", "/terms", "/resources", "/faq", "/login", "/register", "/dashboard", "/passages", "/exams",
             "/results", "/analytics", "/profile", "/admin/login", "/admin",
             "/admin/passages", "/admin/profiles", "/admin/students",
             "/admin/student-profiles", "/admin/roles", "/admin/audit", "/admin/diagnostics", "/rebuild"
