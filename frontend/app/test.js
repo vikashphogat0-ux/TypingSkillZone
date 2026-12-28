@@ -117,16 +117,68 @@ export async function renderTest(profileId,passageId){
  if(isPaper){const printButton=document.createElement("button");printButton.type="button";printButton.className="button button-outline button-small";printButton.textContent="Print A4 reference";$("test-instructions").append(" ",printButton);printButton.addEventListener("click",()=>{ $("reference-text").innerHTML=renderReference(passage.content||"",0,false);document.body.classList.add("print-reference");window.print();document.body.classList.remove("print-reference");});}
  $("input-guidance").textContent=[backspaceAllowed?"Backspace allowed":"Backspace disabled",pasteDisabled?"Paste disabled":"Paste allowed"].join(" · ");
  const input=$("test-input"),start=$("test-start"),retype=$("test-retype"),submit=$("test-submit"),clock=$("test-clock"),message=$("test-message");
- const state={sessionId:null,status:"ready",startAt:null,serverClockOffset:0,timer:null,startPromise:null,elapsed:0,completedPasses:[],metrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
+ const state={sessionId:null,status:"ready",startAt:null,serverClockOffset:0,timer:null,startPromise:null,sessionCompleted:false,completedTranscript:"",resultId:null,elapsed:0,completedPasses:[],metrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
  const notify=(text,kind="info")=>{message.hidden=!text;message.dataset.kind=kind;message.textContent=text||"";};
  const remaining=()=>Math.max(0,duration-Math.floor(((Date.now()+state.serverClockOffset)-state.startAt)/1000));
  const updateRetype=()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0||state.completedPasses.length>=10||!input.value.trim()){retype.hidden=true;return;}const check=analyzeTyping(passage.content,input.value);retype.hidden=!(check.wordStats.unattemptedWords===0&&check.wordStats.attemptedReferenceWords>=check.wordStats.referenceWords);};
  const updateTimer=()=>{const seconds=remaining();clock.textContent=formatTime(seconds);clock.dataset.urgent=String(seconds<=60);submit.disabled=state.status!=="running"||(!policy.allowEarlySubmission&&seconds>0);if(seconds<=0)retype.hidden=true;if(seconds<=0&&state.status==="running")finish();};
  async function startServerTimer(){if(state.startPromise)return state.startPromise;state.startPromise=api("/api/practice/sessions/"+state.sessionId+"/start",{method:"POST"});try{const started=await state.startPromise;const serverTime=started.session?.typing_started_at||started.session?.started_at||"";const normalized=String(serverTime).replace(" ","T");const parsed=normalized?Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(normalized)?normalized:normalized+"Z"):NaN;state.serverClockOffset=Number.isFinite(parsed)?parsed-Date.now():0;state.startAt=Number.isFinite(parsed)?parsed:Date.now();state.timer=setInterval(updateTimer,250);updateTimer();}catch(error){state.startPromise=null;state.status="running";input.disabled=true;start.hidden=false;start.disabled=false;start.textContent="Retry timer start";notify(error.message,"error");throw error;}}
  async function begin(){if(state.status!=="ready")return;start.disabled=true;try{const data=await api("/api/practice/sessions",{method:"POST",body:JSON.stringify({passageId:Number(passage.id),passageNumber:Number(passage.passage_number),examProfileId:Number(passage.profile_id),attemptMode:"exam"})});state.sessionId=Number(data.session?.id);if(!state.sessionId)throw new Error("The server did not create a valid practice session.");state.status="running";if(!isPaper)await startServerTimer();input.disabled=false;input.placeholder="Begin typing the reference passage…";start.hidden=true;input.focus();notify(isPaper?"Session prepared. Print the A4 reference before typing; the countdown starts with your first character.":"Timed test started. Your configured countdown is running.","success");}catch(error){start.hidden=false;start.disabled=false;start.textContent=state.sessionId?"Retry timer start":"Retry session setup";notify(error.message,"error");}}
- async function finish(){if(state.status!=="running")return;if(!state.startAt){notify("Start typing before submitting the test.");return;}state.status="saving";if(state.timer)clearInterval(state.timer);submit.disabled=true;input.disabled=true;notify("Submitting and evaluating your attempt on the server…");
-  try{const finalPass=input.value.trimEnd();const transcript=state.completedPasses.length?[...state.completedPasses,finalPass].join(" "):finalPass;const payload={typedText:transcript,inputMetrics:{...state.metrics,retypePasses:state.completedPasses.length,completedPassLengths:state.completedPasses.map(pass=>pass.length),displayMode},status:"completed"};const completed=await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify(payload)});const saved=await api("/api/results",{method:"POST",body:JSON.stringify({examinationProfileId:Number(passage.profile_id),examinationCode:passage.exam_code,passageId:Number(passage.id),passageNumber:Number(passage.passage_number),sessionId:state.sessionId})});const resultId=Number(saved.result?.id);if(!resultId)throw new Error("The server scored the attempt but did not return a saved result ID.");const report=await api("/api/results/"+resultId+"/analysis");renderResultPage(report,report.referenceText??passage.content,report.typedText??transcript,profileId,passageId);}
-  catch(error){state.status="running";input.disabled=false;submit.disabled=!policy.allowEarlySubmission&&remaining()>0;notify(error.message,"error");if(state.startAt&&remaining()>0&&!state.timer)state.timer=setInterval(updateTimer,250);}
+ async function sessionWasCompleted(transcript){
+  const data=await api("/api/practice/sessions");
+  const saved=(data.sessions||[]).find(item=>Number(item.id)===state.sessionId);
+  return saved?.status==="completed"&&String(saved.typed_text??"")===transcript;
+ }
+ async function ensureSavedResult(){
+  if(state.resultId)return state.resultId;
+  try{
+   const saved=await api("/api/results",{method:"POST",body:JSON.stringify({examinationProfileId:Number(passage.profile_id),examinationCode:passage.exam_code,passageId:Number(passage.id),passageNumber:Number(passage.passage_number),sessionId:state.sessionId})});
+   state.resultId=Number(saved.result?.id)||null;
+  }catch(error){
+   const existingId=Number(error.payload?.resultId);
+   if(error.status===409&&Number.isSafeInteger(existingId)&&existingId>0)state.resultId=existingId;
+   else throw error;
+  }
+  if(!state.resultId)throw new Error("The server did not return a saved result ID. Retry to recover the completed attempt.");
+  return state.resultId;
+ }
+ async function finish(){
+  if(!["running","awaiting-result"].includes(state.status))return;
+  if(!state.startAt&&!state.sessionCompleted){notify("Start typing before submitting the test.");return;}
+  state.status="saving";
+  if(state.timer)clearInterval(state.timer);
+  submit.disabled=true;
+  input.disabled=true;
+  notify(state.sessionCompleted?"Your attempt is submitted. Recovering its saved result…":"Submitting and evaluating your attempt on the server…");
+  const finalPass=input.value.trimEnd();
+  const transcript=state.completedTranscript||(state.completedPasses.length?[...state.completedPasses,finalPass].join(" "):finalPass);
+  try{
+   if(!state.sessionCompleted){
+    const payload={typedText:transcript,inputMetrics:{...state.metrics,retypePasses:state.completedPasses.length,completedPassLengths:state.completedPasses.map(pass=>pass.length),displayMode},status:"completed"};
+    try{
+     await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify(payload)});
+     state.sessionCompleted=true;
+     state.completedTranscript=transcript;
+    }catch(error){
+     let recovered=false;
+     try{recovered=await sessionWasCompleted(transcript);}catch{}
+     if(!recovered)throw error;
+     state.sessionCompleted=true;
+     state.completedTranscript=transcript;
+    }
+   }
+   const resultId=await ensureSavedResult();
+   const report=await api("/api/results/"+resultId+"/analysis");
+   state.status="completed";
+   renderResultPage(report,report.referenceText??passage.content,report.typedText??transcript,profileId,passageId);
+  }catch(error){
+   state.status=state.sessionCompleted?"awaiting-result":"running";
+   input.disabled=state.sessionCompleted;
+   submit.disabled=state.sessionCompleted?false:!policy.allowEarlySubmission&&remaining()>0;
+   submit.textContent=state.sessionCompleted?"Retry result →":"Retry submission →";
+   notify(state.sessionCompleted?error.message+" Your attempt is already submitted. Retry to retrieve its saved result.":error.message,"error");
+   if(!state.sessionCompleted&&state.startAt&&remaining()>0&&!state.timer)state.timer=setInterval(updateTimer,250);
+  }
  }
  start.addEventListener("click",()=>{if(state.sessionId){startServerTimer().then(()=>{start.hidden=true;input.disabled=false;input.focus();}).catch(()=>{});return;}begin();});submit.addEventListener("click",finish);
  retype.addEventListener("click",()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0)return;const check=analyzeTyping(passage.content,input.value);if(check.wordStats.unattemptedWords>0||check.wordStats.attemptedReferenceWords<check.wordStats.referenceWords)return;if(state.completedPasses.length>=10)return;state.completedPasses.push(input.value.trimEnd());state.metrics.retypePasses=state.completedPasses.length;input.value="";retype.hidden=true;$("reference-text").innerHTML=renderReference(passage.content,0,displayMode==="highlighted");input.focus();notify("Passage restarted. The original examination timer continues.","success");});
@@ -148,6 +200,6 @@ export async function renderTest(profileId,passageId){
   const wordCount=(input.value.match(/\S+/gu)||[]).length;updateRetype();
   if(displayMode==="highlighted"||autoScroll){const target=document.querySelectorAll("#reference-text .reference-word")[Math.max(0,wordCount)];if(target){if(displayMode==="highlighted"){document.querySelectorAll(".reference-word.is-current").forEach(node=>node.classList.remove("is-current"));target.classList.add("is-current");}if(autoScroll)target.scrollIntoView({block:"nearest",behavior:"auto"});}}
  });
- $("test-exit").addEventListener("click",async event=>{if(state.status==="running"||state.status==="saving"){event.preventDefault();if(!confirm("Exit this active test? Your current attempt will be abandoned."))return;try{await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify({status:"abandoned"})});}catch{}location.assign(ROOT+"/passages?profileId="+profileId);}});
+ $("test-exit").addEventListener("click",async event=>{if(state.status==="awaiting-result"){event.preventDefault();notify("Your attempt has been submitted. Retry result recovery before leaving this page.","warning");return;}if(state.status==="running"||state.status==="saving"){event.preventDefault();if(!confirm("Exit this active test? Your current attempt will be abandoned."))return;try{await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify({status:"abandoned"})});}catch{}location.assign(ROOT+"/passages?profileId="+profileId);}});
  start.hidden=true;begin();
 }
