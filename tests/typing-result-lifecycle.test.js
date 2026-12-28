@@ -426,7 +426,6 @@ test('server RRB completion gate accepts one verified full passage before a part
   const source = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(source, /fullPassageCompleted = Boolean\(completedPassLengths\?\.length\) \|\| analysis\.wordStats\.unattemptedWords === 0/);
   assert.match(source, /Completed passage boundaries do not match the recorded retype count/);
-  assert.match(source, /Completed passage boundaries do not match the recorded retype count/);
 });
 
 test('saved Delhi Police HCM retype report repeats the reference passage to align with every typed pass', async () => {
