@@ -86,3 +86,6 @@ jobs:
 
       - name: Run Chromium smoke checks across all website pages
         run: node scripts/browser-smoke.mjs
+
+      - name: Run clean frontend route and interaction smoke checks
+        run: node scripts/browser-smoke-clean.mjs
