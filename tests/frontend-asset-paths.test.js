@@ -39,5 +39,8 @@ test('Wrangler serves repository-root static assets through ASSETS', () => {
   assert.match(config, /^\[assets\]$/m);
   assert.match(config, /^directory = "\."$/m);
   assert.match(config, /^binding = "ASSETS"$/m);
-  assert.ok(config.includes('run_worker_first = ["/api/*"]'));
+  assert.ok(config.includes('run_worker_first = ['));
+  for (const route of ['"/api/*"', '"/"', '"/admin/*"', '"/exams/*"', '"/results/*"', '"/test/*"']) {
+    assert.ok(config.includes(route), `Worker-first route pattern is missing: ${route}`);
+  }
 });
