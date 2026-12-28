@@ -89,7 +89,7 @@ try {
       else if (pathname === "/api/practice/passages" && request.method === "GET") data = { success: true, passages: [passage], availability: { publishedPassages: 1 } };
       else if (pathname.startsWith("/api/practice/passages/")) data = { success: true, passage };
       else if (pathname === "/api/practice/sessions" && request.method === "POST") data = { success: true, session: { id: 123 } };
-      else if (pathname === "/api/practice/sessions/123/start" && request.method === "POST") { timerStartRequests++; data = { success: true, session: { id: 123, typing_started_at: "2026-12-28 00:00:00" } }; }
+      else if (pathname === "/api/practice/sessions/123/start" && request.method === "POST") { timerStartRequests++; data = { success: true, session: { id: 123, typing_started_at: new Date().toISOString() } }; }
       else if (pathname === "/api/results/1/analysis") data = {
         success: true,
         result: { id: 1, exam_name: aiims.name, examination_code: aiims.code, passage_number: 1, gross_wpm: 40, net_wpm: 36, accuracy: 94, total_errors: 3, qualification: "Qualified" },
