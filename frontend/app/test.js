@@ -5,6 +5,7 @@ import {getPracticeInputPolicy} from "../../src/practice-profile-policy.js";
 const esc=escapeHtml,ROOT="/rebuild";
 const formatTime=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");};
 const parseObject=value=>{if(value&&typeof value==="object")return value;try{return JSON.parse(value||"{}");}catch{return{};}};
+const flag=(value,fallback=false)=>value===null||value===undefined?fallback:(value===true||value===1||value==="1");
 const tokens=text=>String(text||"").match(/\S+|\s+/gu)||[];
 function renderReference(text,currentWord,highlight){
  let index=0;return tokens(text).map(token=>{if(/^\s+$/u.test(token))return esc(token);const cls=highlight&&index===currentWord?' class="reference-word is-current"':' class="reference-word"';index++;return '<span'+cls+'>'+esc(token)+'</span>';}).join("");
@@ -36,10 +37,10 @@ export async function renderTest(profileId,passageId){
  const displayMode=inputPolicy.examMode;
  const config=parseObject(passage.profile_configuration);
  const native=passage.native_exam_config||{};
- const backspaceAllowed=typeof passage.backspace_allowed==="boolean"?passage.backspace_allowed:(native.backspaceRule!=="disabled"&&native.backspaceRule!=="none");
- const deleteAllowed=passage.delete_allowed===true||native.deleteAllowed===true;
- const arrowsAllowed=passage.arrow_keys_allowed===true||native.arrowKeysAllowed===true;
- const pasteDisabled=passage.paste_disabled!==false&&native.pasteDisabled!==false;
+ const backspaceAllowed=passage.backspace_allowed!==null&&passage.backspace_allowed!==undefined?flag(passage.backspace_allowed):!(native.backspaceRule==="disabled"||native.backspaceRule==="none");
+ const deleteAllowed=flag(passage.delete_allowed,flag(native.deleteAllowed));
+ const arrowsAllowed=flag(passage.arrow_keys_allowed,flag(native.arrowKeysAllowed));
+ const pasteDisabled=flag(passage.paste_disabled,flag(native.pasteDisabled,true));
  const autoScroll=native.autoScrollEnabled===true||config.autoScrollEnabled===true;
  const isPaper=displayMode==="paper-to-screen";
  root.innerHTML=shell();
@@ -48,9 +49,10 @@ export async function renderTest(profileId,passageId){
  $("test-passage-title").textContent="Passage "+String(passage.passage_number).padStart(2,"0")+" · "+(passage.title||"Typing assessment");
  $("test-clock").textContent=formatTime(duration);
  $("reference-mode").textContent=displayMode.replace(/-/g," ").toUpperCase();
- $("test-instructions").textContent=isPaper?"Paper-to-screen mode is configured for this examination. Use your authorised printed reference; the on-screen passage is hidden during the attempt.":"Your profile rules are active. The timer begins with your first typed character. Live WPM and error counts are intentionally hidden.";
+ $("test-instructions").textContent=isPaper?"Paper-to-screen mode is configured for this examination. Print the reference before starting; it will be hidden during the timed attempt.":"Your profile rules are active. The timer begins with your first typed character. Live WPM and error counts are intentionally hidden.";
  $("reference-text").innerHTML=isPaper?"<p class='paper-reference-note'>Use your printed reference passage. The reference text is not displayed during this test.</p>":renderReference(passage.content||"",0,displayMode==="highlighted");
  $("reference-panel").hidden=isPaper;
+ if(isPaper){const printButton=document.createElement("button");printButton.type="button";printButton.className="button button-outline button-small";printButton.textContent="Print A4 reference";$("test-instructions").append(" ",printButton);printButton.addEventListener("click",()=>{ $("reference-text").innerHTML=renderReference(passage.content||"",0,false);document.body.classList.add("print-reference");window.print();document.body.classList.remove("print-reference");});}
  $("input-guidance").textContent=[backspaceAllowed?"Backspace allowed":"Backspace disabled",pasteDisabled?"Paste disabled":"Paste allowed"].join(" · ");
  const input=$("test-input"),start=$("test-start"),submit=$("test-submit"),clock=$("test-clock"),message=$("test-message");
  const state={sessionId:null,status:"ready",startAt:null,timer:null,startPromise:null,elapsed:0,metrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0}};
