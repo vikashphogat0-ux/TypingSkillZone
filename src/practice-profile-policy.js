@@ -59,6 +59,7 @@ export function getEvaluationPresentation(exam = {}) {
   const native = getNativeExamProfile(exam);
   const awotpo = getDelhiPoliceAwotpoProfile(exam);
   const upPolice = getUpPoliceTypingProfile(exam);
+  const aiimsProfile = getAiimsCreProfile(exam);
   if (awotpo) {
     return [
       ['Profile', awotpo.name],
@@ -239,8 +240,8 @@ export function getEvaluationPresentation(exam = {}) {
       ['Error display during test', 'Hidden; detailed errors appear in the result']
     ];
   }
-  if (aiims || code.startsWith('AIIMS_CRE_')) {
-    const c = aiims || {};
+  if (aiimsProfile || aiims || code.startsWith('AIIMS_CRE_')) {
+    const c = aiimsProfile || aiims || {};
     const penalty = Number(c.penalty_strokes_per_mistake ?? c.penaltyStrokesPerMistake ?? 50);
     const minimum = Number(c.minimum_keystrokes ?? c.minimumKeystrokes ?? 0);
     const speed = c.minimum_net_wpm ?? c.minimumNetWpm;
@@ -253,6 +254,13 @@ export function getEvaluationPresentation(exam = {}) {
       ['Minimum keystrokes', minimum.toLocaleString('en-IN')],
       ['Minimum net speed', speed == null ? (c.minimum_net_keystrokes_per_hour ?? c.minimumNetKeystrokesPerHour ? Number(c.minimum_net_keystrokes_per_hour ?? c.minimumNetKeystrokesPerHour).toLocaleString('en-IN') + ' net KDPH' : 'No WPM threshold for this post') : Number(speed) + ' WPM'],
       ['Qualification', 'Minimum keystroke gate' + (speed == null ? (c.minimum_net_keystrokes_per_hour ?? c.minimumNetKeystrokesPerHour ? ' and net KDPH gate' : '') : ' and minimum net-speed gate')],
+      ['Duration', Number(c.durationSeconds || 900) / 60 + ' minutes'],
+      ['Keyboard options', Array.isArray(c.keyboardOptions) ? c.keyboardOptions.join(' / ') : 'Not specified'],
+      ['Branch-restricted keyboard', Array.isArray(c.branchRestrictedKeyboardOptions) && c.branchRestrictedKeyboardOptions.length ? c.branchRestrictedKeyboardOptions.join(' / ') : 'None configured'],
+      ['Backspace', c.backspaceStatus || 'Not specified; current simulator configuration applies'],
+      ['Retyping', c.retypeStatus || 'Not specified; disabled as a simulator default'],
+      ['Editing controls', c.editingControlsStatus || 'Unspecified controls use simulator defaults'],
+      ['Qualification status', c.qualificationStatus || 'Practice only pending exact cycle/post confirmation'],
       ['Error display during test', 'Hidden; detailed errors appear in the result']
     ];
   }
