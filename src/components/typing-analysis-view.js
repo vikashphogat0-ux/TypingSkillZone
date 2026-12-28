@@ -116,6 +116,9 @@ function reportSummaryTable(analysis, inputMetrics) {
   const penaltyWords = inputMetrics.penaltyWords ?? inputMetrics.penalty_words;
   const keystrokeGateMet = inputMetrics.keystrokeGateMet ?? inputMetrics.keystroke_gate_met;
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
+  const categoryUsed = inputMetrics.categoryUsed ?? inputMetrics.category_used;
+  const categoryRequired = inputMetrics.categoryRequired ?? inputMetrics.category_required;
+  const maximumErrorPercentage = inputMetrics.maximumErrorPercentage ?? inputMetrics.maximum_error_percentage;
   const isAhcScoring = scoringStrategy === 'ahc_word_deduction_v1';
   const errors = inputMetrics.errors ?? inputMetrics.total_errors ?? summary.wordErrorCount;
   const duration = inputMetrics.durationSeconds ?? inputMetrics.elapsed ?? inputMetrics.time_taken;
@@ -142,6 +145,7 @@ function reportSummaryTable(analysis, inputMetrics) {
     ]),
     ...(inputMetrics.minimumNetWPM === undefined || inputMetrics.minimumNetWPM === null ? [] : [['Minimum qualifying speed', Number(inputMetrics.minimumNetWPM) + ' WPM']]),
     ...(minimumWPM === undefined || minimumWPM === null ? [] : [['Minimum required speed', Number(minimumWPM) + ' WPM']]),
+    ...(categoryRequired === true ? [['SSC candidate category', 'Not set — category-based error gate not evaluated']] : categoryUsed ? [['SSC candidate category', String(categoryUsed) + (maximumErrorPercentage == null ? '' : ' · ' + Number(maximumErrorPercentage) + '% error limit')]] : []),
     ...(minimumKeystrokes === undefined || minimumKeystrokes === null ? [] : [['Minimum required keystrokes', formatCount(minimumKeystrokes)]]),
     ...(typeof keystrokeGateMet === 'boolean' ? [['Keystroke requirement', keystrokeGateMet ? 'Met' : 'Not met']] : []),
     ...(errorAllowancePercentage === undefined || errorAllowancePercentage === null ? [] : [['Error allowance', Number(errorAllowancePercentage) + '%']]),
