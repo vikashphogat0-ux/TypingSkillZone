@@ -62,7 +62,7 @@ test('completed attempts recover their server-owned session and result before re
 test('result navigation returns to the same passage library and preserves the retake route', async () => {
   const source = await read('frontend/app/test.js');
   const renderer = source.slice(source.indexOf('export function renderResultPage'), source.indexOf('export async function renderTest'));
-  assert.match(renderer, /href="\+ROOT\+"\/test\/"\+profileId\+"\/"\+passageId/);
+  assert.ok(renderer.includes("ROOT+'/test/'+profileId+'/'+passageId"));
   assert.match(renderer, /passages\?profileId=/);
   assert.match(renderer, /Original and typed passage/);
 });
