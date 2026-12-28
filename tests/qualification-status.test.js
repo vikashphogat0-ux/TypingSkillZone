@@ -33,6 +33,9 @@ test('insufficient attempts have a distinct status and are not classified as pra
   const detailSource = readFileSync(new URL('../src/components/result-detail.js', import.meta.url), 'utf8');
   assert.match(detailSource, /Insufficient Attempt/);
   assert.match(detailSource, /mistakes are not checked below this threshold/);
+  assert.match(detailSource, /qualification-status\.js\?v=tsz-results-20261228-insufficient-attempt-r1/);
+  const pageSource = readFileSync(new URL('../result-detail.html', import.meta.url), 'utf8');
+  assert.match(pageSource, /result-detail\.js\?v=tsz-results-20261228-insufficient-attempt-r5/);
 });
 
 test('practice-only is a distinct neutral outcome rather than a qualification failure', () => {
