@@ -133,3 +133,14 @@ The cleanup commit `38bec4f` passed Passage Studio Quality; its CI run was cance
 ### Next file under audit
 
 `frontend/app/admin.js` is the next candidate. It is approximately 58 KB and contains 34 functions covering admin routing, profile configuration, Passage Studio extraction/import, preview, library actions and role/diagnostic pages. Its route, API, state and event contracts will be mapped before any rewrite.
+
+
+## Administrator module contract audit — 2026-12-28
+
+- Audited the 58 KB `frontend/app/admin.js` module and mapped its 34 functions, 18 event listeners, admin API calls, and dynamic Passage Studio parser import.
+- Cross-checked the module's API paths against the Worker route registry in `src/index.js`; the referenced admin endpoints are present, including resumable passage import, profile updates, role assignment, student status, audit and diagnostics.
+- Fixed the Student profiles sidebar state: the route now activates the dedicated `student-profiles` navigation item instead of the Students item.
+- Matched the diagnostics status pill to the Worker response contract (`healthy`, `attention`, `degraded`) with explicit success, warning and failure styles.
+- Added regression coverage for both the route/navigation contract and the server diagnostics status values.
+- No wholesale rewrite of `admin.js` was warranted from this pass: the confirmed functional issue was isolated to the navigation key. Continue auditing Passage Studio import/retry behavior and the remaining admin actions before marking the module complete.
+- Verification is pending on the latest full CI and Passage Studio Quality runs. No production deployment has been triggered.

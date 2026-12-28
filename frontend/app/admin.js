@@ -140,7 +140,7 @@ async function renderProfileDetail(id){
 async function renderStudentProfiles(){
  try{const data=await api("/api/admin/exam-profiles",{admin:true}),items=data.profiles||[];
   const rows=items.map(p=>'<article class="admin-student-row"><span><strong>'+esc(p.student_name||"Student")+'</strong><small>'+esc(p.student_email||"")+'</small></span><span><strong>'+esc(p.exam_name||p.exam_code)+'</strong><small>'+esc(p.exam_code)+'</small></span><span>'+esc(p.language||"")+' · '+esc(p.keyboard||"")+'</span><span class="status-pill status-'+esc(p.status)+'">'+esc(p.status)+'</span></article>').join("")||empty("No active student profiles","Student profiles appear after a student starts an approved exam.");
-  app().innerHTML=shell("Student profiles",'<div class="admin-page-intro"><div><p class="section-kicker">STUDENT EXAM PROFILES</p><h2>'+items.length+' profile records</h2><p>Student profiles are created by the timed exam workflow, not manually here.</p></div></div><section class="admin-panel"><div class="admin-student-list">'+rows+'</div></section>',"students");bindLogout();
+  app().innerHTML=shell("Student profiles",'<div class="admin-page-intro"><div><p class="section-kicker">STUDENT EXAM PROFILES</p><h2>'+items.length+' profile records</h2><p>Student profiles are created by the timed exam workflow, not manually here.</p></div></div><section class="admin-panel"><div class="admin-student-list">'+rows+'</div></section>',"student-profiles");bindLogout();
  }catch(error){app().innerHTML=shell("Student profiles",message(error.message,"error"),"students");bindLogout();}
 }
 async function renderAudit(){

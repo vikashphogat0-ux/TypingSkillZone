@@ -68,3 +68,13 @@ test("administrator stylesheet covers the complete Passage Studio and admin work
  assert.match(css,/@media\(max-width:680px\)/);
  assert.match(css,/@media\(max-width:440px\)/);
 });
+
+test("administrator student-profile navigation and diagnostics statuses match the Worker contract",()=>{
+ const admin=read("../frontend/app/admin.js");
+ const css=read("../frontend/styles/admin.css");
+ const worker=read("../src/index.js");
+ assert.match(admin,/shell\("Student profiles",[\s\S]*?"student-profiles"\)/);
+ assert.doesNotMatch(admin,/shell\("Student profiles",[\s\S]*?"students"\)/);
+ assert.match(worker,/status: failed \? 'degraded' : warnings \? 'attention' : 'healthy'/);
+ for(const status of ["healthy","attention","degraded"]){assert.ok(css.includes(".status-"+status),`Missing diagnostics status style: ${status}`);}
+});

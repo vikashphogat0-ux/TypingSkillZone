@@ -101,7 +101,9 @@
 .status-published,.status-active,.status-ok{background:var(--success-bg);color:var(--success)}
 .status-draft,.status-inactive,.status-pending{background:#F0F2F6;color:var(--ink-500)}
 .status-scheduled,.state-warning{background:var(--warning-bg);color:var(--warning)}
-.status-archived,.status-suspended,.state-failed{background:var(--danger-bg);color:var(--danger)}
+.status-archived,.status-suspended,.status-degraded,.status-failed,.state-failed{background:var(--danger-bg);color:var(--danger)}
+.status-healthy,.status-ok{background:var(--success-bg);color:var(--success)}
+.status-attention,.status-warning{background:var(--warning-bg);color:var(--warning)}
 .state-info{background:var(--blue-50);color:var(--blue-700)}
 .empty-state{padding:20px;color:var(--ink-600);font-size:12px;text-align:center}
 .empty-state strong{color:var(--ink-900)}
