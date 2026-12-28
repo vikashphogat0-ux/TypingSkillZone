@@ -4,7 +4,7 @@
 UPDATE examinations
 SET profile_configuration = json_set(
   profile_configuration,
-  '$.break_seconds', 30,
+  '$.break_seconds', 300,
   '$.require_full_passage_completion', json('true')
 )
 WHERE code IN (
