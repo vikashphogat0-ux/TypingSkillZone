@@ -2925,27 +2925,50 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const completedPassLengths = Array.isArray(savedInputMetrics.completedPassLengths)
     ? savedInputMetrics.completedPassLengths : null;
   let fullPassageCompleted = false;
-  if (completedPassLengths) {
+  let retypeBoundaryError = null;
+  if (retypePasses > 0 && !completedPassLengths) {
+    retypeBoundaryError = 'This retype attempt predates verified pass-boundary telemetry and cannot be safely realigned.';
+  } else if (completedPassLengths) {
     if (completedPassLengths.length !== retypePasses) {
-      throw new Error('Completed passage boundaries do not match the recorded retype count.');
-    }
-    let offset = 0;
-    for (const length of completedPassLengths) {
-      const completedPass = transcript.slice(offset, offset + length);
-      if (completedPass.length !== length) throw new Error('A completed retype pass is missing from the saved transcript.');
-      const passAnalysis = analyzeTyping(source, completedPass);
-      if (passAnalysis.wordStats.unattemptedWords > 0 || passAnalysis.wordStats.attemptedReferenceWords < passAnalysis.wordStats.referenceWords) {
-        throw new Error('A recorded completed retype pass does not contain a complete passage attempt.');
+      retypeBoundaryError = 'Completed passage boundaries do not match the recorded retype count.';
+    } else {
+      let offset = 0;
+      for (const length of completedPassLengths) {
+        const completedPass = transcript.slice(offset, offset + length);
+        if (completedPass.length !== length) {
+          retypeBoundaryError = 'A completed retype pass is missing from the saved transcript.';
+          break;
+        }
+        const passAnalysis = analyzeTyping(source, completedPass);
+        if (passAnalysis.wordStats.unattemptedWords > 0 || passAnalysis.wordStats.attemptedReferenceWords < passAnalysis.wordStats.referenceWords) {
+          retypeBoundaryError = 'A recorded completed retype pass does not contain a complete passage attempt.';
+          break;
+        }
+        offset += length;
+        if (transcript[offset] !== ' ') {
+          retypeBoundaryError = 'Completed retype passes must be separated by one space.';
+          break;
+        }
+        offset += 1;
       }
-      offset += length;
-      if (transcript[offset] !== ' ') throw new Error('Completed retype passes must be separated by one space.');
-      offset += 1;
     }
     fullPassageCompleted = completedPassLengths.length > 0;
-  } else {
-    // Backward compatibility for attempts saved by the previous client, whose
-    // retype button was only enabled after a complete first passage.
-    fullPassageCompleted = retypePasses > 0;
+  }
+  if (retypeBoundaryError) {
+    const result = {
+      ...record,
+      historical_integrity: 'retype_unverified',
+      historical_integrity_reason: retypeBoundaryError,
+      reconstruction_available: false,
+      typed_text_available: true
+    };
+    delete result.typed_text;
+    delete result.reference_text;
+    delete result.reference_text_snapshot;
+    delete result.passage_language_snapshot;
+    delete result.attempt_rules_snapshot;
+    delete result.input_metrics;
+    return { result, analysis: null, score: null, metrics: null };
   }
   const scoringSource = retypePasses ? Array(retypePasses + 1).fill(source).join(' ') : source;
   const analysis = analyzeTyping(scoringSource, transcript);
