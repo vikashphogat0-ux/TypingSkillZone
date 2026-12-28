@@ -48,7 +48,7 @@ test('typing workspace home navigation confirms and abandons an active attempt b
   ]);
   assert.match(home, /testHeader\.insertBefore\(link, testHeader\.firstChild\)/);
   assert.match(home, /window\.dispatchEvent\(new CustomEvent\('tsz:return-home'\)\)/);
-  assert.ok(home.includes("document.querySelector('.student-layout, .dashboard-layout')"));
+  assert.ok(home.includes("document.querySelector('.student-layout, .dashboard-layout, .admin-layout')"));
   assert.ok(home.includes('tsz-workspace-home'));
   assert.ok(home.includes('#tsz-return-home.tsz-workspace-home'));
   assert.ok(engine.includes("window.addEventListener('tsz:return-home'"));
