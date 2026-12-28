@@ -3147,6 +3147,10 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       ignoredExtraWords: score.ignoredExtraWords ?? null,
       scoredExtraWords: score.scoredExtraWords ?? null,
       scoringStrategy: score.scoringStrategy || null,
+      categoryUsed: score.categoryUsed ?? null,
+      categoryRequired: score.categoryRequired === true,
+      categoryStatus: score.categoryStatus ?? null,
+      maximumErrorPercentage: score.maximumErrorPercentage ?? null,
       qualified: score.qualified,
       practiceOnly: score.practiceOnly === true
     }
