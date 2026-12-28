@@ -219,7 +219,7 @@ test('typing engine refuses to start when no valid exam duration is configured',
   assert.match(engine, /A valid timed duration is not configured for this examination profile/);
   assert.match(engine, /duration:Number\(configuredDurationSeconds\)/); 
   const page = await read('test.html'); 
-  assert.ok(page.includes('typing-test-engine.js?v=tsz-simulator-20261228-scoring-matrix-r5'));
+  assert.ok(page.includes('typing-test-engine.js?v=tsz-simulator-20261228-scoring-matrix-r6'));
   assert.match(engine, /ahc-typing-config\.js\?v=ahc-20261228-scoring-r3/);
   assert.match(engine, /native-exam-profiles\.js\?v=native-ready-20261228-scoring-audit-r3/);
 });
