@@ -245,5 +245,5 @@ test('UP Police admin API enforces the exact language-specific keyboard configur
   const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(api, /keyboardOptionsAllowed[\s\S]{0,220}baseProfile\?\.keyboardOptions/);
   assert.match(api, /defaultKeyboardAllowed[\s\S]{0,120}baseProfile\?\.defaultKeyboard/);
-  assert.match(api, /Keyboard layouts must match the profile's approved language-specific keyboard/);
+  assert.match(api, /Keyboard layouts must match the approved language-specific keyboard for this profile/);
 });

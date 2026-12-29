@@ -1320,7 +1320,7 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
           !numberWithin(override.minimumWpm ?? override.minimumNetWpm, 0, 500) ||
           !numberWithin(override.accuracyThreshold, 0, 100) ||
           (override.backspaceAllowed !== undefined && typeof override.backspaceAllowed !== 'boolean')) {
-        return c.json({ error: 'UP Police profile configuration is invalid. Keyboard layouts must match the profile's approved language-specific keyboard; check duration, speed, accuracy and editing controls.' }, 400);
+        return c.json({ error: 'UP Police profile configuration is invalid. Keyboard layouts must match the approved language-specific keyboard for this profile; check duration, speed, accuracy and editing controls.' }, 400);
       }
     }
     if (String(current.code).startsWith('CAPF_') || String(current.code).startsWith('SSC_') || String(current.code).startsWith('RRB_')) {
