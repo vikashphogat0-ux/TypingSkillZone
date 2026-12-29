@@ -43,9 +43,9 @@ test('result history labels AIIMS insufficient attempts distinctly', async () =>
     isQualified: false
   }), 'Insufficient Attempt');
   const source = await import('node:fs/promises').then(({ readFile }) => readFile(new URL('../src/components/results.js', import.meta.url), 'utf8'));
-  assert.match(source, /results-filtering\.js\?v=tsz-results-20261228-insufficient-attempt-r1/);
+  assert.match(source, /results-filtering\.js\?v=tsz-results-20261229-practice-separation-r2/);
   const page = await import('node:fs/promises').then(({ readFile }) => readFile(new URL('../results.html', import.meta.url), 'utf8'));
-  assert.match(page, /results\.js\?v=tsz-results-20261228-insufficient-attempt-r16/);
+  assert.match(page, /results\.js\?v=tsz-results-20261229-practice-separation-r17/);
 });
 
 test('practice-only result rows and exports are not mislabeled as failed', async () => {

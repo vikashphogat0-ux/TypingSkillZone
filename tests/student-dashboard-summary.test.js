@@ -59,23 +59,23 @@ test('student dashboard summary returns verified all-time metrics for the authen
   const query = db.state.queries.find(item => item.sql.includes('COUNT(*) AS total_tests'));
   assert.ok(query);
   assert.deepEqual(query.values, [7]);
-  assert.match(query.sql, /json_valid\\(ps\\.attempt_rules_snapshot\\) = 1/);
-  assert.match(query.sql, /json_type\\(json_extract\\(ps\\.attempt_rules_snapshot, '\\$\\.profile_configuration'\\)\\) = 'object'/);
-  assert.match(query.sql, /ps\\.student_id = r\\.student_id/);
-  assert.match(query.sql, /ps\\.reference_text_snapshot IS NOT NULL/);
-  assert.match(query.sql, /r\\.time_taken IS NOT NULL/);
-  assert.match(query.sql, /CAST\\(r\\.time_taken AS REAL\\) > 0/);
-  assert.match(query.sql, /timed_practice\\.allowEarlySubmission/);
-  assert.match(query.sql, /lower\\(COALESCE\\(r\\.source, 'exam'\\)\\) <> 'practice'/);
-  assert.match(query.sql, /lower\\(COALESCE\\(ps\\.attempt_mode, 'exam'\\)\\) <> 'practice'/);
-  assert.match(query.sql, /lower\\(trim\\(COALESCE\\(r\\.qualification, ''\\)\\)\\) <> 'practice only'/);
+  assert.match(query.sql, /json_valid\(ps\.attempt_rules_snapshot\) = 1/);
+  assert.match(query.sql, /json_type\(json_extract\(ps\.attempt_rules_snapshot, '\$\.profile_configuration'\)\) = 'object'/);
+  assert.match(query.sql, /ps\.student_id = r\.student_id/);
+  assert.match(query.sql, /ps\.reference_text_snapshot IS NOT NULL/);
+  assert.match(query.sql, /r\.time_taken IS NOT NULL/);
+  assert.match(query.sql, /CAST\(r\.time_taken AS REAL\) > 0/);
+  assert.match(query.sql, /timed_practice\.allowEarlySubmission/);
+  assert.match(query.sql, /lower\(COALESCE\(r\.source, 'exam'\)\) <> 'practice'/);
+  assert.match(query.sql, /lower\(COALESCE\(ps\.attempt_mode, 'exam'\)\) <> 'practice'/);
+  assert.match(query.sql, /lower\(trim\(COALESCE\(r\.qualification, ''\)\)\) <> 'practice only'/);
   const activityQuery = db.state.queries.find(item => item.sql.includes('SUM(r.time_taken)'));
   assert.ok(activityQuery);
-  assert.match(activityQuery.sql, /lower\\(COALESCE\\(r\\.source, 'exam'\\)\\) = 'practice'/);
+  assert.match(activityQuery.sql, /lower\(COALESCE\(r\.source, 'exam'\)\) = 'practice'/);
   const latestQuery = db.state.queries.find(item => item.sql.includes('ROW_NUMBER() OVER'));
-  assert.match(latestQuery.sql, /lower\\(COALESCE\\(r\\.source, 'exam'\\)\\) <> 'practice'/);
-  assert.match(latestQuery.sql, /lower\\(COALESCE\\(ps\\.attempt_mode, 'exam'\\)\\) <> 'practice'/);
-  assert.match(latestQuery.sql, /lower\\(trim\\(COALESCE\\(r\\.qualification, ''\\)\\)\\) <> 'practice only'/);
+  assert.match(latestQuery.sql, /lower\(COALESCE\(r\.source, 'exam'\)\) <> 'practice'/);
+  assert.match(latestQuery.sql, /lower\(COALESCE\(ps\.attempt_mode, 'exam'\)\) <> 'practice'/);
+  assert.match(latestQuery.sql, /lower\(trim\(COALESCE\(r\.qualification, ''\)\)\) <> 'practice only'/);
 });
 
 
@@ -94,9 +94,9 @@ test('practice-only attempts contribute practice time but never qualification ag
   const qualificationQuery = db.state.queries.find(item => item.sql.includes('COUNT(*) AS total_tests'));
   const activityQuery = db.state.queries.find(item => item.sql.includes('SUM(r.time_taken)'));
   const latestQuery = db.state.queries.find(item => item.sql.includes('ROW_NUMBER() OVER'));
-  assert.match(qualificationQuery.sql, /source, 'exam'\\)\\) <> 'practice'/);
-  assert.match(activityQuery.sql, /source, 'exam'\\)\\) = 'practice'/);
-  assert.match(latestQuery.sql, /qualification, ''\\)\\) <> 'practice only'/);
+  assert.match(qualificationQuery.sql, /source, 'exam'\)\) <> 'practice'/);
+  assert.match(activityQuery.sql, /source, 'exam'\)\) = 'practice'/);
+  assert.match(latestQuery.sql, /qualification, ''\)\) <> 'practice only'/);
 });
 
 test('student dashboard summary requires an authenticated student session', async () => {
