@@ -15,9 +15,9 @@ function contrastRatio(fg, bg) {
 }
 
 test('secondary text token meets WCAG AA on white and page surfaces', () => {
-  assert.match(read('src/styles/tokens.css'), /--color-slate-500:\s*#53647D/i);
-  assert.ok(contrastRatio('#53647D', '#FFFFFF') >= 4.5);
-  assert.ok(contrastRatio('#53647D', '#F4F7FC') >= 4.5);
+  assert.match(read('src/styles/tokens.css'), /--color-slate-500:\s*#5F6F86/i);
+  assert.ok(contrastRatio('#5F6F86', '#FFFFFF') >= 4.5);
+  assert.ok(contrastRatio('#5F6F86', '#F4F7FC') >= 4.5);
 });
 test('global typography defaults do not override page-specific heading and paragraph colors', () => {
   const css = read('src/styles/site-system.css');
