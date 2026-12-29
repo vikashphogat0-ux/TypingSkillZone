@@ -782,3 +782,26 @@ test('native runtime resolver never expands a profile input-mode allowlist', () 
   assert.equal(narrowed.inputMode, 'screen-to-screen');
   assert.equal(narrowed.practiceOnly, false);
 });
+
+test('native RRB profiles cannot disable full-passage completion and error allowances stay bounded', () => {
+  const base = getNativeExamProfile('RRB_NTPC_2025_CEN06_CBTST_EN');
+  const attemptedOverride = getNativeExamProfile({
+    code: base.code,
+    profile_configuration: { native_exam_config: {
+      requireFullPassageCompletion: false,
+      errorRelaxationPercentage: 500
+    } }
+  });
+  assert.equal(attemptedOverride.requireFullPassageCompletion, true);
+  assert.equal(attemptedOverride.practiceOnly, true);
+
+  const allowedOverride = getNativeExamProfile({
+    code: base.code,
+    profile_configuration: { native_exam_config: {
+      requireFullPassageCompletion: true,
+      errorRelaxationPercentage: 4
+    } }
+  });
+  assert.equal(allowedOverride.requireFullPassageCompletion, true);
+  assert.equal(allowedOverride.errorRelaxationPercentage, 4);
+});
