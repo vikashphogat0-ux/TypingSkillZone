@@ -6,7 +6,7 @@ scores and the values persisted when the attempt was submitted.
 ## Comparisons
 
 - Persisted gross WPM, elapsed time, and qualification are checked independently.
-- Typed keystrokes and the error-analysis-enabled flag are checked when recorded in
+- Typed keystrokes, the session qualification, and the error-analysis-enabled flag are checked when recorded in
   the session's `input_metrics` telemetry.
 - When error analysis was performed, available persisted scoring telemetry is also
   checked, including net WPM, accuracy, error totals, raw and ignored errors,
