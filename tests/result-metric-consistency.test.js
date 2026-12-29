@@ -59,6 +59,7 @@ function record(overrides = {}) {
       excessErrors: 6,
       totalDeduction: 6,
       errorPercentage: 6,
+      qualification: 'Qualified',
       practiceOnly: false,
       attemptStatus: 'completed',
       scoringStrategy: 'ahc-word-marks'
@@ -163,4 +164,21 @@ test('detects typed-keystroke and qualification mismatches', () => {
   assert.equal(audit.consistency, 'mismatch');
   assert.equal(audit.mismatches.qualification.stored, 'Not Qualified');
   assert.equal(audit.mismatches.typed_keystrokes.stored, 2399);
+});
+
+
+test('detects qualification drift in session telemetry even when result row matches', () => {
+  const saved = record();
+  const metrics = JSON.parse(saved.input_metrics);
+  metrics.qualification = 'Not Qualified';
+  saved.input_metrics = JSON.stringify(metrics);
+  const audit = compareStoredAttemptMetrics({
+    record: saved,
+    score: baseScore,
+    qualification: 'Qualified',
+    typedKeystrokes: 2400
+  });
+  assert.equal(audit.consistency, 'mismatch');
+  assert.equal(audit.mismatches.qualification.stored, 'Not Qualified');
+  assert.equal(audit.mismatches.qualification.reconstructed, 'Qualified');
 });
