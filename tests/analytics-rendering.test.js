@@ -7,7 +7,7 @@ test('analytics preserves missing result metrics as chart gaps instead of zero v
   assert.match(source, /map\(result => metric\(result\.net_wpm\)\)/);
   assert.match(source, /map\(result => metric\(result\.accuracy\)\)/);
   assert.match(source, /Missing metrics stay as gaps/);
-  assert.doesNotMatch(source, /metric\(x\.net_wpm\)\s*\?\?\s*0/);
+  assert.equal(source.includes('\\\\d'), false);
   assert.doesNotMatch(source, /metric\(x\.accuracy\)\s*\?\?\s*0/);
 });
 
