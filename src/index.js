@@ -1357,6 +1357,15 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
       );
       const validCompletionPolicy = base?.requireFullPassageCompletion !== true ||
         nativeOverride.requireFullPassageCompletion === undefined || nativeOverride.requireFullPassageCompletion === true;
+      const validScoringOverrides = [
+        ['errorAllowancePercentage', 0, 100, false],
+        ['errorRelaxationPercentage', 0, 100, false],
+        ['excessErrorPenaltyWords', 0, 1000, true]
+      ].every(([key, minimum, maximum, integer]) => {
+        if (nativeOverride[key] === undefined) return true;
+        const value = Number(nativeOverride[key]);
+        return Number.isFinite(value) && value >= minimum && value <= maximum && (!integer || Number.isInteger(value));
+      });
       const booleans = ['backspaceAllowed','deleteAllowed','arrowKeysAllowed','pasteDisabled','wordHighlightingEnabled','errorHighlightingEnabled','autoScrollEnabled','retypeAllowed','keyboardLockedAtStart','languageChoiceLocked','fontFamilyLocked','practiceOnly','requireFullPassageCompletion'];
       const invalidBoolean = booleans.some(field => candidate?.[field] !== undefined && typeof candidate[field] !== 'boolean');
       const allowedKeyboards = Array.isArray(base?.keyboardOptions) ? base.keyboardOptions : [];
@@ -1375,7 +1384,7 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
         (allowedCategories.length === 0 || typeof candidate.errorLimitsByCategory !== 'object' || Array.isArray(candidate.errorLimitsByCategory) ||
          Object.entries(candidate.errorLimitsByCategory).some(([category, value]) =>
            !allowedCategories.includes(category) || !numberWithin(value, 0, 100)));
-      if (!candidate || !validFormats || !validMode || !validModeOptions || !validCompletionPolicy || invalidBoolean || invalidKeyboard || invalidFont || invalidCategoryLimits ||
+      if (!candidate || !validFormats || !validMode || !validModeOptions || !validCompletionPolicy || !validScoringOverrides || invalidBoolean || invalidKeyboard || invalidFont || invalidCategoryLimits ||
           !integerWithin(candidate.durationSeconds, 60, 10800) ||
           (candidate.durationSeconds != null && Number(candidate.durationSeconds) % 60 !== 0) ||
           !numberWithin(candidate.minimumWpm, 0, 500) || !numberWithin(candidate.minimumNetWpm, 0, 500) ||
