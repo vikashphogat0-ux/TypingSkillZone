@@ -3,8 +3,10 @@
 const $=s=>document.querySelector(s);
 const token=(()=>{try{return localStorage.getItem('tsz_admin_auth_token');}catch{return null;}})();
 let records=[];
-const message=text=>{$('#profile-count').textContent=text;};
-const api=async()=>{const r=await fetch('/api/admin/exam-profiles',{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Unable to load student examination profiles.');return d;};
+const message=text=>{const node=$('#profile-count');if(node)node.textContent=text;};
+const clearAdminSession=()=>{['tsz_admin_authenticated','tsz_admin_auth_token','tsz_admin_user_name','tsz_admin_user_email'].forEach(key=>{try{localStorage.removeItem(key);}catch{}});};
+const redirectToLogin=()=>{clearAdminSession();location.replace('/admin/login?redirect='+encodeURIComponent(location.pathname+location.search));};
+const api=async()=>{const r=await fetch('/api/admin/exam-profiles',{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});const d=await r.json().catch(()=>({}));if(r.status===401||r.status===403){redirectToLogin();throw new Error('Administrator session is no longer valid.');}if(!r.ok)throw new Error(d.error||'Unable to load student examination profiles.');return d;};
 const date=v=>{if(v===null||v===undefined||v==='')return '—';const raw=String(v).trim();const normalized=/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;const timestamp=new Date(normalized).getTime();return Number.isFinite(timestamp)?new Date(timestamp).toLocaleDateString('en-IN'):'—';};
 function render(){
  const q=($('#profile-search').value||'').trim().toLowerCase(),status=$('#profile-status').value;
@@ -26,7 +28,7 @@ function render(){
   tr.append(student,exam,lang,progress,plan,statusCell,created);body.append(tr);
  });
 }
-async function load(){const button=$('#profile-refresh');button.disabled=true;try{const data=await api();records=data.profiles||[];render();}catch(e){message(e.message);$('#profile-table').innerHTML='<tr><td class="empty-row" colspan="7">Unable to load profiles.</td></tr>';}finally{button.disabled=false;}}
+async function load(){const button=$('#profile-refresh');if(button)button.disabled=true;try{const data=await api();records=data.profiles||[];render();}catch(e){message(e.message||'Unable to load profiles.');const body=$('#profile-table');body.replaceChildren();const row=document.createElement('tr'),cell=document.createElement('td');cell.className='empty-row';cell.colSpan=7;cell.textContent='Unable to load profiles.';row.append(cell);body.append(row);}finally{if(button)button.disabled=false;}}
 $('#profile-search').addEventListener('input',render);$('#profile-status').addEventListener('change',render);$('#profile-refresh').addEventListener('click',load);
-if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin/exam-profiles'));return;}load();
+if(!token){redirectToLogin();return;}load();
 })();
