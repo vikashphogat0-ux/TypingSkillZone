@@ -3077,20 +3077,23 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     : Number(record.time_taken);
   let timedPolicy = null;
   try {
+    const savedAttemptMode = String(record.attempt_mode || (
+      record.source === 'practice' ? 'practice' : record.source === 'mock' ? 'mock' : 'exam'
+    )).toLowerCase();
     timedPolicy = resolveTimedSessionPolicy({
       exam: record,
-      attemptMode: record.source === 'mock' ? 'mock' : 'exam'
+      attemptMode: savedAttemptMode
     });
   } catch { timedPolicy = null; }
   const configuredDuration = Number(timedPolicy?.durationSeconds);
   const timingIntegrityError = recordedDuration === null ||
       !Number.isFinite(recordedDuration) || recordedDuration <= 0
     ? 'The saved attempt has an invalid elapsed duration and cannot be accurately reconstructed.'
-    : !Number.isFinite(configuredDuration) || configuredDuration <= 0
+    : timedPolicy.isTimed && (!Number.isFinite(configuredDuration) || configuredDuration <= 0)
       ? 'The saved attempt has no valid configured duration and cannot be accurately reconstructed.'
-      : timedPolicy.allowEarlySubmission !== true && recordedDuration !== configuredDuration
+      : timedPolicy.isTimed && timedPolicy.allowEarlySubmission !== true && recordedDuration !== configuredDuration
         ? 'The saved attempt duration does not match the configured fixed examination duration.'
-        : timedPolicy.allowEarlySubmission === true && recordedDuration > configuredDuration
+        : timedPolicy.isTimed && timedPolicy.allowEarlySubmission === true && recordedDuration > configuredDuration
           ? 'The saved attempt duration exceeds the configured early-submission window.'
           : null;
   if (timingIntegrityError) {
@@ -3142,7 +3145,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
         minAccuracy: Number(record.passing_accuracy) || 0
       });
   score.time_taken = Number(record.time_taken) || Number(score.elapsed) || null;
-  if (record.attempt_mode === 'practice') {
+  if (savedAttemptMode === 'practice') {
     score.practiceOnly = true;
     score.qualified = false;
     score.qualificationOnly = false;

@@ -783,3 +783,44 @@ test('server rejects highlighted presentation when an examination mandates paper
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /interface is not permitted/);
 });
+
+
+test('short timed-practice attempts remain practice-only through completion, save, and report reconstruction', async () => {
+  const db = lifecycleDb();
+  db.state.session.attempt_mode = 'practice';
+  db.state.session.typing_started_at = '2026-12-08 10:08:00';
+
+  const completed = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({ typedText, status: 'completed' })
+  }, db);
+  assert.equal(completed.status, 200, JSON.stringify(await completed.clone().json()));
+  const completedBody = await completed.json();
+  assert.equal(completedBody.score.practiceOnly, true);
+  assert.equal(completedBody.score.qualified, false);
+  assert.equal(completedBody.result.qualification, 'Practice Only');
+
+  const saved = await authorizedRequest('/api/results', {
+    method: 'POST',
+    body: JSON.stringify({
+      examinationProfileId: 3,
+      examinationCode: 'DELHI_POLICE_HCM_EN',
+      passageId: 9,
+      passageNumber: 1,
+      sessionId: 41
+    })
+  }, db);
+  assert.equal(saved.status, 201, JSON.stringify(await saved.clone().json()));
+  const savedBody = await saved.json();
+  assert.equal(savedBody.result.source, 'practice');
+  assert.equal(savedBody.result.qualification, 'Practice Only');
+
+  // The historical result query intentionally need not select attempt_mode;
+  // the persisted result source is sufficient to retain practice-only status.
+  const report = await authorizedRequest('/api/results/55/analysis', {}, db);
+  assert.equal(report.status, 200);
+  const reportBody = await report.json();
+  assert.equal(reportBody.result.qualification, 'Practice Only');
+  assert.equal(reportBody.metrics.practiceOnly, true);
+  assert.equal(reportBody.metrics.qualified, false);
+});
