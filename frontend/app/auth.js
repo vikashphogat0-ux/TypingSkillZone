@@ -4,11 +4,21 @@ const ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shell=(title,subtitle,content)=>`<main class="container section" style="max-width:560px"><div class="feature-card" style="padding:30px"><a class="brand" href="${ROOT}" style="color:var(--ink-950)"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><p class="section-kicker" style="margin-top:28px">SECURE ACCOUNT ACCESS</p><h1 style="margin:0;color:var(--ink-950);font:700 34px/1.1 var(--font-display)">${esc(title)}</h1><p style="margin:10px 0 24px;color:var(--ink-600)">${esc(subtitle)}</p>${content}</div></main>`;
 function feedback(message,kind="error"){const node=document.getElementById("auth-feedback");if(node){node.hidden=!message;node.dataset.kind=kind;node.textContent=message||"";}}
-function safeRedirect(value,fallback){const path=String(value||"");const allowed=ROOT?(path===ROOT||path.startsWith(ROOT+"/")):/^\/(?:dashboard|exams|passages|results|analytics|profile|admin|test)(?:\/|$)/.test(path);return allowed&&!path.startsWith("//")?path:fallback;}
+function safeRedirect(value,fallback,admin=false){
+ const path=String(value||"");
+ if(!path.startsWith("/")||path.startsWith("//"))return fallback;
+ const scopedPath=ROOT?(path===ROOT?"/":path.startsWith(ROOT+"/")?path.slice(ROOT.length):""):path;
+ if(!scopedPath||scopedPath.startsWith("//"))return fallback;
+ const routePath=scopedPath.split(/[?#]/,1)[0];
+ const allowed=admin
+  ?routePath==="/admin"||(routePath.startsWith("/admin/")&&!routePath.startsWith("/admin/login"))
+  :/^\/(?:dashboard|exams|passages|results|analytics|profile|test)(?:\/|$)/.test(routePath);
+ return allowed?path:fallback;
+}
 function field(label,name,type="text",attrs=""){return '<label style="display:block;margin:14px 0 6px;font-size:12px;font-weight:650;color:var(--ink-700)" for="auth-'+name+'">'+label+'</label><input id="auth-'+name+'" name="'+name+'" type="'+type+'" '+attrs+' required style="width:100%;height:46px;padding:0 13px;border:1px solid var(--border-strong);border-radius:9px;background:#fff;color:var(--ink-900)">';}
 export function renderLoginPage(admin=false){
  const params=new URLSearchParams(location.search),fallback=admin?ROOT+"/admin":ROOT+"/dashboard";
- const redirect=safeRedirect(params.get("redirect"),fallback);
+ const redirect=safeRedirect(params.get("redirect"),fallback,admin);
  const title=admin?"Administrator sign in":"Welcome back";
  const subtitle=admin?"Access the separate TypingSkillZone administration workspace.":"Sign in to continue your examination preparation.";
  const form='<div id="auth-feedback" class="notice" role="alert" hidden></div><form id="auth-form" novalidate>'+
@@ -27,7 +37,7 @@ export function renderRegisterPage(){
  field("Password","password","password",'autocomplete="new-password" minlength="8" maxlength="128"')+
  '<label style="display:flex;align-items:flex-start;gap:9px;margin:18px 0;font-size:12px;color:var(--ink-600)"><input type="checkbox" name="termsAccepted" required style="width:16px;height:16px;margin-top:2px"> I agree to the Terms of Service and Privacy Policy.</label>'+
  '<button class="button button-primary" type="submit" style="width:100%">Create free account →</button></form>'+
- '<p style="margin:18px 0 0;font-size:12px;color:var(--ink-600)">Already registered? <a class="text-link" href=ROOT+"/login">Sign in</a></p>';
+ '<p style="margin:18px 0 0;font-size:12px;color:var(--ink-600)">Already registered? <a class="text-link" href="'+ROOT+'/login">Sign in</a></p>';
  return shell("Create your account","Free access to your exam-specific typing practice workspace.",form);
 }
 function renderVerification(email){
@@ -65,5 +75,5 @@ export function bindAuthPage(kind){
   return;
  }
  const admin=kind==="admin-login";
- document.getElementById("auth-form")?.addEventListener("submit",async e=>{e.preventDefault();const data=new FormData(e.currentTarget);const payload={email:String(data.get("email")||"").trim(),password:String(data.get("password")||""),rememberMe:data.get("rememberMe")==="on"};const button=e.currentTarget.querySelector("button[type=submit]");button.disabled=true;button.textContent="Signing in…";try{const result=await api(admin?"/api/admin/auth/login":"/api/auth/login",{token:"",method:"POST",body:JSON.stringify(payload)});if(admin){writeAdminSession(result);}else{writeStudentSession(result);}const redirect=safeRedirect(new URLSearchParams(location.search).get("redirect"),admin?ROOT+"/admin":ROOT+"/dashboard");location.assign(redirect);}catch(error){feedback(error.message);}finally{button.disabled=false;button.textContent="Sign in securely →";}});
+ document.getElementById("auth-form")?.addEventListener("submit",async e=>{e.preventDefault();const data=new FormData(e.currentTarget);const payload={email:String(data.get("email")||"").trim(),password:String(data.get("password")||""),rememberMe:data.get("rememberMe")==="on"};const button=e.currentTarget.querySelector("button[type=submit]");button.disabled=true;button.textContent="Signing in…";try{const result=await api(admin?"/api/admin/auth/login":"/api/auth/login",{token:"",method:"POST",body:JSON.stringify(payload)});if(admin){writeAdminSession(result);}else{writeStudentSession(result);}const redirect=safeRedirect(new URLSearchParams(location.search).get("redirect"),admin?ROOT+"/admin":ROOT+"/dashboard",admin);location.assign(redirect);}catch(error){feedback(error.message);}finally{button.disabled=false;button.textContent="Sign in securely →";}});
 }
