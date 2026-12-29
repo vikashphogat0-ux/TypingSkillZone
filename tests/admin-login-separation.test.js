@@ -158,7 +158,7 @@ test('Passage Studio clears revoked admin credentials but preserves student sess
 
 test('admin examination controller remains syntactically valid and disables caching for authenticated requests', () => {
   const source = read('src/components/admin-exams.js');
-  assert.doesNotMatch(source, /\\\\n if\\(!response\\.ok/);
+  assert.equal(source.includes('\\n if(!response.ok)'), false);
   assert.match(source, /cache:'no-store'/);
   assert.doesNotThrow(() => new Function(source));
 });
