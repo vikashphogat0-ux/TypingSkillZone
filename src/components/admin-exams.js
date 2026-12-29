@@ -74,7 +74,7 @@ function editExam(exam){
  if (typeof profileConfiguration === 'string') { try { profileConfiguration = JSON.parse(profileConfiguration); } catch { profileConfiguration = {}; } }
  $('#exam-profile-configuration').value=JSON.stringify(profileConfiguration, null, 2);
  $('#exam-resolved-configuration').textContent=JSON.stringify(exam.resolved_configuration || {}, null, 2);
- $('#exam-form-title').textContent='Edit examination';
+ $('#exam-form-title').textContent='Edit approved examination';
  $('#exam-save').textContent='Save changes';
  $('#exam-cancel').hidden=false;
  $('.admin-create-panel').open=true;
@@ -83,8 +83,8 @@ function editExam(exam){
 function resetForm(){
  $('#exam-form').reset();
  $('#exam-id').value='';
- $('#exam-form-title').textContent='Add examination';
- $('#exam-save').textContent='Save exam';
+ $('#exam-form-title').textContent='Edit approved examination';
+ $('#exam-save').textContent='Save changes';
  $('#exam-cancel').hidden=true;
  $('#exam-backspace').checked=true;
  $('#exam-delete').checked=false;
@@ -100,6 +100,7 @@ function resetForm(){
  $('#exam-status').value='active';
  $('#exam-passage-format').value='continuous';
  $('#exam-input-mode').value='paper-to-screen';
+ $('.admin-create-panel').open=false;
 }
 async function load(){
  $('#exams-refresh').disabled=true;
@@ -118,6 +119,7 @@ $('#exam-form').addEventListener('submit',async event=>{
   if(!profileConfiguration||typeof profileConfiguration!=='object'||Array.isArray(profileConfiguration))throw new Error('Profile configuration must be a JSON object.');
  } catch(error) { setMessage('Invalid profile configuration JSON: '+error.message); return; }
  const button=$('#exam-save'),id=$('#exam-id').value;
+ if(!id){setMessage('Select an existing approved examination from the list before saving.');return;}
  button.disabled=true;setMessage('');
  const maxErrorsValue=$('#exam-max-errors').value.trim();
  const payload={
@@ -134,7 +136,7 @@ $('#exam-form').addEventListener('submit',async event=>{
   profileConfiguration
  };
  try{
-  await api(id?'/api/admin/exams/'+id:'/api/admin/exams',{method:id?'PATCH':'POST',body:JSON.stringify(payload)});
+  await api('/api/admin/exams/'+id,{method:'PATCH',body:JSON.stringify(payload)});
   setMessage('Examination and typing rules saved.',true);
   resetForm();await load();
  }catch(error){setMessage(error.message);}

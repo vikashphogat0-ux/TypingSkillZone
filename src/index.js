@@ -1263,14 +1263,8 @@ app.get('/api/admin/exams', authMiddleware, adminMiddleware, async (c) => {
   return c.json({ success: true, exams: items });
 });
 
-app.post('/api/admin/exams', authMiddleware, adminMiddleware, zValidator('json', examinationSchema), async (c) => {
-  const data = c.req.valid('json');
-  if (!isApprovedExamProfileCode(data.code)) return c.json({ error: 'Only document-approved exam profiles can be created.' }, 400);
-  const existing = await c.get('db').prepare('SELECT id FROM examinations WHERE code = ?').bind(data.code).first();
-  if (existing) return c.json({ error: 'An examination with this code already exists.' }, 409);
-  const result = await c.get('db').prepare('INSERT INTO examinations (code, name, description, language, keyboard, duration_minutes, passing_wpm, passing_accuracy, evaluation_mode, error_penalty, max_errors, backspace_allowed, delete_allowed, arrow_keys_allowed, paste_disabled, show_errors_live, passage_format, input_mode, status, display_order, profile_configuration) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(data.code, data.name, data.description || '', data.language, data.keyboard, data.durationMinutes, data.passingWpm, data.passingAccuracy, data.evaluationMode, data.errorPenalty, data.maxErrors ?? null, data.backspaceAllowed ? 1 : 0, data.deleteAllowed ? 1 : 0, data.arrowKeysAllowed ? 1 : 0, data.pasteDisabled ? 1 : 0, data.showErrorsLive ? 1 : 0, data.passageFormat, data.inputMode, data.status, data.displayOrder, JSON.stringify(data.profileConfiguration || {})).run();
-  const exam = await c.get('db').prepare('SELECT * FROM examinations WHERE id = ?').bind(result.meta.last_row_id).first();
-  return c.json({ success: true, exam }, 201);
+app.post('/api/admin/exams', authMiddleware, adminMiddleware, async (c) => {
+  return c.json({ error: 'Creating examination profiles is disabled. Configure an existing approved profile instead.' }, 405);
 });
 
 app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidator('json', examinationUpdateSchema), async (c) => {

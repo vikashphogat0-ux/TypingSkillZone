@@ -28,7 +28,7 @@
 <div class="admin-content">
 <section class="page-intro"><p class="site-info-eyebrow">EXAMINATION CONFIGURATION</p><h2>Examination profiles</h2><p>Manage every approved exam profile and inspect its stored and resolved runtime rules. Profile-specific settings are persisted in D1 and consumed by the typing engine, passage validation and result evaluation.</p></section>
 <div class="admin-stats-grid"><article class="admin-mini-stat"><span>Total configurations</span><strong id="exams-total">—</strong></article><article class="admin-mini-stat"><span>Active</span><strong id="exams-active">—</strong></article><article class="admin-mini-stat"><span>Inactive</span><strong id="exams-inactive">—</strong></article><article class="admin-mini-stat"><span>Languages</span><strong id="exams-languages">—</strong></article></div>
-<details class="data-panel admin-create-panel"><summary class="data-panel__header"><strong id="exam-form-title">Add examination</strong><span class="summary-hint">Create or update stored configuration</span></summary><div class="data-panel__body">
+<details class="data-panel admin-create-panel"><summary class="data-panel__header"><strong id="exam-form-title">Edit approved examination</strong><span class="summary-hint">Select an existing approved profile below to configure it</span></summary><div class="data-panel__body">
 <form id="exam-form"><input type="hidden" id="exam-id"><div class="admin-form-grid">
 <div class="form-field"><label for="exam-code">Exam code</label><input id="exam-code" required maxlength="64" pattern="[A-Za-z0-9_-]+"></div>
 <div class="form-field"><label for="exam-name">Exam name</label><input id="exam-name" required maxlength="160"></div>
@@ -54,7 +54,7 @@
 <label><input type="checkbox" id="exam-paste" checked> Disable paste / copy / cut</label>
 <label><input type="checkbox" id="exam-live-errors" checked> Show error count during test</label>
 </div></div>
-</div><div class="action-row" style="margin-top:16px"><button class="btn btn-primary" id="exam-save" type="submit">Save exam</button><button class="btn btn-outline" id="exam-cancel" type="button" hidden>Cancel edit</button></div><p class="form-message" id="exam-message" role="status" aria-live="polite"></p></form></div></details>
+</div><div class="action-row" style="margin-top:16px"><button class="btn btn-primary" id="exam-save" type="submit">Save changes</button><button class="btn btn-outline" id="exam-cancel" type="button" hidden>Cancel edit</button></div><p class="form-message" id="exam-message" role="status" aria-live="polite"></p></form></div></details>
 <div class="toolbar-row"><input id="exam-search" type="search" placeholder="Search name or code" aria-label="Search examination profiles"><button class="btn btn-secondary" id="exams-refresh" type="button">Refresh</button></div>
 <div class="data-panel"><div class="data-panel__header"><strong>Stored examinations</strong><span id="exams-count" class="muted-text">Loading…</span></div><div class="table-wrapper"><table><thead><tr><th>Name / code</th><th>Language</th><th>Keyboard</th><th>Duration</th><th>Speed</th><th>Accuracy</th><th>Status</th><th>Actions</th></tr></thead><tbody id="exams-table-body"><tr><td colspan="8" class="empty-row">Loading examinations…</td></tr></tbody></table></div></div>
 </div></main></div>
