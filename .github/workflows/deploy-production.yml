@@ -11,7 +11,7 @@ on:
         required: true
         type: string
       d1_migrations_verified:
-        description: Confirm migrations 0022-0041 were separately applied and verified on the production D1 database
+        description: Confirm migrations 0022-0042 were separately applied and verified on the production D1 database
         required: true
         type: boolean
         default: false
@@ -107,7 +107,7 @@ jobs:
 
       - name: Confirm production D1 migration was separately verified
         run: |
-          echo "Production D1 migrations through 0041 were separately applied and verified before this explicit release."
+          echo "Production D1 migrations through 0042 were separately applied and verified before this explicit release."
           echo "The Worker deployment uses the existing D1 binding and preserves all unrelated production records."
       - name: Verify production D1 migration evidence for CI-triggered release
         if: ${{ github.event_name != 'workflow_dispatch' }}
@@ -115,6 +115,7 @@ jobs:
           test -f docs/PRODUCTION_D1_MIGRATIONS_VERIFIED.md
           grep -q '0037' docs/PRODUCTION_D1_MIGRATIONS_VERIFIED.md
           grep -q '0041' docs/PRODUCTION_D1_MIGRATIONS_VERIFIED.md
+          grep -q '0042' docs/PRODUCTION_D1_MIGRATIONS_VERIFIED.md
           echo "Production D1 migration evidence marker verified."
 
       - name: Deploy production Worker
@@ -207,6 +208,7 @@ jobs:
           const blockedPaths = [
             "/src/index.js", "/src/db.js", "/src/middleware/auth.js",
             "/migrations/0037_reconcile_capf_catalogue_typing_controls.sql",
+            "/migrations/0042_auth_login_rate_limits.sql",
             "/docs/PRODUCTION_D1_MIGRATIONS_VERIFIED.md", "/scripts/browser-smoke-clean.mjs",
             "/package.json", "/package-lock.json", "/wrangler.toml", "/schema.sql"
           ];
