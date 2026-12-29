@@ -1345,9 +1345,12 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
         (allowedFonts.length > 0 && candidate.fontFamilyOptions.length === 0) ||
         candidate.fontFamilyOptions.some(value => typeof value !== 'string' || !value.trim() || value.length > 64 || !allowedFonts.includes(value)) ||
         (candidate.defaultFontFamily != null && !candidate.fontFamilyOptions.includes(candidate.defaultFontFamily));
+      const allowedCategories = base?.errorLimitsByCategory && typeof base.errorLimitsByCategory === 'object'
+        ? Object.keys(base.errorLimitsByCategory) : [];
       const invalidCategoryLimits = candidate?.errorLimitsByCategory != null &&
-        (typeof candidate.errorLimitsByCategory !== 'object' || Array.isArray(candidate.errorLimitsByCategory) ||
-         Object.values(candidate.errorLimitsByCategory).some(value => !numberWithin(value, 0, 100)));
+        (allowedCategories.length === 0 || typeof candidate.errorLimitsByCategory !== 'object' || Array.isArray(candidate.errorLimitsByCategory) ||
+         Object.entries(candidate.errorLimitsByCategory).some(([category, value]) =>
+           !allowedCategories.includes(category) || !numberWithin(value, 0, 100)));
       if (!candidate || !validFormats || !validMode || invalidBoolean || invalidKeyboard || invalidFont || invalidCategoryLimits ||
           !integerWithin(candidate.durationSeconds, 60, 10800) ||
           (candidate.durationSeconds != null && Number(candidate.durationSeconds) % 60 !== 0) ||

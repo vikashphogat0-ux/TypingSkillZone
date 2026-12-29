@@ -676,3 +676,41 @@ test('native profile admin API rejects keyboard and font choices outside the sel
   assert.match(api, /candidate\.defaultFontFamily != null && !candidate\.fontFamilyOptions\.includes\(candidate\.defaultFontFamily\)/);
   assert.match(api, /invalidKeyboard \|\| invalidFont \|\| invalidCategoryLimits/);
 });
+
+test('native SSC category error limits cannot introduce unapproved candidate categories', () => {
+  const base = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
+  assert.ok(base.errorLimitsByCategory);
+  const valid = getNativeExamProfile({
+    code: base.code,
+    profile_configuration: { native_exam_config: { errorLimitsByCategory: { UR: 8, OBC: 11 } } }
+  });
+  assert.equal(valid.errorLimitsByCategory.UR, 8);
+  assert.equal(valid.errorLimitsByCategory.OBC, 11);
+  assert.equal(valid.errorLimitsByCategory.SC, base.errorLimitsByCategory.SC);
+  assert.equal(valid.practiceOnly, base.practiceOnly);
+
+  const invalid = getNativeExamProfile({
+    code: base.code,
+    profile_configuration: { native_exam_config: {
+      errorLimitsByCategory: { UR: 8, 'UNAPPROVED-CATEGORY': 1 },
+      practiceOnly: false
+    } }
+  });
+  assert.deepEqual(invalid.errorLimitsByCategory, base.errorLimitsByCategory);
+  assert.equal(invalid.practiceOnly, true);
+
+  const noCategoryProfile = getNativeExamProfile('CAPF_DIRECT_2024_CRPF_HCM_EN');
+  const injected = getNativeExamProfile({
+    code: noCategoryProfile.code,
+    profile_configuration: { native_exam_config: { errorLimitsByCategory: { UR: 1 } } }
+  });
+  assert.equal(injected.errorLimitsByCategory, undefined);
+  assert.equal(injected.practiceOnly, true);
+});
+
+test('native profile admin API validates category names against the selected profile', async () => {
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(api, /allowedCategories[\\s\\S]*?Object\\.keys\\(base\\.errorLimitsByCategory\\)/);
+  assert.match(api, /!allowedCategories\\.includes\\(category\\)/);
+  assert.match(api, /invalidKeyboard \\|\\| invalidFont \\|\\| invalidCategoryLimits/);
+});

@@ -601,8 +601,20 @@ export function getNativeExamProfile(examOrCode) {
   const defaultFontFamily = requestedDefaultFontFamily === undefined
     ? fallbackDefaultFontFamily
     : defaultFontFamilyValid ? requestedDefaultFontFamily : fallbackDefaultFontFamily;
+  const allowedCategoryLimits = base.errorLimitsByCategory && typeof base.errorLimitsByCategory === 'object'
+    ? base.errorLimitsByCategory : null;
+  const requestedCategoryLimits = override.errorLimitsByCategory;
+  const categoryLimitsOverrideValid = requestedCategoryLimits === undefined || (
+    allowedCategoryLimits !== null && requestedCategoryLimits !== null &&
+    typeof requestedCategoryLimits === 'object' && !Array.isArray(requestedCategoryLimits) &&
+    Object.entries(requestedCategoryLimits).every(([category, value]) =>
+      Object.hasOwn(allowedCategoryLimits, category) && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100)
+  );
+  const errorLimitsByCategory = allowedCategoryLimits
+    ? Object.freeze({ ...allowedCategoryLimits, ...(categoryLimitsOverrideValid && requestedCategoryLimits ? requestedCategoryLimits : {}) })
+    : undefined;
   const inputChoiceOverridesValid = keyboardOverrideValid && defaultKeyboardValid &&
-    fontFamilyOverrideValid && defaultFontFamilyValid;
+    fontFamilyOverrideValid && defaultFontFamilyValid && categoryLimitsOverrideValid;
 
   return Object.freeze({
     ...base,
@@ -618,6 +630,7 @@ export function getNativeExamProfile(examOrCode) {
     sourceUrl: base.sourceUrl,
     sourceStatus: base.sourceStatus,
     keyboardPolicy: base.keyboardPolicy,
+    ...(errorLimitsByCategory ? { errorLimitsByCategory } : {}),
     fontFamilyLocked: base.fontFamilyLocked === true ? true : override.fontFamilyLocked ?? base.fontFamilyLocked,
     keyboardOptions: Object.freeze([...keyboardOptions]),
     defaultKeyboard,
