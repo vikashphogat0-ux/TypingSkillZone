@@ -1348,7 +1348,13 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
       const validFormats = Array.isArray(candidate?.passageFormats) && candidate.passageFormats.length > 0 &&
         candidate.passageFormats.every(value => allowedFormats.includes(value));
       const allowedModes = Array.isArray(base?.inputModeOptions) && base.inputModeOptions.length ? base.inputModeOptions : [base?.inputMode].filter(Boolean);
-      const validMode = !candidate?.inputMode || allowedModes.includes(candidate.inputMode);
+      const nativeOverride = data.profileConfiguration?.native_exam_config || {};
+      const validMode = (!candidate?.inputMode || allowedModes.includes(candidate.inputMode)) &&
+        (nativeOverride.inputMode === undefined || allowedModes.includes(nativeOverride.inputMode));
+      const validModeOptions = nativeOverride.inputModeOptions === undefined || (
+        Array.isArray(nativeOverride.inputModeOptions) && nativeOverride.inputModeOptions.length > 0 &&
+        nativeOverride.inputModeOptions.every(value => allowedModes.includes(value))
+      );
       const booleans = ['backspaceAllowed','deleteAllowed','arrowKeysAllowed','pasteDisabled','wordHighlightingEnabled','errorHighlightingEnabled','autoScrollEnabled','retypeAllowed','keyboardLockedAtStart','languageChoiceLocked','fontFamilyLocked','practiceOnly'];
       const invalidBoolean = booleans.some(field => candidate?.[field] !== undefined && typeof candidate[field] !== 'boolean');
       const allowedKeyboards = Array.isArray(base?.keyboardOptions) ? base.keyboardOptions : [];
@@ -1367,7 +1373,7 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
         (allowedCategories.length === 0 || typeof candidate.errorLimitsByCategory !== 'object' || Array.isArray(candidate.errorLimitsByCategory) ||
          Object.entries(candidate.errorLimitsByCategory).some(([category, value]) =>
            !allowedCategories.includes(category) || !numberWithin(value, 0, 100)));
-      if (!candidate || !validFormats || !validMode || invalidBoolean || invalidKeyboard || invalidFont || invalidCategoryLimits ||
+      if (!candidate || !validFormats || !validMode || !validModeOptions || invalidBoolean || invalidKeyboard || invalidFont || invalidCategoryLimits ||
           !integerWithin(candidate.durationSeconds, 60, 10800) ||
           (candidate.durationSeconds != null && Number(candidate.durationSeconds) % 60 !== 0) ||
           !numberWithin(candidate.minimumWpm, 0, 500) || !numberWithin(candidate.minimumNetWpm, 0, 500) ||
