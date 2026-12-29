@@ -654,9 +654,14 @@ export function getNativeExamProfile(examOrCode) {
     return Number.isFinite(value) && value >= 0 && value <= (key === 'excessErrorPenaltyWords' ? 1000 : 100) &&
       (key !== 'excessErrorPenaltyWords' || Number.isInteger(value));
   });
+  const editingControlsOverrideValid = [
+    'backspaceRule', 'backspaceAllowed', 'deleteAllowed',
+    'arrowKeysAllowed', 'pasteDisabled', 'retypeAllowed'
+  ].every(key => override[key] === undefined || override[key] === base[key]);
   const inputChoiceOverridesValid = keyboardOverrideValid && defaultKeyboardValid &&
     fontFamilyOverrideValid && defaultFontFamilyValid && categoryLimitsOverrideValid &&
-    inputModeOptionsOverrideValid && inputModeValid && scoringOverridesValid;
+    inputModeOptionsOverrideValid && inputModeValid && scoringOverridesValid &&
+    editingControlsOverrideValid;
 
   return Object.freeze({
     ...base,
@@ -669,6 +674,14 @@ export function getNativeExamProfile(examOrCode) {
     profileVersion: base.profileVersion,
     scoringStrategy: base.scoringStrategy,
     errorFormula: base.errorFormula,
+    // Exam editing restrictions are code-owned. Stored admin settings cannot
+    // unlock controls or enable retyping against the approved profile rules.
+    backspaceRule: base.backspaceRule,
+    backspaceAllowed: base.backspaceAllowed,
+    deleteAllowed: base.deleteAllowed,
+    arrowKeysAllowed: base.arrowKeysAllowed,
+    pasteDisabled: base.pasteDisabled,
+    retypeAllowed: base.retypeAllowed,
     errorLimitsByCategory,
     sourceUrl: base.sourceUrl,
     sourceStatus: base.sourceStatus,
