@@ -17,7 +17,7 @@ test('outcome filters include only attempts with verified qualification', () => 
 });
 
 test('all outcomes retains historical attempts with their unverified label', () => {
-  assert.deepEqual(filterResultRecords(records, { status: 'all' }).map(row => row.id), [1, 2, 3, 4]);
+  assert.deepEqual(filterResultRecords(records, { status: 'all' }).map(row => row.id), [1, 2, 3, 4, 5, 6]);
 });
 
 test('outcome, attempt type and search filters compose without classifying legacy records', () => {
