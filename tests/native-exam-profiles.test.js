@@ -714,3 +714,46 @@ test('native profile admin API validates category names against the selected pro
   assert.match(api, /!allowedCategories\.includes\(category\)/);
   assert.match(api, /invalidKeyboard \\|\\| invalidFont \\|\\| invalidCategoryLimits/);
 });
+
+
+test('RRB scoring exposes the five-percent allowance and ten-word deductions in the saved score', () => {
+  const profile = getNativeExamProfile('RRB_NTPC_2025_CEN06_CBTST_EN');
+  const score = evaluateNativeExamTyping({
+    analysis: analysis({referenceWords:400,typedWords:400,fullMistakes:30,halfMistakes:0,wordErrorCount:30}),
+    typedText:'x'.repeat(2000),durationSeconds:600,profile
+  });
+  assert.equal(score.rawErrors,30);
+  assert.equal(score.ignoredErrors,20);
+  assert.equal(score.excessErrors,10);
+  assert.equal(score.penaltyWords,100);
+  assert.equal(score.errorAllowancePercentage,5);
+  assert.equal(score.netWPM,30);
+  assert.equal(score.requirements.errorAllowance.ignoredErrors,20);
+  assert.equal(score.requirements.errorAllowance.penaltyWords,100);
+  assert.equal(score.requirements.netWPM.required,30);
+  assert.equal(score.requirements.attemptedWords.required,300);
+});
+
+test('CAPF uses the explicit configured keystroke threshold and exposes every qualifying gate', () => {
+  const profile = getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN');
+  const score = evaluateNativeExamTyping({
+    analysis:analysis({referenceWords:400,typedWords:400,fullMistakes:24,wordErrorCount:24}),
+    typedText:'x'.repeat(2000),durationSeconds:600,profile
+  });
+  assert.equal(score.minimumKeystrokes,1750);
+  assert.equal(score.requirements.wpm.required,35);
+  assert.equal(score.requirements.wpm.met,true);
+  assert.equal(score.requirements.keystrokes.required,1750);
+  assert.equal(score.requirements.keystrokes.met,true);
+  assert.equal(score.requirements.errorAllowance.required,5);
+  assert.equal(score.requirements.errorAllowance.ignoredErrors,20);
+  assert.equal(score.requirements.errorAllowance.excessErrors,4);
+});
+
+test('result detail renders native profile qualification gates and penalty breakdown', async () => {
+  const component = await readFile(new URL('../src/components/result-detail.js', import.meta.url), 'utf8');
+  assert.match(component, /renderQualificationBreakdown/);
+  assert.match(component, /Qualification requirements/);
+  assert.match(component, /Ignored:/);
+  assert.match(component, /categoryRequired/);
+});

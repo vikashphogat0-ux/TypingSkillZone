@@ -796,9 +796,13 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     scoredFullMistakes = scoredFullErrors;
     errorCount = scoredFullErrors + counts.halfErrors / 2;
     errorPercentageValue = errorPercentage(scoredFullErrors, counts.halfErrors, counts.typedWords || counts.referenceWords);
-    const ignoredErrors = (counts.typedWords || 0) * profile.errorRelaxationPercentage / 100;
-    const finalErrors = Math.max(0, scoredFullErrors + counts.halfErrors / 2 - ignoredErrors);
-    netWPM = Number((Math.max(0, counts.typedWords - finalErrors * 10) / minutes).toFixed(2));
+    errorAllowancePercentage = Number(profile.errorRelaxationPercentage) || 0;
+    rawErrors = scoredFullErrors + counts.halfErrors / 2;
+    ignoredErrors = (counts.typedWords || 0) * errorAllowancePercentage / 100;
+    const finalErrors = Math.max(0, rawErrors - ignoredErrors);
+    excessErrors = finalErrors;
+    penaltyWords = finalErrors * 10;
+    netWPM = Number((Math.max(0, counts.typedWords - penaltyWords) / minutes).toFixed(2));
     accuracy = grossWPM > 0 ? Number((netWPM / grossWPM * 100).toFixed(2)) : 0;
     speedGateMet = netWPM >= profile.minimumNetWpm;
     minimumWordsMet = counts.typedWords >= profile.minimumAttemptedWords && (profile.requireFullPassageCompletion !== true || passageCompleted);
@@ -817,9 +821,11 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     ignoredErrors = Math.min(rawErrors, allowedErrors);
     excessErrors = Math.max(0, rawErrors - allowedErrors);
     penaltyWords = excessErrors * profile.excessErrorPenaltyWords;
-    minimumKeystrokes = profile.minimumWpm * 5 * minutes;
+    minimumKeystrokes = Number.isFinite(Number(profile.minimumKeystrokesPerHour))
+      ? Number(profile.minimumKeystrokesPerHour) * minutes / 60
+      : profile.minimumWpm * 5 * minutes;
     keystrokeGateMet = typedKeystrokes >= minimumKeystrokes;
-    netWPM = Number((Math.max(0, grossWPM * minutes - penaltyWords) / minutes).toFixed(2));
+    netWPM = Number((Math.max(0, grossWords - penaltyWords) / minutes).toFixed(2));
     errorPercentageValue = Number((rawErrors / Math.max(1, counts.typedWords) * 100).toFixed(2));
     accuracy = Number(Math.max(0, 100 - errorPercentageValue).toFixed(2));
     speedGateMet = netWPM >= profile.minimumWpm;
@@ -862,7 +868,16 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
       ...(profile.minimumKeystrokesPerHour == null ? {} : { correctKeystrokesPerHour: { required: profile.minimumKeystrokesPerHour, achieved: correctKeystrokesPerHour, met: speedGateMet } }),
       ...(minimumKeystrokes == null ? {} : { keystrokes: { required: minimumKeystrokes, achieved: typedKeystrokes, met: keystrokeGateMet } }),
       ...(profile.minimumAttemptedWords == null ? {} : { attemptedWords: { required: profile.minimumAttemptedWords, achieved: counts.typedWords, met: minimumWordsMet } }),
-      ...(profile.maximumErrorPercentage == null && !profile.errorLimitsByCategory ? {} : { errorPercentage: { required: profile.errorLimitsByCategory ? categoryLimit(profile, category) : profile.maximumErrorPercentage, achieved: errorPercentageValue, met: errorGateMet } })
+      ...(profile.maximumErrorPercentage == null && !profile.errorLimitsByCategory ? {} : { errorPercentage: { required: profile.errorLimitsByCategory ? categoryLimit(profile, category) : profile.maximumErrorPercentage, achieved: errorPercentageValue, met: errorGateMet } }),
+      ...(errorAllowancePercentage == null ? {} : { errorAllowance: {
+        required: errorAllowancePercentage,
+        achieved: errorPercentageValue,
+        met: null,
+        ignoredErrors,
+        excessErrors,
+        penaltyWords,
+        rawErrors
+      } })
     }
   };
 }

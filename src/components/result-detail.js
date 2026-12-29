@@ -22,6 +22,69 @@ function showNotice(message,kind='error'){
  const notice=$('#result-detail-notice');
  notice.hidden=false;notice.dataset.kind=kind;notice.textContent=message;
 }
+function renderQualificationBreakdown(root, metrics){
+ const requirements=metrics&&typeof metrics.requirements==='object'&&metrics.requirements?metrics.requirements:{};
+ const entries=Object.entries(requirements);
+ const hasAdjustments=metrics&&metrics.errorAllowancePercentage!==null&&metrics.errorAllowancePercentage!==undefined;
+ const hasCategoryWarning=metrics?.categoryRequired===true&&!metrics?.categoryUsed;
+ if(!entries.length&&!hasAdjustments&&!hasCategoryWarning)return;
+ const section=document.createElement('section');
+ section.className='result-qualification-breakdown';
+ section.setAttribute('aria-label','Qualification requirements and scoring');
+ const heading=document.createElement('h3');
+ heading.textContent='Qualification requirements';
+ section.append(heading);
+ const grid=document.createElement('div');
+ grid.className='result-gate-grid';
+ const labels={
+  wpm:'Minimum net speed',
+  netWPM:'Minimum net speed',
+  correctKeystrokesPerHour:'Correct keystrokes per hour',
+  keystrokes:'Minimum keystrokes',
+  attemptedWords:'Minimum attempted words',
+  errorPercentage:'Maximum error percentage',
+  errorAllowance:'Error allowance and penalty'
+ };
+ const format=value=>value===null||value===undefined?'Not set':Number.isFinite(Number(value))?Number(value).toLocaleString('en-IN',{maximumFractionDigits:2}):String(value);
+ for(const [key,gate] of entries){
+  const card=document.createElement('article');
+  card.className='result-gate-card';
+  const title=document.createElement('h4');
+  title.textContent=labels[key]||key;
+  const required=document.createElement('p');
+  const achieved=document.createElement('p');
+  if(key==='errorAllowance'){
+   required.textContent='Allowance: '+format(gate.required)+'% of attempted words';
+   achieved.textContent='Raw error rate: '+format(gate.achieved)+'%';
+   const detail=document.createElement('p');
+   detail.className='result-gate-detail';
+   detail.textContent='Raw mistakes: '+format(gate.rawErrors)+' · Ignored: '+format(gate.ignoredErrors)+' · Excess errors: '+format(gate.excessErrors)+' · Words deducted: '+format(gate.penaltyWords);
+   card.append(title,required,achieved,detail);
+  }else{
+   required.textContent='Required: '+format(gate.required);
+   achieved.textContent='Achieved: '+format(gate.achieved);
+   const status=document.createElement('span');
+   status.className='result-gate-status '+(gate.met===true?'is-met':gate.met===false?'is-not-met':'is-info');
+   status.textContent=gate.met===true?'Met':gate.met===false?'Not met':'Informational';
+   card.append(title,required,achieved,status);
+  }
+  grid.append(card);
+ }
+ section.append(grid);
+ if(hasCategoryWarning){
+  const warning=document.createElement('p');
+  warning.className='result-gate-warning';
+  warning.textContent='Candidate category was not recorded. The category-based error limit could not be applied, so this attempt cannot be treated as a confirmed qualification.';
+  section.append(warning);
+ }
+ if(metrics?.practiceOnly===true){
+  const note=document.createElement('p');
+  note.className='result-gate-note';
+  note.textContent='Practice-only profile: this score is diagnostic and is not an official recruitment qualification result.';
+  section.append(note);
+ }
+ root.before(section);
+}
 async function init(){
  if(!token){location.replace('/login?redirect='+encodeURIComponent(location.pathname));return;}
  const match=location.pathname.match(/\/results\/(\d+)/);
@@ -66,6 +129,7 @@ async function init(){
  }
  const root=$('#result-detail-analysis');
  root.replaceChildren();
+ renderQualificationBreakdown(root,data.metrics||{});
  if(outcomeStatus==='insufficient-attempt'){
   showNotice('Insufficient Attempt — the minimum gross input was not reached. Under the AIIMS CRE rule, mistakes are not checked below this threshold. The passage comparison is shown without error markings.','info');
   const informationalAnalysis={

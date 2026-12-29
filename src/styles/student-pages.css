@@ -317,3 +317,18 @@
 @media (prefers-reduced-motion: reduce) {
   .student-sidebar, .student-sidebar-overlay, .student-card { transition: none !important; }
 }
+
+/* Exam-specific qualification gates and score adjustments */
+.result-qualification-breakdown{margin:0 0 20px;padding:18px;border:1px solid #E3E9F2;border-radius:14px;background:#fff}
+.result-qualification-breakdown>h3{margin:0 0 14px;color:#101C35;font:600 20px 'IBM Plex Sans Condensed',sans-serif}
+.result-gate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:11px}
+.result-gate-card{display:grid;align-content:start;gap:6px;min-width:0;padding:13px;border:1px solid #E7EDF5;border-radius:11px;background:#FBFCFE}
+.result-gate-card h4{margin:0 0 3px;color:#1C3765;font-size:12px;font-weight:700}
+.result-gate-card p{margin:0;color:#66758B;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.result-gate-card .result-gate-detail{margin-top:3px;color:#43536B}
+.result-gate-status{justify-self:start;margin-top:3px;padding:4px 8px;border-radius:99px;font-size:10px;font-weight:700}
+.result-gate-status.is-met{background:#EAF7F0;color:#167A4B}
+.result-gate-status.is-not-met{background:#FFF0F0;color:#A12828}
+.result-gate-status.is-info{background:#EFF4FC;color:#425D83}
+.result-gate-warning,.result-gate-note{margin:13px 0 0;padding:10px 12px;border-radius:9px;background:#F5F8FD;color:#4C617E;font-size:11px;line-height:1.6}
+.result-gate-warning{background:#FFF8EA;color:#805719}
