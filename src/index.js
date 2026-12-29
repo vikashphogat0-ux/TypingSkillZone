@@ -3021,7 +3021,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     } catch { savedInputMetrics = {}; }
     const nativeProfile = getNativeExamProfile(record);
     const hcmProfile = getDelhiPoliceHcmProfile(record);
-    const retypePasses = (nativeProfile?.retypeAllowed === true || hcmProfile?.retypeAllowed === true)
+    const upPoliceProfile = getUpPoliceTypingProfile(record);
+    const retypePasses = (nativeProfile?.retypeAllowed === true || hcmProfile?.retypeAllowed === true || upPoliceProfile?.retypeAllowed === true)
       ? Math.min(10, Math.max(0, Number(savedInputMetrics.retypePasses) || 0))
       : 0;
     const retypeUnverified = retypePasses > 0;
