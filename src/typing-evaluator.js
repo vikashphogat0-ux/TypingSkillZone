@@ -455,6 +455,8 @@ function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedO
 
 function lastWordAlignmentCosts(expectedTokens, typedTokens, reverseBoundary = false) {
   const columns = typedTokens.length + 1;
+  const expectedBoundary = expectedTokens.map(token => normalizeBoundaryText(token.value));
+  const typedBoundary = typedTokens.map(token => normalizeBoundaryText(token.value));
   let twoRowsBack = new Uint32Array(columns);
   let previous = new Uint32Array(columns);
   let current = new Uint32Array(columns);
@@ -472,25 +474,23 @@ function lastWordAlignmentCosts(expectedTokens, typedTokens, reverseBoundary = f
 
       if (column >= 2) {
         const typedPair = reverseBoundary
-          ? typed.value + typedTokens[column - 2].value
-          : typedTokens[column - 2].value + typed.value;
-        if (normalizeBoundaryText(expected.value) === normalizeBoundaryText(typedPair)) {
+          ? typedBoundary[column - 1] + typedBoundary[column - 2]
+          : typedBoundary[column - 2] + typedBoundary[column - 1];
+        if (expectedBoundary[row - 1] === typedPair) {
           best = Math.min(best, previous[column - 2] + 1);
         }
       }
       if (row >= 2 && column >= 1) {
         const expectedPair = reverseBoundary
-          ? expected.value + expectedTokens[row - 2].value
-          : expectedTokens[row - 2].value + expected.value;
-        if (normalizeBoundaryText(expectedPair) === normalizeBoundaryText(typed.value)) {
+          ? expectedBoundary[row - 1] + expectedBoundary[row - 2]
+          : expectedBoundary[row - 2] + expectedBoundary[row - 1];
+        if (expectedPair === typedBoundary[column - 1]) {
           best = Math.min(best, twoRowsBack[column - 1] + 1);
         }
       }
       if (row >= 2 && column >= 2) {
-        const firstExpected = expectedTokens[row - 2].value;
-        const firstTyped = typedTokens[column - 2].value;
-        if (normalizeBoundaryText(firstExpected) === normalizeBoundaryText(typed.value) &&
-            normalizeBoundaryText(expected.value) === normalizeBoundaryText(firstTyped)) {
+        if (expectedBoundary[row - 2] === typedBoundary[column - 1] &&
+            expectedBoundary[row - 1] === typedBoundary[column - 2]) {
           best = Math.min(best, twoRowsBack[column - 2] + 1);
         }
       }
@@ -508,6 +508,8 @@ function lastWordAlignmentCosts(expectedTokens, typedTokens, reverseBoundary = f
  */
 function expectedPrefixAlignmentCosts(expectedTokens, typedTokens) {
   const columns = typedTokens.length + 1;
+  const expectedBoundary = expectedTokens.map(token => normalizeBoundaryText(token.value));
+  const typedBoundary = typedTokens.map(token => normalizeBoundaryText(token.value));
   let twoRowsBack = new Uint32Array(columns);
   let previous = new Uint32Array(columns);
   let current = new Uint32Array(columns);
@@ -529,22 +531,20 @@ function expectedPrefixAlignmentCosts(expectedTokens, typedTokens) {
       // split words, joined words and adjacent transpositions are one half
       // mistake, not a substitution plus an omission/insertion.
       if (column >= 2) {
-        const typedPair = typedTokens[column - 2].value + typed.value;
-        if (normalizeBoundaryText(expected.value) === normalizeBoundaryText(typedPair)) {
+        const typedPair = typedBoundary[column - 2] + typedBoundary[column - 1];
+        if (expectedBoundary[row - 1] === typedPair) {
           best = Math.min(best, previous[column - 2] + 1);
         }
       }
       if (row >= 2 && column >= 1) {
-        const expectedPair = expectedTokens[row - 2].value + expected.value;
-        if (normalizeBoundaryText(expectedPair) === normalizeBoundaryText(typed.value)) {
+        const expectedPair = expectedBoundary[row - 2] + expectedBoundary[row - 1];
+        if (expectedPair === typedBoundary[column - 1]) {
           best = Math.min(best, twoRowsBack[column - 1] + 1);
         }
       }
       if (row >= 2 && column >= 2) {
-        const firstExpected = expectedTokens[row - 2].value;
-        const firstTyped = typedTokens[column - 2].value;
-        if (normalizeBoundaryText(firstExpected) === normalizeBoundaryText(typed.value) &&
-            normalizeBoundaryText(expected.value) === normalizeBoundaryText(firstTyped)) {
+        if (expectedBoundary[row - 2] === typedBoundary[column - 1] &&
+            expectedBoundary[row - 1] === typedBoundary[column - 2]) {
           best = Math.min(best, twoRowsBack[column - 2] + 1);
         }
       }
