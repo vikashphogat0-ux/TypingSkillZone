@@ -221,12 +221,15 @@ export function getUpPoliceTypingProfile(examOrCode) {
   const defaultKeyboardValid = requestedDefaultKeyboard === undefined ||
     requestedDefaultKeyboard === base.defaultKeyboard;
   const keyboardOptions = [...base.keyboardOptions];
+  const editingControlKeys = ['backspaceAllowed', 'deleteAllowed', 'arrowKeysAllowed', 'pasteDisabled', 'ctrlAllowed', 'retypeAllowed'];
+  const editingControlOverrideActive = editingControlKeys.some(key =>
+    typeof override[key] === 'boolean' && override[key] !== base[key]
+  );
   const adminOverrideActive = !durationValid || !accuracyValid || !minimumWpmValid ||
     !keyboardOptionsValid || !defaultKeyboardValid ||
     durationSeconds !== Number(base.durationSeconds) ||
     minimumWpm !== Number(base.minimumWpm ?? base.minimumNetWpm) ||
-    accuracyThreshold !== Number(base.accuracyThreshold) ||
-    (typeof override.backspaceAllowed === 'boolean' && override.backspaceAllowed !== base.backspaceAllowed);
+    accuracyThreshold !== Number(base.accuracyThreshold) || editingControlOverrideActive;
   return {
     ...base,
     ...override,
