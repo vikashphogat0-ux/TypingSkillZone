@@ -280,6 +280,31 @@ test('legacy session without server start time is rejected with a safe restart i
   assert.equal(db.state.session.status, 'active');
 });
 
+test('legacy completed sessions without a valid immutable rules snapshot cannot create certified results', async () => {
+  const db = lifecycleDb();
+  db.state.session.status = 'completed';
+  db.state.session.typed_text = typedText;
+  db.state.session.ended_at = '2026-12-08 10:10:00';
+  db.state.session.attempt_rules_snapshot = '{malformed';
+
+  const response = await authorizedRequest('/api/results', {
+    method: 'POST',
+    body: JSON.stringify({
+      examinationProfileId: 3,
+      examinationCode: 'DELHI_POLICE_HCM_EN',
+      passageId: 9,
+      passageNumber: 1,
+      sessionId: 41
+    })
+  }, db);
+
+  assert.equal(response.status, 409);
+  const body = await response.json();
+  assert.equal(body.code, 'ATTEMPT_RULES_SNAPSHOT_INVALID');
+  assert.equal(db.state.result, null);
+  assert.equal(db.state.inserted, false);
+});
+
 test('completed typing session persists its transcript and saved result report reproduces the score', async () => {
   const db = lifecycleDb();
 
