@@ -44,7 +44,8 @@ test('UP Police Computer Operator follows the published 15-minute 500/400-word p
   assert.equal(en.accuracyThreshold,85);
   assert.equal(en.targetWords,500);
   assert.equal(hi.targetWords,400);
-  assert.deepEqual(en.keyboardOptions,['Unicode Inscript']);
+  assert.deepEqual(en.keyboardOptions,['English (US)']);
+  assert.equal(en.defaultKeyboard,'English (US)');
   assert.equal(en.interTestIntervalMinutes,10);
   assert.equal(en.backspaceAllowed,false);
   assert.equal(en.deleteAllowed,false);
