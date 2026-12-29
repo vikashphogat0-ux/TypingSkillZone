@@ -621,8 +621,6 @@ test('native runtime resolver limits keyboard and font overrides to each profile
       defaultKeyboard: 'English (US)',
       fontFamilyOptions: ['comic-sans'],
       defaultFontFamily: 'comic-sans',
-      keyboardLockedAtStart: false,
-      languageChoiceLocked: false,
       practiceOnly: false
     } }
   });
@@ -630,9 +628,21 @@ test('native runtime resolver limits keyboard and font overrides to each profile
   assert.equal(invalid.defaultKeyboard, base.defaultKeyboard);
   assert.deepEqual(invalid.fontFamilyOptions, base.fontFamilyOptions);
   assert.equal(invalid.defaultFontFamily, base.defaultFontFamily);
-  assert.equal(invalid.keyboardLockedAtStart, true);
-  assert.equal(invalid.languageChoiceLocked, true);
   assert.equal(invalid.practiceOnly, true);
+
+  const lockedSsc = getNativeExamProfile({
+    code: 'SSC_CHSL_2026_LDC_JSA_EN',
+    profile_configuration: { native_exam_config: {
+      keyboardOptions: ['Mangal'],
+      defaultKeyboard: 'Mangal',
+      keyboardLockedAtStart: false,
+      languageChoiceLocked: false
+    } }
+  });
+  assert.equal(lockedSsc.keyboardLockedAtStart, true);
+  assert.equal(lockedSsc.languageChoiceLocked, true);
+  assert.deepEqual(lockedSsc.keyboardOptions, ['English (US)']);
+  assert.equal(lockedSsc.practiceOnly, true);
 
   const rrbHindi = getNativeExamProfile({
     code: 'RRB_NTPC_2025_CEN06_CBTST_HI',
