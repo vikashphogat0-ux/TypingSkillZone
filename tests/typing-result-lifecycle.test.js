@@ -418,8 +418,8 @@ test('result history and detail expose persisted-score drift while serving recon
   assert.equal(history.status, 200);
   const historyResult = (await history.json()).results[0];
   assert.equal(historyResult.stored_metrics_consistency, 'mismatch');
-  assert.equal(historyResult.gross_wpm, historyResult.stored_gross_wpm);
-  assert.notEqual(historyResult.gross_wpm, 1);
+  assert.equal(historyResult.stored_gross_wpm, 1);
+  assert.notEqual(historyResult.gross_wpm, historyResult.stored_gross_wpm);
   assert.deepEqual(Object.keys(historyResult.stored_metric_mismatches).sort(),
     ['accuracy', 'gross_wpm', 'net_wpm', 'total_errors']);
 
