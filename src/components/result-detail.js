@@ -14,7 +14,7 @@ const api=async(url)=>{
 const dateLabel=value=>{
  if(value===null||value===undefined||value==='')return '—';
  const raw=String(value).trim();
- const normalized=/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;
+ const normalized=/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;
  const timestamp=new Date(normalized).getTime();
  return Number.isFinite(timestamp)?new Date(timestamp).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
 };
