@@ -4,6 +4,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { createDb } from './db.js';
 import { authMiddleware, adminMiddleware, studentMiddleware, signJWT } from './middleware/auth.js';
+import { getLoginRateLimitKey, isLoginRateLimited, recordFailedLogin } from './middleware/auth-rate-limit.js';
 import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluator.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, countPassageWords } from './ahc-typing-config.js';
@@ -919,9 +920,16 @@ app.post('/api/auth/login', zValidator('json', loginSchema), async (c) => {
   }
   const db = c.get('db');
   const { email, password, rememberMe } = c.req.valid('json');
+  const rateLimitKey = await getLoginRateLimitKey(c.req.header('CF-Connecting-IP'), c.env.JWT_SECRET);
+  if (rateLimitKey && await isLoginRateLimited(db, rateLimitKey)) {
+    return c.json({ error: 'Too many sign-in attempts from this network. Try again in 15 minutes.' }, 429);
+  }
   const user = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
 
   if (!user || !(await verifyPassword(password, user.password))) {
+    if (rateLimitKey && await recordFailedLogin(db, rateLimitKey)) {
+      return c.json({ error: 'Too many sign-in attempts from this network. Try again in 15 minutes.' }, 429);
+    }
     return c.json({ error: 'Invalid credentials.' }, 401);
   }
   const adminRoles = new Set(['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER']);
@@ -950,8 +958,15 @@ app.post('/api/admin/auth/login', zValidator('json', loginSchema), async (c) => 
   }
   const db = c.get('db');
   const { email, password, rememberMe } = c.req.valid('json');
+  const rateLimitKey = await getLoginRateLimitKey(c.req.header('CF-Connecting-IP'), c.env.JWT_SECRET);
+  if (rateLimitKey && await isLoginRateLimited(db, rateLimitKey)) {
+    return c.json({ error: 'Too many sign-in attempts from this network. Try again in 15 minutes.' }, 429);
+  }
   const user = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
   if (!user || !(await verifyPassword(password, user.password))) {
+    if (rateLimitKey && await recordFailedLogin(db, rateLimitKey)) {
+      return c.json({ error: 'Too many sign-in attempts from this network. Try again in 15 minutes.' }, 429);
+    }
     return c.json({ error: 'Invalid administrator credentials.' }, 401);
   }
   const adminRoles = new Set(['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER']);
