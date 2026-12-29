@@ -56,9 +56,10 @@ function lifecycleDb() {
           if (sql.includes("SELECT datetime('now') AS server_now")) return { server_now: state.serverNow };
           if (sql.includes('FROM user_sessions WHERE token_id = ?')) return { id: 99 };
           if (sql.includes('SELECT id, role, status FROM users WHERE id = ?')) {
-            return { id: 7, role: 'USER', status: 'active' };
+            return { id: this.values[0], role: 'USER', status: 'active' };
           }
           if (sql.includes('SELECT ps.id, ps.status, ps.attempt_mode, ps.typing_started_at') && sql.includes('FROM practice_sessions ps JOIN student_profiles')) {
+            if (Number(this.values[1]) !== Number(state.session.student_id)) return null;
             if (state.passageDeleted && sql.includes('JOIN passages p') && !sql.includes('LEFT JOIN passages p')) return null;
             return {
               ...state.session,
@@ -85,6 +86,7 @@ function lifecycleDb() {
             };
           }
           if (sql.includes('SELECT ps.id, ps.student_id, ps.exam_profile_id, ps.passage_id') && sql.includes('FROM practice_sessions ps JOIN student_profiles')) {
+            if (Number(this.values[1]) !== Number(state.session.student_id)) return null;
             return {
               ...state.session,
               id: 41,
@@ -114,7 +116,14 @@ function lifecycleDb() {
             };
           }
           if (sql.includes('SELECT sp.id, sp.exam_id, sp.plan, e.code FROM student_profiles')) {
-            return { id: 3, exam_id: 5, plan: 'free', code: 'DELHI_POLICE_HCM_EN' };
+            return Number(this.values[1]) === 7
+              ? { id: 3, exam_id: 5, plan: 'free', code: 'DELHI_POLICE_HCM_EN' }
+              : null;
+          }
+          if (sql.includes('FROM practice_sessions WHERE id = ? AND student_id = ?')) {
+            return Number(this.values[1]) === Number(state.session.student_id)
+              ? { id: state.session.id, status: state.session.status, typing_started_at: state.session.typing_started_at }
+              : null;
           }
           if (sql.includes('SELECT id, passage_number FROM passages')) {
             return { id: 9, passage_number: 1 };
@@ -136,7 +145,7 @@ function lifecycleDb() {
               : null;
           }
           if (sql.includes('FROM results r')) {
-            if (!state.result || this.values[0] !== state.result.id || this.values[1] !== 7) return null;
+            if (!state.result || this.values[0] !== state.result.id || Number(this.values[1]) !== Number(state.result.student_id)) return null;
             return {
               ...state.result,
               code: state.result.examination_code,
@@ -159,7 +168,7 @@ function lifecycleDb() {
             };
           }
           if (sql.includes('SELECT * FROM results WHERE id = ? AND student_id = ?')) {
-            return state.result && this.values[0] === state.result.id && this.values[1] === 7
+            return state.result && this.values[0] === state.result.id && Number(this.values[1]) === Number(state.result.student_id)
               ? { ...state.result }
               : null;
           }
@@ -245,9 +254,9 @@ function lifecycleDb() {
   };
 }
 
-async function authorizedRequest(path, init, db) {
+async function authorizedRequest(path, init, db, userId = 7) {
   const token = await signJWT({
-    userId: 7,
+    userId,
     jti: 'test-session-id-012345678901234567890123456789'
   }, secret);
   return app.request(path, {
@@ -884,4 +893,48 @@ test('short timed-practice attempts remain practice-only through completion, sav
   assert.equal(reportBody.metrics.qualified, false);
   const analysisQuery = db.state.statements.find(entry => entry.sql.includes('ps.attempt_mode AS attempt_mode') && entry.sql.includes('WHERE r.id = ?'));
   assert.ok(analysisQuery);
+});
+
+test('student session and saved-result APIs do not disclose or mutate another student records', async () => {
+  const db = lifecycleDb();
+  db.state.result = {
+    id: 55,
+    student_id: 7,
+    examination_profile_id: 3,
+    examination_code: 'DELHI_POLICE_HCM_EN',
+    passage_id: 9,
+    passage_number: 1,
+    gross_wpm: 40,
+    net_wpm: 39,
+    accuracy: 98,
+    total_errors: 1,
+    qualification: 'Qualified',
+    time_taken: 600,
+    source: 'exam',
+    practice_session_id: 41
+  };
+
+  const start = await authorizedRequest('/api/practice/sessions/41/start', { method: 'POST' }, db, 8);
+  assert.equal(start.status, 404);
+
+  const update = await authorizedRequest('/api/practice/sessions/41', {
+    method: 'PATCH',
+    body: JSON.stringify({ typedText, status: 'completed' })
+  }, db, 8);
+  assert.equal(update.status, 404);
+
+  const analysis = await authorizedRequest('/api/results/55/analysis', { method: 'GET' }, db, 8);
+  assert.equal(analysis.status, 404);
+
+  assert.equal(db.state.session.status, 'active');
+  assert.equal(db.state.session.typed_text, undefined);
+  assert.equal(db.state.result.student_id, 7);
+  assert.equal(db.state.statements.some(entry =>
+    entry.sql.includes('FROM practice_sessions WHERE id = ? AND student_id = ?') &&
+    entry.values[1] === 8
+  ), true);
+  assert.equal(db.state.statements.some(entry =>
+    entry.sql.includes('WHERE r.id = ? AND r.student_id = ?') &&
+    entry.values[1] === 8
+  ), true);
 });
