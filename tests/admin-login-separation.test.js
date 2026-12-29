@@ -113,3 +113,13 @@ test('registration page renders a valid student sign-in link', () => {
   assert.ok(auth.includes("href=\"'+ROOT+'/login\">Sign in"));
   assert.ok(!auth.includes('href=ROOT+"/login"'));
 });
+
+test('admin guard clears only the admin session when server-side role access is revoked', () => {
+  const guard = read('src/components/admin-guard.js');
+  assert.match(guard, /if \(response\.status === 403\) \{\s*clearSession\(\);\s*throw new Error\('This account no longer has administrator access\.'\);\s*\}/);
+  const clear = guard.slice(guard.indexOf('const clearSession'), guard.indexOf('if (!token)'));
+  assert.match(clear, /tsz_admin_auth_token/);
+  assert.doesNotMatch(clear, /tsz_auth_token/);
+  assert.match(guard, /if \(response\.status === 401\) \{\s*clearSession\(\)/);
+  assert.match(guard, /if \(!response\.ok\) throw new Error\('Unable to verify administrator access\.'\)/);
+});
