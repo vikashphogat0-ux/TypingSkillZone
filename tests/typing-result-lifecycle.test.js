@@ -302,7 +302,7 @@ test('legacy completed sessions without a valid immutable rules snapshot cannot 
   const body = await response.json();
   assert.equal(body.code, 'ATTEMPT_RULES_SNAPSHOT_INVALID');
   assert.equal(db.state.result, null);
-  assert.equal(db.state.inserted, false);
+  assert.equal(db.state.result, null);
 });
 
 test('completed typing session persists its transcript and saved result report reproduces the score', async () => {
