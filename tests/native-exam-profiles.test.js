@@ -44,7 +44,8 @@ test('native profile operational overrides are read from stored D1 configuration
   });
   assert.equal(configured.durationSeconds, 720);
   assert.equal(configured.minimumWpm, 38);
-  assert.deepEqual(configured.keyboardOptions, ['English (US)', 'Dvorak']);
+  assert.deepEqual(configured.keyboardOptions, ['English (US)']);
+  assert.equal(configured.defaultKeyboard, 'English (US)');
   assert.equal(configured.practiceOnly, true);
   assert.equal(configured.code, 'SSC_CHSL_2026_LDC_JSA_EN');
   assert.equal(configured.family, 'SSC');
@@ -662,7 +663,8 @@ test('native runtime resolver limits keyboard and font overrides to each profile
     } }
   });
   assert.deepEqual(rrbHindi.keyboardOptions, getNativeExamProfile('RRB_NTPC_2025_CEN06_CBTST_HI').keyboardOptions);
-  assert.equal(rrbHindi.defaultKeyboard, null);
+  assert.equal(rrbHindi.defaultKeyboard, rrbHindi.keyboardOptions[0]);
+  assert.ok(rrbHindi.keyboardOptions.includes(rrbHindi.defaultKeyboard));
   assert.equal(rrbHindi.practiceOnly, true);
 });
 
