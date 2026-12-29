@@ -1,4 +1,5 @@
 import { getPracticeInputPolicy, resolvePracticeInputMode } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r2';
+import { isCompleteRetypePass } from '../retype-policy.js';
 import { evaluateTyping, analyzeTyping, createLiveWordAligner, countKeystrokes } from '../typing-evaluator.js?v=tsz-simulator-20261228-codepoint-strokes-r2';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from '../aiims-cre-config.js?v=aiims-cre-20261228-aiims-omissions-r7';
 import { getAhcTypingProfile, evaluateAhcTyping } from '../ahc-typing-config.js?v=ahc-20261228-scoring-r3';
