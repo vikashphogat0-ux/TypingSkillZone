@@ -26,8 +26,8 @@ test('manual production dispatch requires explicit release confirmation and veri
   assert.match(workflow, /github\.event_name == 'workflow_dispatch'/);
   assert.match(workflow, /inputs\.confirm == 'release'/);
   assert.match(workflow, /inputs\.d1_migrations_verified == true/);
-  assert.match(workflow, /migrations 0022-0041/);
-  assert.match(workflow, /migrations through 0041 were separately applied and verified/);
+  assert.match(workflow, /migrations 0022-0042/);
+  assert.match(workflow, /migrations through 0042 were separately applied and verified/);
 });
 
 test('guarded workflow runs full local D1, catalogue, site, test and browser checks before deploy', () => {
