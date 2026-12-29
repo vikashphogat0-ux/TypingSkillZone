@@ -12,9 +12,16 @@ const api=async(url)=>{
  if(!response.ok)throw new Error(data.error||'Unable to load results.');
  return data;
 };
+const dateValue=value=>{
+ if(value===null||value===undefined||value==='')return NaN;
+ const raw=String(value).trim();
+ const normalized=/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;
+ const timestamp=new Date(normalized).getTime();
+ return Number.isFinite(timestamp)?timestamp:NaN;
+};
 const fmtDate=value=>{
- const date=new Date(value);
- return Number.isNaN(date.getTime())?'—':date.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ const timestamp=dateValue(value);
+ return Number.isFinite(timestamp)?new Date(timestamp).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
 };
 const duration=value=>{
  if(nullableNumber(value)===null)return '—';
@@ -166,7 +173,7 @@ async function init(){
    source:['mock','practice','exam'].includes(String(row.source))?String(row.source):'exam',
    isQualified:qualified(row.qualification)
   };
- }).sort((left,right)=>new Date(right.created_at)-new Date(left.created_at));
+ }).sort((left,right)=>dateValue(right.created_at)-dateValue(left.created_at));
  render();
 }
 ['result-search','result-status','result-type'].forEach(id=>{

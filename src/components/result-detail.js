@@ -12,8 +12,11 @@ const api=async(url)=>{
  return data;
 };
 const dateLabel=value=>{
- const date=new Date(value);
- return Number.isNaN(date.getTime())?'—':date.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ if(value===null||value===undefined||value==='')return '—';
+ const raw=String(value).trim();
+ const normalized=/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;
+ const timestamp=new Date(normalized).getTime();
+ return Number.isFinite(timestamp)?new Date(timestamp).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
 };
 function showNotice(message,kind='error'){
  const notice=$('#result-detail-notice');
