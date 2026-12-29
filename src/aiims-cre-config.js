@@ -139,7 +139,7 @@ export function applyAiimsCreQualification(result, examOrCode) {
       fullMistakes: 0,
       halfMistakes: 0,
       totalMistakes: 0,
-      penaltyStrokes: 0,
+      penaltyStrokes: 0, summary: result.summary && typeof result.summary === 'object' ? { ...result.summary, fullMistakes: 0, halfMistakes: 0, totalMistakes: 0, errorCount: 0, netWPM: 0, accuracy: 0 } : result.summary,
       qualified: false,
       attemptStatus: 'insufficient-attempt',
       qualificationStatus: 'Insufficient Attempt',
