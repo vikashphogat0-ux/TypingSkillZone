@@ -1333,7 +1333,7 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
         candidate.passageFormats.every(value => allowedFormats.includes(value));
       const allowedModes = Array.isArray(base?.inputModeOptions) && base.inputModeOptions.length ? base.inputModeOptions : [base?.inputMode].filter(Boolean);
       const validMode = !candidate?.inputMode || allowedModes.includes(candidate.inputMode);
-      const booleans = ['backspaceAllowed','deleteAllowed','arrowKeysAllowed','pasteDisabled','wordHighlightingEnabled','errorHighlightingEnabled','autoScrollEnabled','retypeAllowed','keyboardLockedAtStart','languageChoiceLocked'];
+      const booleans = ['backspaceAllowed','deleteAllowed','arrowKeysAllowed','pasteDisabled','wordHighlightingEnabled','errorHighlightingEnabled','autoScrollEnabled','retypeAllowed','keyboardLockedAtStart','languageChoiceLocked','fontFamilyLocked','practiceOnly'];
       const invalidBoolean = booleans.some(field => candidate?.[field] !== undefined && typeof candidate[field] !== 'boolean');
       const allowedKeyboards = Array.isArray(base?.keyboardOptions) ? base.keyboardOptions : [];
       const invalidKeyboard = !Array.isArray(candidate?.keyboardOptions) || candidate.keyboardOptions.length > 8 ||

@@ -611,6 +611,16 @@ test('native runtime resolver limits keyboard and font overrides to each profile
   });
   assert.deepEqual(valid.keyboardOptions, ['Mangal InScript', 'Kruti Dev 010']);
   assert.equal(valid.defaultKeyboard, 'Kruti Dev 010');
+  const narrowed = getNativeExamProfile({
+    code: base.code,
+    profile_configuration: { native_exam_config: {
+      keyboardOptions: ['Remington GAIL'],
+      fontFamilyOptions: ['mangal']
+    } }
+  });
+  assert.deepEqual(narrowed.keyboardOptions, ['Remington GAIL']);
+  assert.equal(narrowed.defaultKeyboard, 'Remington GAIL');
+  assert.equal(narrowed.practiceOnly, false);
   assert.deepEqual(valid.fontFamilyOptions, ['mangal']);
   assert.equal(valid.defaultFontFamily, 'mangal');
 
