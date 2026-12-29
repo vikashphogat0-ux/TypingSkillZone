@@ -160,7 +160,7 @@ test('timed passage links open the canonical configured test route without a mod
     readFile(new URL('../src/practice-profile-policy.js', import.meta.url), 'utf8'),
     readFile(new URL('../src/legacy-page-redirects.js', import.meta.url), 'utf8')
   ]);
-  assert.match(student, /ROOT\+'\/test\/'\+profileId/);
+  assert.match(student, /ROOT \+ "\/test\/" \+ profileId/);
   assert.match(router, /route\.match/);
   assert.match(router, /renderTest\(Number\(testMatch\[1\]\),Number\(testMatch\[2\]\)\)/);
   assert.match(testModule, /resolvePracticeDisplayMode\(/);
