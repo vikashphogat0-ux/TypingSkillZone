@@ -453,7 +453,7 @@ function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedO
   return ordered;
 }
 
-function lastWordAlignmentCosts(expectedTokens, typedTokens) {
+function lastWordAlignmentCosts(expectedTokens, typedTokens, reverseBoundary = false) {
   const columns = typedTokens.length + 1;
   let twoRowsBack = new Uint32Array(columns);
   let previous = new Uint32Array(columns);
@@ -471,13 +471,17 @@ function lastWordAlignmentCosts(expectedTokens, typedTokens) {
       let best = Math.min(substitution, omission, insertion);
 
       if (column >= 2) {
-        const typedPair = typedTokens[column - 2].value + typed.value;
+        const typedPair = reverseBoundary
+          ? typed.value + typedTokens[column - 2].value
+          : typedTokens[column - 2].value + typed.value;
         if (normalizeBoundaryText(expected.value) === normalizeBoundaryText(typedPair)) {
           best = Math.min(best, previous[column - 2] + 1);
         }
       }
       if (row >= 2 && column >= 1) {
-        const expectedPair = expectedTokens[row - 2].value + expected.value;
+        const expectedPair = reverseBoundary
+          ? expected.value + expectedTokens[row - 2].value
+          : expectedTokens[row - 2].value + expected.value;
         if (normalizeBoundaryText(expectedPair) === normalizeBoundaryText(typed.value)) {
           best = Math.min(best, twoRowsBack[column - 1] + 1);
         }
@@ -584,7 +588,7 @@ function alignWordsLinearSpace(expectedTokens, typedTokens, expectedOffset = 0, 
   const reverseTyped = typedTokens.slice().reverse();
 
   const leftCosts = lastWordAlignmentCosts(leftExpected, typedTokens);
-  const rightCosts = lastWordAlignmentCosts(rightExpected, reverseTyped);
+  const rightCosts = lastWordAlignmentCosts(rightExpected, reverseTyped, true);
   let split = 0;
   let bestCost = Number.POSITIVE_INFINITY;
   for (let column = 0; column <= typedLength; column++) {
