@@ -46,3 +46,40 @@ test('student workspace semantic colors match the shared site palette', () => {
     '--footer:#0B1426'
   ]) assert.ok(css.includes(token), token);
 });
+
+
+function relativeLuminance(hex) {
+  const channels = hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255);
+  const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+}
+
+function contrastRatio(foreground, background) {
+  const values = [relativeLuminance(foreground), relativeLuminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+function getColorToken(css, name) {
+  const match = css.match(new RegExp(name + ':\\s*(#[0-9a-fA-F]{6})'));
+  assert.ok(match, 'missing color token ' + name);
+  return match[1];
+}
+
+test('semantic status text colors meet WCAG AA contrast against their backgrounds', () => {
+  const shared = read('src/styles/tokens.css');
+  const student = read('frontend/styles/tokens.css');
+  const pairs = [
+    ['success', '--color-emerald-600', '--color-emerald-50', '--success', '--success-bg'],
+    ['warning', '--color-amber-500', '--color-amber-50', '--warning', '--warning-bg'],
+    ['danger', '--color-red-600', '--color-red-50', '--danger', '--danger-bg']
+  ];
+  for (const [label, sharedText, sharedBg, studentText, studentBg] of pairs) {
+    for (const [css, textToken, bgToken] of [
+      [shared, sharedText, sharedBg],
+      [student, studentText, studentBg]
+    ]) {
+      const ratio = contrastRatio(getColorToken(css, textToken), getColorToken(css, bgToken));
+      assert.ok(ratio >= 4.5, label + ' status text contrast is ' + ratio.toFixed(2) + ':1');
+    }
+  }
+});
