@@ -8,9 +8,10 @@ const setMessage=(text,success=false)=>{if(!message)return;message.textContent=t
 const clearAdminSession=()=>{['tsz_admin_authenticated','tsz_admin_auth_token','tsz_admin_user_name','tsz_admin_user_email'].forEach(key=>{try{localStorage.removeItem(key);}catch{}});};
 const redirectToLogin=()=>{clearAdminSession();location.replace('/admin/login?redirect='+encodeURIComponent(location.pathname+location.search));};
 const api=async(url,options={})=>{
- const response=await fetch(url,{...options,headers:{Authorization:'Bearer '+token,Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
+ const response=await fetch(url,{...options,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
  const body=await response.json().catch(()=>({}));
- if(response.status===401||response.status===403){redirectToLogin();throw new Error('Administrator session is no longer valid.');}\n if(!response.ok)throw new Error(body.error||'The request could not be completed.');
+ if(response.status===401||response.status===403){redirectToLogin();throw new Error('Administrator session is no longer valid.');}
+ if(!response.ok)throw new Error(body.error||'The request could not be completed.');
  return body;
 };
 function render(){
