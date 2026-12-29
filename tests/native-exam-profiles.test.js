@@ -710,7 +710,7 @@ test('native SSC category error limits cannot introduce unapproved candidate cat
 
 test('native profile admin API validates category names against the selected profile', async () => {
   const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.match(api, /allowedCategories[\\s\\S]*?Object\\.keys\\(base\\.errorLimitsByCategory\\)/);
-  assert.match(api, /!allowedCategories\\.includes\\(category\\)/);
+  assert.match(api, /allowedCategories[\s\S]*?Object\.keys\(base\.errorLimitsByCategory\)/);
+  assert.match(api, /!allowedCategories\.includes\(category\)/);
   assert.match(api, /invalidKeyboard \\|\\| invalidFont \\|\\| invalidCategoryLimits/);
 });
