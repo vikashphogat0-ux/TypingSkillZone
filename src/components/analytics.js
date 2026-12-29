@@ -22,7 +22,7 @@ const metric = value => value === null || value === undefined || value === ''
 function dateValue(value) {
   if (value === null || value === undefined || value === '') return NaN;
   const raw = String(value).trim();
-  const normalized = /^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(raw)
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)
     ? raw.replace(' ', 'T') + 'Z'
     : raw;
   const timestamp = new Date(normalized).getTime();

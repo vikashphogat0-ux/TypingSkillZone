@@ -13,7 +13,7 @@ test('analytics preserves missing result metrics as chart gaps instead of zero v
 
 test('analytics parses D1 UTC timestamps consistently across browser date parsers', async () => {
   const source = await readFile(new URL('../src/components/analytics.js', import.meta.url), 'utf8');
-  assert.match(source, /raw\.replace\(' ', 'T'\) \+ 'Z'/);
+  assert.match(source, /raw\.replace\(' ', 'T'\) \+ 'Z'/);\n  assert.doesNotMatch(source, /\\\\\\\\d/);
   assert.match(source, /dateValue\(left\.created_at\) - dateValue\(right\.created_at\)/);
   assert.match(source, /const timestamp = dateValue\(result\.created_at\)/);
 });
