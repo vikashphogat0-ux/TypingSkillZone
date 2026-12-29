@@ -528,7 +528,11 @@ async function startTimer(){
  }catch(error){
   state.serverStartPromise=null;
   state.status='paused';
-  toast(error.message||'Could not start the server timer. Your attempt is paused.');
+  elements.pauseOverlay.hidden=false;
+  elements.pauseOverlay.setAttribute('aria-hidden','false');
+  $('pause-timer').textContent='Time remaining: '+formatTime(Math.max(0,testConfig.duration-state.elapsedTime));
+  document.body.style.overflow='hidden';
+  toast(error.message||'Could not start the server timer. Your attempt is paused. Resume to retry the server start.');
   return false;
  }
  if(state.status!=='running'||state.timerInterval)return;
@@ -634,7 +638,9 @@ function pauseTest(){
 }
 function resumeTest(){
  if(state.status!=='paused')return;state.status='running';elements.pauseOverlay.hidden=true;elements.pauseOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';
- if(state.startTime)startTimer();elements.typingInput.focus();
+ // Retry the server start when the first keystroke could not establish it.
+ // startTimer is also safe for a previously-started session that was paused.
+ startTimer();elements.typingInput.focus();
 }
 async function saveResult(result){
  if(state.resultSaved&&state.savedResultId)return state.savedResultId;
