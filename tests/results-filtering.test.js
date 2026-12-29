@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterResultRecords } from '../src/components/results-filtering.js';
+import { filterResultRecords, resultOutcomeLabel } from '../src/components/results-filtering.js';
 
 const records = [
   { id: 1, historical_integrity: 'verified', isQualified: true, source: 'exam', examName: 'AIIMS CRE', passage_number: 1 },
@@ -24,7 +24,7 @@ test('all outcomes retains historical attempts with their unverified label', () 
 
 test('outcome, attempt type and search filters compose without classifying legacy records', () => {
   assert.deepEqual(filterResultRecords(records, { status: 'not-qualified', type: 'practice', query: 'ssc' }), []);
-  assert.deepEqual(filterResultRecords(records, { status: 'all', type: 'practice', query: 'ssc' }).map(row => row.id), [2]);
+  assert.deepEqual(filterResultRecords(records, { status: 'all', type: 'practice', query: 'ssc' }).map(row => row.id), [2, 7]);
   assert.deepEqual(filterResultRecords(records, { status: 'qualified', query: 'delhi' }), []);
 });
 

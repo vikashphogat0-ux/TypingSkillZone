@@ -18,10 +18,10 @@ export function filterResultRecords(records, options = {}) {
 
 export function resultOutcomeLabel(result) {
   if (result?.historical_integrity !== 'verified') return 'Historical · unverified';
-  if (String(result?.qualification ?? '').trim().toLowerCase() === 'insufficient attempt') return 'Insufficient Attempt';
   if (result?.practice_only === true
     || String(result?.source ?? '').trim().toLowerCase() === 'practice'
     || String(result?.qualification ?? '').trim().toLowerCase() === 'practice only') return 'Practice Only';
+  if (String(result?.qualification ?? '').trim().toLowerCase() === 'insufficient attempt') return 'Insufficient Attempt';
   if (result?.isQualified === true) return 'Qualified';
   if (result?.isQualified === false) return 'Not Qualified';
   return 'Historical · unverified';
