@@ -481,3 +481,55 @@ test('spacing diagnostics are attached to the exact mapped word boundary', () =>
   assert.equal(detail.spacingError.typed, ' ');
   assert.equal(detail.spacingError.paragraphBreak, true);
 });
+
+test('large linear-space alignment keeps a final joined word pair inside the attempted span', () => {
+  const expectedWords = Array.from({ length: 2000 }, (_, index) => 'word' + index);
+  const typedWords = expectedWords.slice(0, -2);
+  typedWords.push(expectedWords.at(-2) + expectedWords.at(-1));
+  const analysis = analyzeTyping(expectedWords.join(' '), typedWords.join(' '));
+
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 2000);
+  assert.equal(analysis.wordStats.unattemptedWords, 0);
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.wordStats.extraWords, 0);
+  assert.equal(analysis.wordStats.substitutions, 0);
+  assert.equal(analysis.wordStats.spacingErrors, 1);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.summary.halfMistakes, 1);
+  assert.equal(analysis.summary.wordErrorCount, 1);
+  assert.equal(analysis.rows.at(-1).errorType, 'spacing-merge');
+});
+
+test('large linear-space alignment retains a final split word as one spacing mistake', () => {
+  const expectedWords = Array.from({ length: 2000 }, (_, index) => 'word' + index);
+  const finalWord = expectedWords.pop();
+  const typedWords = [...expectedWords, finalWord.slice(0, 4), finalWord.slice(4)];
+  const analysis = analyzeTyping([...expectedWords, finalWord].join(' '), typedWords.join(' '));
+
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 2000);
+  assert.equal(analysis.wordStats.unattemptedWords, 0);
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.wordStats.extraWords, 0);
+  assert.equal(analysis.wordStats.spacingErrors, 1);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.summary.halfMistakes, 1);
+  assert.equal(analysis.rows.at(-1).errorType, 'spacing-split');
+});
+
+test('large linear-space alignment classifies a final transposed pair once', () => {
+  const expectedWords = Array.from({ length: 2000 }, (_, index) => 'word' + index);
+  const typedWords = [...expectedWords];
+  [typedWords[typedWords.length - 2], typedWords[typedWords.length - 1]] =
+    [typedWords[typedWords.length - 1], typedWords[typedWords.length - 2]];
+  const analysis = analyzeTyping(expectedWords.join(' '), typedWords.join(' '));
+
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 2000);
+  assert.equal(analysis.wordStats.unattemptedWords, 0);
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.wordStats.extraWords, 0);
+  assert.equal(analysis.wordStats.substitutions, 0);
+  assert.equal(analysis.wordStats.transpositionErrors, 1);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.summary.halfMistakes, 1);
+  assert.equal(analysis.rows.at(-1).errorType, 'transposition');
+});
