@@ -19,9 +19,10 @@ test('passage library resolves legacy profileId links to the selected active pro
   const passages = await read('frontend/app/student.js');
   const router = await read('frontend/app/main.js');
   const legacy = await read('src/legacy-page-redirects.js');
-  assert.match(passages, /params=new URLSearchParams\(location\.search\),profileId=Number\(params\.get\("profileId"\)\)/);
+  assert.match(passages, /const params = new URLSearchParams\(location\.search\)/);
+  assert.match(passages, /const profileId = positiveId\(params\.get\("profileId"\)\)/);
   assert.match(passages, /api\("\/api\/practice\/passages\?profileId="/);
-  assert.match(passages, /ROOT\+'\/test\/'\+profileId/);
+  assert.match(passages, /ROOT \+ "\/test\/" \+ profileId/);
   assert.match(router, /route\.match/);
   assert.match(legacy, /app\.get\('\/test\/:profileId\/next',[\s\S]*?\/passages\?profileId=/);
 });
@@ -162,7 +163,7 @@ test('dashboard recent activity opens the authenticated canonical result detail 
   const results = await read('frontend/app/results.js');
   const router = await read('frontend/app/main.js');
   const api = await read('src/index.js');
-  assert.match(dashboard, /ROOT\+'\/results\/'\+Number\(r\.id\)/);
+  assert.match(dashboard, /ROOT \+ "\/results\/" \+ positiveId\(result\.id\)/);
   assert.match(results, /api\("\/api\/results\/".*?"\/analysis"\)/);
   assert.match(router, /route\.match/);
   assert.match(router, /\/results/);
