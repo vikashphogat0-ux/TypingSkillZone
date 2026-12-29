@@ -455,6 +455,7 @@ function alignWordsSmall(expectedTokens, typedTokens, expectedOffset = 0, typedO
 
 function lastWordAlignmentCosts(expectedTokens, typedTokens) {
   const columns = typedTokens.length + 1;
+  let twoRowsBack = new Uint32Array(columns);
   let previous = new Uint32Array(columns);
   let current = new Uint32Array(columns);
   for (let column = 0; column < columns; column++) previous[column] = column * 2;
@@ -462,13 +463,36 @@ function lastWordAlignmentCosts(expectedTokens, typedTokens) {
   for (let row = 1; row <= expectedTokens.length; row++) {
     current[0] = row * 2;
     for (let column = 1; column < columns; column++) {
-      const substitution = previous[column - 1] +
-        wordSubstitutionCost(expectedTokens[row - 1], typedTokens[column - 1]);
+      const expected = expectedTokens[row - 1];
+      const typed = typedTokens[column - 1];
+      const substitution = previous[column - 1] + wordSubstitutionCost(expected, typed);
       const omission = previous[column] + 2;
       const insertion = current[column - 1] + 2;
-      current[column] = Math.min(substitution, omission, insertion);
+      let best = Math.min(substitution, omission, insertion);
+
+      if (column >= 2) {
+        const typedPair = typedTokens[column - 2].value + typed.value;
+        if (normalizeBoundaryText(expected.value) === normalizeBoundaryText(typedPair)) {
+          best = Math.min(best, previous[column - 2] + 1);
+        }
+      }
+      if (row >= 2 && column >= 1) {
+        const expectedPair = expectedTokens[row - 2].value + expected.value;
+        if (normalizeBoundaryText(expectedPair) === normalizeBoundaryText(typed.value)) {
+          best = Math.min(best, twoRowsBack[column - 1] + 1);
+        }
+      }
+      if (row >= 2 && column >= 2) {
+        const firstExpected = expectedTokens[row - 2].value;
+        const firstTyped = typedTokens[column - 2].value;
+        if (normalizeBoundaryText(firstExpected) === normalizeBoundaryText(typed.value) &&
+            normalizeBoundaryText(expected.value) === normalizeBoundaryText(firstTyped)) {
+          best = Math.min(best, twoRowsBack[column - 2] + 1);
+        }
+      }
+      current[column] = best;
     }
-    [previous, current] = [current, previous];
+    [twoRowsBack, previous, current] = [previous, current, twoRowsBack];
   }
   return previous;
 }
@@ -480,6 +504,7 @@ function lastWordAlignmentCosts(expectedTokens, typedTokens) {
  */
 function expectedPrefixAlignmentCosts(expectedTokens, typedTokens) {
   const columns = typedTokens.length + 1;
+  let twoRowsBack = new Uint32Array(columns);
   let previous = new Uint32Array(columns);
   let current = new Uint32Array(columns);
   const costsByExpectedPrefix = new Uint32Array(expectedTokens.length + 1);
@@ -489,13 +514,39 @@ function expectedPrefixAlignmentCosts(expectedTokens, typedTokens) {
   for (let row = 1; row <= expectedTokens.length; row++) {
     current[0] = row * 2;
     for (let column = 1; column < columns; column++) {
-      const substitution = previous[column - 1] +
-        wordSubstitutionCost(expectedTokens[row - 1], typedTokens[column - 1]);
+      const expected = expectedTokens[row - 1];
+      const typed = typedTokens[column - 1];
+      const substitution = previous[column - 1] + wordSubstitutionCost(expected, typed);
       const omission = previous[column] + 2;
       const insertion = current[column - 1] + 2;
-      current[column] = Math.min(substitution, omission, insertion);
+      let best = Math.min(substitution, omission, insertion);
+
+      // Keep the large-passage prefix search consistent with the full DP:
+      // split words, joined words and adjacent transpositions are one half
+      // mistake, not a substitution plus an omission/insertion.
+      if (column >= 2) {
+        const typedPair = typedTokens[column - 2].value + typed.value;
+        if (normalizeBoundaryText(expected.value) === normalizeBoundaryText(typedPair)) {
+          best = Math.min(best, previous[column - 2] + 1);
+        }
+      }
+      if (row >= 2 && column >= 1) {
+        const expectedPair = expectedTokens[row - 2].value + expected.value;
+        if (normalizeBoundaryText(expectedPair) === normalizeBoundaryText(typed.value)) {
+          best = Math.min(best, twoRowsBack[column - 1] + 1);
+        }
+      }
+      if (row >= 2 && column >= 2) {
+        const firstExpected = expectedTokens[row - 2].value;
+        const firstTyped = typedTokens[column - 2].value;
+        if (normalizeBoundaryText(firstExpected) === normalizeBoundaryText(typed.value) &&
+            normalizeBoundaryText(expected.value) === normalizeBoundaryText(firstTyped)) {
+          best = Math.min(best, twoRowsBack[column - 2] + 1);
+        }
+      }
+      current[column] = best;
     }
-    [previous, current] = [current, previous];
+    [twoRowsBack, previous, current] = [previous, current, twoRowsBack];
     costsByExpectedPrefix[row] = previous[typedTokens.length];
   }
   return costsByExpectedPrefix;
