@@ -34,3 +34,10 @@ test('frontend and server use the same complete-passage retype policy', async ()
   assert.match(server, /upPoliceProfile\?\.retypeAllowed === true/);
   assert.equal(server.split('upPoliceProfile?.retypeAllowed === true').length - 1, 2);
 });
+
+test('typing engine uses the shared complete-word policy for retype availability and activation', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const engine = await readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /if\(!isCompleteRetypePass\(check\)\)/);
+  assert.match(engine, /retypeReady=isCompleteRetypePass\(check\)/);
+});
