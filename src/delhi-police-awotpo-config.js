@@ -51,7 +51,7 @@ export function validateDelhiPoliceAwotpoPassage(examOrCode, passage) {
 
 export function evaluateDelhiPoliceAwotpoTyping({ analysis, typedText, durationSeconds, profile = DELHI_POLICE_AWOTPO_PROFILE }) {
   if (!analysis) throw new TypeError('Delhi Police AWO/TPO scoring requires a typing analysis.');
-  const duration = Number(durationSeconds || profile.durationSeconds);
+  const duration = Number(durationSeconds ?? profile.durationSeconds);
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('Delhi Police AWO/TPO duration must be positive.');
   const keystrokes = countKeystrokes(String(typedText ?? ''));
   const errors = Math.max(0, Number(analysis.summary?.wordErrorCount) || 0);
