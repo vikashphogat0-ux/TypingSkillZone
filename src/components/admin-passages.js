@@ -116,9 +116,20 @@ const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const metrics=t=>({words:(String(t||'').match(/\S+/gu)||[]).length,chars:Array.from(String(t||'')).length,paragraphs:String(t||'').split(/\n+/u).filter(x=>x.trim()).length,tabs:(String(t||'').match(/\t/g)||[]).length});
 const msg=(text,kind='info')=>{const n=$('#passage-message');n.textContent=text;n.dataset.kind=kind;n.hidden=!text;};
 const busy=v=>{$('#studio-save-state').textContent=v;};
+const clearAdminSession=()=>{
+ ['tsz_admin_authenticated','tsz_admin_auth_token','tsz_admin_user_name','tsz_admin_user_email'].forEach(key=>{try{localStorage.removeItem(key);}catch{}});
+};
+const redirectToAdminLogin=()=>{
+ clearAdminSession();
+ location.replace('/admin/login?redirect='+encodeURIComponent(location.pathname+location.search));
+};
 const api=async(url,options={})=>{
- const response=await fetch(url,{...options,headers:{Authorization:'Bearer '+token,Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
+ const response=await fetch(url,{...options,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
  const data=await response.json().catch(()=>({}));
+ if(response.status===401||response.status===403){
+  redirectToAdminLogin();
+  const error=new Error('Administrator session is no longer valid.');error.status=response.status;throw error;
+ }
  if(!response.ok){const error=new Error(data.error||'Request failed');error.status=response.status;throw error;}
  return data;
 };
@@ -919,7 +930,7 @@ function bind(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#assignment-modal').hidden=true;$('#versions-modal').hidden=true;}});
 }
 async function init(){
- if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin/passages'));return;}
+ if(!token){redirectToAdminLogin();return;}
  bind();
  try{await loadExams();await restoreImportDraft();await Promise.all([loadLibrary(),loadGroups()]);updateQueue();setConfig(defaults);radio('continuous');renderPreview();validate();}
  catch(e){msg('Passage Studio could not initialise: '+e.message,'error');}
