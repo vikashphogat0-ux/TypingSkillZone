@@ -569,13 +569,15 @@ export function getNativeExamProfile(examOrCode) {
     ? requestedKeyboardOptions
     : allowedKeyboardOptions;
   const requestedDefaultKeyboard = override.defaultKeyboard;
-  const resolvedDefaultKeyboard = requestedDefaultKeyboard === undefined
-    ? base.defaultKeyboard ?? null
-    : requestedDefaultKeyboard;
-  const defaultKeyboardValid = resolvedDefaultKeyboard === null || keyboardOptions.includes(resolvedDefaultKeyboard);
-  const defaultKeyboard = defaultKeyboardValid
-    ? resolvedDefaultKeyboard
-    : (base.defaultKeyboard && keyboardOptions.includes(base.defaultKeyboard) ? base.defaultKeyboard : keyboardOptions[0] ?? null);
+  const defaultKeyboardValid = requestedDefaultKeyboard === undefined ||
+    requestedDefaultKeyboard === null ||
+    keyboardOptions.includes(requestedDefaultKeyboard);
+  const fallbackDefaultKeyboard = base.defaultKeyboard && keyboardOptions.includes(base.defaultKeyboard)
+    ? base.defaultKeyboard
+    : keyboardOptions[0] ?? null;
+  const defaultKeyboard = requestedDefaultKeyboard === undefined
+    ? fallbackDefaultKeyboard
+    : defaultKeyboardValid ? requestedDefaultKeyboard : fallbackDefaultKeyboard;
 
   const allowedFontFamilyOptions = Array.isArray(base.fontFamilyOptions) ? base.fontFamilyOptions : [];
   const requestedFontFamilyOptions = override.fontFamilyOptions;
@@ -590,13 +592,15 @@ export function getNativeExamProfile(examOrCode) {
     ? requestedFontFamilyOptions
     : allowedFontFamilyOptions;
   const requestedDefaultFontFamily = override.defaultFontFamily;
-  const resolvedDefaultFontFamily = requestedDefaultFontFamily === undefined
-    ? base.defaultFontFamily ?? null
-    : requestedDefaultFontFamily;
-  const defaultFontFamilyValid = resolvedDefaultFontFamily === null || fontFamilyOptions.includes(resolvedDefaultFontFamily);
-  const defaultFontFamily = defaultFontFamilyValid
-    ? resolvedDefaultFontFamily
-    : (base.defaultFontFamily && fontFamilyOptions.includes(base.defaultFontFamily) ? base.defaultFontFamily : fontFamilyOptions[0] ?? null);
+  const defaultFontFamilyValid = requestedDefaultFontFamily === undefined ||
+    requestedDefaultFontFamily === null ||
+    fontFamilyOptions.includes(requestedDefaultFontFamily);
+  const fallbackDefaultFontFamily = base.defaultFontFamily && fontFamilyOptions.includes(base.defaultFontFamily)
+    ? base.defaultFontFamily
+    : fontFamilyOptions[0] ?? null;
+  const defaultFontFamily = requestedDefaultFontFamily === undefined
+    ? fallbackDefaultFontFamily
+    : defaultFontFamilyValid ? requestedDefaultFontFamily : fallbackDefaultFontFamily;
   const inputChoiceOverridesValid = keyboardOverrideValid && defaultKeyboardValid &&
     fontFamilyOverrideValid && defaultFontFamilyValid;
 
