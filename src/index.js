@@ -1357,6 +1357,10 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
       );
       const validCompletionPolicy = base?.requireFullPassageCompletion !== true ||
         nativeOverride.requireFullPassageCompletion === undefined || nativeOverride.requireFullPassageCompletion === true;
+      const validEditingControls = [
+        'backspaceRule', 'backspaceAllowed', 'deleteAllowed',
+        'arrowKeysAllowed', 'pasteDisabled', 'retypeAllowed'
+      ].every(key => nativeOverride[key] === undefined || nativeOverride[key] === base?.[key]);
       const validScoringOverrides = [
         ['errorAllowancePercentage', 0, 100, false],
         ['errorRelaxationPercentage', 0, 100, false],
@@ -1384,7 +1388,7 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
         (allowedCategories.length === 0 || typeof candidate.errorLimitsByCategory !== 'object' || Array.isArray(candidate.errorLimitsByCategory) ||
          Object.entries(candidate.errorLimitsByCategory).some(([category, value]) =>
            !allowedCategories.includes(category) || !numberWithin(value, 0, 100)));
-      if (!candidate || !validFormats || !validMode || !validModeOptions || !validCompletionPolicy || !validScoringOverrides || invalidBoolean || invalidKeyboard || invalidFont || invalidCategoryLimits ||
+      if (!candidate || !validFormats || !validMode || !validModeOptions || !validCompletionPolicy || !validEditingControls || !validScoringOverrides || invalidBoolean || invalidKeyboard || invalidFont || invalidCategoryLimits ||
           !integerWithin(candidate.durationSeconds, 60, 10800) ||
           (candidate.durationSeconds != null && Number(candidate.durationSeconds) % 60 !== 0) ||
           !numberWithin(candidate.minimumWpm, 0, 500) || !numberWithin(candidate.minimumNetWpm, 0, 500) ||
