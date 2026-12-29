@@ -33,6 +33,7 @@ export function compareStoredAttemptMetrics({ record = {}, score = {}, qualifica
   }
   if (!telemetry || typeof telemetry !== 'object' || Array.isArray(telemetry)) telemetry = {};
   if (optional(telemetry, 'typedKeystrokes')) compare('typed_keystrokes', telemetry.typedKeystrokes, typedKeystrokes);
+  if (optional(telemetry, 'qualification')) compare('qualification', telemetry.qualification, qualification, 'text');
   if (optional(telemetry, 'errorCheckingPerformed')) {
     compare('error_checking_performed', telemetry.errorCheckingPerformed, score.errorCheckingPerformed !== false, 'boolean');
   }
@@ -65,7 +66,6 @@ export function compareStoredAttemptMetrics({ record = {}, score = {}, qualifica
       ['ignoredExtraWords', score.ignoredExtraWords],
       ['scoredExtraWords', score.scoredExtraWords],
       ['errorPercentage', score.errorPercentage],
-      ['qualification', qualification],
       ['practiceOnly', score.practiceOnly === true],
       ['attemptStatus', score.attemptStatus ?? null],
       ['scoringStrategy', score.scoringStrategy ?? null]
