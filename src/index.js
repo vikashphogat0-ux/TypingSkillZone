@@ -2831,9 +2831,9 @@ app.get('/api/results', async (c) => {
 
 app.get('/api/student/dashboard-summary', async (c) => {
   const userId = c.get('user').userId;
-  // Keep dashboard aggregates and per-profile latest scores on the same
-  // server-verified attempt definition.
-  const verifiedAttemptConditions = [
+  // Practice activity is retained, but practice-only attempts never enter
+  // official examination counts, averages, best scores, or profile highlights.
+  const activityAttemptConditions = [
     'ps.reference_text_snapshot IS NOT NULL',
     'length(trim(ps.reference_text_snapshot)) > 0',
     'r.time_taken IS NOT NULL',
@@ -2857,22 +2857,37 @@ app.get('/api/student/dashboard-summary', async (c) => {
     "json_valid(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 1",
     "json_type(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration')) = 'object'"
   ];
-  const verifiedWhereSql = verifiedAttemptConditions.map(condition => '   AND ' + condition).join('\n');
-  const summarySql = [
-    'SELECT COUNT(*) AS total_tests,',
-    '       COALESCE(SUM(r.time_taken), 0) AS practice_seconds,',
-    '       AVG(r.net_wpm) AS average_net_wpm,',
-    '       MAX(r.net_wpm) AS best_net_wpm,',
-    '       AVG(r.accuracy) AS average_accuracy',
+  const activityWhereSql = activityAttemptConditions.map(condition => '   AND ' + condition).join('\n');
+  const qualificationWhereSql = [
+    ...activityAttemptConditions,
+    "lower(COALESCE(r.source, 'exam')) <> 'practice'",
+    "lower(trim(COALESCE(r.qualification, ''))) <> 'practice only'"
+  ].map(condition => '   AND ' + condition).join('\n');
+  const joins = [
     '  FROM results r',
     '  JOIN practice_sessions ps',
     '    ON ps.id = r.practice_session_id',
     '   AND ps.student_id = r.student_id',
-    ' WHERE r.student_id = ?',
-    verifiedWhereSql
+    ' WHERE r.student_id = ?'
+  ].join('\n');
+  const summarySql = [
+    'SELECT COUNT(*) AS total_tests,',
+    '       AVG(r.net_wpm) AS average_net_wpm,',
+    '       MAX(r.net_wpm) AS best_net_wpm,',
+    '       AVG(r.accuracy) AS average_accuracy',
+    joins,
+    qualificationWhereSql
+  ].join('\n');
+  const practiceTimeSql = [
+    'SELECT COALESCE(SUM(r.time_taken), 0) AS practice_seconds',
+    joins,
+    activityWhereSql
   ].join('\n');
   const db = c.get('db');
-  const summary = await db.prepare(summarySql).bind(userId).first();
+  const [summary, practiceTime] = await Promise.all([
+    db.prepare(summarySql).bind(userId).first(),
+    db.prepare(practiceTimeSql).bind(userId).first()
+  ]);
   const latestProfileSql = [
     'SELECT examination_profile_id, net_wpm, accuracy',
     '  FROM (',
@@ -2883,7 +2898,7 @@ app.get('/api/student/dashboard-summary', async (c) => {
     '        ON ps.id = r.practice_session_id',
     '       AND ps.student_id = r.student_id',
     '     WHERE r.student_id = ?',
-    verifiedWhereSql,
+    qualificationWhereSql,
     '  )',
     ' WHERE latest_rank = 1'
   ].join('\n');
@@ -2901,7 +2916,7 @@ app.get('/api/student/dashboard-summary', async (c) => {
     success: true,
     summary: {
       totalTests,
-      practiceSeconds: Number(summary?.practice_seconds) || 0,
+      practiceSeconds: Number(practiceTime?.practice_seconds) || 0,
       averageNetWpm: totalTests ? finiteOrNull(summary?.average_net_wpm) : null,
       bestNetWpm: totalTests ? finiteOrNull(summary?.best_net_wpm) : null,
       averageAccuracy: totalTests ? finiteOrNull(summary?.average_accuracy) : null
