@@ -15,6 +15,7 @@ import { validateExamPassageRules } from './passage-validation.js';
 import { getPracticeInputPolicy, getInputModeForDisplayMode } from './practice-profile-policy.js';
 import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from './timed-session-policy.js';
 import { registerLegacyPageRedirects } from './legacy-page-redirects.js';
+import { compareStoredAttemptMetrics } from './result-metric-consistency.js';
 
 const isApprovedExamProfileCode = code => {
   const normalized = String(code || '').trim().toUpperCase();
@@ -997,8 +998,7 @@ app.delete('/api/auth/sessions/:sessionId', authMiddleware, async (c) => {
   const sessionId = Number(c.req.param('sessionId'));
   if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
     return c.json({ error: 'Invalid session ID.' }, 400);
-  }
-  const changed = await c.get('db').prepare(
+  }  const changed = await c.get('db').prepare(
     "UPDATE user_sessions SET revoked_at = datetime('now') WHERE id = ? AND user_id = ? AND revoked_at IS NULL"
   ).bind(sessionId, c.get('user').userId).run();
   if (changed.meta?.changes !== 1) return c.json({ error: 'Session not found.' }, 404);
@@ -1997,8 +1997,7 @@ app.post('/api/admin/passages/memberships', authMiddleware, adminMiddleware, zVa
   const valid = await db.prepare('SELECT id FROM users WHERE id IN (' + data.userIds.map(() => '?').join(',') + ')').bind(...data.userIds).all();
   const validIds = new Set((valid.results || []).map((row) => Number(row.id)));
   for (const userId of data.userIds) if (validIds.has(userId)) {
-    await db.prepare(
-      "INSERT INTO institute_memberships (institute_id, user_id, batch_name, status, added_by) VALUES (?, ?, ?, 'active', ?) ON CONFLICT DO UPDATE SET status = 'active', updated_at = datetime('now')"
+    await db.prepare(      "INSERT INTO institute_memberships (institute_id, user_id, batch_name, status, added_by) VALUES (?, ?, ?, 'active', ?) ON CONFLICT DO UPDATE SET status = 'active', updated_at = datetime('now')"
     ).bind(instituteId, userId, data.batchName || null, c.get('user').userId).run();
   }
   return c.json({ success: true, added: validIds.size, invalid: data.userIds.filter((id) => !validIds.has(id)) });
@@ -2997,8 +2996,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     delete result.attempt_rules_snapshot;
     delete result.input_metrics;
     return { result, analysis: null, score: null, metrics: null };
-  }
-  if (typedText === null || typedText === undefined) {
+  }  if (typedText === null || typedText === undefined) {
     let savedInputMetrics = {};
     try {
       savedInputMetrics = record.input_metrics && typeof record.input_metrics === 'string'
@@ -3170,35 +3168,14 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const reconstructedQualification = score.attemptStatus === 'insufficient-attempt'
     ? 'Insufficient Attempt'
     : score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified';
-  const storedMetricMismatches = {};
-  if (score.errorCheckingPerformed !== false) {
-    const numericComparisons = [
-      ['gross_wpm', score.grossWPM],
-      ['net_wpm', score.netWPM],
-      ['accuracy', score.accuracy],
-      ['total_errors', score.errorCount],
-      ['time_taken', score.time_taken]
-    ];
-    for (const [field, reconstructed] of numericComparisons) {
-      const stored = record[field];
-      const storedNumber = stored === null || stored === undefined || stored === '' ? null : Number(stored);
-      const reconstructedNumber = reconstructed === null || reconstructed === undefined || reconstructed === '' ? null : Number(reconstructed);
-      const matches = storedNumber === null || reconstructedNumber === null
-        ? storedNumber === reconstructedNumber
-        : Number.isFinite(storedNumber) && Number.isFinite(reconstructedNumber)
-          && Math.abs(storedNumber - reconstructedNumber) <= 0.01;
-      if (!matches) storedMetricMismatches[field] = { stored, reconstructed };
-    }
-    if (String(record.qualification || '') !== reconstructedQualification) {
-      storedMetricMismatches.qualification = {
-        stored: record.qualification ?? null,
-        reconstructed: reconstructedQualification
-      };
-    }
-  }
-  const storedMetricsConsistency = score.errorCheckingPerformed === false
-    ? 'not_comparable'
-    : Object.keys(storedMetricMismatches).length ? 'mismatch' : 'matched';
+  const storedMetricAudit = compareStoredAttemptMetrics({
+    record,
+    score,
+    qualification: reconstructedQualification,
+    typedKeystrokes: countKeystrokes(transcript)
+  });
+  const storedMetricMismatches = storedMetricAudit.mismatches;
+  const storedMetricsConsistency = storedMetricAudit.consistency;
   const keystrokes = countKeystrokes(transcript);
   const result = {
     ...record,
@@ -3211,6 +3188,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     stored_qualification: record.qualification,
     stored_metrics_consistency: storedMetricsConsistency,
     stored_metric_mismatches: storedMetricMismatches,
+    stored_metrics_checked_fields: storedMetricAudit.checkedFields,
     gross_wpm: score.grossWPM,
     net_wpm: score.errorCheckingPerformed === false ? null : score.netWPM,
     accuracy: score.errorCheckingPerformed === false ? null : score.accuracy,
