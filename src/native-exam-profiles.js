@@ -579,6 +579,30 @@ export function getNativeExamProfile(examOrCode) {
     ? fallbackDefaultKeyboard
     : defaultKeyboardValid ? requestedDefaultKeyboard : fallbackDefaultKeyboard;
 
+  // Input modes are code-owned choices. Stored configuration may narrow a
+  // profile's permitted modes, but it must never introduce a mode that the
+  // underlying recruitment profile does not allow.
+  const allowedInputModeOptions = Array.isArray(base.inputModeOptions) && base.inputModeOptions.length
+    ? base.inputModeOptions
+    : [base.inputMode || 'screen-to-screen'];
+  const requestedInputModeOptions = override.inputModeOptions;
+  const inputModeOptionsOverrideValid = requestedInputModeOptions === undefined || (
+    Array.isArray(requestedInputModeOptions) &&
+    requestedInputModeOptions.length > 0 &&
+    requestedInputModeOptions.every(value => allowedInputModeOptions.includes(value))
+  );
+  const inputModeOptions = inputModeOptionsOverrideValid && Array.isArray(requestedInputModeOptions)
+    ? requestedInputModeOptions
+    : allowedInputModeOptions;
+  const requestedInputMode = override.inputMode;
+  const inputModeValid = requestedInputMode === undefined || allowedInputModeOptions.includes(requestedInputMode);
+  const fallbackInputMode = inputModeOptions.includes(base.inputMode)
+    ? base.inputMode
+    : inputModeOptions[0];
+  const inputMode = requestedInputMode !== undefined && inputModeValid && inputModeOptions.includes(requestedInputMode)
+    ? requestedInputMode
+    : fallbackInputMode;
+
   const allowedFontFamilyOptions = Array.isArray(base.fontFamilyOptions) ? base.fontFamilyOptions : [];
   const requestedFontFamilyOptions = override.fontFamilyOptions;
   const fontFamilyOverrideValid = requestedFontFamilyOptions === undefined || (
@@ -614,7 +638,8 @@ export function getNativeExamProfile(examOrCode) {
     ? Object.freeze({ ...allowedCategoryLimits, ...(categoryLimitsOverrideValid && requestedCategoryLimits ? requestedCategoryLimits : {}) })
     : undefined;
   const inputChoiceOverridesValid = keyboardOverrideValid && defaultKeyboardValid &&
-    fontFamilyOverrideValid && defaultFontFamilyValid && categoryLimitsOverrideValid;
+    fontFamilyOverrideValid && defaultFontFamilyValid && categoryLimitsOverrideValid &&
+    inputModeOptionsOverrideValid && inputModeValid;
 
   return Object.freeze({
     ...base,
@@ -631,6 +656,8 @@ export function getNativeExamProfile(examOrCode) {
     sourceUrl: base.sourceUrl,
     sourceStatus: base.sourceStatus,
     keyboardPolicy: base.keyboardPolicy,
+    inputMode,
+    inputModeOptions: Object.freeze([...inputModeOptions]),
     ...(errorLimitsByCategory ? { errorLimitsByCategory } : {}),
     fontFamilyLocked: base.fontFamilyLocked === true ? true : override.fontFamilyLocked ?? base.fontFamilyLocked,
     keyboardOptions: Object.freeze([...keyboardOptions]),
