@@ -102,14 +102,14 @@ test('admin roles uses the administrator identity endpoint instead of the studen
 
 test('frontend login redirects stay inside the matching student or administrator workspace', () => {
   const auth = read('frontend/app/auth.js');
-  assert.match(auth, /function safeRedirect\(value,fallback,admin=false\)/);
-  assert.match(auth, /routePath==="\\/admin"\|\|\(routePath\.startsWith\("\\/admin\\/"\)&&!routePath\.startsWith\("\\/admin\\/login"\)\)/);
-  assert.match(auth, /safeRedirect\(params\.get\("redirect"\),fallback,admin\)/);
-  assert.match(auth, /safeRedirect\(new URLSearchParams\(location\.search\)\.get\("redirect"\),admin\?ROOT\+"\\/admin":ROOT\+"\\/dashboard",admin\)/);
+  assert.ok(auth.includes('function safeRedirect(value,fallback,admin=false)'));
+  assert.ok(auth.includes('routePath==="/admin"||(routePath.startsWith("/admin/")&&!routePath.startsWith("/admin/login"))'));
+  assert.ok(auth.includes('safeRedirect(params.get("redirect"),fallback,admin)'));
+  assert.ok(auth.includes('safeRedirect(new URLSearchParams(location.search).get("redirect"),admin?ROOT+"/admin":ROOT+"/dashboard",admin)'));
 });
 
 test('registration page renders a valid student sign-in link', () => {
   const auth = read('frontend/app/auth.js');
-  assert.match(auth, /href="'\+ROOT\+'\\/login">Sign in/);
-  assert.doesNotMatch(auth, /href=ROOT\+"\\/login"/);
+  assert.ok(auth.includes("href=\"'+ROOT+'/login\">Sign in"));
+  assert.ok(!auth.includes('href=ROOT+"/login"'));
 });
