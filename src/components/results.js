@@ -117,6 +117,10 @@ function render(){
   const verifiedAttempt=isVerified(result);
   const outcomeLabel=resultOutcomeLabel(result);
   const outcomeCell=makeCell(row,outcomeLabel);
+  if(result.stored_metrics_consistency==='mismatch'){
+   outcomeCell.title='Stored result totals differ from the score reconstructed from this attempt. The displayed values use the saved attempt rules and transcript.';
+   outcomeCell.setAttribute('aria-label',outcomeLabel+'. Stored metrics mismatch; reconstructed values are displayed.');
+  }
   const pill=document.createElement('span');
   pill.className='student-status result-outcome '+(outcomeLabel==='Qualified'?'is-qualified':outcomeLabel==='Not Qualified'?'is-not-qualified':'result-unverified');
   pill.textContent=outcomeLabel;

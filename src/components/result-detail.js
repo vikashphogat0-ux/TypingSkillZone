@@ -164,7 +164,11 @@ async function init(){
   data.typedText,
   data.inputMetrics||{}
  );
- showNotice('Report reconstructed from the saved attempt. Unattempted passage words are displayed separately; their scoring treatment follows the selected examination rules.','success');
+ if(result.stored_metrics_consistency==='mismatch'){
+  showNotice('Stored result totals do not match the score reconstructed from this attempt. This report displays the reconstructed values using the immutable attempt rules and saved transcript.','warning');
+ }else{
+  showNotice('Report reconstructed from the saved attempt. Unattempted passage words are displayed separately; their scoring treatment follows the selected examination rules.','success');
+ }
 }
 init().catch(error=>{
  showNotice(error.message||'Unable to load this result report.');

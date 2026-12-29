@@ -45,13 +45,24 @@ test('result history labels AIIMS insufficient attempts distinctly', async () =>
   const source = await import('node:fs/promises').then(({ readFile }) => readFile(new URL('../src/components/results.js', import.meta.url), 'utf8'));
   assert.match(source, /results-filtering\.js\?v=tsz-results-20261229-practice-separation-r2/);
   const page = await import('node:fs/promises').then(({ readFile }) => readFile(new URL('../results.html', import.meta.url), 'utf8'));
-  assert.match(page, /results\.js\?v=tsz-results-20261229-practice-separation-r17/);
+  assert.match(page, /results\.js\?v=tsz-results-20261229-metric-consistency-r18/);
 });
 
 test('practice-only result rows and exports are not mislabeled as failed', async () => {
   const { resultOutcomeLabel } = await import('../src/components/results-filtering.js');
   assert.equal(resultOutcomeLabel({ historical_integrity: 'verified', qualification: 'Practice Only', isQualified: false }), 'Practice Only');
   assert.equal(resultOutcomeLabel({ historical_integrity: 'verified', isQualified: null }), 'Historical · unverified');
+});
+
+test('result history flags persisted metric drift for the report detail view', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/components/results.js', import.meta.url), 'utf8');
+  assert.match(source, /stored_metrics_consistency==='mismatch'/);
+  assert.match(source, /Stored result totals differ from the score reconstructed/);
+  const detail = await readFile(new URL('../src/components/result-detail.js', import.meta.url), 'utf8');
+  assert.match(detail, /Stored result totals do not match the score reconstructed/);
+  const page = await readFile(new URL('../result-detail.html', import.meta.url), 'utf8');
+  assert.match(page, /result-detail\.js\?v=tsz-results-20261229-metric-consistency-r2/);
 });
 
 test('result history uses neutral styling for practice-only outcomes', async () => {
