@@ -190,7 +190,7 @@ export async function renderTest(profileId,passageId){
   if(!["running","awaiting-result"].includes(state.status))return;
   if(!state.startAt&&!state.sessionCompleted){notify("Start typing before submitting the test.");return;}
   state.status="saving";
-  if(state.timer)clearInterval(state.timer);
+  if(state.timer){clearInterval(state.timer);state.timer=null;}
   submit.disabled=true;
   input.disabled=true;
   notify(state.sessionCompleted?"Your attempt is submitted. Recovering its saved result…":"Submitting and evaluating your attempt on the server…");
@@ -245,5 +245,7 @@ export async function renderTest(profileId,passageId){
   if(displayMode==="highlighted"||autoScroll){const target=document.querySelectorAll("#reference-text .reference-word")[Math.max(0,wordCount)];if(target){if(displayMode==="highlighted"){document.querySelectorAll(".reference-word.is-current").forEach(node=>node.classList.remove("is-current"));target.classList.add("is-current");}if(autoScroll)target.scrollIntoView({block:"nearest",behavior:"auto"});}}
  });
  $("test-exit").addEventListener("click",async event=>{if(state.status==="awaiting-result"){event.preventDefault();notify("Your attempt has been submitted. Retry result recovery before leaving this page.","warning");return;}if(state.status==="running"||state.status==="saving"){event.preventDefault();if(!confirm("Exit this active test? Your current attempt will be abandoned."))return;try{await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify({status:"abandoned"})});}catch{}location.assign(ROOT+"/passages?profileId="+profileId);}});
+ const cleanupTimer=()=>{if(state.timer){clearInterval(state.timer);state.timer=null;}};
+ window.addEventListener("beforeunload",cleanupTimer);window.addEventListener("pagehide",cleanupTimer);
  start.hidden=true;begin();
 }
