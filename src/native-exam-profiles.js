@@ -666,6 +666,7 @@ export function getNativeExamProfile(examOrCode) {
     defaultFontFamily,
     keyboardLockedAtStart: base.keyboardLockedAtStart === true ? true : override.keyboardLockedAtStart ?? base.keyboardLockedAtStart,
     languageChoiceLocked: base.languageChoiceLocked === true ? true : override.languageChoiceLocked ?? base.languageChoiceLocked,
+    requireFullPassageCompletion: base.requireFullPassageCompletion === true || override.requireFullPassageCompletion === true,
     practiceOnly: base.practiceOnly === true || override.practiceOnly === true || !inputChoiceOverridesValid
   });
 }
