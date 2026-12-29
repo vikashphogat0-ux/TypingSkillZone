@@ -637,9 +637,26 @@ export function getNativeExamProfile(examOrCode) {
   const errorLimitsByCategory = allowedCategoryLimits
     ? Object.freeze({ ...allowedCategoryLimits, ...(categoryLimitsOverrideValid && requestedCategoryLimits ? requestedCategoryLimits : {}) })
     : undefined;
+  const boundedNumberOverride = (key, min, max, integer = false) => {
+    const value = override[key];
+    if (value === undefined) return base[key];
+    const numeric = Number(value);
+    return Number.isFinite(numeric) && numeric >= min && numeric <= max && (!integer || Number.isInteger(numeric))
+      ? numeric
+      : base[key];
+  };
+  const errorAllowancePercentage = boundedNumberOverride('errorAllowancePercentage', 0, 100);
+  const errorRelaxationPercentage = boundedNumberOverride('errorRelaxationPercentage', 0, 100);
+  const excessErrorPenaltyWords = boundedNumberOverride('excessErrorPenaltyWords', 0, 1000, true);
+  const scoringOverridesValid = ['errorAllowancePercentage', 'errorRelaxationPercentage', 'excessErrorPenaltyWords'].every(key => {
+    if (override[key] === undefined) return true;
+    const value = Number(override[key]);
+    return Number.isFinite(value) && value >= 0 && value <= (key === 'excessErrorPenaltyWords' ? 1000 : 100) &&
+      (key !== 'excessErrorPenaltyWords' || Number.isInteger(value));
+  });
   const inputChoiceOverridesValid = keyboardOverrideValid && defaultKeyboardValid &&
     fontFamilyOverrideValid && defaultFontFamilyValid && categoryLimitsOverrideValid &&
-    inputModeOptionsOverrideValid && inputModeValid;
+    inputModeOptionsOverrideValid && inputModeValid && scoringOverridesValid;
 
   return Object.freeze({
     ...base,
@@ -658,6 +675,9 @@ export function getNativeExamProfile(examOrCode) {
     keyboardPolicy: base.keyboardPolicy,
     inputMode,
     inputModeOptions: Object.freeze([...inputModeOptions]),
+    errorAllowancePercentage,
+    errorRelaxationPercentage,
+    excessErrorPenaltyWords,
     ...(errorLimitsByCategory ? { errorLimitsByCategory } : {}),
     fontFamilyLocked: base.fontFamilyLocked === true ? true : override.fontFamilyLocked ?? base.fontFamilyLocked,
     keyboardOptions: Object.freeze([...keyboardOptions]),
