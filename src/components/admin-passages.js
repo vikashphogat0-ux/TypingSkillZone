@@ -730,7 +730,7 @@ function renderLibrary(){
   const diff=document.createElement('td');diff.textContent=p.difficulty||'standard';
   const state=document.createElement('td');state.append(statusPill(p.status));
   const actions=document.createElement('td'),area=document.createElement('div');area.className='passage-actions';
-  const btn=(label,fn,cls='btn-outline')=>{const b=document.createElement('button');b.type='button';b.className='btn '+cls+' btn-sm';b.textContent=label;b.addEventListener('click',fn);return b;};
+  const btn=(label,fn,cls='btn-outline')=>{const b=document.createElement('button');b.type='button';b.className='btn '+cls+' btn-sm';b.textContent=label;b.addEventListener('click',()=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>msg(error.message||'Passage action could not be completed.','error'));}catch(error){msg(error.message||'Passage action could not be completed.','error');}});return b;};
   area.append(btn('Edit',()=>edit(p)),btn('Copy',()=>duplicate(p)),btn('Assign',()=>openAssign([Number(p.id)]),'btn-secondary'),btn(p.status==='published'?'Unpublish':p.status==='scheduled'?'Cancel schedule':'Publish',()=>changeStatus(p,p.status==='published'||p.status==='scheduled'?'draft':'published'),'btn-secondary'),btn('Versions',()=>showVersions(p)),btn(p.status==='archived'?'Restore':'Archive',()=>changeStatus(p,p.status==='archived'?'draft':'archived')),btn('Delete',()=>deletePassage(p),'btn-danger'));actions.append(area);
   tr.append(check,title,exam,period,words,fmt,diff,state,actions);tbody.append(tr);
  });
@@ -781,7 +781,7 @@ async function showVersions(p){
   const title=document.createElement('strong');title.textContent='Source version '+v.version_number;
   const details=document.createElement('small');details.textContent=(v.source_filename||'Source')+' · '+v.character_count+' characters · '+v.created_at+' · '+v.change_reason;main.append(title,details);
   const restore=document.createElement('button');restore.type='button';restore.className='btn btn-outline btn-sm';restore.textContent='Restore version';
-  restore.addEventListener('click',async()=>{if(!confirm('Restore this source snapshot? The current source will also be retained as a version.'))return;await api('/api/admin/passages/'+p.id+'/restore-source/'+v.id,{method:'POST'});$('#versions-modal').hidden=true;msg('Source version restored. Reformat and save examination text separately if needed.','success');await loadLibrary();});
+  restore.addEventListener('click',async()=>{try{if(!confirm('Restore this source snapshot? The current source will also be retained as a version.'))return;restore.disabled=true;await api('/api/admin/passages/'+p.id+'/restore-source/'+v.id,{method:'POST'});$('#versions-modal').hidden=true;msg('Source version restored. Reformat and save examination text separately if needed.','success');await loadLibrary();}catch(error){msg(error.message||'Unable to restore this source version.','error');}finally{restore.disabled=false;}});
   row.append(main,restore);root.append(row);
  });
  $('#versions-modal').hidden=false;
