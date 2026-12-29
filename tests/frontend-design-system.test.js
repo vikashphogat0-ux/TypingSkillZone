@@ -62,6 +62,8 @@ test('the active UI keeps consistent brand typography and surfaces', () => {
   assert.match(tokens, /--font-hi:"Noto Sans Devanagari"/);
   assert.match(app, /font:\s*400 15px\/1\.6 var\(--font-ui\)/);
   assert.match(admin, /var\(--font-ui\)/);
+  assert.match(app, /\.test-input-panel textarea:focus-visible\{[^}]*outline:2px solid var\(--blue-600\)/);
+  assert.doesNotMatch(app, /\.test-input-panel textarea:focus\{outline:0/);
   assert.match(tokens, /--canvas:#F4F7FC/);
   assert.match(tokens, /--surface:#FFFFFF/);
   assert.match(tokens, /--footer:#0B1426/);
