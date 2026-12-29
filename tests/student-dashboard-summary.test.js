@@ -72,6 +72,7 @@ test('student dashboard summary returns verified all-time metrics for the authen
   const activityQuery = db.state.queries.find(item => item.sql.includes('SUM(r.time_taken)'));
   assert.ok(activityQuery);
   assert.match(activityQuery.sql, /lower\(COALESCE\(r\.source, 'exam'\)\) = 'practice'/);
+  assert.match(activityQuery.sql, /lower\(COALESCE\(ps\.attempt_mode, 'exam'\)\) = 'practice'/);
   const latestQuery = db.state.queries.find(item => item.sql.includes('ROW_NUMBER() OVER'));
   assert.match(latestQuery.sql, /lower\(COALESCE\(r\.source, 'exam'\)\) <> 'practice'/);
   assert.match(latestQuery.sql, /lower\(COALESCE\(ps\.attempt_mode, 'exam'\)\) <> 'practice'/);

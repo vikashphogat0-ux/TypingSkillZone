@@ -721,6 +721,7 @@ test('result history uses stable cursor pagination and remains scoped to the aut
   assert.match(historyQuery.sql, /r\.student_id = \?/);
   assert.match(historyQuery.sql, /r\.examination_profile_id = \?/);
   assert.match(historyQuery.sql, /r\.created_at DESC, r\.id DESC/);
+  assert.match(historyQuery.sql, /ps\.attempt_mode AS attempt_mode/);
 });
 
 test('result history rejects malformed cursors', async () => {
@@ -823,4 +824,6 @@ test('short timed-practice attempts remain practice-only through completion, sav
   assert.equal(reportBody.result.qualification, 'Practice Only');
   assert.equal(reportBody.metrics.practiceOnly, true);
   assert.equal(reportBody.metrics.qualified, false);
+  const analysisQuery = db.state.statements.find(entry => entry.sql.includes('ps.attempt_mode AS attempt_mode') && entry.sql.includes('WHERE r.id = ?'));
+  assert.ok(analysisQuery);
 });

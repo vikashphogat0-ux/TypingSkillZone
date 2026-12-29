@@ -2800,7 +2800,7 @@ app.get('/api/results', async (c) => {
   }
 
   const rows = await c.get('db').prepare(
-    'SELECT r.*, ps.typed_text, ps.input_metrics, ps.reference_text_snapshot, ps.passage_language_snapshot, ps.attempt_rules_snapshot, e.code AS exam_code, p.content AS reference_text, p.title AS passage_title, e.name AS exam_name, e.language AS exam_language, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, e.profile_configuration ' +
+    'SELECT r.*, ps.attempt_mode AS attempt_mode, ps.typed_text, ps.input_metrics, ps.reference_text_snapshot, ps.passage_language_snapshot, ps.attempt_rules_snapshot, e.code AS exam_code, p.content AS reference_text, p.title AS passage_title, e.name AS exam_name, e.language AS exam_language, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, e.profile_configuration ' +
     'FROM results r LEFT JOIN practice_sessions ps ON ps.id = r.practice_session_id AND ps.student_id = r.student_id ' +
     'LEFT JOIN passages p ON p.id = r.passage_id LEFT JOIN examinations e ON e.code = r.examination_code ' +
     'WHERE r.student_id = ? AND (? IS NULL OR r.examination_profile_id = ?) ' +
@@ -2838,7 +2838,7 @@ app.get('/api/student/dashboard-summary', async (c) => {
     'length(trim(ps.reference_text_snapshot)) > 0',
     'r.time_taken IS NOT NULL',
     'CAST(r.time_taken AS REAL) > 0',
-    "CASE WHEN json_valid(ps.attempt_rules_snapshot) = 1 THEN CASE WHEN json_type(ps.attempt_rules_snapshot) = 'object' THEN (lower(COALESCE(r.source, 'exam')) = 'practice' OR (CAST(r.time_taken AS REAL) <= CAST(json_extract(ps.attempt_rules_snapshot, '$.duration_minutes') AS REAL) * 60 AND (CAST(r.time_taken AS REAL) = CAST(json_extract(ps.attempt_rules_snapshot, '$.duration_minutes') AS REAL) * 60 OR COALESCE(json_extract(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration'), '$.timed_practice.allowEarlySubmission'), json_extract(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration'), '$.allowEarlySubmission'), json_extract(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration'), '$.allow_early_submission'), CASE WHEN json_extract(ps.attempt_rules_snapshot, '$.code') IN ('AHC_RO_ARO_EN', 'AHC_RO_ARO_HI_MANGAL', 'AHC_COMPUTER_ASSISTANT_EN', 'AHC_COMPUTER_ASSISTANT_HI_MANGAL') THEN 1 ELSE 0 END, 0) = 1))) ELSE 0 END ELSE 0 END = 1",
+    "CASE WHEN json_valid(ps.attempt_rules_snapshot) = 1 THEN CASE WHEN json_type(ps.attempt_rules_snapshot) = 'object' THEN ((lower(COALESCE(r.source, 'exam')) = 'practice' OR lower(COALESCE(ps.attempt_mode, 'exam')) = 'practice') OR (CAST(r.time_taken AS REAL) <= CAST(json_extract(ps.attempt_rules_snapshot, '$.duration_minutes') AS REAL) * 60 AND (CAST(r.time_taken AS REAL) = CAST(json_extract(ps.attempt_rules_snapshot, '$.duration_minutes') AS REAL) * 60 OR COALESCE(json_extract(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration'), '$.timed_practice.allowEarlySubmission'), json_extract(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration'), '$.allowEarlySubmission'), json_extract(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration'), '$.allow_early_submission'), CASE WHEN json_extract(ps.attempt_rules_snapshot, '$.code') IN ('AHC_RO_ARO_EN', 'AHC_RO_ARO_HI_MANGAL', 'AHC_COMPUTER_ASSISTANT_EN', 'AHC_COMPUTER_ASSISTANT_HI_MANGAL') THEN 1 ELSE 0 END, 0) = 1))) ELSE 0 END ELSE 0 END = 1",
     'json_valid(ps.attempt_rules_snapshot) = 1',
     "json_type(ps.attempt_rules_snapshot) = 'object'",
     "(json_type(ps.attempt_rules_snapshot, '$.snapshot_version') IS NULL",
@@ -3318,6 +3318,7 @@ app.get('/api/results/:resultId/analysis', async (c) => {
 
   const record = await c.get('db').prepare(
     `SELECT r.*,
+            ps.attempt_mode AS attempt_mode,
             ps.typed_text,
             ps.input_metrics,
             ps.reference_text_snapshot,
