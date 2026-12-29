@@ -793,6 +793,7 @@ test('native RRB profiles cannot disable full-passage completion and error allow
     } }
   });
   assert.equal(attemptedOverride.requireFullPassageCompletion, true);
+  assert.equal(attemptedOverride.errorRelaxationPercentage, base.errorRelaxationPercentage);
   assert.equal(attemptedOverride.practiceOnly, true);
 
   const allowedOverride = getNativeExamProfile({
