@@ -48,11 +48,13 @@
     ? null
     : (Number.isFinite(Number(value)) ? Number(value) : null);
   const dateLabel = value => {
-    const date = new Date(value);
+    const timestamp = dateValue(value);
+    const date = Number.isFinite(timestamp) ? new Date(timestamp) : new Date(NaN);
     return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   };
   const relativeTime = value => {
-    const date = new Date(value);
+    const timestamp = dateValue(value);
+    const date = Number.isFinite(timestamp) ? new Date(timestamp) : new Date(NaN);
     if (Number.isNaN(date.getTime())) return '—';
     const days = Math.max(0, Math.floor((Date.now() - date.getTime()) / 86400000));
     if (days === 0) return 'Today';
