@@ -22,7 +22,11 @@
       clearSession();
       throw new Error('Your session has expired. Please sign in again.');
     }
-    if (!response.ok) throw new Error('Administrator access required.');
+    if (response.status === 403) {
+      clearSession();
+      throw new Error('This account no longer has administrator access.');
+    }
+    if (!response.ok) throw new Error('Unable to verify administrator access.');
     return response.json();
   }).then(({ user }) => {
     const allowedRoles = ['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER'];
