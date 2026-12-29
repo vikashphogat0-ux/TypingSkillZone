@@ -32,5 +32,5 @@ test('frontend and server use the same complete-passage retype policy', async ()
   assert.match(server, /isCompleteRetypePass/);
   assert.match(legacy, /isCompleteRetypePass/);
   assert.match(server, /upPoliceProfile\?\.retypeAllowed === true/);
-  assert.equal([...server.matchAll(/upPoliceProfile\\?\\.retypeAllowed === true/g)].length, 2);
+  assert.equal(server.split('upPoliceProfile?.retypeAllowed === true').length - 1, 2);
 });
