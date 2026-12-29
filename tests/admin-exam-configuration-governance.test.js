@@ -27,3 +27,12 @@ test('native exam admin API rejects input modes outside each profile allowlist',
   assert.match(source, /nativeOverride\.inputModeOptions\.every\(value => allowedModes\.includes\(value\)\)/);
   assert.match(source, /!validModeOptions/);
 });
+
+test('native exam admin API rejects out-of-range error allowance and penalty overrides', () => {
+  const source = read('src/index.js');
+  assert.match(source, /const validScoringOverrides = \[/);
+  assert.match(source, /\['errorAllowancePercentage', 0, 100, false\]/);
+  assert.match(source, /\['errorRelaxationPercentage', 0, 100, false\]/);
+  assert.match(source, /\['excessErrorPenaltyWords', 0, 1000, true\]/);
+  assert.match(source, /!validScoringOverrides/);
+});
