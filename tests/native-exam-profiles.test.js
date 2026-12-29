@@ -757,3 +757,28 @@ test('result detail renders native profile qualification gates and penalty break
   assert.match(component, /Ignored:/);
   assert.match(component, /categoryRequired/);
 });
+
+test('native runtime resolver never expands a profile input-mode allowlist', () => {
+  const capf = getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN');
+  const injected = getNativeExamProfile({
+    code: capf.code,
+    profile_configuration: { native_exam_config: {
+      inputMode: 'screen-to-screen',
+      inputModeOptions: ['screen-to-screen']
+    } }
+  });
+  assert.equal(injected.inputMode, 'paper-to-screen');
+  assert.deepEqual(injected.inputModeOptions, ['paper-to-screen']);
+  assert.equal(injected.practiceOnly, true);
+
+  const narrowed = getNativeExamProfile({
+    code: 'SSC_CHSL_2026_DEO_EN',
+    profile_configuration: { native_exam_config: {
+      inputModeOptions: ['screen-to-screen'],
+      inputMode: 'screen-to-screen'
+    } }
+  });
+  assert.deepEqual(narrowed.inputModeOptions, ['screen-to-screen']);
+  assert.equal(narrowed.inputMode, 'screen-to-screen');
+  assert.equal(narrowed.practiceOnly, false);
+});
