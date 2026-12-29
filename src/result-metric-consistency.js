@@ -65,6 +65,7 @@ export function compareStoredAttemptMetrics({ record = {}, score = {}, qualifica
       ['ignoredExtraWords', score.ignoredExtraWords],
       ['scoredExtraWords', score.scoredExtraWords],
       ['errorPercentage', score.errorPercentage],
+      ['qualification', qualification],
       ['practiceOnly', score.practiceOnly === true],
       ['attemptStatus', score.attemptStatus ?? null],
       ['scoringStrategy', score.scoringStrategy ?? null]
