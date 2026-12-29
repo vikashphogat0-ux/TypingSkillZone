@@ -3075,11 +3075,11 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const recordedDuration = record.time_taken === null || record.time_taken === undefined
     ? null
     : Number(record.time_taken);
+  const savedAttemptMode = String(record.attempt_mode || (
+    record.source === 'practice' ? 'practice' : record.source === 'mock' ? 'mock' : 'exam'
+  )).toLowerCase();
   let timedPolicy = null;
   try {
-    const savedAttemptMode = String(record.attempt_mode || (
-      record.source === 'practice' ? 'practice' : record.source === 'mock' ? 'mock' : 'exam'
-    )).toLowerCase();
     timedPolicy = resolveTimedSessionPolicy({
       exam: record,
       attemptMode: savedAttemptMode
