@@ -64,6 +64,7 @@ test('student dashboard summary returns verified all-time metrics for the authen
   assert.match(query.sql, /r\.time_taken IS NOT NULL/);
   assert.match(query.sql, /CAST\(r\.time_taken AS REAL\) > 0/);
   assert.match(query.sql, /timed_practice\.allowEarlySubmission/);
+  assert.match(query.sql, /CASE WHEN json_valid\(ps\.attempt_rules_snapshot\) = 1 THEN CASE WHEN json_type\(ps\.attempt_rules_snapshot\) = 'object' THEN/);
   assert.match(query.sql, /r\.source, 'exam'/);
   assert.match(query.sql, /r\.time_taken IS NOT NULL/);
   assert.match(query.sql, /CAST\(r\.time_taken AS REAL\) > 0/);
