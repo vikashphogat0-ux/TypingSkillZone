@@ -127,7 +127,7 @@ test("student workspace pages share navigation, active route state and sign-out"
   assert.match(module,/studentShell/);
   assert.match(module,/bindStudentLogout/);
  }
- assert.match(profile,/field\("Email address","email",u\.email,"email",true\)/);
+ assert.match(profile,/renderField\("Email address","email",user\.email,"email",true\)/);
  assert.match(profile,/readonly aria-readonly="true"/);
 });
 
