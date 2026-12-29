@@ -123,3 +123,25 @@ test('admin guard clears only the admin session when server-side role access is 
   assert.match(guard, /if \(response\.status === 401\) \{\s*clearSession\(\)/);
   assert.match(guard, /if \(!response\.ok\) throw new Error\('Unable to verify administrator access\.'\)/);
 });
+
+test('admin dashboard clears revoked admin sessions without touching student sessions', () => {
+  const dashboard = read('src/components/admin-dashboard.js');
+  const clear = dashboard.slice(dashboard.indexOf('const clearAdminSession'), dashboard.indexOf('const redirectToLogin'));
+  assert.match(clear, /tsz_admin_auth_token/);
+  assert.doesNotMatch(clear, /tsz_auth_token/);
+  assert.match(dashboard, /response\.status===401\|\|response\.status===403/);
+  assert.match(dashboard, /cache:'no-store'/);
+  assert.match(dashboard, /if\(!message\)return/);
+});
+
+test('admin role management keeps role data visible when identity lookup is temporarily unavailable', () => {
+  const roles = read('src/components/admin-roles.js');
+  assert.match(roles, /Promise\.allSettled/);
+  assert.match(roles, /rolesResult\.status==='rejected'/);
+  assert.match(roles, /panel\.hidden=true/);
+  assert.match(roles, /SUPER_ADMIN/);
+  const clear = roles.slice(roles.indexOf('const clearAdminSession'), roles.indexOf('const redirectToLogin'));
+  assert.match(clear, /tsz_admin_auth_token/);
+  assert.doesNotMatch(clear, /tsz_auth_token/);
+  assert.match(roles, /response\.status===401\|\|response\.status===403/);
+});
