@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -131,4 +132,13 @@ test('student dashboard latest profile scores use the newest verified result per
   assert.deepEqual(latestQuery.values, [7]);
   assert.match(latestQuery.sql, /PARTITION BY r\.examination_profile_id ORDER BY r\.created_at DESC, r\.id DESC/);
   assert.match(latestQuery.sql, /json_valid\(ps\.attempt_rules_snapshot\) = 1/);
+});
+
+test('dashboard fallback excludes practice-only results from examination performance metrics', async () => {
+  const source = await readFile(new URL('../src/components/dashboard.js', import.meta.url), 'utf8');
+  assert.match(source, /const qualificationResults = verifiedResults\.filter/);
+  assert.match(source, /String\(result\.source \|\| 'exam'\)\.toLowerCase\(\) !== 'practice'/);
+  assert.match(source, /String\(result\.qualification \|\| ''\)\.trim\(\)\.toLowerCase\(\) !== 'practice only'/);
+  assert.match(source, /totalTests: qualificationResults\.length/);
+  assert.match(source, /practiceSeconds: verifiedResults\.reduce/);
 });
