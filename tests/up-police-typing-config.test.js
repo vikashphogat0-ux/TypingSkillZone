@@ -241,6 +241,28 @@ test('UP Police runtime resolver rejects and neutralizes language-incompatible k
   assert.equal(hindi.practiceOnly, true);
 });
 
+test('UP Police editing-control overrides remain practice-only and can be scored as retypes', () => {
+  const overrides = [
+    { retypeAllowed: true },
+    { backspaceAllowed: true },
+    { deleteAllowed: true },
+    { arrowKeysAllowed: true },
+    { pasteDisabled: false },
+    { ctrlAllowed: true }
+  ];
+  for (const override of overrides) {
+    const profile = getUpPoliceTypingProfile({
+      code: 'UP_POLICE_COMPUTER_OPERATOR_EN',
+      profile_configuration: { up_police_typing_config: override }
+    });
+    assert.equal(profile.practiceOnly, true, JSON.stringify(override));
+    assert.match(profile.qualificationStatus, /Practice only/);
+  }
+  const base = getUpPoliceTypingProfile('UP_POLICE_COMPUTER_OPERATOR_EN');
+  assert.equal(base.retypeAllowed, false);
+  assert.equal(base.practiceOnly, false);
+});
+
 test('UP Police admin API enforces the exact language-specific keyboard configuration', async () => {
   const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(api, /keyboardOptionsAllowed[\s\S]{0,220}baseProfile\?\.keyboardOptions/);
