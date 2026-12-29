@@ -26,14 +26,14 @@ export function compareStoredAttemptMetrics({ record = {}, score = {}, qualifica
   };
   compareBase('gross_wpm', score.grossWPM);
   compareBase('time_taken', score.time_taken);
-  compareBase('qualification', qualification, 'text');
+  if (optional(record, 'qualification')) compare('record.qualification', record.qualification, qualification, 'text');
   let telemetry = record.input_metrics;
   if (typeof telemetry === 'string') {
     try { telemetry = JSON.parse(telemetry); } catch { telemetry = {}; }
   }
   if (!telemetry || typeof telemetry !== 'object' || Array.isArray(telemetry)) telemetry = {};
   if (optional(telemetry, 'typedKeystrokes')) compare('typed_keystrokes', telemetry.typedKeystrokes, typedKeystrokes);
-  if (optional(telemetry, 'qualification')) compare('qualification', telemetry.qualification, qualification, 'text');
+  if (optional(telemetry, 'qualification')) compare('telemetry.qualification', telemetry.qualification, qualification, 'text');
   if (optional(telemetry, 'errorCheckingPerformed')) {
     compare('error_checking_performed', telemetry.errorCheckingPerformed, score.errorCheckingPerformed !== false, 'boolean');
   }
