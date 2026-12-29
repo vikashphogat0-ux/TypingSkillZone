@@ -2861,6 +2861,7 @@ app.get('/api/student/dashboard-summary', async (c) => {
   const qualificationWhereSql = [
     ...activityAttemptConditions,
     "lower(COALESCE(r.source, 'exam')) <> 'practice'",
+    "lower(COALESCE(ps.attempt_mode, 'exam')) <> 'practice'",
     "lower(trim(COALESCE(r.qualification, ''))) <> 'practice only'"
   ].map(condition => '   AND ' + condition).join('\n');
   const joins = [

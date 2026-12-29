@@ -66,12 +66,14 @@ test('student dashboard summary returns verified all-time metrics for the authen
   assert.match(query.sql, /CAST\\(r\\.time_taken AS REAL\\) > 0/);
   assert.match(query.sql, /timed_practice\\.allowEarlySubmission/);
   assert.match(query.sql, /lower\\(COALESCE\\(r\\.source, 'exam'\\)\\) <> 'practice'/);
+  assert.match(query.sql, /lower\\(COALESCE\\(ps\\.attempt_mode, 'exam'\\)\\) <> 'practice'/);
   assert.match(query.sql, /lower\\(trim\\(COALESCE\\(r\\.qualification, ''\\)\\)\\) <> 'practice only'/);
   const activityQuery = db.state.queries.find(item => item.sql.includes('SUM(r.time_taken)'));
   assert.ok(activityQuery);
   assert.match(activityQuery.sql, /lower\\(COALESCE\\(r\\.source, 'exam'\\)\\) = 'practice'/);
   const latestQuery = db.state.queries.find(item => item.sql.includes('ROW_NUMBER() OVER'));
   assert.match(latestQuery.sql, /lower\\(COALESCE\\(r\\.source, 'exam'\\)\\) <> 'practice'/);
+  assert.match(latestQuery.sql, /lower\\(COALESCE\\(ps\\.attempt_mode, 'exam'\\)\\) <> 'practice'/);
   assert.match(latestQuery.sql, /lower\\(trim\\(COALESCE\\(r\\.qualification, ''\\)\\)\\) <> 'practice only'/);
 });
 

@@ -31,6 +31,9 @@ const duration=value=>{
 const number=value=>Number.isFinite(Number(value))?Number(value):0;
 const nullableNumber=value=>value===null||value===undefined||value===''?null:(Number.isFinite(Number(value))?Number(value):null);
 const isVerified=result=>result.historical_integrity==='verified';
+const isPracticeOnly=result=>result.practice_only===true
+ ||String(result.source||'').toLowerCase()==='practice'
+ ||String(result.qualification||'').trim().toLowerCase()==='practice only';
 
 const fmtNumber=value=>{const parsed=nullableNumber(value);return parsed===null?'—':parsed.toLocaleString('en-IN',{maximumFractionDigits:2});};
 const qualified=value=>['qualified','pass','passed','true','eligible'].includes(String(value||'').trim().toLowerCase());
@@ -73,10 +76,11 @@ function render(){
  $('#result-count').textContent=list.length+' of '+records.length+' saved attempts';
  $('#result-total').textContent=records.length.toLocaleString('en-IN');
  const verified=records.filter(isVerified);
- $('#result-qualified').textContent=verified.filter(result=>result.isQualified).length.toLocaleString('en-IN');
- const speeds=verified.map(result=>nullableNumber(result.net_wpm)).filter(value=>value!==null);
+ const qualificationVerified=verified.filter(result=>!isPracticeOnly(result));
+ $('#result-qualified').textContent=qualificationVerified.filter(result=>result.isQualified).length.toLocaleString('en-IN');
+ const speeds=qualificationVerified.map(result=>nullableNumber(result.net_wpm)).filter(value=>value!==null);
  $('#result-best-speed').textContent=speeds.length?Math.max(...speeds).toFixed(2)+' WPM':'—';
- const accuracies=verified.map(result=>nullableNumber(result.accuracy)).filter(value=>value!==null);
+ const accuracies=qualificationVerified.map(result=>nullableNumber(result.accuracy)).filter(value=>value!==null);
  $('#result-average-accuracy').textContent=accuracies.length
   ?(accuracies.reduce((sum,value)=>sum+value,0)/accuracies.length).toFixed(1)+'%'
   :'—';

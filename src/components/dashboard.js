@@ -106,17 +106,22 @@
       const verifiedResults = recentResults
         .filter(result => result.historical_integrity === 'verified')
         .sort((a, b) => dateValue(b.created_at) - dateValue(a.created_at));
+      const qualificationResults = verifiedResults.filter(result =>
+        result.practice_only !== true
+        && String(result.source || 'exam').toLowerCase() !== 'practice'
+        && String(result.qualification || '').trim().toLowerCase() !== 'practice only'
+      );
       dashboardVerifiedResults = verifiedResults;
       const exams = examState.status === 'fulfilled' ? examState.value.exams || [] : [];
       const examById = new Map(exams.map(exam => [number(exam.id), exam]));
       const examByCode = new Map(exams.map(exam => [String(exam.code).toUpperCase(), exam]));
-      const fallbackSpeeds = verifiedResults.map(result => metric(result.net_wpm)).filter(value => value !== null);
-      const fallbackAccuracies = verifiedResults.map(result => metric(result.accuracy)).filter(value => value !== null);
+      const fallbackSpeeds = qualificationResults.map(result => metric(result.net_wpm)).filter(value => value !== null);
+      const fallbackAccuracies = qualificationResults.map(result => metric(result.accuracy)).filter(value => value !== null);
       const averageMetric = values => values.length
         ? values.reduce((total, value) => total + value, 0) / values.length
         : null;
       const summary = summaryAvailable ? (summaryState.value.summary || {}) : {
-        totalTests: verifiedResults.length,
+        totalTests: qualificationResults.length,
         practiceSeconds: verifiedResults.reduce((total, result) => total + number(result.time_taken), 0),
         averageNetWpm: averageMetric(fallbackSpeeds),
         bestNetWpm: fallbackSpeeds.length ? Math.max(...fallbackSpeeds) : null,
