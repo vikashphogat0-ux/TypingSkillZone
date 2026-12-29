@@ -185,10 +185,12 @@ test('dashboard labels fallback metrics when all-time summary is unavailable and
 test('dashboard fallback aggregates and charts exclude missing metrics instead of plotting zero', async () => {
   const dashboard = await read('src/components/dashboard.js');
   assert.match(dashboard, /const metric = value => value === null \|\| value === undefined \|\| value === ''/);
-  assert.match(dashboard, /fallbackSpeeds = verifiedResults\.map\(result => metric\(result\.net_wpm\)\)\.filter\(value => value !== null\)/);
-  assert.match(dashboard, /fallbackAccuracies = verifiedResults\.map\(result => metric\(result\.accuracy\)\)\.filter\(value => value !== null\)/);
+  assert.match(dashboard, /fallbackSpeeds = qualificationResults\.map\(result => metric\(result\.net_wpm\)\)\.filter\(value => value !== null\)/);
+  assert.match(dashboard, /fallbackAccuracies = qualificationResults\.map\(result => metric\(result\.accuracy\)\)\.filter\(value => value !== null\)/);
   assert.match(dashboard, /averageNetWpm: averageMetric\(fallbackSpeeds\)/);
   assert.match(dashboard, /averageAccuracy: averageMetric\(fallbackAccuracies\)/);
+  assert.match(dashboard, /totalTests: qualificationResults\.length/);
+  assert.match(dashboard, /practiceSeconds: verifiedResults\.reduce/);
   assert.match(dashboard, /drawLine\('speed-chart', scoped\.map\(result => metric\(result\.net_wpm\)\), 'net WPM'\)/);
   assert.match(dashboard, /drawLine\('accuracy-chart', scoped\.map\(result => metric\(result\.accuracy\)\), 'accuracy %'\)/);
   assert.match(dashboard, /if \(!Number\.isFinite\(value\)\) \{\s*segmentOpen = false;/);
