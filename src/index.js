@@ -2836,6 +2836,9 @@ app.get('/api/student/dashboard-summary', async (c) => {
   const verifiedAttemptConditions = [
     'ps.reference_text_snapshot IS NOT NULL',
     'length(trim(ps.reference_text_snapshot)) > 0',
+    'r.time_taken IS NOT NULL',
+    'CAST(r.time_taken AS REAL) > 0',
+    "(lower(COALESCE(r.source, 'exam')) = 'practice' OR (CAST(r.time_taken AS REAL) <= CAST(json_extract(ps.attempt_rules_snapshot, '$.duration_minutes') AS REAL) * 60 AND (CAST(r.time_taken AS REAL) = CAST(json_extract(ps.attempt_rules_snapshot, '$.duration_minutes') AS REAL) * 60 OR COALESCE(json_extract(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration'), '$.timed_practice.allowEarlySubmission'), json_extract(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration'), '$.allowEarlySubmission'), json_extract(json_extract(ps.attempt_rules_snapshot, '$.profile_configuration'), '$.allow_early_submission'), CASE WHEN json_extract(ps.attempt_rules_snapshot, '$.code') IN ('AHC_RO_ARO_EN', 'AHC_RO_ARO_HI_MANGAL', 'AHC_COMPUTER_ASSISTANT_EN', 'AHC_COMPUTER_ASSISTANT_HI_MANGAL') THEN 1 ELSE 0 END, 0) = 1)))",
     'json_valid(ps.attempt_rules_snapshot) = 1',
     "json_type(ps.attempt_rules_snapshot) = 'object'",
     "(json_type(ps.attempt_rules_snapshot, '$.snapshot_version') IS NULL",

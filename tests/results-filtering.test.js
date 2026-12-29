@@ -4,14 +4,16 @@ import { filterResultRecords } from '../src/components/results-filtering.js';
 
 const records = [
   { id: 1, historical_integrity: 'verified', isQualified: true, source: 'exam', examName: 'AIIMS CRE', passage_number: 1 },
-  { id: 2, historical_integrity: 'verified', isQualified: false, source: 'practice', examName: 'SSC CHSL', passage_number: 2 },
+  { id: 2, historical_integrity: 'verified', isQualified: false, source: 'practice', qualification: 'Practice Only', examName: 'SSC CHSL', passage_number: 2 },
   { id: 3, historical_integrity: 'legacy', isQualified: false, source: 'exam', examName: 'Delhi Police', passage_number: 3 },
-  { id: 4, historical_integrity: 'legacy', source: 'mock', examName: 'RRB NTPC', passage_number: 4 }
+  { id: 4, historical_integrity: 'legacy', source: 'mock', examName: 'RRB NTPC', passage_number: 4 },
+  { id: 5, historical_integrity: 'verified', isQualified: false, source: 'exam', qualification: 'Practice Only', examName: 'AIIMS CRE', passage_number: 5 },
+  { id: 6, historical_integrity: 'verified', isQualified: false, source: 'exam', qualification: 'Not Qualified', examName: 'CAPF HCM', passage_number: 6 }
 ];
 
 test('outcome filters include only attempts with verified qualification', () => {
   assert.deepEqual(filterResultRecords(records, { status: 'qualified' }).map(row => row.id), [1]);
-  assert.deepEqual(filterResultRecords(records, { status: 'not-qualified' }).map(row => row.id), [2]);
+  assert.deepEqual(filterResultRecords(records, { status: 'not-qualified' }).map(row => row.id), [6]);
 });
 
 test('all outcomes retains historical attempts with their unverified label', () => {
@@ -19,7 +21,8 @@ test('all outcomes retains historical attempts with their unverified label', () 
 });
 
 test('outcome, attempt type and search filters compose without classifying legacy records', () => {
-  assert.deepEqual(filterResultRecords(records, { status: 'not-qualified', type: 'practice', query: 'ssc' }).map(row => row.id), [2]);
+  assert.deepEqual(filterResultRecords(records, { status: 'not-qualified', type: 'practice', query: 'ssc' }), []);
+  assert.deepEqual(filterResultRecords(records, { status: 'all', type: 'practice', query: 'ssc' }).map(row => row.id), [2]);
   assert.deepEqual(filterResultRecords(records, { status: 'qualified', query: 'delhi' }), []);
 });
 

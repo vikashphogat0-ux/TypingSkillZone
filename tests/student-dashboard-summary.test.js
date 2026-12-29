@@ -61,6 +61,10 @@ test('student dashboard summary returns verified all-time metrics for the authen
   assert.match(query.sql, /json_type\(json_extract\(ps\.attempt_rules_snapshot, '\$\.profile_configuration'\)\) = 'object'/);
   assert.match(query.sql, /ps\.student_id = r\.student_id/);
   assert.match(query.sql, /ps\.reference_text_snapshot IS NOT NULL/);
+  assert.match(query.sql, /r\.time_taken IS NOT NULL/);
+  assert.match(query.sql, /CAST\(r\.time_taken AS REAL\) > 0/);
+  assert.match(query.sql, /timed_practice\.allowEarlySubmission/);
+  assert.match(query.sql, /r\.source, 'exam'/);
 });
 
 test('student dashboard summary requires an authenticated student session', async () => {
