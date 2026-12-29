@@ -145,3 +145,13 @@ test('admin role management keeps role data visible when identity lookup is temp
   assert.doesNotMatch(clear, /tsz_auth_token/);
   assert.match(roles, /response\.status===401\|\|response\.status===403/);
 });
+
+test('Passage Studio clears revoked admin credentials but preserves student sessions', () => {
+  const studio = read('src/components/admin-passages.js');
+  const clear = studio.slice(studio.indexOf('const clearAdminSession'), studio.indexOf('const redirectToAdminLogin'));
+  assert.match(clear, /tsz_admin_auth_token/);
+  assert.doesNotMatch(clear, /tsz_auth_token/);
+  assert.match(studio, /response\.status===401\|\|response\.status===403/);
+  assert.match(studio, /cache:'no-store'/);
+  assert.match(studio, /location\.replace\('\/admin\/login\?redirect='/);
+});
