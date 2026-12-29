@@ -484,7 +484,7 @@ test('server RRB completion gate verifies pass boundaries and requires the final
   const source = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(source, /Completed passage boundaries do not match the recorded retype count/);
   assert.match(source, /A recorded completed retype pass does not contain a complete passage attempt/);
-  assert.match(source, /fullPassageCompleted = analysis\.wordStats\.unattemptedWords === 0/);
+  assert.match(source, /fullPassageCompleted = isCompleteRetypePass\(analysis\)/);
   assert.match(source, /an earlier completed pass cannot qualify an unfinished last pass/);
 });
 
@@ -646,7 +646,7 @@ test('AHC early-submission history without server elapsed time is not assigned a
 
 test('server full-passage completion requires the final retype pass to be complete', async () => {
   const source = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.match(source, /fullPassageCompleted = analysis\.wordStats\.unattemptedWords === 0;/);
+  assert.match(source, /fullPassageCompleted = isCompleteRetypePass\(analysis\);/);
   assert.doesNotMatch(source, /fullPassageCompleted = Boolean\(completedPassLengths\?\.length\)\s*\|\|/);
 });
 
