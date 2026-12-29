@@ -6,7 +6,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 
 test('shared site stylesheet defines one canonical brand token block', () => {
   const css = read('src/styles/site-system.css');
-  assert.equal((css.match(/:root\\s*\\{/g) || []).length, 1);
+  assert.equal((css.match(/:root\s*\{/g) || []).length, 1);
   for (const token of [
     '--site-navy: #101C35',
     '--site-navy-deep: #0B1426',
@@ -20,7 +20,7 @@ test('shared site stylesheet defines one canonical brand token block', () => {
     '--site-secondary: #EAF1FF',
     '--site-footer: #0B1426'
   ]) assert.ok(css.includes(token), token);
-  assert.match(css, /body:not\\(\\.home-page\\) p \\{ color: var\\(--site-muted\\); \\}/);
+  assert.match(css, /body:not\(\.home-page\) p \{ color: var\(--site-muted\); \}/);
 });
 
 test('student workspace semantic colors match the shared site palette', () => {
