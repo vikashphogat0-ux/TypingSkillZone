@@ -121,3 +121,10 @@ test('browser import drafts are isolated by authenticated admin identity', async
   assert.match(ui, /const draftOwnerId=\(\(\)=>/);
   assert.match(ui, /savePassageImportDraft\(importBatchId,queue,draftOwnerId\)/);
 });
+
+test('Passage Studio library and source-version actions surface rejected API operations in the page', async () => {
+  const ui = await read('../src/components/admin-passages.js');
+  assert.match(ui, /const btn=\(label,fn,cls='btn-outline'\)=>\{[\s\S]*?result\.catch\(error=>msg\(error\.message/);
+  assert.match(ui, /restore\.addEventListener\('click',async\(\)=>\{try\{/);
+  assert.match(ui, /catch\(error\)\{msg\(error\.message\|\|'Unable to restore this source version\.'/);
+});
