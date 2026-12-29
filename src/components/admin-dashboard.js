@@ -5,7 +5,7 @@ const token=(()=>{try{return localStorage.getItem('tsz_admin_auth_token');}catch
 const message=$('#admin-dashboard-message');
 const setMessage=(text,ok=false)=>{message.textContent=text;message.classList.toggle('success',Boolean(ok));};
 const api=async(url)=>{const r=await fetch(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Unable to load dashboard data.');return d;};
-const formatDate=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'—':d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});};
+const formatDate=value=>{if(value===null||value===undefined||value==='')return '—';const raw=String(value).trim();const normalized=/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;const timestamp=new Date(normalized).getTime();return Number.isFinite(timestamp)?new Date(timestamp).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—';};
 async function load(){
  const button=$('#admin-dashboard-refresh');button.disabled=true;setMessage('');
  try{

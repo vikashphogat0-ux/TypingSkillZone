@@ -5,7 +5,7 @@ const token=(()=>{try{return localStorage.getItem('tsz_admin_auth_token');}catch
 let records=[];
 const message=text=>{$('#profile-count').textContent=text;};
 const api=async()=>{const r=await fetch('/api/admin/exam-profiles',{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Unable to load student examination profiles.');return d;};
-const date=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleDateString('en-IN');};
+const date=v=>{if(v===null||v===undefined||v==='')return '—';const raw=String(v).trim();const normalized=/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;const timestamp=new Date(normalized).getTime();return Number.isFinite(timestamp)?new Date(timestamp).toLocaleDateString('en-IN'):'—';};
 function render(){
  const q=($('#profile-search').value||'').trim().toLowerCase(),status=$('#profile-status').value;
  const list=records.filter(x=>(status==='all'||x.status===status)&&(!q||[x.student_name,x.student_email,x.exam_name,x.exam_code,x.language,x.keyboard].some(v=>String(v||'').toLowerCase().includes(q))));
