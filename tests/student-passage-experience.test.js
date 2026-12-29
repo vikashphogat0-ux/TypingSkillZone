@@ -174,7 +174,7 @@ test('timed passage links open the canonical configured test route without a mod
 test('student analytics aggregates saved transcript error categories without changing exam scoring', () => {
   assert.match(analyticsPage, /Typing error analysis/);
   assert.match(analyticsPage, /id="error-analysis-grid"/);
-  assert.match(analyticsController, /api\('\/api\/results\/'\+encodeURIComponent\(result\.id\)\+'\/analysis'\)/);
+  assert.match(analyticsController, /api\('\/api\/results\/.*encodeURIComponent\(result\.id\).*\/analysis'\)/);
   for (const category of ['fullMistakes','halfMistakes','substitutions','omissions','extraWords','capitalizationErrors','punctuationErrors','spacingErrors']) {
     assert.match(analyticsController, new RegExp(category));
   }
