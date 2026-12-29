@@ -70,8 +70,8 @@ if(examActionFooter&&elements.submitTest){
  retypePassageButton.addEventListener('click',()=>{
   if(state.status!=='running'||!testConfig?.retypeAllowed)return;
   const check=analyzeTyping(passageContent,state.typedText);
-  if(check.wordStats.unattemptedWords>0||check.wordStats.attemptedReferenceWords<check.wordStats.referenceWords){
-   toast('Complete the full passage once before restarting it.');
+  if(!isCompleteRetypePass(check)){
+   toast('Complete the full passage, including the final word, before restarting it.');
    return;
   }
   if(state.completedPasses.length>=10){toast('The maximum number of passage re-entries has been reached.');return;}
@@ -496,7 +496,7 @@ function updateStats(resultOverride){
    lastRetypeCheckText=state.typedText;
    if(state.typedText.trim()){
     const check=analyzeTyping(passageContent,state.typedText);
-    retypeReady=check.wordStats.unattemptedWords===0&&check.wordStats.attemptedReferenceWords>=check.wordStats.referenceWords;
+    retypeReady=isCompleteRetypePass(check);
    }else retypeReady=false;
   }
   retypePassageButton.hidden=!(state.status==='running'&&retypeReady&&state.elapsedTime<testConfig.duration);
