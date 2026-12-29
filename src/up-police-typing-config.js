@@ -213,13 +213,19 @@ export function getUpPoliceTypingProfile(examOrCode) {
   const rawAccuracyThreshold = Number(override.accuracyThreshold ?? base.accuracyThreshold);
   const accuracyValid = Number.isFinite(rawAccuracyThreshold) && rawAccuracyThreshold >= 0 && rawAccuracyThreshold <= 100;
   const accuracyThreshold = accuracyValid ? rawAccuracyThreshold : Number(base.accuracyThreshold);
-  const keyboardOptions = Array.isArray(override.keyboardOptions ?? base.keyboardOptions)
-    ? [...(override.keyboardOptions ?? base.keyboardOptions)] : [];
+  const requestedKeyboardOptions = override.keyboardOptions;
+  const requestedDefaultKeyboard = override.defaultKeyboard;
+  const keyboardOptionsValid = requestedKeyboardOptions === undefined ||
+    (Array.isArray(requestedKeyboardOptions) &&
+      JSON.stringify(requestedKeyboardOptions) === JSON.stringify(base.keyboardOptions));
+  const defaultKeyboardValid = requestedDefaultKeyboard === undefined ||
+    requestedDefaultKeyboard === base.defaultKeyboard;
+  const keyboardOptions = [...base.keyboardOptions];
   const adminOverrideActive = !durationValid || !accuracyValid || !minimumWpmValid ||
+    !keyboardOptionsValid || !defaultKeyboardValid ||
     durationSeconds !== Number(base.durationSeconds) ||
     minimumWpm !== Number(base.minimumWpm ?? base.minimumNetWpm) ||
     accuracyThreshold !== Number(base.accuracyThreshold) ||
-    JSON.stringify(keyboardOptions) !== JSON.stringify(base.keyboardOptions) ||
     (typeof override.backspaceAllowed === 'boolean' && override.backspaceAllowed !== base.backspaceAllowed);
   return {
     ...base,
@@ -254,7 +260,11 @@ export function getUpPoliceTypingProfile(examOrCode) {
     group: base.group,
     posts: base.posts,
     language: base.language,
-    keyboardOptions
+    keyboardOptions,
+    defaultKeyboard: base.defaultKeyboard,
+    keyboardPolicy: base.keyboardPolicy,
+    keyboardLockedAtStart: true,
+    languageChoiceLocked: true
   };
 }
 

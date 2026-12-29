@@ -1308,13 +1308,19 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
     }
     if (String(current.code).startsWith('UP_POLICE_')) {
       const override = data.profileConfiguration?.up_police_typing_config || {};
+      const baseProfile = getUpPoliceTypingProfile(current.code);
+      const keyboardOptionsAllowed = override.keyboardOptions === undefined ||
+        (Array.isArray(override.keyboardOptions) &&
+          JSON.stringify(override.keyboardOptions) === JSON.stringify(baseProfile?.keyboardOptions));
+      const defaultKeyboardAllowed = override.defaultKeyboard === undefined ||
+        override.defaultKeyboard === baseProfile?.defaultKeyboard;
       const numberWithin = (value, min, max) => value == null || (Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max);
-      if ((override.durationSeconds !== undefined && (!Number.isInteger(Number(override.durationSeconds)) || Number(override.durationSeconds) < 60 || Number(override.durationSeconds) > 10800)) ||
+      if (!baseProfile || !keyboardOptionsAllowed || !defaultKeyboardAllowed ||
+          (override.durationSeconds !== undefined && (!Number.isInteger(Number(override.durationSeconds)) || Number(override.durationSeconds) < 60 || Number(override.durationSeconds) > 10800)) ||
           !numberWithin(override.minimumWpm ?? override.minimumNetWpm, 0, 500) ||
           !numberWithin(override.accuracyThreshold, 0, 100) ||
-          (override.keyboardOptions !== undefined && (!Array.isArray(override.keyboardOptions) || override.keyboardOptions.length > 8 || override.keyboardOptions.some(value => typeof value !== 'string' || !value.trim() || value.length > 64))) ||
           (override.backspaceAllowed !== undefined && typeof override.backspaceAllowed !== 'boolean')) {
-        return c.json({ error: 'UP Police profile configuration is invalid. Check duration, speed, accuracy, keyboard options and editing controls.' }, 400);
+        return c.json({ error: 'UP Police profile configuration is invalid. Keyboard layouts must match the profile's approved language-specific keyboard; check duration, speed, accuracy and editing controls.' }, 400);
       }
     }
     if (String(current.code).startsWith('CAPF_') || String(current.code).startsWith('SSC_') || String(current.code).startsWith('RRB_')) {

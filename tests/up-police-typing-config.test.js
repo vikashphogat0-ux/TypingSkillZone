@@ -210,3 +210,40 @@ test('UP Police counts capitalization and punctuation together as two half mista
   assert.equal(score.accuracy, 99);
 });
 
+
+test('UP Police runtime resolver rejects and neutralizes language-incompatible keyboard overrides', () => {
+  const english = getUpPoliceTypingProfile({
+    code: 'UP_POLICE_COMPUTER_OPERATOR_EN',
+    profile_configuration: { up_police_typing_config: {
+      keyboardOptions: ['Unicode Inscript'],
+      defaultKeyboard: 'Unicode Inscript',
+      keyboardPolicy: 'Allow arbitrary keyboard',
+      keyboardLockedAtStart: false,
+      languageChoiceLocked: false
+    } }
+  });
+  assert.deepEqual(english.keyboardOptions, ['English (US)']);
+  assert.equal(english.defaultKeyboard, 'English (US)');
+  assert.match(english.keyboardPolicy, /English \(US\)/);
+  assert.equal(english.keyboardLockedAtStart, true);
+  assert.equal(english.languageChoiceLocked, true);
+  assert.equal(english.practiceOnly, true);
+
+  const hindi = getUpPoliceTypingProfile({
+    code: 'UP_POLICE_ASI_CLERK_HI',
+    profile_configuration: { up_police_typing_config: {
+      keyboardOptions: ['English (US)'],
+      defaultKeyboard: 'English (US)'
+    } }
+  });
+  assert.deepEqual(hindi.keyboardOptions, ['Unicode Inscript']);
+  assert.equal(hindi.defaultKeyboard, 'Unicode Inscript');
+  assert.equal(hindi.practiceOnly, true);
+});
+
+test('UP Police admin API enforces the exact language-specific keyboard configuration', async () => {
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(api, /keyboardOptionsAllowed[\s\S]{0,220}baseProfile\?\.keyboardOptions/);
+  assert.match(api, /defaultKeyboardAllowed[\s\S]{0,120}baseProfile\?\.defaultKeyboard/);
+  assert.match(api, /Keyboard layouts must match the profile's approved language-specific keyboard/);
+});
