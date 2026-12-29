@@ -6,6 +6,7 @@ import { createDb } from './db.js';
 import { authMiddleware, adminMiddleware, studentMiddleware, signJWT } from './middleware/auth.js';
 import { getLoginRateLimitKey, isLoginRateLimited, recordFailedLogin } from './middleware/auth-rate-limit.js';
 import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluator.js';
+import { isCompleteRetypePass } from './retype-policy.js';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from './aiims-cre-config.js';
 import { getAhcTypingProfile, evaluateAhcTyping, countPassageWords } from './ahc-typing-config.js';
 import { getDelhiPoliceHcmProfile, evaluateDelhiPoliceHcmTyping } from './delhi-police-hcm-config.js';
@@ -3052,7 +3053,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
       ? JSON.parse(record.input_metrics)
       : (record.input_metrics && typeof record.input_metrics === 'object' ? record.input_metrics : {});
   } catch { savedInputMetrics = {}; }
-  const retypePasses = (nativeExamProfile?.retypeAllowed === true || delhiPoliceHcmProfile?.retypeAllowed === true)
+  const retypePasses = (nativeExamProfile?.retypeAllowed === true || delhiPoliceHcmProfile?.retypeAllowed === true || upPoliceProfile?.retypeAllowed === true)
     ? Math.min(10, Math.max(0, Number(savedInputMetrics.retypePasses) || 0))
     : 0;
   const completedPassLengths = Array.isArray(savedInputMetrics.completedPassLengths)
@@ -3073,7 +3074,7 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
           break;
         }
         const passAnalysis = analyzeTyping(source, completedPass);
-        if (passAnalysis.wordStats.unattemptedWords > 0 || passAnalysis.wordStats.attemptedReferenceWords < passAnalysis.wordStats.referenceWords) {
+        if (!isCompleteRetypePass(passAnalysis)) {
           retypeBoundaryError = 'A recorded completed retype pass does not contain a complete passage attempt.';
           break;
         }
