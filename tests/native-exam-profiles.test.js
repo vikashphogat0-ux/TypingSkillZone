@@ -596,3 +596,61 @@ test('CAPF catalogue migration reconciles display mode and force-specific Backsp
   assert.match(migration, /WHERE code IN/);
   assert.doesNotMatch(migration, /\\b(DROP|TRUNCATE|DELETE FROM)\\b/i);
 });
+
+
+test('native runtime resolver limits keyboard and font overrides to each profile approved choices', () => {
+  const base = getNativeExamProfile('CAPF_DIRECT_2024_CRPF_HCM_HI');
+  const valid = getNativeExamProfile({
+    code: base.code,
+    profile_configuration: { native_exam_config: {
+      keyboardOptions: ['Mangal InScript', 'Kruti Dev 010'],
+      defaultKeyboard: 'Kruti Dev 010',
+      fontFamilyOptions: ['mangal'],
+      defaultFontFamily: 'mangal'
+    } }
+  });
+  assert.deepEqual(valid.keyboardOptions, ['Mangal InScript', 'Kruti Dev 010']);
+  assert.equal(valid.defaultKeyboard, 'Kruti Dev 010');
+  assert.deepEqual(valid.fontFamilyOptions, ['mangal']);
+  assert.equal(valid.defaultFontFamily, 'mangal');
+
+  const invalid = getNativeExamProfile({
+    code: base.code,
+    profile_configuration: { native_exam_config: {
+      keyboardOptions: ['English (US)'],
+      defaultKeyboard: 'English (US)',
+      fontFamilyOptions: ['comic-sans'],
+      defaultFontFamily: 'comic-sans',
+      keyboardLockedAtStart: false,
+      languageChoiceLocked: false,
+      practiceOnly: false
+    } }
+  });
+  assert.deepEqual(invalid.keyboardOptions, base.keyboardOptions);
+  assert.equal(invalid.defaultKeyboard, base.defaultKeyboard);
+  assert.deepEqual(invalid.fontFamilyOptions, base.fontFamilyOptions);
+  assert.equal(invalid.defaultFontFamily, base.defaultFontFamily);
+  assert.equal(invalid.keyboardLockedAtStart, true);
+  assert.equal(invalid.languageChoiceLocked, true);
+  assert.equal(invalid.practiceOnly, true);
+
+  const rrbHindi = getNativeExamProfile({
+    code: 'RRB_NTPC_2025_CEN06_CBTST_HI',
+    profile_configuration: { native_exam_config: {
+      keyboardOptions: ['English (US)'],
+      defaultKeyboard: 'English (US)'
+    } }
+  });
+  assert.deepEqual(rrbHindi.keyboardOptions, getNativeExamProfile('RRB_NTPC_2025_CEN06_CBTST_HI').keyboardOptions);
+  assert.equal(rrbHindi.defaultKeyboard, null);
+  assert.equal(rrbHindi.practiceOnly, true);
+});
+
+test('native profile admin API rejects keyboard and font choices outside the selected profile', async () => {
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(api, /allowedKeyboards[\s\S]*?allowedKeyboards\.includes\(value\)/);
+  assert.match(api, /candidate\.defaultKeyboard != null && !candidate\.keyboardOptions\.includes\(candidate\.defaultKeyboard\)/);
+  assert.match(api, /allowedFonts[\s\S]*?allowedFonts\.includes\(value\)/);
+  assert.match(api, /candidate\.defaultFontFamily != null && !candidate\.fontFamilyOptions\.includes\(candidate\.defaultFontFamily\)/);
+  assert.match(api, /invalidKeyboard \|\| invalidFont \|\| invalidCategoryLimits/);
+});

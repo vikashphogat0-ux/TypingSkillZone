@@ -1335,12 +1335,20 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
       const validMode = !candidate?.inputMode || allowedModes.includes(candidate.inputMode);
       const booleans = ['backspaceAllowed','deleteAllowed','arrowKeysAllowed','pasteDisabled','wordHighlightingEnabled','errorHighlightingEnabled','autoScrollEnabled','retypeAllowed','keyboardLockedAtStart','languageChoiceLocked'];
       const invalidBoolean = booleans.some(field => candidate?.[field] !== undefined && typeof candidate[field] !== 'boolean');
+      const allowedKeyboards = Array.isArray(base?.keyboardOptions) ? base.keyboardOptions : [];
       const invalidKeyboard = !Array.isArray(candidate?.keyboardOptions) || candidate.keyboardOptions.length > 8 ||
-        candidate.keyboardOptions.some(value => typeof value !== 'string' || !value.trim() || value.length > 64);
+        (allowedKeyboards.length > 0 && candidate.keyboardOptions.length === 0) ||
+        candidate.keyboardOptions.some(value => typeof value !== 'string' || !value.trim() || value.length > 64 || !allowedKeyboards.includes(value)) ||
+        (candidate.defaultKeyboard != null && !candidate.keyboardOptions.includes(candidate.defaultKeyboard));
+      const allowedFonts = Array.isArray(base?.fontFamilyOptions) ? base.fontFamilyOptions : [];
+      const invalidFont = !Array.isArray(candidate?.fontFamilyOptions) ||
+        (allowedFonts.length > 0 && candidate.fontFamilyOptions.length === 0) ||
+        candidate.fontFamilyOptions.some(value => typeof value !== 'string' || !value.trim() || value.length > 64 || !allowedFonts.includes(value)) ||
+        (candidate.defaultFontFamily != null && !candidate.fontFamilyOptions.includes(candidate.defaultFontFamily));
       const invalidCategoryLimits = candidate?.errorLimitsByCategory != null &&
         (typeof candidate.errorLimitsByCategory !== 'object' || Array.isArray(candidate.errorLimitsByCategory) ||
          Object.values(candidate.errorLimitsByCategory).some(value => !numberWithin(value, 0, 100)));
-      if (!candidate || !validFormats || !validMode || invalidBoolean || invalidKeyboard || invalidCategoryLimits ||
+      if (!candidate || !validFormats || !validMode || invalidBoolean || invalidKeyboard || invalidFont || invalidCategoryLimits ||
           !integerWithin(candidate.durationSeconds, 60, 10800) ||
           (candidate.durationSeconds != null && Number(candidate.durationSeconds) % 60 !== 0) ||
           !numberWithin(candidate.minimumWpm, 0, 500) || !numberWithin(candidate.minimumNetWpm, 0, 500) ||

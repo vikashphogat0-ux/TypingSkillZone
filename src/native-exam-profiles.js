@@ -553,8 +553,51 @@ export function getNativeExamProfile(examOrCode) {
   const override = stored && typeof stored === 'object' && !Array.isArray(stored)
     && stored.native_exam_config && typeof stored.native_exam_config === 'object' && !Array.isArray(stored.native_exam_config)
     ? stored.native_exam_config : {};
-  // Identity and provenance remain code-owned; operational rule fields may be
-  // overridden from the administrator-managed D1 profile configuration.
+  // Identity, provenance and profile-specific input choices remain code-owned.
+  // Administrators may narrow an approved choice list, but cannot introduce a
+  // keyboard/font that is not declared for this exact exam profile.
+  const allowedKeyboardOptions = Array.isArray(base.keyboardOptions) ? base.keyboardOptions : [];
+  const requestedKeyboardOptions = override.keyboardOptions;
+  const keyboardOverrideValid = requestedKeyboardOptions === undefined || (
+    Array.isArray(requestedKeyboardOptions) &&
+    (allowedKeyboardOptions.length === 0
+      ? requestedKeyboardOptions.length === 0
+      : requestedKeyboardOptions.length > 0 &&
+        requestedKeyboardOptions.every(value => allowedKeyboardOptions.includes(value)))
+  );
+  const keyboardOptions = keyboardOverrideValid && Array.isArray(requestedKeyboardOptions)
+    ? requestedKeyboardOptions
+    : allowedKeyboardOptions;
+  const requestedDefaultKeyboard = override.defaultKeyboard;
+  const defaultKeyboardValid = requestedDefaultKeyboard === undefined ||
+    requestedDefaultKeyboard === null ||
+    keyboardOptions.includes(requestedDefaultKeyboard);
+  const defaultKeyboard = defaultKeyboardValid
+    ? (requestedDefaultKeyboard === undefined ? base.defaultKeyboard ?? null : requestedDefaultKeyboard)
+    : (base.defaultKeyboard && keyboardOptions.includes(base.defaultKeyboard) ? base.defaultKeyboard : keyboardOptions[0] ?? null);
+
+  const allowedFontFamilyOptions = Array.isArray(base.fontFamilyOptions) ? base.fontFamilyOptions : [];
+  const requestedFontFamilyOptions = override.fontFamilyOptions;
+  const fontFamilyOverrideValid = requestedFontFamilyOptions === undefined || (
+    Array.isArray(requestedFontFamilyOptions) &&
+    (allowedFontFamilyOptions.length === 0
+      ? requestedFontFamilyOptions.length === 0
+      : requestedFontFamilyOptions.length > 0 &&
+        requestedFontFamilyOptions.every(value => allowedFontFamilyOptions.includes(value)))
+  );
+  const fontFamilyOptions = fontFamilyOverrideValid && Array.isArray(requestedFontFamilyOptions)
+    ? requestedFontFamilyOptions
+    : allowedFontFamilyOptions;
+  const requestedDefaultFontFamily = override.defaultFontFamily;
+  const defaultFontFamilyValid = requestedDefaultFontFamily === undefined ||
+    requestedDefaultFontFamily === null ||
+    fontFamilyOptions.includes(requestedDefaultFontFamily);
+  const defaultFontFamily = defaultFontFamilyValid
+    ? (requestedDefaultFontFamily === undefined ? base.defaultFontFamily ?? null : requestedDefaultFontFamily)
+    : (base.defaultFontFamily && fontFamilyOptions.includes(base.defaultFontFamily) ? base.defaultFontFamily : fontFamilyOptions[0] ?? null);
+  const inputChoiceOverridesValid = keyboardOverrideValid && defaultKeyboardValid &&
+    fontFamilyOverrideValid && defaultFontFamilyValid;
+
   return Object.freeze({
     ...base,
     ...override,
@@ -568,7 +611,13 @@ export function getNativeExamProfile(examOrCode) {
     errorFormula: base.errorFormula,
     sourceUrl: base.sourceUrl,
     sourceStatus: base.sourceStatus,
-    keyboardOptions: Object.freeze([...(Array.isArray(override.keyboardOptions) ? override.keyboardOptions : base.keyboardOptions || [])])
+    keyboardOptions: Object.freeze([...keyboardOptions]),
+    defaultKeyboard,
+    fontFamilyOptions: Object.freeze([...fontFamilyOptions]),
+    defaultFontFamily,
+    keyboardLockedAtStart: base.keyboardLockedAtStart === true ? true : override.keyboardLockedAtStart ?? base.keyboardLockedAtStart,
+    languageChoiceLocked: base.languageChoiceLocked === true ? true : override.languageChoiceLocked ?? base.languageChoiceLocked,
+    practiceOnly: base.practiceOnly === true || override.practiceOnly === true || !inputChoiceOverridesValid
   });
 }
 
