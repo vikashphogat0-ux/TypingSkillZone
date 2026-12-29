@@ -136,7 +136,7 @@ test('canonical result history opens the server-evaluated report with the saved 
     readFile(new URL('../src/index.js', import.meta.url), 'utf8')
   ]);
   assert.match(results, /api\("\/api\/results\?limit=100"\)/);
-  assert.match(results, /ROOT\+'\/results\/'\+Number\(r\.id\)/);
+  assert.match(results, /ROOT \+ ['"]\/results\/['"] \+ positiveId\(result\.id\)/);
   assert.match(results, /renderResultPage\(report/);
   assert.match(router, /route\.match/);
   assert.match(router, /renderResultDetail\(Number\(resultMatch\[1\]\)\)/);
