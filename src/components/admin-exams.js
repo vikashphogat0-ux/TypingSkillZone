@@ -4,11 +4,13 @@ const $=selector=>document.querySelector(selector);
 const token=(()=>{try{return localStorage.getItem('tsz_admin_auth_token');}catch{return null;}})();
 let records=[];
 const message=$('#exam-message');
-const setMessage=(text,success=false)=>{message.textContent=text;message.classList.toggle('success',success);};
+const setMessage=(text,success=false)=>{if(!message)return;message.textContent=text;message.classList.toggle('success',success);};
+const clearAdminSession=()=>{['tsz_admin_authenticated','tsz_admin_auth_token','tsz_admin_user_name','tsz_admin_user_email'].forEach(key=>{try{localStorage.removeItem(key);}catch{}});};
+const redirectToLogin=()=>{clearAdminSession();location.replace('/admin/login?redirect='+encodeURIComponent(location.pathname+location.search));};
 const api=async(url,options={})=>{
  const response=await fetch(url,{...options,headers:{Authorization:'Bearer '+token,Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
  const body=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(body.error||'The request could not be completed.');
+ if(response.status===401||response.status===403){redirectToLogin();throw new Error('Administrator session is no longer valid.');}\n if(!response.ok)throw new Error(body.error||'The request could not be completed.');
  return body;
 };
 function render(){
@@ -105,7 +107,7 @@ function resetForm(){
 async function load(){
  $('#exams-refresh').disabled=true;
  try{const data=await api('/api/admin/exams');records=data.exams||[];render();}
- catch(error){setMessage(error.message);$('#exams-table-body').innerHTML='<tr><td colspan="8" class="empty-row">Unable to load examination configurations.</td></tr>';}
+ catch(error){setMessage(error.message);const body=$('#exams-table-body');body.replaceChildren();const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=8;cell.className='empty-row';cell.textContent='Unable to load examination configurations.';row.append(cell);body.append(row);}
  finally{$('#exams-refresh').disabled=false;}
 }
 $('#exam-search').addEventListener('input',render);
@@ -142,6 +144,6 @@ $('#exam-form').addEventListener('submit',async event=>{
  }catch(error){setMessage(error.message);}
  finally{button.disabled=false;}
 });
-if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin/exams'));return;}
+if(!token){redirectToLogin();return;}
 load();
 })();
