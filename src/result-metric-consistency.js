@@ -21,8 +21,8 @@ export function compareStoredAttemptMetrics({ record = {}, score = {}, qualifica
       : stored === reconstructed;
     if (!matches) mismatches[field] = { stored: stored ?? null, reconstructed: reconstructed ?? null };
   };
-  const compareBase = (field, reconstructed) => {
-    if (optional(record, field)) compare(field, record[field], reconstructed);
+  const compareBase = (field, reconstructed, type = 'number') => {
+    if (optional(record, field)) compare(field, record[field], reconstructed, type);
   };
   compareBase('gross_wpm', score.grossWPM);
   compareBase('time_taken', score.time_taken);
