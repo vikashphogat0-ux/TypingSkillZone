@@ -69,6 +69,8 @@ test('student dashboard summary returns verified all-time metrics for the authen
   assert.match(query.sql, /lower\(COALESCE\(r\.source, 'exam'\)\) <> 'practice'/);
   assert.match(query.sql, /lower\(COALESCE\(ps\.attempt_mode, 'exam'\)\) <> 'practice'/);
   assert.match(query.sql, /lower\(trim\(COALESCE\(r\.qualification, ''\)\)\) <> 'practice only'/);
+  assert.match(query.sql, /snapshot_version'\) IS NULL OR json_type/);
+  assert.doesNotMatch(query.sql, /AND\s+OR/);
   const activityQuery = db.state.queries.find(item => item.sql.includes('SUM(r.time_taken)'));
   assert.ok(activityQuery);
   assert.match(activityQuery.sql, /lower\(COALESCE\(r\.source, 'exam'\)\) = 'practice'/);
@@ -97,7 +99,7 @@ test('practice-only attempts contribute practice time but never qualification ag
   const latestQuery = db.state.queries.find(item => item.sql.includes('ROW_NUMBER() OVER'));
   assert.match(qualificationQuery.sql, /source, 'exam'\)\) <> 'practice'/);
   assert.match(activityQuery.sql, /source, 'exam'\)\) = 'practice'/);
-  assert.match(latestQuery.sql, /qualification, ''\)\) <> 'practice only'/);
+  assert.match(latestQuery.sql, /qualification, ''\)\)\) <> 'practice only'/);
 });
 
 test('student dashboard summary requires an authenticated student session', async () => {
