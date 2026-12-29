@@ -36,3 +36,12 @@ test('native exam admin API rejects out-of-range error allowance and penalty ove
   assert.match(source, /\['excessErrorPenaltyWords', 0, 1000, true\]/);
   assert.match(source, /!validScoringOverrides/);
 });
+
+
+test('native exam admin API rejects overrides that weaken code-owned editing restrictions', () => {
+  const source = read('src/index.js');
+  assert.match(source, /const validEditingControls = \[/);
+  assert.match(source, /'backspaceRule', 'backspaceAllowed', 'deleteAllowed'/);
+  assert.match(source, /nativeOverride\[key\] === undefined \|\| nativeOverride\[key\] === base\?\.\[key\]/);
+  assert.match(source, /!validEditingControls/);
+});
