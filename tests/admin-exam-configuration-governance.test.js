@@ -20,3 +20,10 @@ test('admin API refuses new examination records even when an approved code is su
   assert.match(source, /app\.post\('\/api\/admin\/exams',[\s\S]{0,300}Creating examination profiles is disabled[\s\S]{0,100}405/);
   assert.match(source, /app\.patch\('\/api\/admin\/exams\/:examId'/);
 });
+
+test('native exam admin API rejects input modes outside each profile allowlist', () => {
+  const source = read('src/index.js');
+  assert.match(source, /nativeOverride\.inputModeOptions === undefined/);
+  assert.match(source, /nativeOverride\.inputModeOptions\.every\(value => allowedModes\.includes\(value\)\)/);
+  assert.match(source, /!validModeOptions/);
+});
