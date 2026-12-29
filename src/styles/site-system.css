@@ -1,6 +1,7 @@
 
 /* TypingSkillZone shared design system for multi-page screens */
 :root {
+  color-scheme: light;
   --site-navy: #101C35;
   --site-navy-deep: #0B1426;
   --site-blue: #1769FF;
@@ -12,8 +13,10 @@
   --site-surface: #FFFFFF;
   --site-secondary: #EAF1FF;
   --site-footer: #0B1426;
-  --site-radius: 14px;
-  --site-shadow: 0 10px 30px rgba(19, 42, 78, .07);
+  --site-radius: 16px;
+  --site-shadow: 0 16px 42px rgba(16, 43, 78, .075);
+  --site-shadow-hover: 0 22px 55px rgba(16, 43, 78, .12);
+  --site-focus: 0 0 0 4px rgba(23, 105, 255, .15);
 }
 body:not(.home-page) {
   color: var(--site-ink);
@@ -369,21 +372,7 @@ body:has(.admin-layout):not([data-admin-verified='true']) .admin-layout{visibili
    Brand: Typing Skill Zone | Master Prompt edition
    ========================================================= */
 
-:root {
-  --site-navy: #101C35;
-  --site-navy-deep: #0A1C35;
-  --site-blue: #1769FF;
-  --site-blue-hover: #0E56D9;
-  --site-ink: #101C35;
-  --site-muted: #53647D;
-  --site-bg: #F4F7FC;
-  --site-border: #E3E9F2;
-  --site-surface: #FFFFFF;
-  --site-radius: 16px;
-  --site-shadow: 0 16px 42px rgba(16, 43, 78, .075);
-  --site-shadow-hover: 0 22px 55px rgba(16, 43, 78, .12);
-  --site-focus: 0 0 0 4px rgba(23, 105, 255, .15);
-}
+
 
 html { scroll-padding-top: 88px; }
 body:not(.home-page) {
@@ -1434,20 +1423,7 @@ body:not(.home-page) button:disabled { cursor: not-allowed; }
    TYPINGSKILLZONE — NAVY / BLUE DESIGN SYSTEM
    Shared across public, student and administration routes.
    ========================================================= */
-:root {
-  color-scheme: light;
-  --site-navy: #101C35;
-  --site-navy-deep: #0B1426;
-  --site-blue: #1769FF;
-  --site-blue-hover: #0E56D9;
-  --site-ink: #17243B;
-  --site-muted: #53647D;
-  --site-bg: #F4F7FC;
-  --site-border: #E3E9F2;
-  --site-surface: #FFFFFF;
-  --site-secondary: #EAF1FF;
-  --site-footer: #0B1426;
-}
+
 body:not(.home-page) {
   color: var(--site-ink);
   background: var(--site-bg);
@@ -1458,7 +1434,7 @@ body:not(.home-page) {
 :where(body:not(.home-page)) h4 {
   color: #17243B;
 }
-body:not(.home-page) p { color: #66758B; }
+body:not(.home-page) p { color: var(--site-muted); }
 
 /* Dark public navigation — explicit component-level brand accents. */
 .site-header .site-brand,
