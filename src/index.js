@@ -3167,6 +3167,38 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     score.qualified = false;
     score.qualificationOnly = false;
   }
+  const reconstructedQualification = score.attemptStatus === 'insufficient-attempt'
+    ? 'Insufficient Attempt'
+    : score.practiceOnly ? 'Practice Only' : score.qualified ? 'Qualified' : 'Not Qualified';
+  const storedMetricMismatches = {};
+  if (score.errorCheckingPerformed !== false) {
+    const numericComparisons = [
+      ['gross_wpm', score.grossWPM],
+      ['net_wpm', score.netWPM],
+      ['accuracy', score.accuracy],
+      ['total_errors', score.errorCount],
+      ['time_taken', score.time_taken]
+    ];
+    for (const [field, reconstructed] of numericComparisons) {
+      const stored = record[field];
+      const storedNumber = stored === null || stored === undefined || stored === '' ? null : Number(stored);
+      const reconstructedNumber = reconstructed === null || reconstructed === undefined || reconstructed === '' ? null : Number(reconstructed);
+      const matches = storedNumber === null || reconstructedNumber === null
+        ? storedNumber === reconstructedNumber
+        : Number.isFinite(storedNumber) && Number.isFinite(reconstructedNumber)
+          && Math.abs(storedNumber - reconstructedNumber) <= 0.01;
+      if (!matches) storedMetricMismatches[field] = { stored, reconstructed };
+    }
+    if (String(record.qualification || '') !== reconstructedQualification) {
+      storedMetricMismatches.qualification = {
+        stored: record.qualification ?? null,
+        reconstructed: reconstructedQualification
+      };
+    }
+  }
+  const storedMetricsConsistency = score.errorCheckingPerformed === false
+    ? 'not_comparable'
+    : Object.keys(storedMetricMismatches).length ? 'mismatch' : 'matched';
   const keystrokes = countKeystrokes(transcript);
   const result = {
     ...record,
@@ -3177,6 +3209,8 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
     stored_accuracy: record.accuracy,
     stored_total_errors: record.total_errors,
     stored_qualification: record.qualification,
+    stored_metrics_consistency: storedMetricsConsistency,
+    stored_metric_mismatches: storedMetricMismatches,
     gross_wpm: score.grossWPM,
     net_wpm: score.errorCheckingPerformed === false ? null : score.netWPM,
     accuracy: score.errorCheckingPerformed === false ? null : score.accuracy,

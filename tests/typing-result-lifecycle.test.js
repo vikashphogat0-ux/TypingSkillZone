@@ -361,6 +361,8 @@ test('completed typing session persists its transcript and saved result report r
   assert.ok(reportBody.result.stored_net_wpm > 30);
   assert.equal(reportBody.result.gross_wpm, reportBody.result.stored_gross_wpm);
   assert.equal(reportBody.result.net_wpm, reportBody.result.stored_net_wpm);
+  assert.equal(reportBody.result.stored_metrics_consistency, 'matched');
+  assert.deepEqual(reportBody.result.stored_metric_mismatches, {});
   assert.ok(reportBody.result.accuracy >= 99);
   assert.equal(reportBody.result.total_errors, 1);
   assert.equal(reportBody.metrics.elapsed, 600);
@@ -399,6 +401,37 @@ test('completed typing session persists its transcript and saved result report r
   assert.equal(missingReferenceBody.typedText, typedText);
   assert.equal(missingReferenceBody.analysis, null);
   assert.equal(missingReferenceBody.result.typed_text_available, false);
+});
+
+test('result history and detail expose persisted-score drift while serving reconstructed metrics', async () => {
+  const db = lifecycleDb();
+  db.state.session.typed_text = typedText;
+  db.state.result = {
+    id: 55, student_id: 7, examination_profile_id: 3,
+    examination_code: 'DELHI_POLICE_HCM_EN', passage_id: 9, passage_number: 1,
+    gross_wpm: 1, net_wpm: 2, accuracy: 3, total_errors: 99,
+    qualification: 'Qualified', time_taken: 600, source: 'exam',
+    practice_session_id: 41, created_at: '2026-12-08 10:10:00'
+  };
+
+  const history = await authorizedRequest('/api/results?limit=10', {}, db);
+  assert.equal(history.status, 200);
+  const historyResult = (await history.json()).results[0];
+  assert.equal(historyResult.stored_metrics_consistency, 'mismatch');
+  assert.equal(historyResult.gross_wpm, historyResult.stored_gross_wpm);
+  assert.notEqual(historyResult.gross_wpm, 1);
+  assert.deepEqual(Object.keys(historyResult.stored_metric_mismatches).sort(),
+    ['accuracy', 'gross_wpm', 'net_wpm', 'total_errors']);
+
+  const detail = await authorizedRequest('/api/results/55/analysis', {}, db);
+  assert.equal(detail.status, 200);
+  const detailResult = (await detail.json()).result;
+  assert.equal(detailResult.stored_metrics_consistency, 'mismatch');
+  assert.equal(detailResult.gross_wpm, historyResult.gross_wpm);
+  assert.equal(detailResult.net_wpm, historyResult.net_wpm);
+  assert.equal(detailResult.accuracy, historyResult.accuracy);
+  assert.equal(detailResult.total_errors, historyResult.total_errors);
+  assert.deepEqual(detailResult.stored_metric_mismatches, historyResult.stored_metric_mismatches);
 });
 
 test('Delhi Police HCM retype passes are included in server-authoritative result alignment', async () => {
