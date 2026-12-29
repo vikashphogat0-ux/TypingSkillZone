@@ -15,7 +15,7 @@ const api=async(url)=>{
 const dateValue=value=>{
  if(value===null||value===undefined||value==='')return NaN;
  const raw=String(value).trim();
- const normalized=/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;
+ const normalized=/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;
  const timestamp=new Date(normalized).getTime();
  return Number.isFinite(timestamp)?timestamp:NaN;
 };
