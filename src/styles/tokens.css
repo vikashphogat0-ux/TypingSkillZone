@@ -19,12 +19,12 @@
   --color-slate-700: #334155;
   --color-slate-800: #1E293B;
   --color-slate-900: #17243B;
-  --color-emerald-600: #16A34A;
-  --color-emerald-50: #F0FDF4;
-  --color-amber-500: #F59E0B;
-  --color-amber-50: #FFFBEB;
-  --color-red-600: #DC2626;
-  --color-red-50: #FEF2F2;
+  --color-emerald-600: #147A4A;
+  --color-emerald-50: #EAF7F0;
+  --color-amber-500: #946200;
+  --color-amber-50: #FFF6DF;
+  --color-red-600: #B42318;
+  --color-red-50: #FFF0EE;
 
   /* ---- Semantic Color Aliases ---- */
   --color-primary: var(--color-navy-900);
