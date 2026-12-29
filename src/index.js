@@ -3419,6 +3419,9 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
     "SELECT ps.id, ps.student_id, ps.exam_profile_id, ps.passage_id, ps.passage_number, ps.status, ps.attempt_mode, ps.typing_started_at, ps.ended_at, ps.typed_text, ps.input_metrics, ps.reference_text_snapshot, ps.passage_language_snapshot, ps.attempt_rules_snapshot, ps.gross_wpm, ps.net_wpm, ps.accuracy, ps.total_errors, e.code, e.profile_configuration, e.duration_minutes, e.evaluation_mode, e.error_penalty, e.max_errors, e.passing_wpm, e.passing_accuracy, p.content AS reference_text, p.language AS passage_language FROM practice_sessions ps JOIN student_profiles sp ON sp.id = ps.exam_profile_id JOIN examinations e ON e.id = sp.exam_id LEFT JOIN passages p ON p.id = ps.passage_id WHERE ps.id = ? AND ps.student_id = ? AND ps.exam_profile_id = ? AND ps.passage_id = ? AND ps.passage_number = ? AND ps.status = 'completed' AND (p.exam_id = sp.exam_id OR p.id IS NULL)"
   ).bind(data.sessionId, userId, data.examinationProfileId, data.passageId, data.passageNumber).first());
   if (!session) return c.json({ error: 'A matching completed server-scored session is required to save a result.' }, 409);
+  if (session.historical_integrity !== 'verified') {
+    return c.json({ error: 'This completed attempt has no valid immutable examination-rules snapshot. Its result cannot be saved or certified.' , code: 'ATTEMPT_RULES_SNAPSHOT_INVALID' }, 409);
+  }
   if (!session.typing_started_at || !session.ended_at || typeof session.typed_text !== 'string') {
     return c.json({ error: 'The completed session is missing its server timing or transcript data.' }, 409);
   }
