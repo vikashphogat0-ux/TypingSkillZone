@@ -807,3 +807,37 @@ test('native RRB profiles cannot disable full-passage completion and error allow
   assert.equal(allowedOverride.errorRelaxationPercentage, 4);
   assert.equal(allowedOverride.practiceOnly, false);
 });
+
+
+test('native editing restrictions cannot be weakened by stored admin overrides', () => {
+  for (const code of [
+    'CAPF_DIRECT_2024_BSF_HCM_EN',
+    'CAPF_DIRECT_2024_CRPF_HCM_EN',
+    'CAPF_DIRECT_2024_CISF_HCM_EN',
+    'CAPF_DIRECT_2024_ITBP_HCM_EN',
+    'CAPF_DIRECT_2024_AR_HAV_CLERK_EN',
+    'CAPF_JOINT_HCM_EN'
+  ]) {
+    const base = getNativeExamProfile(code);
+    const configured = getNativeExamProfile({
+      code,
+      profile_configuration: { native_exam_config: {
+        backspaceRule: 'full',
+        deleteAllowed: true,
+        arrowKeysAllowed: true,
+        pasteDisabled: false,
+        retypeAllowed: true
+      } }
+    });
+    assert.equal(configured.backspaceRule, base.backspaceRule, code);
+    assert.equal(configured.deleteAllowed, base.deleteAllowed, code);
+    assert.equal(configured.arrowKeysAllowed, base.arrowKeysAllowed, code);
+    assert.equal(configured.pasteDisabled, base.pasteDisabled, code);
+    assert.equal(configured.retypeAllowed, base.retypeAllowed, code);
+    assert.equal(configured.practiceOnly, true, code);
+  }
+
+  const ssb = getNativeExamProfile('CAPF_DIRECT_2024_SSB_HCM_EN');
+  assert.equal(ssb.backspaceRule, 'full');
+  assert.equal(ssb.practiceOnly, false);
+});
