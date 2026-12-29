@@ -178,7 +178,7 @@ export function getEvaluationPresentation(exam = {}) {
       rows.push(
         ['Minimum speed', native.minimumWpm + ' WPM / ' + native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct KDPH'],
         ['Error allowance', native.errorLimitsByCategory
-          ? 'UR ' + native.errorLimitsByCategory.UR + '%; reserved categories ' + Math.max(...Object.values(native.errorLimitsByCategory).filter(value => value !== native.errorLimitsByCategory.UR)) + '% (supplied rules reference)'
+          ? 'UR ' + native.errorLimitsByCategory.UR + '%; reserved categories ' + Math.max(native.errorLimitsByCategory.UR, ...Object.values(native.errorLimitsByCategory).filter(value => value !== native.errorLimitsByCategory.UR)) + '% (supplied rules reference)'
           : 'No separate category error cutoff published in the 2026 notice; percentage is diagnostic only'],
         ['Mistake calculation', 'Full mistakes + half mistakes ÷ 2; CHSL denominator = total words in the master passage'],
         ['Full mistakes', 'Omission, substitution, addition, spelling, repetition and incomplete word (SSC 2022 guidelines)'],
@@ -200,7 +200,7 @@ export function getEvaluationPresentation(exam = {}) {
       rows.push(
         ['Correct entry speed', native.minimumKeystrokesPerHour.toLocaleString('en-IN') + ' correct key depressions/hour'],
         ['Test passage', native.targetPassageKeystrokes ? native.targetPassageKeystrokes.min.toLocaleString('en-IN') + '–' + native.targetPassageKeystrokes.max.toLocaleString('en-IN') + ' key depressions' : 'Passage length per notice'],
-        ['Mistake allowance', native.maximumErrorPercentage == null ? 'No separate category error ceiling specified; correct-entry speed is the gate' : 'UR ' + native.errorLimitsByCategory?.UR + '%; other listed categories ' + Math.max(...Object.values(native.errorLimitsByCategory || {}).filter(value => value !== native.errorLimitsByCategory?.UR)) + '%'],
+        ['Mistake allowance', native.maximumErrorPercentage == null ? 'No separate category error ceiling specified; correct-entry speed is the gate' : 'UR ' + native.errorLimitsByCategory?.UR + '%; other listed categories ' + Math.max(native.errorLimitsByCategory?.UR ?? 0, ...Object.values(native.errorLimitsByCategory || {}).filter(value => value !== native.errorLimitsByCategory?.UR)) + '%'],
         ['Duration', '15 minutes'],
         ['Scoring basis', 'Correctly entered key depressions, not WPM'],
       );
@@ -290,7 +290,7 @@ export function getEvaluationPresentation(exam = {}) {
       ['Scoring unit', 'Each wrong or omitted reference word counts once'],
       ['Marks deduction', max + ' ÷ fixed target word count (' + targetWords + ') for each wrong or omitted word'],
       ['Marks formula', 'Marks = max(0, ' + max + ' − (wrong + omitted words) × (' + max + ' ÷ ' + targetWords + '))'],
-      ['Extra words', 'No marks deduction'],
+      ['Extra words', 'Inserted words count as full mistakes'],
       ['Net speed', 'Correct reference words ÷ elapsed minutes'],
       ['Passage target', targetWords ? targetWords + ' words minimum' : 'Use the configured passage word-count gate'],
       ['Maximum marks', String(max)],
