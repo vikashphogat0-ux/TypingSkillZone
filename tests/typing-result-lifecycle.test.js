@@ -120,7 +120,7 @@ function lifecycleDb() {
               ? { id: 3, exam_id: 5, plan: 'free', code: 'DELHI_POLICE_HCM_EN' }
               : null;
           }
-          if (sql.includes('FROM practice_sessions WHERE id = ? AND student_id = ?')) {
+          if (sql.includes('SELECT id, status, typing_started_at FROM practice_sessions WHERE id = ? AND student_id = ?')) {
             return Number(this.values[1]) === Number(state.session.student_id)
               ? { id: state.session.id, status: state.session.status, typing_started_at: state.session.typing_started_at }
               : null;
