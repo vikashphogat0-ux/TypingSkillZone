@@ -627,6 +627,7 @@ export function getNativeExamProfile(examOrCode) {
     profileVersion: base.profileVersion,
     scoringStrategy: base.scoringStrategy,
     errorFormula: base.errorFormula,
+    errorLimitsByCategory,
     sourceUrl: base.sourceUrl,
     sourceStatus: base.sourceStatus,
     keyboardPolicy: base.keyboardPolicy,
