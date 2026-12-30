@@ -12,10 +12,10 @@ export const familyForCode=code=>GROUPS.find(g=>String(code||"").toUpperCase().s
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const forceLogo=code=>{const c=String(code).toUpperCase();return c.includes("_BSF_")?"bsf.webp":c.includes("_CRPF_")?"crpf.webp":c.includes("_CISF_")?"cisf.webp":c.includes("_ITBP_")?"itbp.webp":c.includes("_SSB_")?"ssb.webp":"assam-rifles.webp";};
 function logoMarkup(group,profile=false,code=""){
- if(group.multi&&(!profile||String(code).toUpperCase().includes("JOINT")))return '<span class="category-logo multi" aria-label="CAPF force emblems">'+group.multi.map(f=>'<img src="'+ASSET+f+'" alt="" loading="lazy" decoding="async">').join("")+'</span>';
+ if(group.multi&&(!profile||String(code).toUpperCase().includes("JOINT")))return '<span class="category-logo multi" aria-label="CAPF force emblems">'+group.multi.map(f=>'<img src="'+ASSET+f+'" alt="'+esc((group.name||group.id||'Exam')+' logo')+'" loading="lazy" decoding="async">').join("")+'</span>';
  const file=group.id==="CAPF"&&profile?forceLogo(code):group.logo;
  const cls=profile?"profile-logo":"category-logo";
- return '<span class="'+cls+'"><img src="'+ASSET+file+'" alt="" loading="lazy" decoding="async"></span>';
+ return '<span class="'+cls+'"><img src="'+ASSET+file+'" alt="'+esc((group.name||group.id||'Exam')+' logo')+'" loading="lazy" decoding="async"></span>';
 }
 function profileCard(profile,group,base){
  const name=profile.name||profile.code;
