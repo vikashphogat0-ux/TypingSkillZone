@@ -18,6 +18,7 @@ function safeRedirect(value,fallback,admin=false){
 function field(label,name,type="text",attrs=""){return '<label style="display:block;margin:14px 0 6px;font-size:12px;font-weight:650;color:var(--ink-700)" for="auth-'+name+'">'+label+'</label><input id="auth-'+name+'" name="'+name+'" type="'+type+'" '+attrs+' required style="width:100%;height:46px;padding:0 13px;border:1px solid var(--border-strong);border-radius:9px;background:#fff;color:var(--ink-900)">';}
 export function renderLoginPage(admin=false){
  const params=new URLSearchParams(location.search),fallback=admin?ROOT+"/admin":ROOT+"/dashboard";
+  const redirect=safeRedirect(params.get("redirect"),fallback,admin);
  const title=admin?"Administrator sign in":"Welcome back";
  const subtitle=admin?"Access the separate TypingSkillZone administration workspace.":"Sign in to continue your examination preparation.";
  const form='<div id="auth-feedback" class="notice" role="alert" hidden></div><form id="auth-form" novalidate>'+
