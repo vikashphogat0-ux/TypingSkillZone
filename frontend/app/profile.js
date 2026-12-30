@@ -26,6 +26,59 @@ function validSessionId(value){
  return Number.isSafeInteger(id)&&id>0?id:null;
 }
 
+function confirmSessionRevoke(message){
+ return new Promise(resolve=>{
+  const overlay=document.createElement("div");
+  overlay.className="passage-editor-overlay";
+  overlay.setAttribute("role","dialog");
+  overlay.setAttribute("aria-modal","true");
+  overlay.setAttribute("aria-labelledby","session-confirm-title");
+  overlay.style.cssText="position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,0.55);padding:16px;";
+  const card=document.createElement("div");
+  card.className="passage-editor-card";
+  card.style.cssText="width:100%;max-width:420px;background:#fff;border-radius:12px;padding:24px;box-shadow:0 20px 50px rgba(15,23,42,0.2);";
+  const title=document.createElement("h3");
+  title.id="session-confirm-title";
+  title.textContent="Confirm session sign out";
+  title.style.margin="0 0 8px";
+  const text=document.createElement("p");
+  text.textContent=message;
+  text.style.margin="0 0 20px";
+  const actions=document.createElement("div");
+  actions.style.cssText="display:flex;justify-content:flex-end;gap:10px;";
+  const cancelBtn=document.createElement("button");
+  cancelBtn.type="button";
+  cancelBtn.className="button button-outline button-small";
+  cancelBtn.textContent="Cancel";
+  const confirmBtn=document.createElement("button");
+  confirmBtn.type="button";
+  confirmBtn.className="button button-primary button-small";
+  confirmBtn.textContent="Sign out";
+  actions.append(cancelBtn,confirmBtn);
+  card.append(title,text,actions);
+  overlay.append(card);
+  let settled=false;
+  const finish=result=>{
+   if(settled)return;
+   settled=true;
+   document.removeEventListener("keydown",onKeyDown);
+   overlay.remove();
+   resolve(result);
+  };
+  const onKeyDown=event=>{
+   if(event.key==="Escape")finish(false);
+  };
+  cancelBtn.addEventListener("click",()=>finish(false));
+  confirmBtn.addEventListener("click",()=>finish(true));
+  overlay.addEventListener("click",event=>{
+   if(event.target===overlay)finish(false);
+  });
+  document.addEventListener("keydown",onKeyDown);
+  document.body.append(overlay);
+  confirmBtn.focus();
+ });
+}
+
 function renderSessions(sessions){
  const validSessions=Array.isArray(sessions)?sessions.filter(session=>session&&validSessionId(session.id)):[];
  if(!validSessions.length)return '<div class="notice">No active sessions are currently available.</div>';
@@ -55,6 +108,7 @@ function accountContent(user,sessions,sessionWarning=""){
   '<div class="account-actions"><span id="account-message" role="status" aria-live="polite"></span><button class="button button-primary" type="submit">Save account details</button></div></form>'+
   '<div class="student-section-head"><div><p class="section-kicker">SECURITY</p><h2>Active sessions</h2><p>Review devices signed in to your account. Administrator sessions are stored separately.</p></div></div>'+
   (sessionWarning?'<div class="notice" role="status">Session details could not be loaded. Your account information is still available. '+esc(sessionWarning)+'</div>':"")+
+  '<div id="session-feedback" class="notice" hidden></div>'+
   '<div class="session-list">'+renderSessions(sessions)+'</div>';
 }
 
@@ -79,7 +133,7 @@ function bindAccountForm(){
    status.textContent="Account details saved.";
    status.dataset.kind="success";
   }catch(error){
-   if(error.status===401||error.status===403){loginRedirect();return;}
+   if(error?.status===401||error?.status===403){loginRedirect();return;}
    status.textContent=error.message;
    status.dataset.kind="error";
   }finally{
@@ -93,7 +147,13 @@ function bindSessionRevocation(){
   button.addEventListener("click",async()=>{
    const id=validSessionId(button.dataset.revokeSession);
    if(!id)return;
-   if(!confirm("Sign out this device session?"))return;
+   if(!(await confirmSessionRevoke("Sign out this device session?")))return;
+   const feedback=document.getElementById("session-feedback");
+   if(feedback){
+    feedback.hidden=true;
+    feedback.dataset.kind="";
+    feedback.textContent="";
+   }
    button.disabled=true;
    try{
     await api("/api/auth/sessions/"+id,{method:"DELETE"});
@@ -102,9 +162,13 @@ function bindSessionRevocation(){
     const list=document.querySelector(".session-list");
     if(list&&!list.querySelector("[data-session-row]"))list.innerHTML='<div class="notice">No other active sessions are currently available.</div>';
    }catch(error){
-    if(error.status===401||error.status===403){loginRedirect();return;}
+    if(error?.status===401||error?.status===403){loginRedirect();return;}
     button.disabled=false;
-    alert(error.message);
+    if(feedback){
+     feedback.hidden=false;
+     feedback.dataset.kind="error";
+     feedback.textContent=error?.message||"Unable to sign out this device session.";
+    }
    }
   });
  });
@@ -120,6 +184,7 @@ export async function renderProfile(){
    api("/api/auth/sessions")
   ]);
   if(profileResult.status==="rejected")throw profileResult.reason;
+  if(sessionResult.status==="rejected"&&(sessionResult.reason?.status===401||sessionResult.reason?.status===403)){loginRedirect();return;}
   const user=profileResult.value.user||{};
   const sessions=sessionResult.status==="fulfilled"?sessionResult.value.sessions||[]:[];
   const warning=sessionResult.status==="rejected"?sessionResult.reason?.message||"Please try again later.":"";
@@ -128,7 +193,7 @@ export async function renderProfile(){
   bindAccountForm();
   bindSessionRevocation();
  }catch(error){
-  if(error.status===401||error.status===403){loginRedirect();return;}
+  if(error?.status===401||error?.status===403){loginRedirect();return;}
   app.innerHTML=studentShell("Account",'<div class="notice" data-kind="error">'+esc(error.message)+'</div>');
   bindStudentLogout();
  }
