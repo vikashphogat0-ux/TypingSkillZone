@@ -27,7 +27,6 @@ const isApprovedExamProfileCode = code => {
     || getAhcTypingProfile(normalized)
     || getDelhiPoliceHcmProfile(normalized)
     || getUpPoliceTypingProfile(normalized)
-    || getDelhiPoliceAwotpoProfile(normalized)
   );
 };
 
