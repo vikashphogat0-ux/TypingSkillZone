@@ -781,7 +781,7 @@ async function showVersions(p){
   const title=document.createElement('strong');title.textContent='Source version '+v.version_number;
   const details=document.createElement('small');details.textContent=(v.source_filename||'Source')+' · '+v.character_count+' characters · '+v.created_at+' · '+v.change_reason;main.append(title,details);
   const restore=document.createElement('button');restore.type='button';restore.className='btn btn-outline btn-sm';restore.textContent='Restore version';
-  restore.addEventListener('click',async()=>{try{if(!confirm('Restore this source snapshot? The current source will also be retained as a version.'))return;restore.disabled=true;await api('/api/admin/passages/'+encodeURIComponent(p.id)+'/restore-source/'+encodeURIComponent(v.id),{method:'POST'});$('#versions-modal').hidden=true;msg('Source version restored. Reformat and save examination text separately if needed.','success');await loadLibrary();}catch(error){msg(error?.message||'Unable to restore this source version.','error');}finally{restore.disabled=false;}});
+  restore.addEventListener('click',async()=>{try{if(!confirm('Restore this source snapshot? The current source will also be retained as a version.'))return;restore.disabled=true;await api('/api/admin/passages/'+encodeURIComponent(p.id)+'/restore-source/'+encodeURIComponent(v.id),{method:'POST'});$('#versions-modal').hidden=true;msg('Source version restored. Reformat and save examination text separately if needed.','success');await loadLibrary();}catch(error){msg(error.message||'Unable to restore this source version.','error');}finally{restore.disabled=false;}});
   row.append(main,restore);root.append(row);
  });
  $('#versions-modal').hidden=false;
