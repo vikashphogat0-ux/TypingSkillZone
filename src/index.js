@@ -27,6 +27,7 @@ const isApprovedExamProfileCode = code => {
     || getAhcTypingProfile(normalized)
     || getDelhiPoliceHcmProfile(normalized)
     || getUpPoliceTypingProfile(normalized)
+    || getDelhiPoliceAwotpoProfile(normalized)
   );
 };
 
@@ -44,7 +45,7 @@ app.use('*', cors({
   credentials: true
 }));
 
-app.use('*', async (c, next) => {
+app.use('/api/*', async (c, next) => {
   try {
     c.set('db', createDb(c.env.DB));
   } catch {
@@ -3594,6 +3595,7 @@ export async function publishDueScheduledPassages(db) {
         "UPDATE passages SET status = 'draft', scheduled_at = NULL, updated_at = datetime('now') WHERE id = ? AND status = 'scheduled'"
       ).bind(passage.id).run();
       returnedToDraft += Number(result.meta?.changes || 0);
+      console.warn('Scheduled passage reverted to draft due to validation failure:', { passageId: passage.id, reason: validationError });
       continue;
     }
     const result = await db.prepare(
