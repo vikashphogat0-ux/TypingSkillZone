@@ -8,17 +8,17 @@ const path=currentPath.replace(/\/$/,"")||ROOT||"/";
 const route=ROOT&&(path===ROOT||path.startsWith(ROOT+"/"))?path.slice(ROOT.length)||"/":path;
 const esc=escapeHtml;
 const nav=(active="")=>`<header class="site-header"><div class="container header-inner">
- <a class="brand" href="${ROOT||"/"}" aria-label="TypingSkillZone home"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a>
+ <a class="brand" href="${ROOT||'/'}" aria-label="TypingSkillZone home"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a>
  <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" data-menu-toggle>☰</button>
  <nav class="main-nav" data-main-nav aria-label="Main navigation">
-  <a href="${ROOT||"/"}" ${active==="home"?'aria-current="page"':""}>Home</a><a href="${ROOT}/exams" ${active==="exams"?'aria-current="page"':""}>Examinations</a>
+  <a href="${ROOT||'/'}" ${active==="home"?'aria-current="page"':""}>Home</a><a href="${ROOT}/exams" ${active==="exams"?'aria-current="page"':""}>Examinations</a>
   <a href="${ROOT}/practice">Practice</a><a href="${ROOT}/passages">Passage library</a>
   <a href="${ROOT}/about">About</a>
  </nav>
  <div class="header-actions"><a class="button button-quiet" style="color:#fff" href="${ROOT}/login?redirect=${encodeURIComponent(ROOT + "/dashboard")}">Sign in</a><a class="button button-primary" href="${ROOT}/register">Create free account</a></div>
  </div></header>`;
 const footer=()=>`<footer class="site-footer"><div class="container"><div class="footer-main">
- <div class="footer-brand"><a class="brand" href="${ROOT}||"/""><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><p>Focused, exam-specific typing practice for government recruitment examinations. Practise with clear rules, structured passages and meaningful result review.</p></div>
+ <div class="footer-brand"><a class="brand" href="${ROOT||'/'}"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><p>Focused, exam-specific typing practice for government recruitment examinations. Practise with clear rules, structured passages and meaningful result review.</p></div>
  <div class="footer-group"><h3>Platform</h3><a href="${ROOT}/exams">Examinations</a><a href="${ROOT}/practice">Timed practice</a><a href="${ROOT}/passages">Passage library</a></div>
  <div class="footer-group"><h3>Account</h3><a href="${ROOT}/login">Student sign in</a><a href="${ROOT}/register">Create account</a><a href="${ROOT}/admin/login">Administrator sign in</a></div>
  <div class="footer-group"><h3>Information</h3><a href="${ROOT}/about">About</a><a href="${ROOT}/contact">Contact</a><a href="${ROOT}/privacy">Privacy</a><a href="${ROOT}/terms">Terms</a></div>
@@ -88,7 +88,7 @@ function homePage(){return nav("home")+`<main><section class="hero"><div class="
  <div class="feature-grid"><article class="feature-card"><span class="feature-icon">01</span><h3>Select your exam</h3><p>Choose a configured profile with its own language, keyboard and evaluation requirements.</p></article>
  <article class="feature-card"><span class="feature-icon">02</span><h3>Practise with purpose</h3><p>Open a published passage and begin a timed attempt with the selected profile's rules applied.</p></article>
  <article class="feature-card"><span class="feature-icon">03</span><h3>Review your result</h3><p>Inspect speed, accuracy, errors and qualification gates after the attempt is evaluated.</p></article></div></div></section></main>`+footer();}
-function cataloguePage(){return nav("exams")+`<main class="page-shell"><section class="catalogue-hero"><div class="container"><div class="breadcrumb"><a href="${ROOT||"/"}">Home</a>　/　Examinations</div><p class="eyebrow">EXAMINATION DIRECTORY</p><h1>Find your examination.</h1><p>Choose a recruiting body, then expand its category to view the active typing profiles.</p></div></section>
+function cataloguePage(){return nav("exams")+`<main class="page-shell"><section class="catalogue-hero"><div class="container"><div class="breadcrumb"><a href="${ROOT||'/'}">Home</a>　/　Examinations</div><p class="eyebrow">EXAMINATION DIRECTORY</p><h1>Find your examination.</h1><p>Choose a recruiting body, then expand its category to view the active typing profiles.</p></div></section>
  <section class="section"><div class="container"><div class="catalogue-tools"><label class="search-field"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span><input id="exam-search" type="search" placeholder="Search exam, post or language…" autocomplete="off" aria-label="Search examination profiles"></label><span id="exam-count" class="notice">Loading profiles…</span></div><div id="family-filters" class="filter-row" aria-label="Filter by examination category"></div><div id="catalogue-categories" class="category-list"><div class="notice">Loading configured examination profiles…</div></div><p id="catalogue-warning" class="notice" hidden></p></div></section></main>`+footer();}
 function detailPage(exam,options={}){
  const group=getGroup(exam.code),cfg=exam.native_exam_config||exam.aiims_cre_config||exam.ahc_typing_config||exam.delhi_police_hcm_config||exam.up_police_typing_config||{};
