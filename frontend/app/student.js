@@ -147,8 +147,8 @@ export async function renderPassages() {
   }
 
   const params = new URLSearchParams(location.search);
-  const rawProfileId = (params.get("profileId") || "").trim();
-  const profileId = positiveId(rawProfileId);
+  const rawProfileId = params.get("profileId");
+  const profileId = positiveId(params.get("profileId"));
 
   if (!profileId) {
     const invalidNotice = rawProfileId
