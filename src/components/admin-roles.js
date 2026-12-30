@@ -70,12 +70,12 @@ form?.addEventListener('submit',async event=>{
   const data=await api('/api/admin/users/'+encodeURIComponent(userId)+'/role',{method:'PATCH',body:JSON.stringify({role})});
   assignmentMessage.textContent=data.message||'Role updated successfully.';
   form.reset();await load();
- }catch(error){assignmentMessage.textContent=error.message||'Unable to update role.';}
+ }catch(error){assignmentMessage.textContent=error?.message||'Unable to update role.';}
  finally{submit.disabled=false;submit.textContent='Assign role';}
 });
 if(!token){redirectToLogin();return;}
 load().catch(error=>{
- if(!/session is no longer valid/i.test(error.message))message.textContent=error.message||'Unable to load role permissions.';
- grid.replaceChildren(el('article','system-status-card','Unable to load role permissions.'));
+ if(!/session is no longer valid/i.test(error?.message||'')&&message)message.textContent=error?.message||'Unable to load role permissions.';
+ if(grid)grid.replaceChildren(el('article','system-status-card','Unable to load role permissions.'));
 });
 })();
