@@ -139,7 +139,7 @@ $('#exam-form').addEventListener('submit',async event=>{
   profileConfiguration
  };
  try{
-  await api('/api/admin/exams/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(payload)});
+  await api('/api/admin/exams/'+id,{method:'PATCH',body:JSON.stringify(payload)});
   setMessage('Examination and typing rules saved.',true);
   resetForm();await load();
  }catch(error){setMessage(error?.message);}
