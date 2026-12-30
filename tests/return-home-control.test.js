@@ -20,8 +20,8 @@ test('administrator public-website navigation resolves to root from both base an
 test('public navigation and footer provide consistent home links', async () => {
   const main = await readFile(new URL('../frontend/app/main.js', import.meta.url), 'utf8');
   assert.match(main, /aria-label="TypingSkillZone home"/);
-  assert.match(main, /<a href="\$\{ROOT(?:\|\|"\/")?\}" \$\{active==="home"/);
-  assert.match(main, /footer-brand[\s\S]*?href="\$\{ROOT(?:\|\|"\/")?\}"/);
+  assert.match(main, /<a href="\$\{ROOT(?:\|\|['"]\/['"])?\}" \$\{active==="home"/);
+  assert.match(main, /footer-brand[\s\S]*?href="\$\{ROOT(?:\|\|['"]\/['"])?\}"/);
 });
 
 test('student result history, analytics and detail reports use the shared home-enabled shell', async () => {
