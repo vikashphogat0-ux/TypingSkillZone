@@ -19,7 +19,7 @@ const setMessage=(value,ok=false)=>{
 const api=async url=>{
  const response=await fetch(url,{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
  const data=await response.json().catch(()=>({}));
- if(response.status===401||response.status===403){redirectToLogin();throw new Error('Administrator session is no longer valid.');}
+ if(response.status===401){redirectToLogin();throw new Error('Administrator session is no longer valid.');}if(response.status===403)throw new Error(data.error||'You do not have permission to view this dashboard.');
  if(!response.ok)throw new Error(data.error||'Unable to load dashboard data.');
  return data;
 };
@@ -39,8 +39,8 @@ const showRecentError=()=>{
  tr.append(td);recent.append(tr);
 };
 async function load(){
- if(!refresh)return;
- refresh.disabled=true;setMessage('');
+ 
+ if(refresh)refresh.disabled=true;setMessage('');
  try{
   const data=await api('/api/admin/dashboard'),counts=data.counts||{};
   const fields={
@@ -75,9 +75,9 @@ async function load(){
    }
   }
  }catch(error){
-  if(!/session is no longer valid/i.test(error.message))setMessage(error.message||'Unable to load dashboard.');
+  const msg=error?.message||'Unable to load dashboard.';if(!/session is no longer valid/i.test(msg))setMessage(msg);
   showRecentError();
- }finally{refresh.disabled=false;}
+ }finally{if(refresh)refresh.disabled=false;}
 }
 if(!token){redirectToLogin();return;}
 refresh?.addEventListener('click',load);
