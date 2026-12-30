@@ -71,7 +71,7 @@ async function restoreImportDraft(){
   if(queue.length)msg('Recovered '+queue.filter(item=>!item.error).length+' pending passage candidate(s) from the previous session. Already-imported candidates were removed from the retry queue.','success');
  }catch(error){
   updateQueue();
-  msg('Local import queue restored. Server checkpoint status could not be refreshed yet; retrying will remain protected by the batch ID. '+error.message,'warning');
+  msg('Local import queue restored. Server checkpoint status could not be refreshed yet; retrying will remain protected by the batch ID. '+error?.message,'warning');
  }
 }
 const currentItem=()=>activeIndex>=0?queue[activeIndex]:null;
@@ -420,7 +420,7 @@ function updateQueue(){
   const state=document.createElement('span');state.className='queue-file-status'+(f.error?' is-error':f.serverError?' is-warning':'');state.textContent=f.error?'Error':f.serverError?'Review':'Ready';
   const open=document.createElement('button');open.type='button';open.textContent='Open';open.addEventListener('click',()=>selectQueue(i));
   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove file');
-  remove.addEventListener('click',()=>{queue.splice(i,1);if(activeIndex>=queue.length)activeIndex=queue.length-1;if(activeIndex>=0)selectQueue(activeIndex);else clearEditor(false);updateQueue();renderDestinationProfiles();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error.message,'warning'));});
+  remove.addEventListener('click',()=>{queue.splice(i,1);if(activeIndex>=queue.length)activeIndex=queue.length-1;if(activeIndex>=0)selectQueue(activeIndex);else clearEditor(false);updateQueue();renderDestinationProfiles();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error?.message,'warning'));});
   row.append(icon,main,assignment,state,open,remove);root.append(row);
  });
 }
@@ -476,7 +476,7 @@ async function queueFiles(fileList){
     queue.push(item);
     if(activeIndex<0)selectQueue(queue.length-1);
    }
-  }catch(error){queue.push({filename:file.name,sourceBatchId,size:file.size,error:error.message,sourceContent:'',status:'Extraction failed'});}
+  }catch(error){queue.push({filename:file.name,sourceBatchId,size:file.size,error:error?.message,sourceContent:'',status:'Extraction failed'});}
  }
  const rawCandidates=queue.filter(item=>!item.error);
  if(rawCandidates.length){
@@ -502,7 +502,7 @@ function selectQueue(index){
  $('#source-edit-approval').hidden=true;$('#source-change-reason').value='';
  $('#passage-language').value=currentExam()?.language||'';
  $('#passage-duration').value='';
- radio(item.format);setConfig(item.config||defaults);applyProfileFontRule();updateSourceLock();setSourceMeta(item);renderStructuredReview(item);renderMetrics();renderPreview();updateQueue();refreshNextNumber().catch(error=>msg('Passage number preview unavailable: '+error.message,'warning'));setStep(1);
+ radio(item.format);setConfig(item.config||defaults);applyProfileFontRule();updateSourceLock();setSourceMeta(item);renderStructuredReview(item);renderMetrics();renderPreview();updateQueue();refreshNextNumber().catch(error=>msg('Passage number preview unavailable: '+error?.message,'warning'));setStep(1);
 }
 function syncCurrent(){
  if(!currentItem())return;
@@ -649,7 +649,7 @@ async function savePassages(action='draft'){
       }
       batchExpired=true;
      }else{
-      batch.forEach(entry=>entry.chunk.forEach(({item,index})=>importRejected.push({index,filename:item.filename,error:error.message||'Profile batch failed'})));
+      batch.forEach(entry=>entry.chunk.forEach(({item,index})=>importRejected.push({index,filename:item.filename,error:error?.message||'Profile batch failed'})));
      }
     }
    }
@@ -674,18 +674,18 @@ async function savePassages(action='draft'){
    editing=null;sourceApproved=false;$('#passage-exam').disabled=false;clearEditor(false);
   }
  }
- if(action==='publish'){for(const p of saved)await api('/api/admin/passages/'+p.id+'/publish',{method:'POST'});}
+ if(action==='publish'){for(const p of saved)await api('/api/admin/passages/'+encodeURIComponent(p.id)+'/publish',{method:'POST'});}
  if(action==='schedule'){
   const at=$('#passage-schedule-at').value;if(!at)throw new Error('Choose a publication date and time.');
   const iso=new Date(at).toISOString();if(new Date(iso).getTime()<=Date.now())throw new Error('Choose a future publication date.');
-  for(const p of saved)await api('/api/admin/passages/'+p.id+'/schedule',{method:'POST',body:JSON.stringify({scheduledAt:iso})});
+  for(const p of saved)await api('/api/admin/passages/'+encodeURIComponent(p.id)+'/schedule',{method:'POST',body:JSON.stringify({scheduledAt:iso})});
  }
  if(!queue.length&&!importRejected.length){queue=[];activeIndex=-1;editing=null;sourceApproved=false;$('#passage-exam').disabled=false;clearEditor(false);}
  updateQueue();renderDestinationProfiles();
  busy(action==='publish'?'Published':action==='schedule'?'Scheduled':importRejected.length?'Review rejected files':'Saved as draft');
  const summary=saved.length+' passage(s) '+(action==='publish'?'saved and published':action==='schedule'?'scheduled':'saved as draft')+'.'+(importSkipped.length?' '+importSkipped.length+' already-imported passage(s) were recognized and not duplicated.':'')+(importRejected.length?' '+importRejected.length+' file(s) remain in the queue: '+importRejected.map(x=>x.filename+': '+x.error).join(' | '):'');
  msg(summary,importRejected.length?'warning':'success');
- await loadLibrary();try{await refreshNextNumber();}catch(error){msg('Passages saved, but the next-number preview could not refresh: '+error.message,'warning');}setStep(importRejected.length?3:4);
+ await loadLibrary();try{await refreshNextNumber();}catch(error){msg('Passages saved, but the next-number preview could not refresh: '+error?.message,'warning');}setStep(importRejected.length?3:4);
 }
 function statusPill(status){const x=document.createElement('span');x.className='studio-status studio-status--'+status;x.textContent=status;return x;}
 async function loadExams(){
@@ -709,7 +709,7 @@ async function loadExams(){
 async function loadLibrary(){
  $('#passage-refresh').disabled=true;
  try{const q=$('#passage-search').value.trim();const d=await api('/api/admin/passages?limit=500&status=all'+(q?'&q='+encodeURIComponent(q):''));passages=d.passages||[];renderLibrary();}
- catch(error){msg('Unable to load passage library: '+error.message,'error');}
+ catch(error){msg('Unable to load passage library: '+error?.message,'error');}
  finally{$('#passage-refresh').disabled=false;}
 }
 function renderLibrary(){
@@ -730,7 +730,7 @@ function renderLibrary(){
   const diff=document.createElement('td');diff.textContent=p.difficulty||'standard';
   const state=document.createElement('td');state.append(statusPill(p.status));
   const actions=document.createElement('td'),area=document.createElement('div');area.className='passage-actions';
-  const btn=(label,fn,cls='btn-outline')=>{const b=document.createElement('button');b.type='button';b.className='btn '+cls+' btn-sm';b.textContent=label;b.addEventListener('click',()=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>msg(error.message||'Passage action could not be completed.','error'));}catch(error){msg(error.message||'Passage action could not be completed.','error');}});return b;};
+  const btn=(label,fn,cls='btn-outline')=>{const b=document.createElement('button');b.type='button';b.className='btn '+cls+' btn-sm';b.textContent=label;b.addEventListener('click',()=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>msg(error.message||'Passage action could not be completed.','error'));}catch(error){msg(error?.message||'Passage action could not be completed.','error');}});return b;};
   area.append(btn('Edit',()=>edit(p)),btn('Copy',()=>duplicate(p)),btn('Assign',()=>openAssign([Number(p.id)]),'btn-secondary'),btn(p.status==='published'?'Unpublish':p.status==='scheduled'?'Cancel schedule':'Publish',()=>changeStatus(p,p.status==='published'||p.status==='scheduled'?'draft':'published'),'btn-secondary'),btn('Versions',()=>showVersions(p)),btn(p.status==='archived'?'Restore':'Archive',()=>changeStatus(p,p.status==='archived'?'draft':'archived')),btn('Delete',()=>deletePassage(p),'btn-danger'));actions.append(area);
   tr.append(check,title,exam,period,words,fmt,diff,state,actions);tbody.append(tr);
  });
@@ -741,15 +741,15 @@ function updateBulk(){
  $('#bulk-toolbar').hidden=!selected.size;$('#bulk-selected-count').textContent=selected.size+' selected';
 }
 async function changeStatus(p,status){
- if(status==='published')await api('/api/admin/passages/'+p.id+'/publish',{method:'POST'});
- else if(status==='draft')await api('/api/admin/passages/'+p.id+'/unpublish',{method:'POST'});
- else await api('/api/admin/passages/'+p.id,{method:'PATCH',body:JSON.stringify({status:'archived'})});
+ if(status==='published')await api('/api/admin/passages/'+encodeURIComponent(p.id)+'/publish',{method:'POST'});
+ else if(status==='draft')await api('/api/admin/passages/'+encodeURIComponent(p.id)+'/unpublish',{method:'POST'});
+ else await api('/api/admin/passages/'+encodeURIComponent(p.id),{method:'PATCH',body:JSON.stringify({status:'archived'})});
  msg('Passage status updated to '+status+'.','success');await loadLibrary();
 }
-async function duplicate(p){const d=await api('/api/admin/passages/'+p.id+'/duplicate',{method:'POST'});msg('Draft copy created.','success');await loadLibrary();edit(d.passage);}
+async function duplicate(p){const d=await api('/api/admin/passages/'+encodeURIComponent(p.id)+'/duplicate',{method:'POST'});msg('Draft copy created.','success');await loadLibrary();edit(d.passage);}
 async function deletePassage(p){
  if(!confirm('Delete passage #'+p.passage_number+'? Historical attempts will cause it to be archived instead.'))return;
- const d=await api('/api/admin/passages/'+p.id,{method:'DELETE',body:JSON.stringify({confirm:true,reason:'Removed from Passage Studio'})});
+ const d=await api('/api/admin/passages/'+encodeURIComponent(p.id),{method:'DELETE',body:JSON.stringify({confirm:true,reason:'Removed from Passage Studio'})});
  msg(d.archived?'Passage archived to preserve result history.':'Passage deleted.','success');await loadLibrary();
 }
 function edit(p){
@@ -774,14 +774,14 @@ function clearSourceEdit(){
  $('#passage-source-content').readOnly=true;updateSourceLock();renderMetrics();renderPreview();
 }
 async function showVersions(p){
- const d=await api('/api/admin/passages/'+p.id+'/versions'),root=$('#versions-list');root.replaceChildren();
+ const d=await api('/api/admin/passages/'+encodeURIComponent(p.id)+'/versions'),root=$('#versions-list');root.replaceChildren();
  if(!d.versions.length){root.textContent='No earlier source versions have been recorded.';}
  d.versions.forEach(v=>{
   const row=document.createElement('div');row.className='version-row';const main=document.createElement('div');
   const title=document.createElement('strong');title.textContent='Source version '+v.version_number;
   const details=document.createElement('small');details.textContent=(v.source_filename||'Source')+' · '+v.character_count+' characters · '+v.created_at+' · '+v.change_reason;main.append(title,details);
   const restore=document.createElement('button');restore.type='button';restore.className='btn btn-outline btn-sm';restore.textContent='Restore version';
-  restore.addEventListener('click',async()=>{try{if(!confirm('Restore this source snapshot? The current source will also be retained as a version.'))return;restore.disabled=true;await api('/api/admin/passages/'+p.id+'/restore-source/'+v.id,{method:'POST'});$('#versions-modal').hidden=true;msg('Source version restored. Reformat and save examination text separately if needed.','success');await loadLibrary();}catch(error){msg(error.message||'Unable to restore this source version.','error');}finally{restore.disabled=false;}});
+  restore.addEventListener('click',async()=>{try{if(!confirm('Restore this source snapshot? The current source will also be retained as a version.'))return;restore.disabled=true;await api('/api/admin/passages/'+encodeURIComponent(p.id)+'/restore-source/'+encodeURIComponent(v.id),{method:'POST'});$('#versions-modal').hidden=true;msg('Source version restored. Reformat and save examination text separately if needed.','success');await loadLibrary();}catch(error){msg(error.message||'Unable to restore this source version.','error');}finally{restore.disabled=false;}});
   row.append(main,restore);root.append(row);
  });
  $('#versions-modal').hidden=false;
@@ -789,7 +789,7 @@ async function showVersions(p){
 async function loadExistingAssignments(){
  const root=$('#assignment-existing-list');root.replaceChildren();
  if(assignPassageIds.length!==1){root.textContent='Existing rule management is available when one passage is selected.';return;}
- const id=assignPassageIds[0],data=await api('/api/admin/passages/'+id+'/assignments');
+ const id=assignPassageIds[0],data=await api('/api/admin/passages/'+encodeURIComponent(id)+'/assignments');
  if(!data.assignments.length){root.textContent='No existing rules. This published passage is currently available to all eligible students in its exam.';return;}
  data.assignments.forEach(rule=>{
   const row=document.createElement('div');row.className='existing-assignment-row';
@@ -797,7 +797,7 @@ async function loadExistingAssignments(){
   row.append(label);
   if(rule.status==='active'){
    const revoke=document.createElement('button');revoke.type='button';revoke.className='btn btn-danger btn-sm';revoke.textContent='Deactivate';
-   revoke.addEventListener('click',async()=>{try{await api('/api/admin/passages/'+id+'/assignments/'+rule.id,{method:'DELETE'});await loadExistingAssignments();msg('Assignment rule deactivated. Access remains restricted to any other active rules.','success');}catch(e){$('#assignment-message').textContent=e.message;}});
+   revoke.addEventListener('click',async()=>{try{await api('/api/admin/passages/'+encodeURIComponent(id)+'/assignments/'+encodeURIComponent(rule.id),{method:'DELETE'});await loadExistingAssignments();msg('Assignment rule deactivated. Access remains restricted to any other active rules.','success');}catch(e){$('#assignment-message').textContent=e?.message;}});
    row.append(revoke);
   }
   root.append(row);
@@ -808,7 +808,7 @@ async function openAssign(ids){
  $('#assignment-message').textContent='';$('#assignment-target-id').value='';
  $('#assignment-start').value='';$('#assignment-end').value='';
  $('#assignment-modal').hidden=false;$('#assignment-modal-title').textContent='Assign '+ids.length+' passage(s)';
- try{await loadExistingAssignments();}catch(e){$('#assignment-existing-list').textContent='Existing rules could not be loaded: '+e.message;}
+ try{await loadExistingAssignments();}catch(e){$('#assignment-existing-list').textContent='Existing rules could not be loaded: '+e?.message;}
 }
 function renderTargets(){
  const root=$('#assignment-target-list');root.replaceChildren();if(!targets.length){root.textContent='No target selected.';return;}
@@ -820,7 +820,7 @@ async function saveAssignments(){
  const endsAt=$('#assignment-end').value?new Date($('#assignment-end').value).toISOString():undefined;
  const payload={targets,startsAt,endsAt};
  const result=assignPassageIds.length===1?
-  await api('/api/admin/passages/'+assignPassageIds[0]+'/assignments',{method:'POST',body:JSON.stringify(payload)}):
+  await api('/api/admin/passages/'+encodeURIComponent(assignPassageIds[0])+'/assignments',{method:'POST',body:JSON.stringify(payload)}):
   await api('/api/admin/passages/bulk-assign',{method:'POST',body:JSON.stringify({passageIds:assignPassageIds,...payload})});
  if(result.invalid?.length){
   const detail=result.invalid.map(item=>typeof item==='string'?item:(item.passageId+': '+(item.invalidTargets||[]).join(', '))).join(' | ');
@@ -852,7 +852,7 @@ async function manageGroup(){
  const d=await api('/api/admin/passages/groups',{method:'POST',body:JSON.stringify({name,groupType:type,instituteId,description})});
  const ids=$('#group-member-ids').value.split(/[\s,;]+/).filter(Boolean).map(Number).filter(Number.isSafeInteger);
  let membership=null;
- if(ids.length)membership=await api('/api/admin/passages/groups/'+d.group.id+'/members',{method:'PUT',body:JSON.stringify({userIds:ids})});
+ if(ids.length)membership=await api('/api/admin/passages/groups/'+encodeURIComponent(d.group.id)+'/members',{method:'PUT',body:JSON.stringify({userIds:ids})});
  const invalid=membership?.invalid?.length?' · invalid user IDs: '+membership.invalid.join(', '):'';
  msg('Created '+type+' "'+name+'" as group ID '+d.group.id+(ids.length?' and added '+(membership?.added||0)+' valid members':'')+invalid+'.',invalid?'warning':'success');
  $('#group-name').value='';$('#group-description').value='';$('#group-member-ids').value='';
@@ -862,7 +862,7 @@ async function manageInstituteBatch(){
  const instituteId=Number($('#membership-institute').value),batchName=$('#membership-batch').value.trim();
  const userIds=$('#membership-user-ids').value.split(/[\s,;]+/).filter(Boolean).map(Number).filter(Number.isSafeInteger);
  if(!instituteId||!userIds.length)throw new Error('Enter an institute ID and at least one student user ID.');
- const result=await api('/api/admin/passages/memberships?instituteId='+instituteId,{method:'POST',body:JSON.stringify({userIds,batchName:batchName||undefined})});
+ const result=await api('/api/admin/passages/memberships?instituteId='+encodeURIComponent(instituteId),{method:'POST',body:JSON.stringify({userIds,batchName:batchName||undefined})});
  const invalid=result.invalid?.length?' · invalid user IDs: '+result.invalid.join(', '):'';
  msg('Institute membership updated for '+(result.added||0)+' student(s).'+invalid,invalid?'warning':'success');
 }
@@ -872,7 +872,7 @@ function manualSourceReady(){
 }
 function bind(){
  const input=$('#passage-files'),drop=$('#passage-dropzone');
- input.addEventListener('change',async()=>{try{await queueFiles(input.files);}catch(e){msg(e.message,'error');}input.value='';});
+ input.addEventListener('change',async()=>{try{await queueFiles(input.files);}catch(e){msg(e?.message,'error');}input.value='';});
  ['dragenter','dragover'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add('is-dragover');}));
  ['dragleave','drop'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('is-dragover');}));
  drop.addEventListener('drop',e=>queueFiles(e.dataTransfer.files));
@@ -885,7 +885,7 @@ function bind(){
   $('#passage-number').value='';
   if($('#format-font-family').value==='auto')renderPreview();
   renderMetrics();renderPreview();
-  try{await refreshNextNumber();}catch(error){refreshTitle();msg('Could not refresh the next passage number: '+error.message,'warning');}
+  try{await refreshNextNumber();}catch(error){refreshTitle();msg('Could not refresh the next passage number: '+error?.message,'warning');}
  });
  $('#passage-title-auto').addEventListener('change',refreshTitle);
  $('#passage-number').addEventListener('input',()=>{if($('#passage-title-auto').checked)refreshTitle();});
@@ -904,16 +904,16 @@ function bind(){
   msg(editing?'Source replacement approved. The previous snapshot will be retained.':'Manual original source entry enabled.');
  });
  $('#source-edit-cancel').addEventListener('click',clearSourceEdit);
- $('#passage-source-content').addEventListener('input',()=>{if(activeIndex>=0){syncCurrent();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error.message,'warning'));}});
- $('#passage-content').addEventListener('input',()=>{if(activeIndex>=0){syncCurrent();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error.message,'warning'));}});
- $('#passage-title').addEventListener('input',()=>{if(activeIndex>=0){syncCurrent();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error.message,'warning'));}});
- $('#passage-save-draft').addEventListener('click',async()=>{try{await savePassages('draft');}catch(e){msg(e.message,'error');}});
- $('#passage-publish').addEventListener('click',async()=>{if(!confirm('Save and publish? The passage becomes visible only to matching distribution targets.'))return;try{await savePassages('publish');}catch(e){msg(e.message,'error');}});
- $('#passage-schedule').addEventListener('click',async()=>{try{await savePassages('schedule');}catch(e){msg(e.message,'error');}});
+ $('#passage-source-content').addEventListener('input',()=>{if(activeIndex>=0){syncCurrent();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error?.message,'warning'));}});
+ $('#passage-content').addEventListener('input',()=>{if(activeIndex>=0){syncCurrent();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error?.message,'warning'));}});
+ $('#passage-title').addEventListener('input',()=>{if(activeIndex>=0){syncCurrent();persistImportDraft().catch(error=>msg('Local recovery save failed: '+error?.message,'warning'));}});
+ $('#passage-save-draft').addEventListener('click',async()=>{try{await savePassages('draft');}catch(e){msg(e?.message,'error');}});
+ $('#passage-publish').addEventListener('click',async()=>{if(!confirm('Save and publish? The passage becomes visible only to matching distribution targets.'))return;try{await savePassages('publish');}catch(e){msg(e?.message,'error');}});
+ $('#passage-schedule').addEventListener('click',async()=>{try{await savePassages('schedule');}catch(e){msg(e?.message,'error');}});
  $('#studio-refresh').addEventListener('click',loadLibrary);$('#passage-refresh').addEventListener('click',loadLibrary);
  $('#passage-search').addEventListener('input',renderLibrary);$('#passage-status-filter').addEventListener('change',renderLibrary);$('#passage-exam-filter').addEventListener('change',renderLibrary);$('#passage-month-filter').addEventListener('change',renderLibrary);
  $('#select-all-passages').addEventListener('change',e=>{document.querySelectorAll('.passage-select').forEach(x=>x.checked=e.target.checked);updateBulk();});
- $('#bulk-apply').addEventListener('click',async()=>{try{await bulkStatus();}catch(e){msg(e.message,'error');}});
+ $('#bulk-apply').addEventListener('click',async()=>{try{await bulkStatus();}catch(e){msg(e?.message,'error');}});
  $('#bulk-assign-open').addEventListener('click',()=>openAssign([...selected]));
  $('#assignment-close').addEventListener('click',()=>$('#assignment-modal').hidden=true);
  $('#assignment-modal').addEventListener('click',e=>{if(e.target===$('#assignment-modal'))$('#assignment-modal').hidden=true;});
@@ -921,19 +921,19 @@ function bind(){
   const type=$('#assignment-target-type').value,id=$('#assignment-target-id').value.trim();if(!id){$('#assignment-message').textContent='Enter the target ID or value.';return;}
   if(!targets.some(x=>x.type===type&&x.id===id))targets.push({type,id});$('#assignment-target-id').value='';$('#assignment-message').textContent='';renderTargets();
  });
- $('#assignment-save').addEventListener('click',async()=>{try{await saveAssignments();}catch(e){$('#assignment-message').textContent=e.message;}});
+ $('#assignment-save').addEventListener('click',async()=>{try{await saveAssignments();}catch(e){$('#assignment-message').textContent=e?.message;}});
  $('#versions-close').addEventListener('click',()=>$('#versions-modal').hidden=true);
  $('#versions-modal').addEventListener('click',e=>{if(e.target===$('#versions-modal'))$('#versions-modal').hidden=true;});
- $('#group-create').addEventListener('click',async()=>{try{await manageGroup();}catch(e){msg(e.message,'error');}});
+ $('#group-create').addEventListener('click',async()=>{try{await manageGroup();}catch(e){msg(e?.message,'error');}});
  $('#assignment-target-type').addEventListener('change',()=>{if($('#assignment-target-type').value!=='group')$('#assignment-target-id').setAttribute('placeholder','Enter the selected target ID or value');else $('#assignment-target-id').setAttribute('placeholder','Choose a group ID from the list');});
- $('#membership-save').addEventListener('click',async()=>{try{await manageInstituteBatch();}catch(e){msg(e.message,'error');}});
+ $('#membership-save').addEventListener('click',async()=>{try{await manageInstituteBatch();}catch(e){msg(e?.message,'error');}});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#assignment-modal').hidden=true;$('#versions-modal').hidden=true;}});
 }
 async function init(){
  if(!token){redirectToAdminLogin();return;}
  bind();
  try{await loadExams();await restoreImportDraft();await Promise.all([loadLibrary(),loadGroups()]);updateQueue();setConfig(defaults);radio('continuous');renderPreview();validate();}
- catch(e){msg('Passage Studio could not initialise: '+e.message,'error');}
+ catch(e){msg('Passage Studio could not initialise: '+e?.message,'error');}
 }
 init();
 })();

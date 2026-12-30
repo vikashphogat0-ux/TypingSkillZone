@@ -89,13 +89,13 @@ async function load() {
     $('#diag-passed').textContent = String(summary.passed ?? 0);
     $('#diag-warnings').textContent = String(summary.warnings ?? 0);
     $('#diag-failed').textContent = String(summary.failed ?? 0);
-    $('#diag-checked-at').textContent = 'Last checked: ' + new Date(data.checkedAt).toLocaleString('en-IN');
+    const checked=new Date(data.checkedAt); $('#diag-checked-at').textContent = 'Last checked: ' + (Number.isNaN(checked.getTime()) ? 'Unavailable' : checked.toLocaleString('en-IN'));
     $('#diag-message').textContent = summary.failed ? 'Some system checks need attention.' : summary.warnings ? 'System checks completed with warnings.' : 'All server-side checks passed.';
     renderChecks(data.checks);
   } catch (error) {
     $('#diag-status').textContent = 'UNAVAILABLE';
-    $('#diag-message').textContent = error.message || 'Unable to retrieve diagnostics.';
-    record('Diagnostics unavailable', error.message);
+    $('#diag-message').textContent = error?.message || 'Unable to retrieve diagnostics.';
+    record('Diagnostics unavailable', error?.message || 'Unable to retrieve diagnostics.');
   } finally {
     button.disabled = false;
   }

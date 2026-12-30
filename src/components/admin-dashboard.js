@@ -39,8 +39,8 @@ const showRecentError=()=>{
  tr.append(td);recent.append(tr);
 };
 async function load(){
- if(!refresh)return;
- refresh.disabled=true;setMessage('');
+ 
+ if(refresh)refresh.disabled=true;setMessage('');
  try{
   const data=await api('/api/admin/dashboard'),counts=data.counts||{};
   const fields={
@@ -75,9 +75,9 @@ async function load(){
    }
   }
  }catch(error){
-  if(!/session is no longer valid/i.test(error.message))setMessage(error.message||'Unable to load dashboard.');
+  const msg=error?.message||'Unable to load dashboard.';if(!/session is no longer valid/i.test(msg))setMessage(msg);
   showRecentError();
- }finally{refresh.disabled=false;}
+ }finally{if(refresh)refresh.disabled=false;}
 }
 if(!token){redirectToLogin();return;}
 refresh?.addEventListener('click',load);

@@ -21,22 +21,22 @@ function render(){
   const admin=document.createElement('td'),an=document.createElement('strong'),ae=document.createElement('div');an.textContent=x.admin_name;ae.className='muted-text';ae.textContent=x.admin_email;admin.append(an,ae);
   const contact=document.createElement('td');contact.textContent=[x.email,x.phone].filter(Boolean).join(' · ')||'—';
   const plan=document.createElement('td');plan.textContent=x.plan||'basic';
-  const status=document.createElement('td'),pill=document.createElement('span');pill.className='status-pill status-pill--'+x.status;pill.textContent=x.status;status.append(pill);
+  const status=document.createElement('td'),pill=document.createElement('span');pill.className='status-pill status-pill--'+String(x.status||'unknown');pill.textContent=x.status;status.append(pill);
   const registered=document.createElement('td');registered.textContent=date(x.registered_at);
   const action=document.createElement('td'),select=document.createElement('select');select.setAttribute('aria-label','Update status for '+x.name);
   ['active','pending','suspended','inactive'].forEach(s=>select.add(new Option(s[0].toUpperCase()+s.slice(1),s)));select.value=x.status||'active';
-  select.addEventListener('change',async()=>{select.disabled=true;try{await api('/api/institutes/'+x.id,{method:'PATCH',body:JSON.stringify({status:select.value})});msg('Institute status updated.',true);await load();}catch(e){msg(e.message);select.value=x.status;select.disabled=false;}});
+  select.addEventListener('change',async()=>{select.disabled=true;try{await api('/api/institutes/'+encodeURIComponent(x.id),{method:'PATCH',body:JSON.stringify({status:select.value})});msg('Institute status updated.',true);await load();}catch(e){msg(e?.message);select.value=x.status;select.disabled=false;}});
   action.append(select);tr.append(name,admin,contact,plan,status,registered,action);body.append(tr);
  });
 }
-async function load(){ $('#institutes-refresh').disabled=true;try{const d=await api('/api/institutes');records=d.institutes||[];render();}catch(e){msg(e.message);$('#institutes-table-body').innerHTML='<tr><td class="empty-row" colspan="7">Unable to load institutes.</td></tr>';}finally{$('#institutes-refresh').disabled=false;}}
+async function load(){ $('#institutes-refresh').disabled=true;try{const d=await api('/api/institutes');records=d.institutes||[];render();}catch(e){msg(e?.message);$('#institutes-table-body').innerHTML='<tr><td class="empty-row" colspan="7">Unable to load institutes.</td></tr>';}finally{$('#institutes-refresh').disabled=false;}}
 $('#institute-search').addEventListener('input',render);$('#institutes-refresh').addEventListener('click',load);
 $('#institute-create-form').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('#institute-create-submit');b.disabled=true;msg('');
  const value=id=>$('#'+id).value.trim();
  const payload={name:value('institute-name'),code:value('institute-code'),adminName:value('institute-admin-name'),adminEmail:value('institute-admin-email'),adminPhone:value('institute-admin-phone'),email:value('institute-email'),phone:value('institute-phone'),address:value('institute-address'),city:value('institute-city'),state:value('institute-state'),pincode:value('institute-pincode'),plan:value('institute-plan')};
  Object.keys(payload).forEach(k=>{if(payload[k]==='')delete payload[k];});
- try{await api('/api/institutes',{method:'POST',body:JSON.stringify(payload)});$('#institute-create-form').reset();msg('Institute record created.',true);await load();}catch(err){msg(err.message);}finally{b.disabled=false;}
+ try{await api('/api/institutes',{method:'POST',body:JSON.stringify(payload)});$('#institute-create-form').reset();msg('Institute record created.',true);await load();}catch(err){msg(err?.message);}finally{b.disabled=false;}
 });
 if(!token){location.replace('/admin/login?redirect='+encodeURIComponent('/admin/institutes'));return;}load();
 })();

@@ -21,14 +21,14 @@ function render(){
   const student=document.createElement('td'),name=document.createElement('strong'),email=document.createElement('div');name.textContent=x.student_name||'Student';email.className='muted-text';email.textContent=x.student_email||'';student.append(name,email);
   const exam=document.createElement('td'),examName=document.createElement('strong'),code=document.createElement('div');examName.textContent=x.exam_name;code.className='muted-text';code.textContent=x.exam_code;exam.append(examName,code);
   const lang=document.createElement('td');lang.textContent=(x.language||'—')+' / '+(x.keyboard||'—');
-  const progress=document.createElement('td');progress.textContent=Math.max(0,Math.min(100,Number(x.progress||0)))+'%';
+  const progress=document.createElement('td');const rawPct=Number(x.progress);const pct=Number.isFinite(rawPct)?Math.max(0,Math.min(100,rawPct)):0;progress.textContent=pct+'%';
   const plan=document.createElement('td');plan.textContent=x.plan||'free';
   const statusCell=document.createElement('td'),pill=document.createElement('span');pill.className='status-pill status-pill--'+(x.status==='active'?'active':'inactive');pill.textContent=x.status;statusCell.append(pill);
   const created=document.createElement('td');created.textContent=date(x.created_at);
   tr.append(student,exam,lang,progress,plan,statusCell,created);body.append(tr);
  });
 }
-async function load(){const button=$('#profile-refresh');if(button)button.disabled=true;try{const data=await api();records=data.profiles||[];render();}catch(e){message(e.message||'Unable to load profiles.');const body=$('#profile-table');body.replaceChildren();const row=document.createElement('tr'),cell=document.createElement('td');cell.className='empty-row';cell.colSpan=7;cell.textContent='Unable to load profiles.';row.append(cell);body.append(row);}finally{if(button)button.disabled=false;}}
+async function load(){const button=$('#profile-refresh');if(button)button.disabled=true;try{const data=await api();records=data.profiles||[];render();}catch(e){message(e?.message||'Unable to load profiles.');const body=$('#profile-table');body.replaceChildren();const row=document.createElement('tr'),cell=document.createElement('td');cell.className='empty-row';cell.colSpan=7;cell.textContent='Unable to load profiles.';row.append(cell);body.append(row);}finally{if(button)button.disabled=false;}}
 $('#profile-search').addEventListener('input',render);$('#profile-status').addEventListener('change',render);$('#profile-refresh').addEventListener('click',load);
 if(!token){redirectToLogin();return;}load();
 })();

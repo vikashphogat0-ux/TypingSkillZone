@@ -4,7 +4,7 @@
   const links = document.querySelectorAll('.admin-sidebar-nav .nav-link');
   links.forEach(link => {
     const href = link.getAttribute('href');
-    const active = href === path || (href !== '/admin' && path.startsWith(href + '/'));
+    const active = Boolean(href) && (href === path || (href !== '/admin' && path.startsWith(href + '/')));
     link.classList.toggle('active', active);
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');

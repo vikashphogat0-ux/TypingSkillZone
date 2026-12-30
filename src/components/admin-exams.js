@@ -45,8 +45,8 @@ function render(){
   const toggle=document.createElement('button');toggle.type='button';toggle.className='btn btn-secondary btn-sm';toggle.textContent=exam.status==='active'?'Deactivate':'Activate';
   toggle.addEventListener('click',async()=>{
    toggle.disabled=true;
-   try{await api('/api/admin/exams/'+exam.id,{method:'PATCH',body:JSON.stringify({status:exam.status==='active'?'inactive':'active'})});setMessage('Examination status updated.',true);await load();}
-   catch(error){setMessage(error.message);toggle.disabled=false;}
+   try{await api('/api/admin/exams/'+encodeURIComponent(exam.id),{method:'PATCH',body:JSON.stringify({status:exam.status==='active'?'inactive':'active'})});setMessage('Examination status updated.',true);await load();}
+   catch(error){setMessage(error?.message);toggle.disabled=false;}
   });
   actions.append(edit,toggle);action.append(view,actions);row.append(action);body.append(row);
  }
@@ -108,7 +108,7 @@ function resetForm(){
 async function load(){
  $('#exams-refresh').disabled=true;
  try{const data=await api('/api/admin/exams');records=data.exams||[];render();}
- catch(error){setMessage(error.message);const body=$('#exams-table-body');body.replaceChildren();const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=8;cell.className='empty-row';cell.textContent='Unable to load examination configurations.';row.append(cell);body.append(row);}
+ catch(error){setMessage(error?.message);const body=$('#exams-table-body');body.replaceChildren();const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=8;cell.className='empty-row';cell.textContent='Unable to load examination configurations.';row.append(cell);body.append(row);}
  finally{$('#exams-refresh').disabled=false;}
 }
 $('#exam-search').addEventListener('input',render);
@@ -120,7 +120,7 @@ $('#exam-form').addEventListener('submit',async event=>{
  try {
   profileConfiguration=JSON.parse($('#exam-profile-configuration').value||'{}');
   if(!profileConfiguration||typeof profileConfiguration!=='object'||Array.isArray(profileConfiguration))throw new Error('Profile configuration must be a JSON object.');
- } catch(error) { setMessage('Invalid profile configuration JSON: '+error.message); return; }
+ } catch(error) { setMessage('Invalid profile configuration JSON: '+error?.message); return; }
  const button=$('#exam-save'),id=$('#exam-id').value;
  if(!id){setMessage('Select an existing approved examination from the list before saving.');return;}
  button.disabled=true;setMessage('');
@@ -142,7 +142,7 @@ $('#exam-form').addEventListener('submit',async event=>{
   await api('/api/admin/exams/'+id,{method:'PATCH',body:JSON.stringify(payload)});
   setMessage('Examination and typing rules saved.',true);
   resetForm();await load();
- }catch(error){setMessage(error.message);}
+ }catch(error){setMessage(error?.message);}
  finally{button.disabled=false;}
 });
 if(!token){redirectToLogin();return;}
