@@ -30,13 +30,17 @@
     return response.json();
   }).then(({ user }) => {
     const allowedRoles = ['SUPER_ADMIN', 'ADMIN', 'EXAM_MANAGER', 'PASSAGE_MANAGER', 'RESULT_MANAGER', 'STUDENT_SUPPORT', 'INSTITUTE_MANAGER'];
-    if (!user || !allowedRoles.includes(user.role)) throw new Error('Administrator access required.');
+    if (!user || !allowedRoles.includes(user.role)) {
+      clearSession();
+      throw new Error('Administrator access required.');
+    }
     document.body.dataset.adminVerified = 'true';
     const name = document.getElementById('admin-name');
     const avatar = document.getElementById('admin-avatar');
     if (name) name.textContent = user.name || 'Administrator';
     if (avatar) avatar.textContent = (user.name || 'A').charAt(0).toUpperCase();
   }).catch(() => {
+    clearSession();
     location.replace(loginUrl);
   });
 })();
