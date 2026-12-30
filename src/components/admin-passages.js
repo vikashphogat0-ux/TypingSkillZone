@@ -576,7 +576,7 @@ async function savePassages(action='draft'){
    if(!$('#source-change-reason').value.trim()||$('#source-change-reason').value.trim().length<5){msg('Add the source correction reason before saving.','error');return;}
    payload.originalContent=textSource();payload.replaceSource=true;payload.sourceChangeReason=$('#source-change-reason').value.trim();
   }
-  await api('/api/admin/passages/'+encodeURIComponent(editing.id),{method:'PATCH',body:JSON.stringify(payload)});saved=[{id:editing.id}];
+  await api('/api/admin/passages/'+editing.id,{method:'PATCH',body:JSON.stringify(payload)});saved=[{id:editing.id}];
  }else{
   const queued=queue.slice();
   const candidates=queue.length
@@ -730,7 +730,7 @@ function renderLibrary(){
   const diff=document.createElement('td');diff.textContent=p.difficulty||'standard';
   const state=document.createElement('td');state.append(statusPill(p.status));
   const actions=document.createElement('td'),area=document.createElement('div');area.className='passage-actions';
-  const btn=(label,fn,cls='btn-outline')=>{const b=document.createElement('button');b.type='button';b.className='btn '+cls+' btn-sm';b.textContent=label;b.addEventListener('click',()=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>msg(error?.message||'Passage action could not be completed.','error'));}catch(error){msg(error?.message||'Passage action could not be completed.','error');}});return b;};
+  const btn=(label,fn,cls='btn-outline')=>{const b=document.createElement('button');b.type='button';b.className='btn '+cls+' btn-sm';b.textContent=label;b.addEventListener('click',()=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>msg(error.message||'Passage action could not be completed.','error'));}catch(error){msg(error?.message||'Passage action could not be completed.','error');}});return b;};
   area.append(btn('Edit',()=>edit(p)),btn('Copy',()=>duplicate(p)),btn('Assign',()=>openAssign([Number(p.id)]),'btn-secondary'),btn(p.status==='published'?'Unpublish':p.status==='scheduled'?'Cancel schedule':'Publish',()=>changeStatus(p,p.status==='published'||p.status==='scheduled'?'draft':'published'),'btn-secondary'),btn('Versions',()=>showVersions(p)),btn(p.status==='archived'?'Restore':'Archive',()=>changeStatus(p,p.status==='archived'?'draft':'archived')),btn('Delete',()=>deletePassage(p),'btn-danger'));actions.append(area);
   tr.append(check,title,exam,period,words,fmt,diff,state,actions);tbody.append(tr);
  });
