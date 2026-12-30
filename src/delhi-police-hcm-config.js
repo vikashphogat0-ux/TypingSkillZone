@@ -127,7 +127,7 @@ export function getDelhiPoliceHcmProfile(examOrCode) {
   if (profile.inputMode !== 'paper-to-screen') profile.configurationErrors.push('Delhi Police HCM timed attempts must use paper-to-screen mode.');
   if (profile.backspaceAllowed !== true) profile.configurationErrors.push('Backspace must remain enabled for this configured profile.');
   if (profile.retypeAllowed !== true) profile.configurationErrors.push('Retyping from the beginning after finishing early must remain enabled per the supplied simulator rules.');
-  profile.configurationValid = profile.configurationErrors.length === 0;
+  profile.configurationValid = profile.configurationErrors.length === 0; profile.deleteAllowed = base.deleteAllowed; profile.arrowKeysAllowed = base.arrowKeysAllowed; profile.pasteDisabled = true;
   return profile;
 }
 
