@@ -29,7 +29,7 @@ function render(logs){
   cell(row,String(log.resource_type||'—')+(log.resource_id?' #'+log.resource_id:''));
   const req=document.createElement('td');
   let auditMetadata={};
-  try{auditMetadata=JSON.parse(log.after_data||'{}');}catch{}
+  try{const parsed=JSON.parse(log.after_data||'{}');auditMetadata=parsed&&typeof parsed==='object'?parsed:{};}catch{}
   const status=document.createElement('span');status.className='audit-status';status.textContent='HTTP '+String(auditMetadata.status??'—');
   req.append(status);
   const correlation=document.createElement('div');correlation.className='audit-code';correlation.textContent=log.correlation_id||'';
@@ -44,13 +44,13 @@ async function load(){
  try{
   const response=await fetch('/api/admin/audit-logs?limit='+encodeURIComponent(limit.value),{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'You do not have permission to view audit records.');
+  if(!response.ok)throw new Error(data.error||(response.status===403?'You do not have permission to view audit records.':response.status===401?'Administrator session expired.':'Unable to load audit records.'));
   const logs=data.logs||[];render(logs);
   summary.textContent=String(logs.length)+' recent administrative event(s)';
  }catch(error){
   summary.textContent='Audit records unavailable';
-  message.textContent=error.message;
-  const row=document.createElement('tr');cell(row,error.message);row.firstChild.colSpan=5;body.replaceChildren(row);
+  message.textContent=(error?.message||'Unable to load audit records.');
+  const row=document.createElement('tr');cell(row,(error?.message||'Unable to load audit records.'));row.firstChild.colSpan=5;body.replaceChildren(row);
  }finally{button.disabled=false;}
 }
 button.addEventListener('click',load);
