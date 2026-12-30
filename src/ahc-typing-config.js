@@ -72,7 +72,7 @@ export function getAhcTypingProfile(examOrCode) {
   profile.minimumMarks = Number(profile.minimumMarks);
   profile.keyboardOptions = Array.isArray(profile.keyboardOptions) ? profile.keyboardOptions.map(String) : [];
   profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
-  profile.minimumKeystrokes = profile.targetWords * 5;
+  profile.minimumKeystrokes = profile.targetWords * 5; profile.backspaceAllowed = base.backspaceAllowed; profile.deleteAllowed = base.deleteAllowed; profile.arrowKeysAllowed = base.arrowKeysAllowed; profile.pasteDisabled = base.pasteDisabled; profile.keyboardLockedAtStart = base.keyboardLockedAtStart; profile.languageChoiceLocked = base.languageChoiceLocked;
   // The supplied AHC console rules disable these controls in timed attempts.
   profile.enterAllowed = false;
   profile.tabAllowed = false;

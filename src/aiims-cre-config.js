@@ -62,7 +62,7 @@ export function getAiimsCreProfile(examOrCode) {
     ...profile.branchRestrictedKeyboardOptions.filter(option => profile.branchPermittedKeyboardOptions.includes(option))
   ];
   profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
-  profile.code = code;
+  profile.code = code; profile.backspaceAllowed = base.backspaceAllowed; profile.deleteAllowed = base.deleteAllowed; profile.arrowKeysAllowed = base.arrowKeysAllowed; profile.pasteDisabled = base.pasteDisabled; profile.retypeAllowed = base.retypeAllowed; profile.keyboardLockedAtStart = base.keyboardLockedAtStart;
   return profile;
 }
 

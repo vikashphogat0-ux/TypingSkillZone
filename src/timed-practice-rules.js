@@ -13,7 +13,7 @@ export function validateConfiguredTimedPracticePassage(exam, content, format, fo
   const config = stored.timed_practice ?? stored.timedPractice ?? stored.timed_practice_config ?? {};
   if (!config || typeof config !== 'object' || Array.isArray(config)) return null;
   const allowedFormats = config.allowedFormats ?? config.allowed_formats ?? config.passageFormats ?? config.passage_formats;
-  if (Array.isArray(allowedFormats) && allowedFormats.length && !allowedFormats.map(String).includes(String(format))) {
+  if (Array.isArray(allowedFormats) && allowedFormats.length && !allowedFormats.map(String).includes(String(format).toLowerCase())) {
     return 'This timed-practice profile does not support the selected passage format.';
   }
   const text = String(content ?? '');
