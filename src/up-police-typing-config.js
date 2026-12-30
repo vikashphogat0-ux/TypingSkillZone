@@ -323,7 +323,7 @@ export function evaluateUpPoliceTyping({ analysis, durationSeconds, profile }) {
     Math.max(0, Number(analysis.wordStats?.unattemptedWords) || 0);
 
   return {
-    elapsed: Math.max(0, Number(durationSeconds) || 0),
+    elapsed: Math.max(0, Number(durationSeconds) || Number(profile.durationSeconds) || 0),
     grossWPM,
     netWPM,
     accuracy,

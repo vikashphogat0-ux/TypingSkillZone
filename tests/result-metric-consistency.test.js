@@ -147,7 +147,7 @@ test('legacy records without optional telemetry remain comparable without false 
   });
   assert.equal(audit.consistency, 'matched');
   assert.deepEqual(audit.mismatches, {});
-  assert.deepEqual(audit.checkedFields.sort(), ['gross_wpm', 'qualification', 'time_taken']);
+  assert.deepEqual(audit.checkedFields.sort(), ['gross_wpm', 'record.qualification', 'time_taken']);
 });
 
 test('detects typed-keystroke and qualification mismatches', () => {
@@ -162,7 +162,7 @@ test('detects typed-keystroke and qualification mismatches', () => {
     typedKeystrokes: 2400
   });
   assert.equal(audit.consistency, 'mismatch');
-  assert.equal(audit.mismatches.qualification.stored, 'Not Qualified');
+  assert.equal(audit.mismatches['record.qualification'].stored, 'Not Qualified');
   assert.equal(audit.mismatches.typed_keystrokes.stored, 2399);
 });
 
@@ -179,6 +179,6 @@ test('detects qualification drift in session telemetry even when result row matc
     typedKeystrokes: 2400
   });
   assert.equal(audit.consistency, 'mismatch');
-  assert.equal(audit.mismatches.qualification.stored, 'Not Qualified');
-  assert.equal(audit.mismatches.qualification.reconstructed, 'Qualified');
+  assert.equal(audit.mismatches['telemetry.qualification'].stored, 'Not Qualified');
+  assert.equal(audit.mismatches['telemetry.qualification'].reconstructed, 'Qualified');
 });

@@ -11,7 +11,7 @@ export function validateExamPassageRules(exam, content, format, formatterConfig)
   const awotpo = validateDelhiPoliceAwotpoPassage(exam, content); if (awotpo) return awotpo;
   const aiims = getAiimsCreProfile(exam);
   if (aiims) {
-    if (!aiims.passageFormats.includes(format)) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
+    if (!aiims.passageFormats.includes(String(format ?? '').toLowerCase())) return 'AIIMS CRE passages must use paragraph or tabbed formatting.';
     const keys = countKeystrokes(content);
     if (keys < aiims.minimumKeystrokes) return 'AIIMS CRE requires at least ' + aiims.minimumKeystrokes.toLocaleString('en-IN') + ' examination-text keystrokes; this passage has ' + keys.toLocaleString('en-IN') + '.';
   }
