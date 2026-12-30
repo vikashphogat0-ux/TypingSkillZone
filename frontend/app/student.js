@@ -53,7 +53,7 @@ function renderActivity(results, unavailable = false) {
 }
 
 function renderDashboardError(error) {
-  if (error.status === 401 || error.status === 403) {
+  if (error?.status === 401 || error?.status === 403) {
     signInRedirect();
     return;
   }
@@ -91,7 +91,7 @@ export async function renderDashboard() {
   const user = userResult.value;
   const profile = profileResult.value;
   const summary = summaryResult.value;
-  const recent = resultsResult.status === "fulfilled" ? resultsResult.value.results : [];
+  const recent = resultsResult.status === "fulfilled" ? resultsResult.value?.results : [];
   const name = user.user?.name || "Student";
   const stats = summary.summary || {};
   const latest = new Map((summary.latestProfileResults || []).map(item => [Number(item.profileId), item]));
@@ -147,15 +147,19 @@ export async function renderPassages() {
   }
 
   const params = new URLSearchParams(location.search);
+  const rawProfileId = params.get("profileId");
   const profileId = positiveId(params.get("profileId"));
 
   if (!profileId) {
+    const invalidNotice = rawProfileId
+      ? '<div class="notice" data-kind="warning">The requested profile ID is invalid. Please select one of your active exam profiles below.</div>'
+      : "";
     try {
       const data = await api("/api/student/profiles");
-      document.getElementById("app").innerHTML = studentShell("Passage library", renderProfilePicker(Array.isArray(data.profiles) ? data.profiles : []));
+      document.getElementById("app").innerHTML = studentShell("Passage library", invalidNotice + renderProfilePicker(Array.isArray(data.profiles) ? data.profiles : []));
       bindStudentLogout();
     } catch (error) {
-      if (error.status === 401 || error.status === 403) {
+      if (error?.status === 401 || error?.status === 403) {
         signInRedirect();
         return;
       }
@@ -181,7 +185,7 @@ export async function renderPassages() {
     document.getElementById("app").innerHTML = studentShell("Passage library", content);
     bindStudentLogout();
   } catch (error) {
-    if (error.status === 401 || error.status === 403) {
+    if (error?.status === 401 || error?.status === 403) {
       signInRedirect();
       return;
     }

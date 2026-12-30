@@ -2,8 +2,8 @@ const STUDENT_TOKEN_KEY="tsz_auth_token";
 const ADMIN_TOKEN_KEY="tsz_admin_auth_token";
 export function readStudentToken(){try{return localStorage.getItem(STUDENT_TOKEN_KEY)||"";}catch{return"";}}
 export function readAdminToken(){try{return localStorage.getItem(ADMIN_TOKEN_KEY)||"";}catch{return"";}}
-export function writeStudentSession(data){try{localStorage.setItem(STUDENT_TOKEN_KEY,data.token);localStorage.setItem("tsz_authenticated","true");localStorage.setItem("tsz_user_name",data.user?.name||"");localStorage.setItem("tsz_user_email",data.user?.email||"");}catch{}}
-export function writeAdminSession(data){try{localStorage.setItem(ADMIN_TOKEN_KEY,data.token);localStorage.setItem("tsz_admin_authenticated","true");localStorage.setItem("tsz_admin_user_name",data.user?.name||"");localStorage.setItem("tsz_admin_user_email",data.user?.email||"");}catch{}}
+export function writeStudentSession(data){if(!data||typeof data.token!=="string"||!data.token.trim())return;try{localStorage.setItem(STUDENT_TOKEN_KEY,data.token);localStorage.setItem("tsz_authenticated","true");localStorage.setItem("tsz_user_name",data.user?.name||"");localStorage.setItem("tsz_user_email",data.user?.email||"");}catch{}}
+export function writeAdminSession(data){if(!data||typeof data.token!=="string"||!data.token.trim())return;try{localStorage.setItem(ADMIN_TOKEN_KEY,data.token);localStorage.setItem("tsz_admin_authenticated","true");localStorage.setItem("tsz_admin_user_name",data.user?.name||"");localStorage.setItem("tsz_admin_user_email",data.user?.email||"");}catch{}}
 export function clearStudentSession(){for(const key of ["tsz_auth_token","tsz_authenticated","tsz_user_name","tsz_user_email"]){try{localStorage.removeItem(key);}catch{}}}
 export function clearAdminSession(){for(const key of ["tsz_admin_auth_token","tsz_admin_authenticated","tsz_admin_user_name","tsz_admin_user_email"]){try{localStorage.removeItem(key);}catch{}}}
 export async function api(path,{token,admin=false,...options}={}){

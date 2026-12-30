@@ -41,7 +41,7 @@ export async function renderResults() {
 
   try {
     const data = await api("/api/results?limit=100");
-    const rows = (Array.isArray(data.results) ? data.results : []).filter(result => positiveId(result.id));
+    const rows = (Array.isArray(data?.results) ? data.results : []).filter(result => positiveId(result.id));
     const list = rows.length ? rows.map(result =>
       '<a class="history-row" href="' + ROOT + '/results/' + positiveId(result.id) + '">' +
         '<span><strong>' + esc(result.exam_name || result.examination_code || "Typing examination") + '</strong><small>Passage ' + esc(result.passage_number ?? "—") + ' · ' + esc(result.created_at || "") + '</small></span>' +
@@ -120,15 +120,15 @@ export async function renderAnalytics() {
   }
 
   const summary = summaryResult.value.summary || {};
-  const rows = historyResult.status === "fulfilled" && Array.isArray(historyResult.value.results)
+  const rows = historyResult.status === "fulfilled" && Array.isArray(historyResult.value?.results)
     ? historyResult.value.results.filter(result => positiveId(result.id))
     : [];
   const average = summary.averageNetWpm == null ? null : Number(summary.averageNetWpm);
   const best = summary.bestNetWpm == null ? null : Number(summary.bestNetWpm);
-  const practiceSeconds = Number(summary.practiceSeconds);
+  const practiceSeconds = summary.practiceSeconds == null || summary.practiceSeconds === "" ? null : Number(summary.practiceSeconds);
   const distribution = [
     ["Completed attempts", summary.totalTests ?? 0],
-    ["Practice time", Number.isFinite(practiceSeconds) ? Math.round(practiceSeconds / 60) + " min" : "—"],
+    ["Practice time", practiceSeconds !== null && Number.isFinite(practiceSeconds) ? Math.round(practiceSeconds / 60) + " min" : "—"],
     ["Average net speed", Number.isFinite(average) ? average.toFixed(1) + " WPM" : "—"],
     ["Best net speed", Number.isFinite(best) ? best.toFixed(1) + " WPM" : "—"]
   ];
