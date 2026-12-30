@@ -145,7 +145,7 @@ export const authMiddleware = createMiddleware(async (c, next) => {
     role: String(user.role || 'USER').toUpperCase()
   });
   c.set('authSessionId', payload.jti);
-  await db.prepare("UPDATE user_sessions SET last_seen_at = datetime('now') WHERE token_id = ?")
+  await db.prepare("UPDATE user_sessions SET last_seen_at = datetime('now') WHERE token_id = ? AND (last_seen_at IS NULL OR last_seen_at <= datetime('now', '-5 minutes'))")
     .bind(payload.jti).run();
   await next();
 });
