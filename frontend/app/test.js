@@ -5,7 +5,7 @@ import {resolvePracticeDisplayMode} from "../../src/practice-profile-policy.js";
 import {analyzeTyping} from "../../src/typing-evaluator.js";
 import {isCompleteRetypePass} from "../../src/retype-policy.js";
 import {getNativeExamProfile} from "../../src/native-exam-profiles.js";
-import {getDelhiPoliceHcmProfile} from "../../src/delhi-police-hcm-config.js";
+import {getDelhiPoliceHcmProfile} from "../../src/delhi-police-hcm-config.js"; import {getDelhiPoliceAwotpoProfile} from "../../src/delhi-police-awotpo-config.js";
 import {getAiimsCreProfile} from "../../src/aiims-cre-config.js";
 import {getAhcTypingProfile} from "../../src/ahc-typing-config.js";
 import {getUpPoliceTypingProfile} from "../../src/up-police-typing-config.js";
@@ -138,16 +138,16 @@ export async function renderTest(profileId,passageId){
  const duration=Number(policy.durationSeconds);
  if(!Number.isFinite(duration)||duration<=0){root.innerHTML='<main class="container section"><div class="notice" data-kind="error">This profile does not have a verified timed duration. The attempt cannot be started.</div></main>';return;}
  const config=parseObject(passage.profile_configuration);
- const native=getNativeExamProfile(passage)||null,hcm=getDelhiPoliceHcmProfile(passage),aiims=getAiimsCreProfile(passage),ahc=getAhcTypingProfile(passage),up=getUpPoliceTypingProfile(passage);
+ const native=getNativeExamProfile(passage)||null,hcm=getDelhiPoliceHcmProfile(passage),awotpo=getDelhiPoliceAwotpoProfile(passage),aiims=getAiimsCreProfile(passage),ahc=getAhcTypingProfile(passage),up=getUpPoliceTypingProfile(passage);
  const displayMode=resolvePracticeDisplayMode({...passage,code:passage.exam_code});
- const retypeAllowed=native?.retypeAllowed===true||hcm?.retypeAllowed===true||up?.retypeAllowed===true;
- const backspaceAllowed=native?native.backspaceRule!=="disabled":hcm?true:(aiims||ahc)?(ahc?.backspaceAllowed??aiims?.backspaceAllowed)!==false:up?up.backspaceAllowed===true:Number(passage.backspace_allowed)!==0;
- const deleteAllowed=native?native.deleteAllowed:(hcm?hcm.deleteAllowed:(aiims||ahc)?false:up?up.deleteAllowed===true:Number(passage.delete_allowed)===1);
- const arrowsAllowed=native?native.arrowKeysAllowed===true:(hcm?hcm.arrowKeysAllowed:(aiims||ahc)?false:up?up.arrowKeysAllowed===true:Number(passage.arrow_keys_allowed)===1);
- const pasteDisabled=native?native.pasteDisabled!==false:(aiims||ahc)?true:up?up.pasteDisabled!==false:Number(passage.paste_disabled)!==0;
+ const retypeAllowed=native?.retypeAllowed===true||hcm?.retypeAllowed===true||awotpo?.retypeAllowed===true||up?.retypeAllowed===true;
+ const backspaceAllowed=native?native.backspaceRule!=="disabled":hcm?true:awotpo?awotpo.backspaceAllowed!==false:(aiims||ahc)?(ahc?.backspaceAllowed??aiims?.backspaceAllowed)!==false:up?up.backspaceAllowed===true:Number(passage.backspace_allowed)!==0;
+ const deleteAllowed=native?native.deleteAllowed:(hcm?hcm.deleteAllowed:awotpo?awotpo.deleteAllowed:(aiims||ahc)?false:up?up.deleteAllowed===true:Number(passage.delete_allowed)===1);
+ const arrowsAllowed=native?native.arrowKeysAllowed===true:(hcm?hcm.arrowKeysAllowed:awotpo?awotpo.arrowKeysAllowed:(aiims||ahc)?false:up?up.arrowKeysAllowed===true:Number(passage.arrow_keys_allowed)===1);
+ const pasteDisabled=native?native.pasteDisabled!==false:awotpo?awotpo.pasteDisabled!==false:(aiims||ahc)?true:up?up.pasteDisabled!==false:Number(passage.paste_disabled)!==0;
  const enterAllowed=ahc?.enterAllowed!==false,tabAllowed=ahc?.tabAllowed!==false,escapeAllowed=ahc?.escapeAllowed!==false,ctrlAllowed=up?up.ctrlAllowed===true:ahc?.ctrlAllowed!==false;
  const blockDoubleSpaces=native?.blockDoubleSpaces===true;
- const autoScroll=native?.autoScrollEnabled===true||aiims?.autoScrollEnabled===true||ahc?.autoScrollEnabled===true||hcm?.autoScrollEnabled===true||up?.autoScrollEnabled===true||config.autoScrollEnabled===true;
+ const autoScroll=native?.autoScrollEnabled===true||aiims?.autoScrollEnabled===true||ahc?.autoScrollEnabled===true||hcm?.autoScrollEnabled===true||awotpo?.autoScrollEnabled===true||up?.autoScrollEnabled===true||config.autoScrollEnabled===true;
  const isPaper=displayMode==="paper-to-screen";
  root.innerHTML=shell();
  const $=id=>document.getElementById(id);
@@ -227,8 +227,8 @@ export async function renderTest(profileId,passageId){
  start.addEventListener("click",()=>{if(state.sessionId){startServerTimer().then(()=>{start.hidden=true;input.disabled=false;input.focus();}).catch(()=>{});return;}begin();});submit.addEventListener("click",finish);
  retype.addEventListener("click",()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0)return;const check=analyzeTyping(passage.content,input.value);if(!isCompleteRetypePass(check))return;if(state.completedPasses.length>=10)return;state.completedPasses.push(input.value.trimEnd());state.metrics.retypePasses=state.completedPasses.length;input.value="";retype.hidden=true;$("reference-text").innerHTML=renderReference(passage.content,0,displayMode==="highlighted");input.focus();notify("Passage restarted. The original examination timer continues.","success");});
  input.addEventListener("keydown",event=>{
-  if(event.key==="Backspace"){state.metrics.backspacePresses++;if(!backspaceAllowed)event.preventDefault();}
-  if(event.key==="Delete"){state.metrics.deletePresses++;if(!deleteAllowed)event.preventDefault();}
+  if(event.key==="Backspace"){if(!backspaceAllowed)event.preventDefault();else state.metrics.backspacePresses++;}
+  if(event.key==="Delete"){if(!deleteAllowed)event.preventDefault();else state.metrics.deletePresses++;}
   if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key)&&!arrowsAllowed)event.preventDefault();
   if((event.ctrlKey||event.metaKey)&&!ctrlAllowed){event.preventDefault();return;}
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="v"&&pasteDisabled)event.preventDefault();

@@ -57,8 +57,7 @@ export function countCharacterErrors(expectedText, typedText) {
   if (!typed.length) return expected.length;
   if (typed.length > expected.length) [expected, typed] = [typed, expected];
 
-  let previous = new Uint32Array(typed.length + 1);
-  let current = new Uint32Array(typed.length + 1);
+  let previous = new Uint32Array(typed.length + 1); let current = new Uint32Array(typed.length + 1);
   for (let column = 0; column <= typed.length; column++) previous[column] = column;
 
   for (let row = 1; row <= expected.length; row++) {
@@ -159,15 +158,15 @@ function countMatchingCodePoints(expectedText, typedText) {
   const expected = strokeCodePoints(expectedText);
   const typed = strokeCodePoints(typedText);
   if (!expected.length || !typed.length) return 0;
-  let previous = new Uint32Array(typed.length + 1);
+  let previous = new Uint32Array(typed.length + 1); let current = new Uint32Array(typed.length + 1);
   for (const expectedPoint of expected) {
-    const current = new Uint32Array(typed.length + 1);
+    current[0] = 0;
     for (let column = 1; column <= typed.length; column += 1) {
       current[column] = expectedPoint === typed[column - 1]
         ? previous[column - 1] + 1
         : Math.max(previous[column], current[column - 1]);
     }
-    previous = current;
+    const swap = previous; previous = current; current = swap;
   }
   return previous[typed.length];
 }
