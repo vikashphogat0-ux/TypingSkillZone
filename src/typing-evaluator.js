@@ -58,7 +58,6 @@ export function countCharacterErrors(expectedText, typedText) {
   if (typed.length > expected.length) [expected, typed] = [typed, expected];
 
   let previous = new Uint32Array(typed.length + 1); let current = new Uint32Array(typed.length + 1);
-  let current = new Uint32Array(typed.length + 1);
   for (let column = 0; column <= typed.length; column++) previous[column] = column;
 
   for (let row = 1; row <= expected.length; row++) {
