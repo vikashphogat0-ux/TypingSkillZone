@@ -20,6 +20,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .brand-symbol{display:grid;place-items:center;width:39px;height:39px;border-radius:11px;background:var(--blue-600);color:#fff;font:700 15px/1 var(--font-display);letter-spacing:-.05em}
 .brand-name{font:700 21px/1 var(--font-display);letter-spacing:-.025em}
 .brand-name span{color:#AFC8FF}
+.feature-card .brand-name span,.test-room-header .brand-name span,.result-top .brand-name span{color:var(--blue-700,#1d4ed8)}
 .main-nav{display:flex;align-items:center;gap:25px;margin-left:auto}
 .main-nav a{font-size:13px;font-weight:600;color:rgba(255,255,255,.76);transition:color var(--duration) var(--ease)}
 .main-nav a:hover,.main-nav a[aria-current=page]{color:#fff}
