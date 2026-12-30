@@ -133,7 +133,7 @@ function bindAccountForm(){
    status.textContent="Account details saved.";
    status.dataset.kind="success";
   }catch(error){
-   if(error?.status===401||error?.status===403){loginRedirect();return;}
+   if(error.status===401||error.status===403){loginRedirect();return;}
    status.textContent=error.message;
    status.dataset.kind="error";
   }finally{
@@ -162,7 +162,7 @@ function bindSessionRevocation(){
     const list=document.querySelector(".session-list");
     if(list&&!list.querySelector("[data-session-row]"))list.innerHTML='<div class="notice">No other active sessions are currently available.</div>';
    }catch(error){
-    if(error?.status===401||error?.status===403){loginRedirect();return;}
+    if(error.status===401||error.status===403){loginRedirect();return;}
     button.disabled=false;
     if(feedback){
      feedback.hidden=false;
@@ -193,7 +193,7 @@ export async function renderProfile(){
   bindAccountForm();
   bindSessionRevocation();
  }catch(error){
-  if(error?.status===401||error?.status===403){loginRedirect();return;}
+  if(error.status===401||error.status===403){loginRedirect();return;}
   app.innerHTML=studentShell("Account",'<div class="notice" data-kind="error">'+esc(error.message)+'</div>');
   bindStudentLogout();
  }
