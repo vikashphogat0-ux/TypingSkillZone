@@ -44,7 +44,7 @@ export function renderCategories(profiles,{base="",query="",language="all",famil
 }
 export function renderFamilyFilters(profiles,active="all"){
  const list=Array.isArray(profiles)?profiles:[];
- const counts=new Map(GROUPS.map(g=>[g.id,list.filter(p=>p.status==="active"&&familyForCode(p.code)===g.id).length]));
+ const counts=new Map(GROUPS.map(g=>[g.id,list.filter(p=>familyForCode(p.code)===g.id).length]));
  return '<button class="filter-chip" data-family-filter="all" aria-pressed="'+(active==="all")+'">All categories</button>'+
  GROUPS.filter(g=>counts.get(g.id)>0).map(g=>'<button class="filter-chip" data-family-filter="'+g.id+'" aria-pressed="'+(active===g.id)+'">'+esc(g.name)+'</button>').join("");
 }
