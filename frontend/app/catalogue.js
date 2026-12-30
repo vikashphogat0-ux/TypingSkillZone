@@ -10,9 +10,9 @@ const GROUPS=[
 ];
 export const familyForCode=code=>GROUPS.find(g=>String(code||"").toUpperCase().startsWith(g.id+"_"))?.id||null;
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const forceLogo=code=>{const c=String(code).toUpperCase();return c.includes("_BSF_")?"bsf.webp":c.includes("_CRPF_")?"crpf.webp":c.includes("_CISF_")?"cisf.webp":c.includes("_ITBP_")?"itbp.webp":c.includes("_SSB_")?"ssb.webp":"assam-rifles.webp";};
+const forceLogo=code=>{const c=String(code||"").toUpperCase();return c.includes("_BSF_")?"bsf.webp":c.includes("_CRPF_")?"crpf.webp":c.includes("_CISF_")?"cisf.webp":c.includes("_ITBP_")?"itbp.webp":c.includes("_SSB_")?"ssb.webp":"assam-rifles.webp";};
 function logoMarkup(group,profile=false,code=""){
- if(group.multi&&(!profile||String(code).toUpperCase().includes("JOINT")))return '<span class="category-logo multi" aria-label="CAPF force emblems">'+group.multi.map(f=>'<img src="'+ASSET+f+'" alt="'+esc((group.name||group.id||'Exam')+' logo')+'" loading="lazy" decoding="async">').join("")+'</span>';
+ if(group.multi&&(!profile||String(code||"").toUpperCase().includes("JOINT")))return '<span class="category-logo multi" aria-label="CAPF force emblems">'+group.multi.map(f=>'<img src="'+ASSET+f+'" alt="'+esc(f.replace(/\.webp$/i,"").replace(/-/g," ").toUpperCase()+" emblem")+'" loading="lazy" decoding="async">').join("")+'</span>';
  const file=group.id==="CAPF"&&profile?forceLogo(code):group.logo;
  const cls=profile?"profile-logo":"category-logo";
  return '<span class="'+cls+'"><img src="'+ASSET+file+'" alt="'+esc((group.name||group.id||'Exam')+' logo')+'" loading="lazy" decoding="async"></span>';
@@ -22,16 +22,17 @@ function profileCard(profile,group,base){
  const facts=[];
  if(Number(profile.duration_minutes)>0)facts.push(Number(profile.duration_minutes)+" min");
  if(Number(profile.passing_wpm)>0)facts.push(Number(profile.passing_wpm)+" WPM");
- return '<a class="profile-card" href="'+base+'/exams/'+encodeURIComponent(profile.code)+'" aria-label="View '+esc(name)+'">'+
+ return '<a class="profile-card" href="'+esc(base)+'/exams/'+encodeURIComponent(profile.code)+'" aria-label="View '+esc(name)+'">'+
  logoMarkup(group,true,profile.code)+'<span class="profile-copy"><strong>'+esc(name)+'</strong><small>'+esc(profile.language||"Language not specified")+(facts.length?" · "+facts.join(" · "):"")+'</small></span><span class="profile-arrow" aria-hidden="true">→</span></a>';
 }
-export function renderCategories(profiles,{base="",query="",language="all",family="all",compact=false}={}){
- const term=query.trim().toLocaleLowerCase();
- const approved=profiles.filter(p=>p.status==="active"&&familyForCode(p.code));
+export function renderCategories(profiles,{base="",query="",language="all",family="all"}={}){
+ const term=String(query||"").trim().toLocaleLowerCase();
+ const lang=String(language||"all").toLowerCase();
+ const approved=(Array.isArray(profiles)?profiles:[]).filter(p=>p.status==="active"&&familyForCode(p.code));
  const groups=GROUPS.map(group=>{
   const items=approved.filter(p=>familyForCode(p.code)===group.id).filter(p=>{
    const hay=[p.name,p.code,p.language,group.name,group.issuer].join(" ").toLocaleLowerCase();
-   return (!term||hay.includes(term))&&(language==="all"||String(p.language||"").toLowerCase()===language)&&(family==="all"||family===group.id);
+   return (!term||hay.includes(term))&&(lang==="all"||String(p.language||"").toLowerCase()===lang)&&(family==="all"||family===group.id);
   }).sort((a,b)=>String(a.name||a.code).localeCompare(String(b.name||b.code)));
   return {...group,items};
  }).filter(group=>group.items.length);
@@ -42,7 +43,8 @@ export function renderCategories(profiles,{base="",query="",language="all",famil
  '<div class="profile-grid">'+group.items.map(p=>profileCard(p,group,base)).join("")+'</div></details>').join("");
 }
 export function renderFamilyFilters(profiles,active="all"){
- const counts=new Map(GROUPS.map(g=>[g.id,profiles.filter(p=>familyForCode(p.code)===g.id).length]));
+ const list=Array.isArray(profiles)?profiles:[];
+ const counts=new Map(GROUPS.map(g=>[g.id,list.filter(p=>p.status==="active"&&familyForCode(p.code)===g.id).length]));
  return '<button class="filter-chip" data-family-filter="all" aria-pressed="'+(active==="all")+'">All categories</button>'+
  GROUPS.filter(g=>counts.get(g.id)>0).map(g=>'<button class="filter-chip" data-family-filter="'+g.id+'" aria-pressed="'+(active===g.id)+'">'+esc(g.name)+'</button>').join("");
 }
