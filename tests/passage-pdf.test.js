@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFormatterConfig, resolvePdfFormatterConfig, wrapLine, layoutPassageLines, assembleSinglePagePdf, canvasFontFamily } from '../src/components/passage-pdf.js';
+import { parseFormatterConfig, resolvePdfFormatterConfig, wrapLine, layoutPassageLines, assembleSinglePagePdf, canvasFontFamily, resolvePdfBodyFontSize } from '../src/components/passage-pdf.js';
 
 test('PDF formatter accepts only plain object configurations', () => {
   assert.deepEqual(parseFormatterConfig(null), {});
@@ -74,4 +74,12 @@ test('long passage titles are never silently truncated in the A4 header', async 
   assert.match(pdf, /for \(const line of titleLines\)/);
   assert.match(pdf, /passage title is too long to fit the A4 header/);
   assert.doesNotMatch(pdf, /titleLines\.slice\(0,\s*2\)/);
+});
+
+
+test('A4 body font converts configured 11–12 point sizes at 300 DPI', () => {
+  assert.equal(resolvePdfBodyFontSize({ fontSize: 11 }), 46);
+  assert.equal(resolvePdfBodyFontSize({ fontSize: 12 }), 50);
+  assert.equal(resolvePdfBodyFontSize({ fontSize: 0 }), 50);
+  assert.equal(resolvePdfBodyFontSize({ fontSize: 16 }), 64);
 });
