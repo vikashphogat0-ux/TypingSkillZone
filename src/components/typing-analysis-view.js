@@ -111,7 +111,7 @@ function reportSummaryTable(analysis, inputMetrics) {
   const words = analysis?.wordStats || {};
   const keystrokes = inputMetrics.typedKeystrokes ?? inputMetrics.typedLength ?? '';
   const grossWpm = inputMetrics.grossWPM ?? inputMetrics.tentativeWPM ?? inputMetrics.gross_wpm;
-  const errorCheckingPerformed = inputMetrics.errorCheckingPerformed !== false;
+  const errorCheckingPerformed = isErrorCheckingPerformed(inputMetrics);
   const netWpm = errorCheckingPerformed ? (inputMetrics.netWPM ?? inputMetrics.actualWPM ?? inputMetrics.net_wpm) : null;
   const accuracy = errorCheckingPerformed ? inputMetrics.accuracy : null;
   const marksObtained = inputMetrics.marksObtained ?? inputMetrics.marks_obtained;
@@ -303,6 +303,12 @@ function reportTextPane(title, sourceText, rows, side, unattemptedWords) {
   if (!source) content.append(makeElement('p', 'analysis-report-empty', 'No text was recorded.'));
   section.append(content);
   return section;
+}
+
+export function isErrorCheckingPerformed(inputMetrics = {}) {
+  const value = inputMetrics.errorCheckingPerformed ?? inputMetrics.error_checking_performed;
+  if (value === undefined || value === null) return true;
+  return !(value === false || value === 0 || value === '0' || String(value).toLowerCase() === 'false');
 }
 
 export function normalizeDiagnosticRows(rows, scoringStrategy) {
