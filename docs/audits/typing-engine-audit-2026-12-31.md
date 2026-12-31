@@ -38,7 +38,7 @@ Audit the timed typing workflow from examination/profile resolution through pass
 7. **A4 formatter robustness:** JSON `null`, arrays, malformed strings and empty formatter data now normalize safely to a plain object.
 8. **A4 long-token and Unicode wrapping:** long unbroken tokens are wrapped by grapheme cluster instead of being horizontally compressed; grapheme-aware segmentation is used where supported.
 9. **A4 memory usage:** canvas export now uses `toBlob()` and releases the large backing store instead of allocating a large base64 data URL.
-10. **A4 legibility and profile fonts:** the renderer enforces a readable minimum font size and applies profile-required default fonts when no passage-level override exists. Both test-room and passage-library downloads pass resolved formatter settings.
+10. **A4 legibility and profile fonts:** the renderer enforces a readable minimum font size and applies profile-required default fonts when no passage-level override exists. Both test-room and passage-library downloads pass resolved formatter settings. CRPF Hindi now exposes a matching Kruti Dev 010 font option for its permitted keyboard path.
 11. **Result error identification:** profile-normalized full spelling/transposition mistakes now receive full-mistake labels; typed response tokens and omission placeholders display the exact error category and spacing detail.
 12. **Canonical retype hot path:** the rebuilt `frontend/app/test.js` route previously ran full-passage alignment on every input event for retype-enabled profiles. It now waits until the final reference word is reached, then caches the analysed text to avoid duplicate work.
 13. **Canonical reference DOM work:** highlighted mode previously queried and cleared every active reference node on each keystroke. It now caches reference word nodes and changes only the previous/current active nodes.
@@ -57,7 +57,7 @@ Audit the timed typing workflow from examination/profile resolution through pass
 - Formatter null/malformed/array handling.
 - Unicode grapheme and long unbroken-token wrapping.
 - Representative 525-word A4 body layout and a one-page PDF page tree with A4 MediaBox.
-- Profile default font versus explicit passage font precedence.
+- Profile default font versus explicit passage font precedence, including CRPF Kruti Dev 010.
 - Independent display/input mode resolution and legacy test-room wiring.
 - Server start timestamp use, early-submit guard and paste/drop restrictions.
 - Per-keystroke passage DOM sweep and retype-analysis performance guards.
