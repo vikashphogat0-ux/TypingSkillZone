@@ -317,7 +317,7 @@ init().catch(error => {
   if (notice) {
     notice.hidden = false;
     notice.dataset.kind = 'error';
-    notice.textContent = error.message;
+    notice.textContent = error?.message || 'Unable to load analytics.';
   }
 });
 
