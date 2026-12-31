@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFormatterConfig, wrapLine, layoutPassageLines, assembleSinglePagePdf } from '../src/components/passage-pdf.js';
+import { parseFormatterConfig, resolvePdfFormatterConfig, wrapLine, layoutPassageLines, assembleSinglePagePdf } from '../src/components/passage-pdf.js';
 
 test('PDF formatter accepts only plain object configurations', () => {
   assert.deepEqual(parseFormatterConfig(null), {});
@@ -42,4 +42,11 @@ test('generated A4 PDF has exactly one page and a valid page tree', () => {
   assert.match(source, /\/Count 1/);
   assert.match(source, /\/MediaBox \[0 0 595\.28 841\.89\]/);
   assert.match(source, /startxref\n\d+\n%%EOF$/);
+});
+
+
+test('PDF applies profile-required fonts unless a passage has an explicit font override', () => {
+  assert.equal(resolvePdfFormatterConfig({ formatter_config: '{}' }, { defaultFontFamily: 'times-new-roman' }).fontFamily, 'times-new-roman');
+  assert.equal(resolvePdfFormatterConfig({ formatter_config: null }, { defaultFontFamily: 'mangal' }).fontFamily, 'mangal');
+  assert.equal(resolvePdfFormatterConfig({ formatter_config: { fontFamily: 'arial' } }, { defaultFontFamily: 'mangal' }).fontFamily, 'arial');
 });
