@@ -13,6 +13,14 @@ const esc=escapeHtml,currentPath=typeof location!=="undefined"?location.pathname
 const formatTime=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");};
 const parseObject=value=>{if(value&&typeof value==="object")return value;try{return JSON.parse(value||"{}");}catch{return{};}};
 const flag=(value,fallback=false)=>value===null||value===undefined?fallback:(value===true||value===1||value==="1");
+export function hasReachedRetypeBoundary(inputText,referenceWordCount,expectedLastWord){
+ const text=String(inputText??"");
+ const words=text.match(/\S+/gu)||[];
+ return words.length>=Number(referenceWordCount)&&(/\s$/u.test(text)||words.at(-1)===String(expectedLastWord??""));
+}
+export function isBlockedPasteInputType(inputType){
+ return ["insertFromPaste","insertFromDrop","insertFromYank"].includes(String(inputType||""));
+}
 const tokens=text=>String(text||"").match(/\S+|\s+/gu)||[];
 function renderReference(text,currentWord,highlight){
  let index=0;return tokens(text).map(token=>{if(/^\s+$/u.test(token))return esc(token);const cls=highlight&&index===currentWord?' class="reference-word is-current"':' class="reference-word"';index++;return '<span'+cls+'>'+esc(token)+'</span>';}).join("");
@@ -167,7 +175,7 @@ export async function renderTest(profileId,passageId){
  const state={sessionId:null,status:"ready",startAt:null,serverClockOffset:0,timer:null,startPromise:null,sessionCompleted:false,completedTranscript:"",resultId:null,elapsed:0,completedPasses:[],lastRetypeCheckText:null,metrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
  const notify=(text,kind="info")=>{message.hidden=!text;message.dataset.kind=kind;message.textContent=text||"";};
  const remaining=()=>state.startAt===null?duration:Math.max(0,duration-Math.floor(((Date.now()+state.serverClockOffset)-state.startAt)/1000));
- const updateRetype=()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0||state.completedPasses.length>=10){retype.hidden=true;return;}const text=input.value;if(!text.trim()){retype.hidden=true;state.lastRetypeCheckText=null;return;}const typedWords=text.match(/\S+/gu)||[];const lastWordComplete=/\s$/u.test(text)||typedWords.at(-1)===expectedLastWord;if(typedWords.length<referenceWordCount||!lastWordComplete){retype.hidden=true;return;}if(state.lastRetypeCheckText===text)return;state.lastRetypeCheckText=text;const check=analyzeTyping(passage.content,text);retype.hidden=!isCompleteRetypePass(check);};
+ const updateRetype=()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0||state.completedPasses.length>=10){retype.hidden=true;return;}const text=input.value;if(!text.trim()){retype.hidden=true;state.lastRetypeCheckText=null;return;}if(!hasReachedRetypeBoundary(text,referenceWordCount,expectedLastWord)){retype.hidden=true;return;}if(state.lastRetypeCheckText===text)return;state.lastRetypeCheckText=text;const check=analyzeTyping(passage.content,text);retype.hidden=!isCompleteRetypePass(check);};
  const updateTimer=()=>{const seconds=remaining();clock.textContent=formatTime(seconds);clock.dataset.urgent=String(seconds<=60);submit.disabled=state.status!=="running"||(!policy.allowEarlySubmission&&seconds>0);if(seconds<=0)retype.hidden=true;if(seconds<=0&&state.status==="running")finish();};
  async function startServerTimer(){if(state.startPromise)return state.startPromise;state.startPromise=api("/api/practice/sessions/"+state.sessionId+"/start",{method:"POST"});try{const started=await state.startPromise;const serverTime=started.session?.typing_started_at||started.session?.started_at||"";const normalized=String(serverTime).replace(" ","T");const parsed=normalized?Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(normalized)?normalized:normalized+"Z"):NaN;state.serverClockOffset=Number.isFinite(parsed)?parsed-Date.now():0;state.startAt=Number.isFinite(parsed)?parsed:Date.now();if(state.timer){clearInterval(state.timer);state.timer=null;}state.timer=setInterval(updateTimer,250);updateTimer();}catch(error){state.startPromise=null;state.status="idle";input.disabled=true;start.hidden=false;start.disabled=false;start.textContent="Retry timer start";notify(error?.message||"Something went wrong. Please try again.","error");throw error;}}
  async function begin(){if(state.status!=="ready")return;start.disabled=true;try{const data=await api("/api/practice/sessions",{method:"POST",body:JSON.stringify({passageId:Number(passage.id),passageNumber:Number(passage.passage_number),examProfileId:Number(passage.profile_id),attemptMode:"exam"})});state.sessionId=Number(data.session?.id);if(!state.sessionId)throw new Error("The server did not create a valid practice session.");state.status="running";if(!isPaper)await startServerTimer();input.disabled=false;input.placeholder="Begin typing the reference passage…";start.hidden=true;input.focus();notify(isPaper?"Session prepared. Print the A4 reference before typing; the countdown starts with your first character.":"Timed test started. Your configured countdown is running.","success");}catch(error){start.hidden=false;start.disabled=false;start.textContent=state.sessionId?"Retry timer start":"Retry session setup";notify(error?.message||"Something went wrong. Please try again.","error");}}
@@ -241,7 +249,7 @@ export async function renderTest(profileId,passageId){
   if(event.key===" "&&blockDoubleSpaces){const pos=input.selectionStart;if(input.value[pos-1]===" "||input.value[pos]===" ")event.preventDefault();}
  });
  input.addEventListener("paste",event=>{if(pasteDisabled)event.preventDefault();});
- input.addEventListener("beforeinput",event=>{if(pasteDisabled&&["insertFromPaste","insertFromDrop","insertFromYank"].includes(event.inputType)){event.preventDefault();notify("Pasting and dropping text are disabled for this examination.","warning");}});
+ input.addEventListener("beforeinput",event=>{if(pasteDisabled&&isBlockedPasteInputType(event.inputType)){event.preventDefault();notify("Pasting and dropping text are disabled for this examination.","warning");}});
  input.addEventListener("drop",event=>{if(pasteDisabled){event.preventDefault();notify("Dropping text is disabled for this examination.","warning");}});
  input.addEventListener("input",async()=>{
   if(state.status!=="running")return;state.metrics.textInputEvents++;
