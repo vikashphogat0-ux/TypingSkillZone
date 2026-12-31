@@ -65,15 +65,27 @@ export function getAhcTypingProfile(examOrCode) {
   const direct = exam?.ahc_typing_config;
   const override = direct && typeof direct === 'object' ? direct : readObject(stored.ahc_typing_config);
   const profile = { ...base, ...override, group: base.group, posts: base.posts, language: base.language };
-  profile.durationSeconds = Number(profile.durationSeconds);
-  profile.targetWords = Number(profile.targetWords);
-  profile.minimumNetWpm = Number(profile.minimumNetWpm);
-  profile.maximumMarks = Number(profile.maximumMarks);
-  profile.minimumMarks = Number(profile.minimumMarks);
+  const positiveNumber = (value, fallback, { integer = false, min = 0, max = Number.MAX_SAFE_INTEGER } = {}) => {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed) || parsed < min || parsed > max || (integer && !Number.isInteger(parsed))) return fallback;
+    return parsed;
+  };
+  profile.durationSeconds = positiveNumber(profile.durationSeconds, base.durationSeconds, { integer: true, min: 60, max: 7200 });
+  profile.targetWords = positiveNumber(profile.targetWords, base.targetWords, { integer: true, min: 1, max: 10000 });
+  profile.minimumNetWpm = positiveNumber(profile.minimumNetWpm, base.minimumNetWpm, { min: 1, max: 200 });
+  profile.maximumMarks = positiveNumber(profile.maximumMarks, base.maximumMarks, { min: 0.01, max: 1000 });
+  profile.minimumMarks = positiveNumber(profile.minimumMarks, base.minimumMarks, { min: 0, max: profile.maximumMarks });
+  if (profile.minimumMarks > profile.maximumMarks) {
+    profile.maximumMarks = base.maximumMarks;
+    profile.minimumMarks = base.minimumMarks;
+  }
   profile.keyboardOptions = Array.isArray(profile.keyboardOptions) ? profile.keyboardOptions.map(String) : [];
-  profile.practiceOnly = profile.practiceOnly === true || profile.practiceOnly === 1 || profile.practiceOnly === '1';
+  profile.practiceOnly = base.practiceOnly;
+  profile.scoringStrategy = base.scoringStrategy;
+  profile.shorthandComponent = base.shorthandComponent;
   profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
-  profile.minimumKeystrokes = profile.targetWords * 5; profile.backspaceAllowed = base.backspaceAllowed; profile.deleteAllowed = base.deleteAllowed; profile.arrowKeysAllowed = base.arrowKeysAllowed; profile.pasteDisabled = base.pasteDisabled; profile.keyboardLockedAtStart = base.keyboardLockedAtStart; profile.languageChoiceLocked = base.languageChoiceLocked;
+  profile.minimumKeystrokes = profile.targetWords * 5;
+  profile.backspaceAllowed = base.backspaceAllowed; profile.deleteAllowed = base.deleteAllowed; profile.arrowKeysAllowed = base.arrowKeysAllowed; profile.pasteDisabled = base.pasteDisabled; profile.keyboardLockedAtStart = base.keyboardLockedAtStart; profile.languageChoiceLocked = base.languageChoiceLocked;
   // The supplied AHC console rules disable these controls in timed attempts.
   profile.enterAllowed = false;
   profile.tabAllowed = false;
