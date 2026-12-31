@@ -9,6 +9,7 @@ const base = "http://127.0.0.1:" + port;
 const fixture = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/exam-catalogue-profiles.json"), "utf8")).exams;
 const exams = fixture.map((exam, index) => ({ ...exam, id: exam.id || index + 1, status: "active" }));
 const aiims = exams.find(exam => /^AIIMS_CRE_.*(LDC|UDC|JAA|SAA)/i.test(String(exam.code))) || exams.find(exam => String(exam.code).startsWith("AIIMS_CRE_")) || exams[0];
+const capf = exams.find(exam => exam.code === "CAPF_DIRECT_2024_BSF_HCM_EN") || exams[0];
 const passage = {
   id: 21, profile_id: 11, exam_id: aiims.id, exam_code: aiims.code, exam_name: aiims.name,
   language: "English", passage_number: 1, title: "Browser smoke timed passage",
@@ -23,9 +24,10 @@ const passage = {
   }}),
   content: Array.from({ length: 525 }, (_, i) => ["Government","typing","practice","requires","careful","accuracy","steady","rhythm"][i % 8]).join(" ")
 };
+const paperPassage = { ...passage, id: 22, profile_id: 12, exam_id: capf.id, exam_code: capf.code, exam_name: capf.name, duration_minutes: 10, duration_seconds: 600, input_mode: "paper-to-screen", passing_wpm: 35, profile_configuration: JSON.stringify({ native_exam_config: { durationSeconds: 600, inputMode: "paper-to-screen" } }) };
 const routes = [
   "/", "/about", "/contact", "/privacy", "/terms", "/resources", "/faq", "/exams", "/exams/" + encodeURIComponent(aiims.code),
-  "/login", "/register", "/dashboard", "/passages", "/test/11/21", "/test/11/21?mode=exam&displayMode=paper-to-screen",
+  "/login", "/register", "/dashboard", "/passages", "/test/11/21", "/test/12/22?mode=exam&displayMode=paper-to-screen",
   "/results", "/results/1", "/analytics", "/profile",
   "/admin/login", "/admin", "/admin/passages", "/admin/profiles",
   "/admin/students", "/admin/student-profiles", "/admin/roles", "/admin/audit", "/admin/diagnostics", "/rebuild"
@@ -69,6 +71,7 @@ try {
       localStorage.setItem("tsz_auth_token", "browser-smoke-student-token");
     });
     let timerStartRequests = 0;
+    const activePassage = target.includes("displayMode=paper-to-screen") ? paperPassage : passage;
     const apiRequests = [];
     await page.route("**/api/**", async route => {
       const request = route.request();
@@ -88,8 +91,8 @@ try {
       else if (pathname === "/api/student/profiles/ensure" && request.method() === "POST") data = { success: true, profile: { id: 11, exam_id: aiims.id, language: "English", keyboard: "QWERTY" } };
       else if (pathname === "/api/user/profile") data = { success: true, user: { id: 2, name: "Smoke Candidate", email: "candidate@example.test", profileCompletion: 60, plan: "free" } };
       else if (pathname === "/api/student/profiles") data = { success: true, profiles: [] };
-      else if (pathname === "/api/practice/passages" && request.method() === "GET") data = { success: true, passages: [passage], availability: { publishedPassages: 1 } };
-      else if (pathname.startsWith("/api/practice/passages/")) data = { success: true, passage };
+      else if (pathname === "/api/practice/passages" && request.method() === "GET") data = { success: true, passages: [activePassage], availability: { publishedPassages: 1 } };
+      else if (pathname.startsWith("/api/practice/passages/")) data = { success: true, passage: activePassage };
       else if (pathname === "/api/practice/sessions" && request.method() === "POST") data = { success: true, session: { id: 123 } };
       else if (pathname === "/api/practice/sessions/123/start" && request.method() === "POST") { timerStartRequests++; data = { success: true, session: { id: 123, typing_started_at: new Date().toISOString(), server_now: new Date().toISOString() } }; }
       else if (pathname === "/api/results/1/analysis") data = {
