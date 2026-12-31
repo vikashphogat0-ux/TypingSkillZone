@@ -540,9 +540,12 @@ async function startTimer(){
  }
  if(state.status!=='running'||state.timerInterval)return;
  const serverStartValue=String(startedSession?.session?.typing_started_at||'').trim();
+ const serverNowValue=String(startedSession?.session?.server_now||'').trim();
  const normalizedServerStart=serverStartValue.includes('T')?serverStartValue:serverStartValue.replace(' ','T')+'Z';
+ const normalizedServerNow=serverNowValue.includes('T')?serverNowValue:serverNowValue.replace(' ','T')+'Z';
  const serverStartMs=serverStartValue?Date.parse(normalizedServerStart):NaN;
- if(!Number.isFinite(serverStartMs)){
+ const serverNowMs=serverNowValue?Date.parse(normalizedServerNow):NaN;
+ if(!Number.isFinite(serverStartMs)||!Number.isFinite(serverNowMs)){
   state.serverStartPromise=null;
   state.status='paused';
   elements.pauseOverlay.hidden=false;
@@ -552,7 +555,7 @@ async function startTimer(){
   toast('The server did not return a valid typing start timestamp. The timer is paused; resume to retry securely.');
   return false;
  }
- state.serverClockOffset=serverStartMs-Date.now();
+ state.serverClockOffset=serverNowMs-Date.now();
  state.startTime=serverStartMs;
  state.timerInterval=setInterval(()=>{
   state.elapsedTime=Math.floor((Date.now()+state.serverClockOffset-state.startTime)/1000);
