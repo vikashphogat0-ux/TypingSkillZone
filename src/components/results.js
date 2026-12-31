@@ -15,7 +15,7 @@ const api=async(url)=>{
 const dateValue=value=>{
  if(value===null||value===undefined||value==='')return NaN;
  const raw=String(value).trim();
- const normalized=/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;
+ const normalized=/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;
  const timestamp=new Date(normalized).getTime();
  return Number.isFinite(timestamp)?timestamp:NaN;
 };
@@ -181,7 +181,7 @@ async function init(){
    source:['mock','practice','exam'].includes(String(row.source))?String(row.source):'exam',
    isQualified:qualified(row.qualification)
   };
- }).sort((left,right)=>dateValue(right.created_at)-dateValue(left.created_at));
+}).sort((left,right)=>dateValue(right.created_at)-dateValue(left.created_at));
  render();
 }
 ['result-search','result-status','result-type'].forEach(id=>{
@@ -191,7 +191,7 @@ async function init(){
 $('#result-export').addEventListener('click',csv);
 init().catch(error=>{
  const notice=$('#student-notice');
- notice.hidden=false;notice.dataset.kind='error';notice.textContent=error.message;
+ notice.hidden=false;notice.dataset.kind='error';notice.textContent=error?.message||'Unable to load results.';
  $('#result-table').innerHTML='<tr><td class="empty-row" colspan="13">Result history is unavailable.</td></tr>';
 });
 })();

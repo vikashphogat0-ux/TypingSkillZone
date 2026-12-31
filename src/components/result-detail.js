@@ -14,7 +14,7 @@ const api=async(url)=>{
 const dateLabel=value=>{
  if(value===null||value===undefined||value==='')return '—';
  const raw=String(value).trim();
- const normalized=/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;
+ const normalized=/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)?raw.replace(' ','T')+'Z':raw;
  const timestamp=new Date(normalized).getTime();
  return Number.isFinite(timestamp)?new Date(timestamp).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
 };
@@ -124,8 +124,8 @@ async function init(){
  if(result.examination_profile_id&&result.passage_id){
   const profileId=Number(result.examination_profile_id);
   const passageId=Number(result.passage_id);
-  retake.href='/test/'+profileId+'/'+passageId+'?mode=exam&profileId='+profileId+'&passageId='+passageId;
-  retake.hidden=false;
+if(Number.isSafeInteger(profileId)&&profileId>0&&Number.isSafeInteger(passageId)&&passageId>0){  retake.href='/test/'+profileId+'/'+passageId+'?mode=exam&profileId='+profileId+'&passageId='+passageId;
+  retake.hidden=false;}
  }
  const root=$('#result-detail-analysis');
  root.replaceChildren();
@@ -171,12 +171,12 @@ async function init(){
  }
 }
 init().catch(error=>{
- showNotice(error.message||'Unable to load this result report.');
+ showNotice(error?.message||'Unable to load this result report.');
  const root=$('#result-detail-analysis');
  root.replaceChildren();
  const note=document.createElement('p');
  note.className='result-analysis-unavailable';
- note.textContent=error.message||'Unable to load this result report.';
+ note.textContent=error?.message||'Unable to load this result report.';
  root.append(note);
 });
 })();

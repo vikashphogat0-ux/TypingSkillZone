@@ -26,7 +26,7 @@ function render(user){
  $('#account-address').value=user.address||'';
  $('#account-role').value=user.role||'USER';
  $('#account-created').value=date(user.created_at);
- $('#profile-status').textContent=(user.status||'active')+' · '+Number(user.profileCompletion||0)+'% profile complete';
+ $('#profile-status').textContent=(user.status||'active')+' · '+(Number.isFinite(Number(user.profileCompletion))?Number(user.profileCompletion):0)+'% profile complete';
 }
 function clearLocalSession(){
  ['tsz_authenticated','tsz_auth_token','tsz_user_name','tsz_user_email'].forEach(key=>{try{localStorage.removeItem(key);}catch{}});
@@ -61,7 +61,7 @@ function renderSessions(sessions){
 async function loadSessions(){
  const button=$('#sessions-refresh');button.disabled=true;sessionMsg('');
  try{const data=await api('/api/auth/sessions');renderSessions(data.sessions||[]);}
- catch(error){sessionMsg(error.message);$('#sessions-list').textContent='Unable to load active sessions.';}
+ catch(error){sessionMsg(error?.message);$('#sessions-list').textContent='Unable to load active sessions.';}
  finally{button.disabled=false;}
 }
 async function revokeSession(id,isCurrent){
@@ -70,7 +70,7 @@ async function revokeSession(id,isCurrent){
   await api('/api/auth/sessions/'+encodeURIComponent(id),{method:'DELETE'});
   if(isCurrent){clearLocalSession();location.replace('/login');return;}
   sessionMsg('Session revoked successfully.',true);await loadSessions();
- }catch(error){sessionMsg(error.message);}
+ }catch(error){sessionMsg(error?.message);}
 }
 async function load(){
  const data=await api('/api/user/profile');render(data.user||{});await loadSessions();
@@ -94,10 +94,10 @@ $('#account-form').addEventListener('submit',async event=>{
  try{
   const data=await api('/api/user/profile',{method:'PUT',body:JSON.stringify(payload)});
   render(data.user||{});msg('Profile details updated successfully.',true);
-  $('#student-name').textContent=data.user.name;
-  $('#student-avatar').textContent=(data.user.name||'S').trim().charAt(0).toUpperCase();
-  $('#student-topbar-user').textContent=data.user.name;
- }catch(error){msg(error.message);}
+  $('#student-name').textContent=data.user?.name||'';
+  $('#student-avatar').textContent=(data.user?.name||'S').trim().charAt(0).toUpperCase();
+  $('#student-topbar-user').textContent=data.user?.name||'';
+ }catch(error){msg(error?.message);}
  finally{button.disabled=false;}
 });
 $('#sessions-refresh').addEventListener('click',loadSessions);
@@ -109,14 +109,14 @@ $('#sessions-revoke-all').addEventListener('click',async()=>{
   for(const session of others)await api('/api/auth/sessions/'+encodeURIComponent(session.id),{method:'DELETE'});
   sessionMsg(others.length?String(others.length)+' other session(s) revoked.':'There were no other active sessions.',true);
   await loadSessions();
- }catch(error){sessionMsg(error.message);}
+ }catch(error){sessionMsg(error?.message);}
 });
 $('#sessions-signout-all').addEventListener('click',async()=>{
  const button=$('#sessions-signout-all');button.disabled=true;sessionMsg('');
  try{await api('/api/auth/logout-all',{method:'POST'});}
- catch(error){sessionMsg(error.message);button.disabled=false;return;}
+ catch(error){sessionMsg(error?.message);button.disabled=false;return;}
  clearLocalSession();location.replace('/login?reason=signed-out-everywhere');
 });
 if(!token){location.replace('/login?redirect='+encodeURIComponent('/profile'));return;}
-load().catch(error=>{const notice=$('#student-notice');notice.hidden=false;notice.dataset.kind='error';notice.textContent=error.message;});
+load().catch(error=>{const notice=$('#student-notice');notice.hidden=false;notice.dataset.kind='error';notice.textContent=error?.message;});
 })();
