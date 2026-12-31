@@ -22,7 +22,7 @@ let mode=requestedMock?'mock':'exam';
 let displayMode=['screen-to-screen','highlighted','paper-to-screen'].includes(params.get('displayMode'))?params.get('displayMode'):'screen-to-screen';
 const layout=$('test-layout');
 const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,serverClockOffset:0,typedText:'',completedPasses:[],isComposing:false,sessionId:null,serverStartPromise:null,sessionSaved:false,resultSaved:false,savedResultId:null,authoritativeScore:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
-let passageContent='';
+let passageContent='';let cachedPassageUnitLength=0;let engineScrollRaf=null;let typedScrollRaf=null;const scheduleEngineScroll=node=>{if(engineScrollRaf)cancelAnimationFrame(engineScrollRaf);engineScrollRaf=requestAnimationFrame(()=>{engineScrollRaf=null;if(node&&node.isConnected)node.scrollIntoView({block:'nearest',behavior:'auto'});});};
 let testConfig=null;
 let lastRetypeCheckText=null;
 let retypeReady=false;
@@ -308,7 +308,7 @@ function updatePassageWordStates(){
    }
    if(activeIndex>=0){
     passageWordElements[activeIndex].classList.add('current','current-word');
-    if(displayMode!=='paper-to-screen')passageWordElements[activeIndex].scrollIntoView({block:'center',behavior:'smooth'});
+    if(displayMode!=='paper-to-screen')scheduleEngineScroll(passageWordElements[activeIndex]);
    }
    lastActivePassageWordIndex=activeIndex;
   }
@@ -347,7 +347,7 @@ function updatePassageWordStates(){
   if(activeIndex>=0){
    const active=passageWordElements[activeIndex];
    active.classList.add('current','current-word');
-   if(displayMode!=='paper-to-screen')active.scrollIntoView({block:'center',behavior:'smooth'});
+   if(displayMode!=='paper-to-screen')scheduleEngineScroll(active);
   }
   lastActivePassageWordIndex=activeIndex;
  }
@@ -411,7 +411,7 @@ function renderPassage(){
   applyPassageFormatter();
   displayedAlignmentRevision=-1;
  }
- updatePassageWordStates();
+ 
 }
 
 function renderTyped(){
@@ -427,10 +427,10 @@ function renderTyped(){
   const end=testConfig?.arrowKeysAllowed
    ?Math.min(selectionEnd,state.typedText.length)
    :start;
-  input.setSelectionRange(start,end);
+  if(input.selectionStart!==start||input.selectionEnd!==end)input.setSelectionRange(start,end);
   if(((!testConfig?.aiimsCre&&!testConfig?.ahcTyping&&!testConfig?.nativeExam)||(testConfig.aiimsCre&&testConfig.aiimsCreConfig?.autoScrollEnabled)||(testConfig.ahcTyping&&testConfig.ahcTypingConfig?.autoScrollEnabled)||(testConfig.nativeExam&&testConfig.nativeExamConfig?.autoScrollEnabled))&&(!testConfig?.arrowKeysAllowed||end===state.typedText.length)){
-   input.scrollTop=input.scrollHeight;
-   elements.typedDisplay.scrollTop=input.scrollTop;
+   if(typedScrollRaf)cancelAnimationFrame(typedScrollRaf);typedScrollRaf=requestAnimationFrame(()=>{typedScrollRaf=null;input.scrollTop=input.scrollHeight;elements.typedDisplay.scrollTop=input.scrollTop;});
+   
   }
  }
 }
@@ -503,7 +503,7 @@ function updateStats(resultOverride){
   }
   retypePassageButton.hidden=!(state.status==='running'&&retypeReady&&state.elapsedTime<testConfig.duration);
  }
- const progress=Math.min(100,(typedLength/Math.max(1,units(passageContent).length))*100);
+ const progress=Math.min(100,(typedLength/Math.max(1,cachedPassageUnitLength||units(passageContent).length))*100);
  elements.progressFill.style.width=progress+'%';
  elements.progressText.textContent=Math.round(progress)+'% complete';
  updatePassageWordStates();
@@ -882,7 +882,7 @@ async function loadTest(){
   if(privilegedRoles.has(role)){location.replace('/admin');return;}
   if(!Number.isSafeInteger(profileId)||profileId<=0||!Number.isSafeInteger(passageId)||passageId<=0){showSplash('Passage not selected','Open a passage from your examination profile to start a test.');return;}
   const data=await api('/api/practice/passages/'+passageId+'?profileId='+profileId);
-  passage=data.passage;passageContent=passage.content;
+  passage=data.passage;passageContent=passage.content;cachedPassageUnitLength=units(passageContent).length;
   resetLiveWordAligner();
   try {
    const stored=typeof passage.formatter_config==='string'?JSON.parse(passage.formatter_config||'{}'):(passage.formatter_config||{});
