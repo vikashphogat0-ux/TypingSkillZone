@@ -58,6 +58,7 @@ test('AHC, Delhi Police HCM and UP profile reports reflect their own full/half s
     { status: 'correct', errorType: 'spacing-merge', spacingError: true }
   ], 'up_police_provisional_word_accuracy_v1');
   assert.deepEqual(provisionalUp.map(row => row.status), ['wrong', 'correct']);
+  assert.equal(errorLabel(provisionalUp[1]), 'SPACING VARIATION · NOT SCORED');
 
   const fullHalfUp = normalizeDiagnosticRows([
     { status: 'partial', errorType: 'spelling' },
