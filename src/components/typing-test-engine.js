@@ -1,4 +1,4 @@
-import { getPracticeInputPolicy, resolvePracticeInputMode } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r2';
+import { getPracticeInputPolicy, resolvePracticeInputMode, resolvePracticeDisplayMode } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r2';
 import { isCompleteRetypePass } from '../retype-policy.js';
 import { evaluateTyping, analyzeTyping, createLiveWordAligner, countKeystrokes } from '../typing-evaluator.js?v=tsz-simulator-20261228-codepoint-strokes-r2';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from '../aiims-cre-config.js?v=aiims-cre-20261228-aiims-omissions-r7';
@@ -27,6 +27,7 @@ let lastRetypeCheckText=null;
 let retypeReady=false;
 let retypePassageButton=null;
 let inputPolicy={examMode:'screen-to-screen',allowedModes:['screen-to-screen'],userMayChoose:false};
+let practiceDisplayExam=null;
 let passage=null;
 let passageFormatter={paragraphSpacing:16,paragraphSeparator:'double',lineSpacing:1.9,tabWidth:8,textAlign:'left',indentation:0,fontSize:16,fontFamily:'auto',containerWidth:1180};
 let passageWordRanges=[];
@@ -162,7 +163,7 @@ function applyTypingMode(){
  applyDisplayMode(displayMode);
 }
 function applyDisplayMode(value){
- displayMode=resolvePracticeInputMode(passage||{input_mode:inputPolicy.examMode},value);
+ displayMode=resolvePracticeDisplayMode(practiceDisplayExam||passage||{input_mode:inputPolicy.examMode},value);
  const picker=$('.display-mode-picker');
  if(picker){picker.hidden=!inputPolicy.userMayChoose;picker.setAttribute('aria-hidden',String(picker.hidden));}
  document.querySelectorAll('input[name="display-mode"]').forEach(radio=>{const allowed=inputPolicy.allowedModes.includes(radio.value);radio.closest('label').hidden=!allowed;radio.disabled=!allowed;});
@@ -872,8 +873,9 @@ async function loadTest(){
   const profileFontConfig=getDelhiPoliceHcmProfile(passage)||nativeExamProfile;
   if(profileFontConfig?.fontFamilyOptions?.length){const allowedFonts=profileFontConfig.fontFamilyOptions; if(!allowedFonts.includes(passageFormatter.fontFamily)){passageFormatter.fontFamily=profileFontConfig.defaultFontFamily||allowedFonts[0];} applyPassageFormatter();}
   const practiceInputExam={...passage,ahc_typing_config:ahcTypingProfile?{input_mode:ahcTypingProfile.inputMode}:undefined,aiims_cre_config:aiimsCreProfile?{input_mode:aiimsCreProfile.inputMode}:undefined,delhi_police_hcm_config:delhiPoliceHcmProfile||undefined};
+  practiceDisplayExam=practiceInputExam;
   inputPolicy=getPracticeInputPolicy(practiceInputExam);
-  displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode);
+  displayMode=resolvePracticeDisplayMode(practiceInputExam,params.get('displayMode')||inputPolicy.examMode);
   const configuredDurationSeconds=(mode==='mock'&&nativeExamProfile?.mockDurationSeconds)?nativeExamProfile.mockDurationSeconds:nativeExamProfile?.durationSeconds??delhiPoliceAwotpoProfile?.durationSeconds??delhiPoliceHcmProfile?.durationSeconds??upPoliceProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??(Number(passage.duration_minutes)>0?Number(passage.duration_minutes)*60:null);
   if(!Number.isFinite(Number(configuredDurationSeconds))||Number(configuredDurationSeconds)<=0){throw new Error('A valid timed duration is not configured for this examination profile. Please contact the administrator before starting this test.');}
   testConfig={
@@ -905,7 +907,7 @@ async function loadTest(){
    errorPenalty:Number(passage.error_penalty??1)
   };
   // All student passage launches use the profile's timed-test policy.
-  displayMode=resolvePracticeInputMode(practiceInputExam,inputPolicy.examMode);
+  displayMode=resolvePracticeDisplayMode(practiceInputExam,params.get('displayMode')||inputPolicy.examMode);
   setModalConfig();applyTypingMode();applyDisplayMode(displayMode);state.status='ready';hideSplash();renderPassage();renderTyped();updateStats();
   $('result-save-status').textContent='';$('retry-result-save').hidden=true;
   hideStartModal();await startTest({automatic:true});
