@@ -58,3 +58,10 @@ test('A4 export never reduces body text below the 11-point readability floor', a
   assert.match(pdf, /while\s*\(fontSize\s*>=\s*46\)/);
   assert.match(pdf, /exceeds the readable one-page A4 limit/);
 });
+
+
+test('A4 renderer maps official Times New Roman and Hindi Mangal profile fonts', () => {
+  assert.match(canvasFontFamily('English', 'times-new-roman'), /Times New Roman/);
+  assert.match(canvasFontFamily('Hindi', 'mangal'), /Mangal/);
+  assert.match(canvasFontFamily('Hindi', 'noto-sans-devanagari'), /Noto Sans Devanagari/);
+});
