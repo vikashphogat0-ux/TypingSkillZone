@@ -101,3 +101,9 @@ test('typing room and passage library propagate the exam profile font to A4 down
   assert.match(library, /ahcPdfProfile\?\.language==='Hindi'/);
   assert.match(library, /upPdfProfile\?\.language==='Hindi'/);
 });
+
+
+test('automatic English A4 typography uses a compact document font while Hindi uses Devanagari', () => {
+  assert.match(canvasFontFamily('English', 'auto'), /Times New Roman/);
+  assert.match(canvasFontFamily('Hindi', 'auto'), /Noto Sans Devanagari/);
+});
