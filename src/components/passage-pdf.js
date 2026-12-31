@@ -3,9 +3,24 @@ const A4_HEIGHT = 3508;
 const PAGE_MARGIN = 150;
 const BODY_BOTTOM = 3260;
 
-function parseFormatterConfig(value) {
-  if (value && typeof value === 'object') return value;
-  try { return JSON.parse(String(value || '{}')); } catch { return {}; }
+export function parseFormatterConfig(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  if (typeof value !== 'string' || !value.trim()) return {};
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function graphemeSegments(value) {
+  const text = String(value ?? '');
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    return Array.from(segmenter.segment(text), item => item.segment);
+  }
+  return Array.from(text);
 }
 
 function canvasFontFamily(language, choice) {
@@ -22,7 +37,7 @@ function canvasFontFamily(language, choice) {
     : fonts['ibm-plex-mono'];
 }
 
-function wrapLine(ctx, source, maxWidth) {
+export function wrapLine(ctx, source, maxWidth) {
   const text = String(source || '').replace(/\t/gu, '    ').replace(/[ ]{2,}/gu, value => value);
   if (!text.trim()) return [{ text: '', blank: true }];
   const words = text.split(/(\s+)/u).filter(Boolean);
@@ -38,7 +53,7 @@ function wrapLine(ctx, source, maxWidth) {
     line = word.trimStart();
     if (ctx.measureText(line).width > maxWidth) {
       let fragment = '';
-      for (const character of line) {
+      for (const character of graphemeSegments(line)) {
         if (fragment && ctx.measureText(fragment + character).width > maxWidth) {
           lines.push({ text: fragment, blank: false });
           fragment = character;
@@ -268,7 +283,17 @@ export async function downloadPassageA4Pdf(passage, profile) {
   const config = parseFormatterConfig(passage.formatter_config);
   if (document.fonts?.ready) await document.fonts.ready;
   const canvas = drawA4Page(passage, profile, config);
-  const jpeg = dataUrlBytes(canvas.toDataURL('image/jpeg', 0.92));
+  let jpeg;
+  try {
+    const jpegBlob = await new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('The browser could not encode the A4 page.')), 'image/jpeg', 0.92);
+    });
+    jpeg = new Uint8Array(await jpegBlob.arrayBuffer());
+  } finally {
+    // Release the 2480 × 3508 backing store before constructing the PDF blob.
+    canvas.width = 0;
+    canvas.height = 0;
+  }
   const pdfBytes = assembleSinglePagePdf(jpeg);
   const blob = new Blob([pdfBytes], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
