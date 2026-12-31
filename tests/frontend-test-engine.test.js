@@ -113,6 +113,14 @@ test('canonical result report separates unattempted passage tail from word-level
 });
 
 
+test('canonical timer calibrates client clock against server current time, not the start timestamp', async () => {
+  const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(source, /parseServerStartTime\(started\.session\?\.server_now\)/);
+  assert.match(source, /state\.serverClockOffset=serverNow-Date\.now\(\)/);
+  assert.match(api, /datetime\\\('now'\\\) AS server_now FROM practice_sessions WHERE id = \? AND student_id = \?/);
+});
+
 test('canonical timer accepts valid UTC/offset server timestamps and rejects missing timestamps', () => {
   assert.equal(parseServerStartTime('2026-12-08 10:00:00'), Date.parse('2026-12-08T10:00:00Z'));
   assert.equal(parseServerStartTime('2026-12-08T10:00:00Z'), Date.parse('2026-12-08T10:00:00Z'));
