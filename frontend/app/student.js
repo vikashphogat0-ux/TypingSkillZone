@@ -60,20 +60,34 @@ function computePracticeStreak(recent) {
   return { currentStreak, bestStreak, last7Days };
 }
 
+function langClass(language) {
+  const raw = String(language || "").toLowerCase();
+  if (raw.includes("hindi")) return " is-hindi";
+  if (raw.includes("english")) return " is-english";
+  return "";
+}
 
 function profileCard(profile, latest) {
   const id = positiveId(profile.id);
   if (!id) return "";
   const score = latest.get(id);
+  const langRaw = String(profile.language || "Language not specified");
+  const tags = [
+    '<span class="profile-tag' + langClass(langRaw) + '">' + esc(langRaw) + '</span>',
+    '<span class="profile-tag">' + esc(profile.keyboard || "Profile keyboard") + '</span>'
+  ];
   return '<article class="student-profile-card">' +
-    '<div class="student-profile-top"><span class="student-profile-mark">' + esc(String(profile.exam_code || "EXAM").slice(0, 4)) + '</span><span class="student-profile-status">ACTIVE PROFILE</span></div>' +
-    '<h3>' + esc(profile.exam_name || profile.exam_code) + '</h3>' +
-    '<p>' + esc(profile.language || "Language not specified") + ' · ' + esc(profile.keyboard || "Profile keyboard") + '</p>' +
+    '<div class="profile-card-head"><span class="profile-card-kicker">' + esc(String(profile.exam_code || "EXAM")) + '</span><span class="student-profile-status">ACTIVE PROFILE</span></div>' +
+    '<strong class="profile-card-title">' + esc(profile.exam_name || profile.exam_code) + '</strong>' +
+    '<div class="profile-card-tags">' + tags.join("") + '</div>' +
     '<div class="student-profile-stats">' +
       '<span><small>Latest net speed</small><strong>' + (score?.netWpm == null ? "—" : esc(score.netWpm + " WPM")) + '</strong></span>' +
       '<span><small>Accuracy</small><strong>' + (score?.accuracy == null ? "—" : esc(Number(score.accuracy).toFixed(1) + "%")) + '</strong></span>' +
     '</div>' +
-    '<a class="button button-primary button-small" href="' + ROOT + '/passages?profileId=' + id + '">Open passage library →</a>' +
+    '<div class="profile-card-foot">' +
+      '<a class="profile-card-cta" href="' + ROOT + '/passages?profileId=' + id + '">▶ Open Passages</a>' +
+      '<span class="profile-card-meta">' + (score?.netWpm == null ? "No attempts yet" : esc(score.netWpm + " WPM")) + '</span>' +
+    '</div>' +
   '</article>';
 }
 
@@ -170,7 +184,18 @@ function renderProfilePicker(profiles) {
   const cards = profiles.map(profile => {
     const id = positiveId(profile.id);
     if (!id) return "";
-    return '<article class="student-profile-card"><h3>' + esc(profile.exam_name || profile.exam_code) + '</h3><p>' + esc(profile.language || "") + '</p><a class="button button-primary button-small" href="' + ROOT + '/passages?profileId=' + id + '">View passages →</a></article>';
+    const langRaw = String(profile.language || "Language not specified");
+    const tags = ['<span class="profile-tag' + langClass(langRaw) + '">' + esc(langRaw) + '</span>'];
+    if (profile.keyboard) tags.push('<span class="profile-tag">' + esc(profile.keyboard) + '</span>');
+    return '<article class="student-profile-card">' +
+      '<div class="profile-card-head"><span class="profile-card-kicker">' + esc(String(profile.exam_code || "EXAM")) + '</span><span class="student-profile-status">ACTIVE PROFILE</span></div>' +
+      '<strong class="profile-card-title">' + esc(profile.exam_name || profile.exam_code) + '</strong>' +
+      '<div class="profile-card-tags">' + tags.join("") + '</div>' +
+      '<div class="profile-card-foot">' +
+        '<a class="profile-card-cta" href="' + ROOT + '/passages?profileId=' + id + '">▶ View Passages</a>' +
+        '<span class="profile-card-meta">Passage library</span>' +
+      '</div>' +
+    '</article>';
   }).join("");
   return '<div class="student-section-head"><div><p class="section-kicker">SELECT AN ACTIVE PROFILE</p><h2>Your passage libraries</h2><p>Open an active exam profile to view its published passages.</p></div><a class="button button-outline button-small" href="' + ROOT + '/exams">Browse exams</a></div>' +
     '<div class="student-profile-grid">' + (cards || '<div class="notice">No active exam profiles yet. Select an examination from the catalogue to activate its practice profile.</div>') + '</div>';
