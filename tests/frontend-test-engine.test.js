@@ -102,3 +102,11 @@ test('canonical timed countdown starts consistently on the first character in ev
   assert.match(source, /if\(!state\.startAt\)\{try\{await startServerTimer\(\)/);
   assert.match(source, /state\.timer=setInterval\(updateTimer,1000\)/);
 });
+
+
+test('canonical result report separates unattempted passage tail from word-level errors', async () => {
+  const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  assert.match(source, /Words not attempted/);
+  assert.match(source, /reference words were not reached before submission/);
+  assert.match(source, /No word-level differences were identified in the saved transcript/);
+});
