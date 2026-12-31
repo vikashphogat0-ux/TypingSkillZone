@@ -96,9 +96,10 @@ test('canonical active-word tracking advances only after a completed word separa
   assert.equal(countCompletedWords('The quick brown '), 3);
 });
 
-test('canonical timed countdown starts consistently on the first character in every display mode', async () => {
+test('canonical screen-mode countdown starts with the session while paper mode starts on first input', async () => {
   const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(source, /if\(!isPaper\)await startServerTimer\(\)/);
+  const begin = source.slice(source.indexOf('async function begin'), source.indexOf('async function sessionWasCompleted'));
+  assert.match(begin, /if\(!isPaper\)await startServerTimer\(\)/);
   assert.match(source, /if\(!state\.startAt\)\{try\{await startServerTimer\(\)/);
   assert.match(source, /state\.timer=setInterval\(updateTimer,1000\)/);
 });
