@@ -581,7 +581,7 @@ function alignWordsLinearSpace(expectedTokens, typedTokens, expectedOffset = 0, 
     return alignWordsSmall(expectedTokens, typedTokens, expectedOffset, typedOffset, false);
   }
 
-  const middle = Math.floor(expectedLength / 2);
+  let middle = Math.floor(expectedLength / 2);
   const leftExpected = expectedTokens.slice(0, middle);
   const rightExpected = expectedTokens.slice(middle).reverse();
   const reverseTyped = typedTokens.slice().reverse();
