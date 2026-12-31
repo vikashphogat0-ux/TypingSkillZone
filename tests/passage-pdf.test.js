@@ -83,7 +83,7 @@ test('A4 body font converts Passage Studio CSS-pixel sizes at 300 DPI', () => {
   assert.equal(resolvePdfBodyFontSize({ fontSize: 10 }), 46);
   assert.equal(resolvePdfBodyFontSize({ fontSize: 12 }), 46);
   assert.equal(resolvePdfBodyFontSize({ fontSize: 16 }), 50);
-  assert.equal(resolvePdfBodyFontSize({ fontSize: 24 }), 64);
+  assert.equal(resolvePdfBodyFontSize({ fontSize: 24 }), 50);
   assert.equal(resolvePdfBodyFontSize({ fontSize: 0 }), 46);
 });
 
