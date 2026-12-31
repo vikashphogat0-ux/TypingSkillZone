@@ -1,4 +1,5 @@
 import { getPracticeInputPolicy, resolvePracticeInputMode, resolvePracticeDisplayMode } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r2';
+import { resolveTimedSessionPolicy } from '../timed-session-policy.js';
 import { isCompleteRetypePass } from '../retype-policy.js';
 import { evaluateTyping, analyzeTyping, createLiveWordAligner, countKeystrokes } from '../typing-evaluator.js?v=tsz-simulator-20261228-codepoint-strokes-r2';
 import { getAiimsCreProfile, evaluateAiimsCreTyping, applyAiimsCreQualification } from '../aiims-cre-config.js?v=aiims-cre-20261228-aiims-omissions-r7';
@@ -524,8 +525,9 @@ async function startTimer(){
  if(!state.serverStartPromise){
   state.serverStartPromise=api('/api/practice/sessions/'+state.sessionId+'/start',{method:'POST'});
  }
+ let startedSession;
  try{
-  await state.serverStartPromise;
+  startedSession=await state.serverStartPromise;
  }catch(error){
   state.serverStartPromise=null;
   state.status='paused';
@@ -537,7 +539,10 @@ async function startTimer(){
   return false;
  }
  if(state.status!=='running'||state.timerInterval)return;
- state.startTime=Date.now()-state.elapsedTime*1000;
+ const serverStartValue=String(startedSession?.session?.typing_started_at||'').trim();
+ const normalizedServerStart=serverStartValue.includes('T')?serverStartValue:serverStartValue.replace(' ','T')+'Z';
+ const serverStartMs=serverStartValue?Date.parse(normalizedServerStart):NaN;
+ state.startTime=Number.isFinite(serverStartMs)?serverStartMs:Date.now()-state.elapsedTime*1000;
  state.timerInterval=setInterval(()=>{
   state.elapsedTime=Math.floor((Date.now()-state.startTime)/1000);
   const remaining=Math.max(0,testConfig.duration-state.elapsedTime);
@@ -700,6 +705,10 @@ async function finishTest(){
  if(!state.startTime){toast('Start typing before submitting this session.');return;}
  else if(state.status!=='paused')state.elapsedTime=Math.max(1,Math.floor((Date.now()-state.startTime)/1000));
  state.elapsedTime=Math.min(testConfig.duration,state.elapsedTime);
+ if(testConfig.allowEarlySubmission!==true&&state.elapsedTime<testConfig.duration){
+  toast('This examination requires the full '+formatTime(testConfig.duration)+' duration. The timer will submit your attempt automatically when time expires.');
+  return;
+ }
  state.status='finished';state.endTime=Date.now();pauseTimer();
  if(elements.submitTest)elements.submitTest.hidden=true;
  const result=calculateResults();
@@ -875,6 +884,7 @@ async function loadTest(){
   const practiceInputExam={...passage,ahc_typing_config:ahcTypingProfile?{input_mode:ahcTypingProfile.inputMode}:undefined,aiims_cre_config:aiimsCreProfile?{input_mode:aiimsCreProfile.inputMode}:undefined,delhi_police_hcm_config:delhiPoliceHcmProfile||undefined};
   practiceDisplayExam=practiceInputExam;
   inputPolicy=getPracticeInputPolicy(practiceInputExam);
+  const timedSessionPolicy=resolveTimedSessionPolicy({exam:practiceInputExam,attemptMode:mode});
   displayMode=resolvePracticeDisplayMode(practiceInputExam,params.get('displayMode')||inputPolicy.examMode);
   const configuredDurationSeconds=(mode==='mock'&&nativeExamProfile?.mockDurationSeconds)?nativeExamProfile.mockDurationSeconds:nativeExamProfile?.durationSeconds??delhiPoliceAwotpoProfile?.durationSeconds??delhiPoliceHcmProfile?.durationSeconds??upPoliceProfile?.durationSeconds??ahcTypingProfile?.durationSeconds??aiimsCreProfile?.durationSeconds??(Number(passage.duration_minutes)>0?Number(passage.duration_minutes)*60:null);
   if(!Number.isFinite(Number(configuredDurationSeconds))||Number(configuredDurationSeconds)<=0){throw new Error('A valid timed duration is not configured for this examination profile. Please contact the administrator before starting this test.');}
@@ -882,7 +892,7 @@ async function loadTest(){
    profileId:Number(passage.profile_id),passageId:Number(passage.id),passageNumber:Number(passage.passage_number),
    examCode:passage.exam_code,examName:passage.exam_name,passageTitle:passage.title,language:passage.language,candidateCategory:passage.candidate_category||null,keyboardLayout:delhiPoliceAwotpoProfile?'English (US) · simulator default (not prescribed by notice)':(passage.profile_keyboard||passage.exam_keyboard||''),
    aiimsCre:Boolean(aiimsCreProfile),aiimsCreConfig:aiimsCreProfile,ahcTyping:Boolean(ahcTypingProfile),ahcTypingConfig:ahcTypingProfile,upPolice:Boolean(upPoliceProfile),upPoliceConfig:upPoliceProfile,delhiPoliceHcm:Boolean(delhiPoliceHcmProfile),delhiPoliceHcmConfig:delhiPoliceHcmProfile,delhiPoliceAwotpo:Boolean(delhiPoliceAwotpoProfile),delhiPoliceAwotpoConfig:delhiPoliceAwotpoProfile,nativeExam:Boolean(nativeExamProfile),nativeExamConfig:nativeExamProfile,minimumKeystrokes:aiimsCreProfile?.minimumKeystrokes??delhiPoliceAwotpoProfile?.minimumKeystrokes??null,
-   duration:Number(configuredDurationSeconds),
+   duration:Number(configuredDurationSeconds),allowEarlySubmission:timedSessionPolicy.allowEarlySubmission,
    warmupSeconds:nativeExamProfile?.warmupSeconds??0,breakSeconds:nativeExamProfile?.breakSeconds??0,
    requiredNetWPM:nativeExamProfile?.minimumNetWpm??nativeExamProfile?.minimumWpm??delhiPoliceHcmProfile?.minimumNetWpm??upPoliceProfile?.minimumWpm??ahcTypingProfile?.minimumNetWpm??(aiimsCreProfile?(aiimsCreProfile.minimumNetWpm??0):Number(passage.passing_wpm||0)),
    speedRequirementLabel:delhiPoliceAwotpoProfile?'1,000 key depressions in 15 minutes':nativeExamProfile?.minimumKeystrokesPerHour
