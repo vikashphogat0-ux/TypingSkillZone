@@ -111,10 +111,15 @@ export function evaluateAhcTyping({ analysis, durationSeconds, profile }) {
   if (!Number.isFinite(duration) || duration <= 0) throw new RangeError('AHC timed practice requires a positive duration.');
   const rows = Array.isArray(analysis.rows) ? analysis.rows : [];
   const omittedWords = rows.filter(row => row.status === 'missing').length + Math.max(0, Number(analysis.wordStats?.unattemptedWords) || 0);
-  const wrongWords = rows.filter(row =>
-    row.status === 'wrong' || row.status === 'partial' ||
-    (row.status === 'correct' && Boolean(row.spacingError))
-  ).length;
+  const wrongWords = rows.reduce((total, row) => {
+    if (row.status !== 'wrong' && row.status !== 'partial' &&
+        !(row.status === 'correct' && Boolean(row.spacingError))) return total;
+    const start = Number(row.expectedIndex);
+    const end = Number(row.expectedIndexEnd ?? start);
+    const affectedReferenceWords = Number.isInteger(start) && start >= 0 &&
+      Number.isInteger(end) && end >= start ? end - start + 1 : 1;
+    return total + affectedReferenceWords;
+  }, 0);
   const extraWords = rows.filter(row => row.status === 'extra').length;
   const lastMappedTypedIndex = rows.reduce((last, row) => {
     const expectedIndex = Number(row.expectedIndex);
