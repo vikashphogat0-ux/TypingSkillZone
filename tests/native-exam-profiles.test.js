@@ -810,6 +810,13 @@ test('native RRB profiles cannot disable full-passage completion and error allow
 });
 
 
+test('joint CAPF HCM profile registry has one canonical definition per language', async () => {
+  const source = await readFile(new URL('../src/native-exam-profiles.js', import.meta.url), 'utf8');
+  assert.equal((source.match(/const code = 'CAPF_JOINT_HCM_'/gu) || []).length, 1);
+  assert.equal(getNativeExamProfile('CAPF_JOINT_HCM_EN').practiceOnly, true);
+  assert.equal(getNativeExamProfile('CAPF_JOINT_HCM_HI').practiceOnly, true);
+});
+
 test('native editing restrictions cannot be weakened by stored admin overrides', () => {
   for (const code of [
     'CAPF_DIRECT_2024_BSF_HCM_EN',
