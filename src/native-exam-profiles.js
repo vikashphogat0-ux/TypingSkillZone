@@ -277,45 +277,6 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
   }
 }
 
-// Joint CAPF HCM mode follows the nodal BSF engine, not the individual force presets.
-for (const language of ['EN', 'HI']) {
-  const hindi = language === 'HI';
-  const code = 'CAPF_JOINT_HCM_' + language;
-  nativeProfiles[code] = freezeProfile({
-    code, family: 'CAPF', authority: 'BSF nodal force / CAPF joint recruitment',
-    force: 'CAPF Joint', post: 'Head Constable (Ministerial)',
-    name: 'CAPF Joint HCM — ' + (hindi ? 'Hindi' : 'English'),
-    language: hindi ? 'Hindi' : 'English', recruitmentCycle: 'CAPF Joint HCM',
-    profileVersion: 1, durationSeconds: 600, minimumWpm: hindi ? 30 : 35,
-    minimumKeystrokesPerHour: hindi ? 9000 : 10500,
-    targetPassageKeystrokes: hindi ? { min: 1500, max: 1750 } : { min: 1750, max: 2000 },
-    errorAllowancePercentage: 5, excessErrorPenaltyWords: 10,
-    errorClassificationStatus: 'whole_word_mistakes_only; half_mistakes_disabled',
-    errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
-    passageFormats: ['continuous'],
-    keyboardOptions: hindi ? ['Mangal InScript', 'Remington GAIL'] : ['English (US)'],
-    defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
-    keyboardPolicy: hindi ? 'Mangal font with Inscript and Remington GAIL options.' : 'English QWERTY keyboard.',
-    fontFamilyOptions: hindi ? ['mangal'] : ['times-new-roman'],
-    defaultFontFamily: hindi ? 'mangal' : 'times-new-roman',
-    fontFamilyLocked: true,
-    inputMode: 'paper-to-screen',
-    inputModeOptions: ['paper-to-screen'],
-    inputModeStatus: 'Paper-to-screen under the BSF nodal-engine preset for joint CAPF HCM.',
-    backspaceRule: 'disabled', backspaceStatus: 'Joint-specific Backspace mapping is not separately specified; disabled is the simulator default.',
-    deleteAllowed: false, arrowKeysAllowed: false,
-    editingControlsStatus: 'Delete and arrow-key behaviour is not specified; disabled as simulator defaults.',
-    passageWordTarget: hindi ? 300 : 350,
-    passageSizeStatus: 'Approximate common CAPF passage target; not a hard disqualification gate.',
-    pasteDisabled: true, retypeAllowed: false,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'capf_hcm_direct_typing_v1', practiceOnly: false,
-    sourceUrl: 'https://rectt.bsf.gov.in/',
-    sourceDocumentMirrorUrl: 'https://sarkaripower.com/wp-content/uploads/2024/06/CAPF-HC-Ministerial-and-ASI-Steno-Notification-2024.pdf',
-    sourceStatus: 'common_2024_speed_duration_and_5_percent_10_word_penalty_rules_verified; joint-specific input and editing controls are not separately specified',
-    qualificationStatus: 'qualifying_only_no_skill_test_marks'
-  });
-}
 nativeProfiles.RRB_NTPC_2024_CBTST_UG_EN = freezeProfile({
   code: 'RRB_NTPC_2024_CBTST_UG_EN', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
   name: 'RRB NTPC CEN 06/2024 — CBTST Undergraduate English', language: 'English',
