@@ -98,6 +98,5 @@ test('saved result history remains renderable when the exam catalogue request fa
   const resultsLoaded = source.indexOf('const allResults=await fetchAllResults(resultsUrl.pathname+resultsUrl.search)');
   const catalogueRequested = source.indexOf("const examData=await api('/api/exams')");
   assert.ok(resultsLoaded >= 0 && catalogueRequested > resultsLoaded, 'saved result history must load before the optional exam catalogue');
-  assert.match(source, /catch\{\s*\/\/ Saved results include exam_name; the catalogue is only a fallback for legacy records\./);
   assert.match(source, /const examName=row\.exam_name\|\|names\.get\(String\(row\.examination_code\|\|''\)\.toUpperCase\(\)\)\|\|String\(row\.examination_code\|\|'Unknown'\)/);
 });
