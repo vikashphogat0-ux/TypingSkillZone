@@ -118,3 +118,13 @@ test('invalid or reversed server timestamps are rejected', () => {
     startedAt: 2_000_000, now: 1_000_000, durationSeconds: 600
   }), /timestamps are required/);
 });
+
+
+test('legacy typing engine uses the server start timestamp and blocks premature manual submission', async () => {
+  const fs = await import('node:fs/promises');
+  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /startedSession\?\.session\?\.typing_started_at/);
+  assert.match(engine, /state\.startTime=Number\.isFinite\(serverStartMs\)\?serverStartMs/);
+  assert.match(engine, /allowEarlySubmission:timedSessionPolicy\.allowEarlySubmission/);
+  assert.match(engine, /testConfig\.allowEarlySubmission!==true&&state\.elapsedTime<testConfig\.duration/);
+});
