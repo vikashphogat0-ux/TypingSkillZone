@@ -599,7 +599,7 @@ function alignWordsLinearSpace(expectedTokens, typedTokens, expectedOffset = 0, 
   }
 
   const left = alignWordsLinearSpace(
-    leftExpected,
+    expectedTokens.slice(0, middle),
     typedTokens.slice(0, split),
     expectedOffset,
     typedOffset
@@ -654,6 +654,41 @@ function coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, t
   while (index < alignedRows.length) {
     const current = alignedRows[index];
     const next = alignedRows[index + 1];
+    const third = alignedRows[index + 2];
+
+    // A Hirschberg cut can separate the two sides of a transposition. The
+    // recursive alignments then return missing, correct, extra instead of
+    // the single two-word transposition row produced by the full DP.
+    if (current?.status === 'missing' &&
+        next?.status === 'correct' &&
+        third?.status === 'extra' &&
+        current.expectedIndex >= 0 &&
+        next.expectedIndex === current.expectedIndex + 1 &&
+        next.typedIndex >= 0 &&
+        third.typedIndex === next.typedIndex + 1) {
+      const firstExpected = expectedTokens[current.expectedIndex]?.value || '';
+      const secondExpected = expectedTokens[next.expectedIndex]?.value || '';
+      const firstTyped = typedTokens[next.typedIndex]?.value || '';
+      const secondTyped = typedTokens[third.typedIndex]?.value || '';
+      if (normalizeBoundaryText(firstExpected) === normalizeBoundaryText(secondTyped) &&
+          normalizeBoundaryText(secondExpected) === normalizeBoundaryText(firstTyped)) {
+        const expectedText = firstExpected + ' ' + secondExpected;
+        const typedText = firstTyped + ' ' + secondTyped;
+        rows.push({
+          expectedIndex: current.expectedIndex,
+          expectedIndexEnd: next.expectedIndex,
+          typedIndex: next.typedIndex,
+          typedIndexEnd: third.typedIndex,
+          expected: expectedText,
+          typed: typedText,
+          status: 'partial',
+          errorType: 'transposition',
+          characterDiffs: alignWordCharacters(expectedText, typedText)
+        });
+        index += 3;
+        continue;
+      }
+    }
 
     if (current && next) {
       const mapped = current.typedIndex >= 0 ? current : (next.typedIndex >= 0 ? next : null);
@@ -718,7 +753,6 @@ function coalesceBoundaryDiagnostics(alignedRows, expectedTokens, typedTokens, t
 
     // Some DP paths express a split word as: missing reference word,
     // extra fragment, extra fragment. Coalesce that exact three-row shape.
-    const third = alignedRows[index + 2];
     if (current && next && third &&
         current.status === 'missing' &&
         next.status === 'extra' &&
