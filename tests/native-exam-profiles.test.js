@@ -526,7 +526,8 @@ test('CAPF force-specific input modes and Backspace settings match the supplied 
 test('SSB timed setup exposes the permitted alternate interface instead of silently locking it away', async () => {
   const engine=await readFile(new URL('../src/components/typing-test-engine.js',import.meta.url),'utf8');
   assert.match(engine,/picker\.hidden=allowedDisplayModes\.length<=1/);
-  assert.match(engine,/getInputModeForDisplayMode\(radio\.value\)/);\n  assert.match(engine,/inputPolicy\.allowedModes\.includes\(requiredInputMode\)/);
+  assert.match(engine,/getInputModeForDisplayMode\(radio\.value\)/);
+  assert.match(engine,/inputPolicy\.allowedModes\.includes\(requiredInputMode\)/);
   assert.match(engine,/resolvePracticeDisplayMode\(practiceDisplayExam\|\|passage\|\|\{input_mode:inputPolicy\.examMode\},value\)/);
 });
 
