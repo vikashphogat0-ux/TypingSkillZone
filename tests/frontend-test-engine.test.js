@@ -170,3 +170,10 @@ test('canonical result retake link preserves the saved display presentation mode
   assert.match(source, /retakeQuery\.set\("displayMode",savedDisplayMode\)/);
   assert.match(source, /retakeQuery\.toString\(\)/);
 });
+
+
+test('canonical result back link returns to the same exam passage section', async () => {
+  const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  assert.match(source, /backQuery\.set\("passageId",String\(passageId\)\)/);
+  assert.match(source, /Back to passage library/);
+});
