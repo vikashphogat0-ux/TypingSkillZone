@@ -35,7 +35,6 @@ let passageWordRanges=[];
 let passageWordElements=[];
 let liveWordAligner=null;
 let liveCompletedWords=[];
-let lastMappedExpectedIndex=-1;
 let liveAlignmentRevision=0;
 let displayedAlignmentRevision=-1;
 let renderedPassageContent=null;
@@ -267,7 +266,6 @@ function resetLiveWordAligner(){
  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
  liveWordAligner=createLiveWordAligner(passageContent);
  liveCompletedWords=[];
- lastMappedExpectedIndex=-1;
  liveAlignmentRevision+=1;
  displayedAlignmentRevision=-1;
  lastActivePassageWordIndex=-1;
@@ -294,15 +292,6 @@ function syncLiveWordAligner(){
   liveAlignmentRevision+=1;
  }
  liveCompletedWords=completed;
- lastMappedExpectedIndex=liveWordAligner.getLastMatchedExpectedIndex();
-}
-function activeReferenceWordRange(){
- if(!passageWordRanges.length)return null;
- const index=Math.min(
-  liveWordAligner?.getCurrentExpectedIndex?.()??liveCompletedWords.length,
-  passageWordRanges.length-1
- );
- return passageWordRanges[index]||null;
 }
 function normalizeLiveWord(value){
  return String(value||'').replace(/[\p{P}\p{S}]/gu,'').replace(/\s+/gu,'').toLocaleLowerCase();
@@ -761,7 +750,7 @@ async function retrySave(){
 }
 function hideEndModal(){elements.endModalOverlay.hidden=true;elements.endModalOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 function resetTest(){
- pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.serverStartPromise=null;state.typedText='';state.completedPasses=[];state.inputMetrics.retypePasses=0;lastRetypeCheckText=null;retypeReady=false;if(retypePassageButton)retypePassageButton.hidden=true;state.keystrokes=[];state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.savedResultId=null;state.authoritativeScore=null;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0};
+ pauseTimer();state.status='ready';state.startTime=null;state.endTime=null;state.elapsedTime=0;state.serverStartPromise=null;state.typedText='';state.completedPasses=[];state.inputMetrics.retypePasses=0;lastRetypeCheckText=null;retypeReady=false;if(retypePassageButton)retypePassageButton.hidden=true;state.sessionId=null;state.sessionSaved=false;state.resultSaved=false;state.savedResultId=null;state.authoritativeScore=null;state.finishedResults=null;state.finishedAnalysis=null;state.inputMetrics={textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0};
  elements.timerValue.textContent=formatTime(testConfig.duration);elements.timerValue.className='timer-value';elements.grossWpm.textContent='—';elements.netWpm.textContent='—';elements.accuracy.textContent='—';elements.errors.textContent='—';
  elements.progressFill.style.width='0%';elements.progressText.textContent='0% complete';elements.typingInput.readOnly=true;elements.inputWrapper.classList.remove('active');elements.header.classList.remove('running');if(elements.submitTest)elements.submitTest.hidden=true;resetLiveWordAligner();
  $('result-save-status').textContent='';$('retry-result-save').hidden=true;const reportLink=$('view-result-report');if(reportLink)reportLink.href='/results';renderPassage();renderTyped();updateStats();
