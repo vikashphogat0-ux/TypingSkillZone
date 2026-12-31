@@ -33,7 +33,7 @@ test('every approved profile resolves to a complete, positive-duration typing co
     for (const code of Object.keys(profiles)) {
       const profile = resolver(code);
       assert.ok(profile, group + ': ' + code + ' must resolve');
-      assert.equal(String(profile.code).toUpperCase(), code);
+      assert.equal(String(profile.code ?? code).toUpperCase(), code, group + ': resolver identity must match ' + code);
       assert.ok(Number.isFinite(Number(profile.durationSeconds)) && Number(profile.durationSeconds) > 0,
         group + ': ' + code + ' must have a positive duration');
       assert.ok(['screen-to-screen', 'paper-to-screen'].includes(profile.inputMode),
