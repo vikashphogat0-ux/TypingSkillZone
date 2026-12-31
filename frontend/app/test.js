@@ -50,6 +50,7 @@ function shell(){return `<main class="test-room"><header class="test-room-header
  <div id="test-message" class="notice" hidden role="status"></div></section></main>`;}
 export function isResultErrorCheckingPerformed(details={},result={}) {return flag(details.errorCheckingPerformed,true)&&flag(result.error_checking_performed,true);}
 export function resultErrorLabel(row) {
+ if(row.reportErrorLabel)return row.reportErrorLabel;
  const type=String(row.errorType||"").toLowerCase();
  if(row.status==="missing")return "OMITTED WORD · FULL";
  if(row.status==="extra")return "EXTRA WORD · FULL";
