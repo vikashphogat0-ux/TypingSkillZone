@@ -40,6 +40,18 @@ test('every approved profile resolves to a complete, positive-duration typing co
         group + ': ' + code + ' must define a supported input mode');
       assert.ok(Array.isArray(profile.keyboardOptions),
         group + ': ' + code + ' must define keyboard options');
+      assert.ok(typeof profile.backspaceAllowed === 'boolean' || typeof profile.backspaceRule === 'string',
+        group + ': ' + code + ' must define Backspace behaviour');
+      assert.equal(typeof profile.deleteAllowed, 'boolean',
+        group + ': ' + code + ' must define Delete behaviour');
+      assert.equal(typeof profile.arrowKeysAllowed, 'boolean',
+        group + ': ' + code + ' must define arrow-key behaviour');
+      assert.equal(typeof profile.pasteDisabled, 'boolean',
+        group + ': ' + code + ' must define paste behaviour');
+      if (Array.isArray(profile.inputModeOptions)) {
+        assert.ok(profile.inputModeOptions.includes(profile.inputMode),
+          group + ': ' + code + ' default input mode must be in its allowed modes');
+      }
       assert.equal(typeof profile.practiceOnly, 'boolean',
         group + ': ' + code + ' must state whether its qualification is practice-only');
       assert.ok(typeof profile.scoringStrategy === 'string' && profile.scoringStrategy.length > 0,
