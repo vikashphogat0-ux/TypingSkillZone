@@ -279,6 +279,8 @@ export async function renderTest(profileId,passageId){
   if(event.key===" "&&blockDoubleSpaces){const pos=input.selectionStart;if(input.value[pos-1]===" "||input.value[pos]===" ")event.preventDefault();}
  });
  input.addEventListener("paste",event=>{if(pasteDisabled)event.preventDefault();});
+ input.addEventListener("copy",event=>{if(pasteDisabled)event.preventDefault();});
+ input.addEventListener("cut",event=>{if(pasteDisabled||!deleteAllowed)event.preventDefault();});
  input.addEventListener("beforeinput",event=>{if(isBlockedEditingInputType(event.inputType,{pasteDisabled,backspaceAllowed,deleteAllowed,ctrlAllowed})){event.preventDefault();notify("This editing action is disabled by the examination profile.","warning");}});
  input.addEventListener("drop",event=>{if(pasteDisabled){event.preventDefault();notify("Dropping text is disabled for this examination.","warning");}});
  input.addEventListener("input",async()=>{
