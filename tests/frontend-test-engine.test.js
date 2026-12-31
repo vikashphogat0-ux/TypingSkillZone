@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { hasReachedRetypeBoundary, countCompletedWords, isBlockedPasteInputType, resultErrorLabel, isResultErrorCheckingPerformed, shouldWarnBeforeUnload } from '../frontend/app/test.js';
+import { hasReachedRetypeBoundary, countCompletedWords, isBlockedPasteInputType, resultErrorLabel, isResultErrorCheckingPerformed, shouldWarnBeforeUnload, parseServerStartTime } from '../frontend/app/test.js';
 
 test('retype completion alignment is deferred until the final reference word is reached', () => {
   assert.equal(hasReachedRetypeBoundary('one two three', 4, 'four'), false);
@@ -109,4 +109,13 @@ test('canonical result report separates unattempted passage tail from word-level
   assert.match(source, /Words not attempted/);
   assert.match(source, /reference words were not reached before submission/);
   assert.match(source, /No word-level differences were identified in the saved transcript/);
+});
+
+
+test('canonical timer accepts valid UTC/offset server timestamps and rejects missing timestamps', () => {
+  assert.equal(parseServerStartTime('2026-12-08 10:00:00'), Date.parse('2026-12-08T10:00:00Z'));
+  assert.equal(parseServerStartTime('2026-12-08T10:00:00Z'), Date.parse('2026-12-08T10:00:00Z'));
+  assert.equal(parseServerStartTime('2026-12-08T15:30:00+05:30'), Date.parse('2026-12-08T15:30:00+05:30'));
+  assert.equal(parseServerStartTime(''), null);
+  assert.equal(parseServerStartTime('invalid'), null);
 });
