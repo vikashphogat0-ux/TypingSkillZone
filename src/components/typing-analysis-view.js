@@ -9,17 +9,20 @@ function formatCount(value) {
   const n=Number(value||0);return (Number.isFinite(n)?n:0).toLocaleString('en-IN');
 }
 
-export function errorLabel(entry) {
+export export function errorLabel(entry) {
   if (entry.status === 'missing') return 'OMITTED WORD · FULL';
   if (entry.status === 'extra') return 'EXTRA WORD · FULL';
   if (entry.errorType === 'incomplete-word') return 'INCOMPLETE WORD · FULL';
+  // Some profiles (notably AIIMS CRE) promote spelling and transposition
+  // differences to full mistakes. Respect the profile-normalized row status
+  // before applying the generic diagnostic half-mistake label.
+  if (entry.status === 'wrong') return 'WRONG WORD · FULL';
   if (entry.errorType === 'spacing-merge' || entry.errorType === 'spacing-split') return 'SPACING ERROR · HALF';
   if (entry.errorType === 'transposition') return 'WORD TRANSPOSITION · HALF';
   if (entry.errorType === 'capitalization') return 'CAPITALIZATION · HALF';
   if (entry.errorType === 'punctuation') return 'PUNCTUATION · HALF';
   if (entry.errorType === 'case-and-punctuation') return 'CASE + PUNCTUATION · HALF';
   if (entry.errorType === 'spelling') return 'SPELLING ERROR · HALF';
-  if (entry.status === 'wrong') return 'WRONG WORD · FULL';
   return '';
 }
 
