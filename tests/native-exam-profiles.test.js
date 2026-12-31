@@ -476,6 +476,22 @@ test('native evaluator rejects an explicitly zero duration instead of substituti
   }), /duration must be positive/);
 });
 
+test('CAPF scoring counts the untouched passage tail as omitted-word errors', () => {
+  const profile = getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN');
+  const score = evaluateNativeExamTyping({
+    analysis: analysis({referenceWords:100,typedWords:90,fullMistakes:2,wordErrorCount:2,unattemptedWords:10}),
+    typedText: 'x'.repeat(450),
+    durationSeconds: 600,
+    profile
+  });
+  assert.equal(score.errorCount, 12);
+  assert.equal(score.fullMistakes, 12);
+  assert.equal(score.ignoredErrors, 4.5);
+  assert.equal(score.excessErrors, 7.5);
+  assert.equal(score.penaltyWords, 75);
+  assert.equal(score.netWPM, 1.5);
+});
+
 test('CAPF direct scoring applies the five-percent exemption and ten-word penalty', () => {
   const profile=getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN');
   const score=evaluateNativeExamTyping({
