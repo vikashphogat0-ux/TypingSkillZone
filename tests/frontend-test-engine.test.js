@@ -162,3 +162,11 @@ test('canonical saved result rows use the shared profile-aware diagnostic normal
   assert.match(source, /normalizeDiagnosticRows\(Array\.isArray\(analysis\.rows\)\?analysis\.rows:\[\],scoringStrategy\)/);
   assert.match(source, /typing-analysis-view\.js\?v=tsz-results-20261231-authoritative-errors-r14/);
 });
+
+
+test('canonical result retake link preserves the saved display presentation mode', async () => {
+  const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  assert.match(source, /savedInputMetrics=parseObject\(payload\.inputMetrics\?\?result\.input_metrics\?\?\{\}\)/);
+  assert.match(source, /retakeQuery\.set\("displayMode",savedDisplayMode\)/);
+  assert.match(source, /retakeQuery\.toString\(\)/);
+});
