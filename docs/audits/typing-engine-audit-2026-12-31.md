@@ -43,7 +43,10 @@ Audit the timed typing workflow from examination/profile resolution through pass
 12. **Canonical retype hot path:** the rebuilt `frontend/app/test.js` route previously ran full-passage alignment on every input event for retype-enabled profiles. It now waits until the final reference word is reached, then caches the analysed text to avoid duplicate work.
 13. **Canonical reference DOM work:** highlighted mode previously queried and cleared every active reference node on each keystroke. It now caches reference word nodes and changes only the previous/current active nodes.
 14. **Canonical paste restrictions:** the rebuilt route now blocks `beforeinput` paste/drop/yank and drag-and-drop events in addition to the paste and Ctrl/Cmd+V handlers.
-15. **Canonical result labels:** profile-promoted full spelling/transposition errors are explicitly labelled as full mistakes rather than falling through to generic half-mistake labels.\n16. **Canonical timer consistency:** screen-to-screen and paper-to-screen sessions now both start the server clock on the first typed character; the countdown refreshes once per second.\n17. **Canonical active-word cursor:** the reference cursor advances only after a completed word separator, preventing the first keystroke from moving the highlight one word ahead.\n18. **Missing joint CAPF profiles:** both allowlisted CAPF joint HCM language codes were present in the allowlist but absent from the profile registry; complete practice-only configurations are now defined with common timing/speed/error rules and conservative editing controls.
+15. **Canonical result labels:** profile-promoted full spelling/transposition errors are explicitly labelled as full mistakes rather than falling through to generic half-mistake labels.
+16. **Canonical timer consistency:** screen-to-screen and paper-to-screen sessions now both start the server clock on the first typed character; the countdown refreshes once per second.
+17. **Canonical active-word cursor:** the reference cursor advances only after a completed word separator, preventing the first keystroke from moving the highlight one word ahead.
+18. **Missing joint CAPF profiles:** both allowlisted CAPF joint HCM language codes were present in the allowlist but absent from the profile registry; complete practice-only configurations are now defined with common timing/speed/error rules and conservative editing controls.
 
 ## Regression coverage added
 
@@ -54,7 +57,8 @@ Audit the timed typing workflow from examination/profile resolution through pass
 - Independent display/input mode resolution and legacy test-room wiring.
 - Server start timestamp use, early-submit guard and paste/drop restrictions.
 - Per-keystroke passage DOM sweep and retype-analysis performance guards.
-- Canonical rebuilt-engine retype-boundary, paste/drop, first-key timer, active-word cursor and full/half result-label tests.\n- Explicit resolution and configuration checks for both CAPF joint HCM language profiles.
+- Canonical rebuilt-engine retype-boundary, paste/drop, first-key timer, active-word cursor and full/half result-label tests.
+- Explicit resolution and configuration checks for both CAPF joint HCM language profiles.
 - Seven approved profile groups: exactly 41 unique codes, with duration, input mode, keyboard settings, editing restrictions, practice-only status and scoring strategy.
 - Profile-specific full/half error labels and inline saved-report diagnostics.
 - Short desktop/landscape and mobile typing workspace layout.
