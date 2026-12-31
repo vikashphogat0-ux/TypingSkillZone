@@ -41,7 +41,7 @@ export function canvasFontFamily(language, choice) {
   if (fonts[choice]) return fonts[choice];
   return /hindi|devanagari/i.test(String(language || ''))
     ? fonts['noto-sans-devanagari']
-    : fonts['ibm-plex-mono'];
+    : fonts['times-new-roman'];
 }
 
 export function wrapLine(ctx, source, maxWidth) {
