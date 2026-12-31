@@ -148,3 +148,10 @@ test('profile editing policy blocks cut, forward-delete, drag-delete and undo by
   assert.equal(isBlockedEditingInputType('deleteContentForward', { backspaceAllowed: true, deleteAllowed: true }), false);
   assert.equal(isBlockedEditingInputType('insertText', locked), false);
 });
+
+
+test('canonical input blocks context-menu copy and cut when profile rules require', async () => {
+  const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  assert.match(source, /addEventListener\("copy",event=>\{if\(pasteDisabled\)event\.preventDefault\(\)\}\)/);
+  assert.match(source, /addEventListener\("cut",event=>\{if\(pasteDisabled\|\|!deleteAllowed\)event\.preventDefault\(\)\}\)/);
+});
