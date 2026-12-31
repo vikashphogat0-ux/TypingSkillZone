@@ -201,6 +201,56 @@ test('AHC ignores trailing words beyond the passage but penalizes inserted words
   assert.equal(insertedExtra.totalDeduction, 0.08);
   assert.equal(insertedExtra.marksObtained, 24.92);
 });
+
+test('AHC deductions count every reference word covered by a multiword partial error', () => {
+  const profile = getAhcTypingProfile('AHC_JA_PA_EN');
+  const rows = [
+    ...Array.from({ length: 298 }, (_, index) => ({ status: 'correct', spacingError: false, expectedIndex: index, typedIndex: index })),
+    { status: 'partial', errorType: 'spacing-merge', expectedIndex: 298, expectedIndexEnd: 299, typedIndex: 298, typedIndexEnd: 298 }
+  ];
+  const merged = evaluateAhcTyping({
+    analysis: { rows, wordStats: { referenceWords: 300, typedWords: 299, unattemptedWords: 0 } },
+    durationSeconds: 600,
+    profile
+  });
+  assert.equal(merged.wrongWords, 2);
+  assert.equal(merged.errorCount, 2);
+  assert.equal(merged.totalDeduction, 0.17);
+  assert.equal(merged.marksObtained, 24.83);
+
+  const transposed = evaluateAhcTyping({
+    analysis: {
+      rows: [
+        ...Array.from({ length: 298 }, (_, index) => ({ status: 'correct', spacingError: false, expectedIndex: index, typedIndex: index })),
+        { status: 'partial', errorType: 'transposition', expectedIndex: 298, expectedIndexEnd: 299, typedIndex: 298, typedIndexEnd: 299 }
+      ],
+      wordStats: { referenceWords: 300, typedWords: 300, unattemptedWords: 0 }
+    },
+    durationSeconds: 600,
+    profile
+  });
+  assert.equal(transposed.wrongWords, 2);
+  assert.equal(transposed.errorCount, 2);
+  assert.equal(transposed.marksObtained, 24.83);
+});
+
+test('AHC single-reference-word partial errors remain one-word deductions', () => {
+  const profile = getAhcTypingProfile('AHC_JA_PA_EN');
+  const score = evaluateAhcTyping({
+    analysis: {
+      rows: [
+        { status: 'correct', expectedIndex: 0, typedIndex: 0, spacingError: false },
+        { status: 'partial', errorType: 'spelling', expectedIndex: 1, expectedIndexEnd: 1, typedIndex: 1 }
+      ],
+      wordStats: { referenceWords: 2, typedWords: 2, unattemptedWords: 0 }
+    },
+    durationSeconds: 600,
+    profile
+  });
+  assert.equal(score.wrongWords, 1);
+  assert.equal(score.errorCount, 1);
+});
+
 test('AHC trailing unattempted words are full omissions in the marks calculation', () => {
   const profile = getAhcTypingProfile('AHC_JA_PA_EN');
   const rows = Array.from({ length: 290 }, () => ({ status: 'correct', spacingError: false }));
