@@ -28,10 +28,11 @@ test('PDF line wrapping handles long unbroken words without dropping content', (
 
 
 test('500-word profile passages remain laid out within a readable single A4 page', () => {
-  const content = Array.from({ length: 500 }, (_, index) => 'government' + (index % 10)).join(' ');
-  const ctx = { measureText: value => ({ width: Array.from(value).length * 14 }) };
+  const words = ['public', 'service', 'records', 'citizen', 'office'];
+  const content = Array.from({ length: 500 }, (_, index) => words[index % words.length]).join(' ');
+  const ctx = { measureText: value => ({ width: Array.from(value).length * 22 }) };
   const lines = layoutPassageLines(ctx, content, 2180);
-  const usedHeight = lines.reduce((height, line) => height + 28 * 1.34 * (line.blank ? 0.48 : 1), 0);
+  const usedHeight = lines.reduce((height, line) => height + 46 * 1.34 * (line.blank ? 0.48 : 1), 0);
   assert.ok(usedHeight < 2569);
   assert.equal(lines.map(line => line.text).join(' ').replace(/\s+/gu, ' ').trim(), content);
 });
