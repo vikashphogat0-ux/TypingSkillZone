@@ -146,3 +146,11 @@ test('active typing updates do not sweep every passage word in the DOM on each k
   assert.doesNotMatch(activeBranch, /passageWordElements\.forEach/);
   assert.match(engine, /function resetLiveWordAligner\(\)\{\s*passageWordElements\.forEach/);
 });
+
+
+test('retype completion alignment is deferred until the final reference word is reached', async () => {
+  const fs = await import('node:fs/promises');
+  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /const reachedFinalWord=passageWordRanges\.length>0&&typedWords\.length>=passageWordRanges\.length/);
+  assert.match(engine, /if\(reachedFinalWord\)\{\s*const check=analyzeTyping/);
+});
