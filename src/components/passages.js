@@ -16,7 +16,7 @@ function renderPassages(payload){
  const durationSeconds=ahc?.duration_seconds??ahc?.durationSeconds??aiims?.duration_seconds??aiims?.durationSeconds??delhi.duration_seconds??delhi.durationSeconds??up.duration_seconds??up.durationSeconds??native.durationSeconds??(Number(profile.duration_minutes||exam.duration_minutes)*60);
  const duration=Number(durationSeconds)/60;
  const speed=ahc?.minimum_net_wpm??ahc?.minimumNetWpm??aiims?.minimum_net_wpm??aiims?.minimumNetWpm??delhi.minimum_net_wpm??delhi.minimumNetWpm??up.minimum_net_wpm??up.minimumNetWpm??native.minimumNetWpm??native.minimumWpm??profile.passing_wpm??exam.passing_wpm;
- const qualification=aiims?(speed==null?'Keystroke gate only':speed+' net WPM + keystroke gate'):ahc?speed+' net WPM + marks gate':delhi?speed+' net WPM + marks gate':up?speed+' net WPM + '+(up.accuracy_threshold??up.accuracyThreshold)+'% accuracy':native.minimumKeystrokesPerHour?native.minimumKeystrokesPerHour.toLocaleString('en-IN')+' correct KDPH':(speed==null||Number(speed)<=0?'Speed not configured':speed+' WPM qualifying speed');
+ const qualification=aiims?(speed==null?'Keystroke gate only':speed+' net WPM + keystroke gate'):ahc?speed+' net WPM + marks gate':Object.keys(delhi).length?speed+' net WPM + marks gate':Object.keys(up).length?speed+' net WPM + '+(up.accuracy_threshold??up.accuracyThreshold)+'% accuracy':native.minimumKeystrokesPerHour?native.minimumKeystrokesPerHour.toLocaleString('en-IN')+' correct KDPH':(speed==null||Number(speed)<=0?'Speed not configured':speed+' WPM qualifying speed');
  $('#selected-profile-summary').textContent=[profile.language||exam.language,profile.keyboard||exam.keyboard,Number.isFinite(duration)&&duration>0?duration+' minutes':'Duration not configured',qualification].filter(Boolean).join(' · ');
  $('#passage-results-count').textContent=items.length+' published passages';
  if(!items.length){
@@ -45,9 +45,9 @@ function renderPassages(payload){
    ? [durationFact,passage.keystroke_count+' / '+aiims.minimum_keystrokes+' minimum strokes',aiims.minimum_net_wpm==null?'No WPM threshold':aiims.minimum_net_wpm+' net WPM']
    : ahc
     ? [durationFact,passage.passage_word_count+' / '+ahc.target_words+' target words',ahc.minimum_net_wpm+' net WPM',ahc.maximum_marks+' maximum marks']
-    : delhi
+    :Object.keys( delhi).length
      ? [durationFact,delhi.minimum_words?delhi.minimum_words+' minimum words':delhi.minimum_keystrokes+' minimum strokes',delhi.minimum_net_wpm+' net WPM',delhi.maximum_marks+' maximum marks']
-     : up
+     :Object.keys( up).length
       ? [durationFact,passage.word_count+' / '+up.target_words+' target words',up.minimum_net_wpm+' net WPM',up.accuracy_threshold+'% accuracy']
       : native.minimumKeystrokesPerHour
        ? [durationFact,passage.word_count+' words',native.minimumKeystrokesPerHour.toLocaleString('en-IN')+' correct KDPH']
@@ -59,7 +59,7 @@ function renderPassages(payload){
   const route='/test/'+encodeURIComponent(profile.id)+'/'+encodeURIComponent(passage.id)+'?mode=exam&displayMode='+encodeURIComponent(mode);
   const start=document.createElement('a');start.className='btn btn-primary btn-sm';start.href=route;start.textContent='Start timed test';
   const download=document.createElement('button');download.className='btn btn-outline btn-sm';download.type='button';download.textContent='Download A4 PDF';
-  download.addEventListener('click',async()=>{download.disabled=true;const label=download.textContent;download.textContent='Preparing PDF…';try{const detail=await api('/api/practice/passages/'+encodeURIComponent(passage.id)+'?profileId='+encodeURIComponent(profile.id));const pdf=await import('/src/components/passage-pdf.js');await pdf.downloadPassageA4Pdf(detail.passage,profile);}catch(error){show('Could not download this passage PDF: '+error.message,'error');}finally{download.disabled=false;download.textContent=label;}});
+  download.addEventListener('click',async()=>{download.disabled=true;const label=download.textContent;download.textContent='Preparing PDF…';try{const detail=await api('/api/practice/passages/'+encodeURIComponent(passage.id)+'?profileId='+encodeURIComponent(profile.id));const pdf=await import('/src/components/passage-pdf.js');await pdf.downloadPassageA4Pdf(detail.passage,profile);}catch(error){show('Could not download this passage PDF: '+error?.message,'error');}finally{download.disabled=false;download.textContent=label;}});
   actions.prepend(start);actions.append(download);card.append(top,desc,meta,actions);grid.append(card);
  });
 }
@@ -98,5 +98,5 @@ async function init(){
  const requestedPassage=params.get('passageId');if(requestedPassage){const target=document.getElementById('passage-'+requestedPassage);if(target)target.scrollIntoView({behavior:'smooth',block:'center'});}
 
 }
-init().catch(error=>show(error.message,'error'));
+init().catch(error=>show(error?.message,'error'));
 })();
