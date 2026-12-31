@@ -136,3 +136,13 @@ test('legacy typing room blocks paste and drag-drop insertion through beforeinpu
   assert.match(engine, /addEventListener\('beforeinput',[\s\S]*?insertFromPaste[\s\S]*?insertFromDrop/);
   assert.match(engine, /addEventListener\('drop',event=>\{if\(testConfig\?\.pasteDisabled\)\{event\.preventDefault\(\)/);
 });
+
+
+test('active typing updates do not sweep every passage word in the DOM on each keystroke', async () => {
+  const fs = await import('node:fs/promises');
+  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  const update = engine.slice(engine.indexOf('function updatePassageWordStates'), engine.indexOf('function renderPassage'));
+  const activeBranch = update.split('// Live-feedback restrictions end')[0];
+  assert.doesNotMatch(activeBranch, /passageWordElements\.forEach/);
+  assert.match(engine, /function resetLiveWordAligner\(\)\{\s*passageWordElements\.forEach/);
+});
