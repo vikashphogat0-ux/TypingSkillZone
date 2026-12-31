@@ -65,7 +65,7 @@ test('result navigation returns to the same passage library and preserves the re
   assert.ok(renderer.includes("ROOT+'/test/'+profileId+'/'+passageId"));
   assert.match(renderer, /new URLSearchParams\(\{profileId:String\(profileId\)\}\)/);
   assert.match(renderer, /backQuery\.set\("passageId",String\(passageId\)\)/);
-  assert.match(renderer, /ROOT\+'\/passages\?'+backQuery\.toString\(\)/);
+  assert.ok(renderer.includes("ROOT+'/passages?'+backQuery.toString()"));
   assert.match(renderer, /Original and typed passage/);
 });
 test('spacing diagnostics render actual tabs, carriage returns and line feeds visibly', async () => {
