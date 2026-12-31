@@ -69,3 +69,12 @@ test('successful server timer retry restores the canonical test session to runni
   const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
   assert.match(source, /if\(state\.status==="idle"\)state\.status="running"/);
 });
+
+
+test('canonical paper-to-screen route uses the shared one-page A4 PDF renderer', async () => {
+  const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  assert.match(source, /downloadPassageA4Pdf\(passage/);
+  assert.match(source, /Download single-page A4 PDF/);
+  assert.match(source, /passage-pdf\.js\?v=tsz-pdf-/);
+  assert.doesNotMatch(source, /window\.print\(\)/);
+});
