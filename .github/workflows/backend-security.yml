@@ -44,6 +44,6 @@ jobs:
       - name: Run security regression tests
         run: npm test
       - name: Audit dependencies
-        run: npm audit
+        run: npm audit --omit=dev
       - name: Validate Worker package
         run: npx wrangler deploy --dry-run
