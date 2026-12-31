@@ -527,7 +527,7 @@ test('SSB timed setup exposes the permitted alternate interface instead of silen
   const engine=await readFile(new URL('../src/components/typing-test-engine.js',import.meta.url),'utf8');
   assert.match(engine,/picker\.hidden=!inputPolicy\.userMayChoose/);
   assert.match(engine,/inputPolicy\.allowedModes\.includes\(radio\.value\)/);
-  assert.match(engine,/resolvePracticeInputMode\(passage\|\|\{input_mode:inputPolicy\.examMode\},value\)/);
+  assert.match(engine,/resolvePracticeDisplayMode\(practiceDisplayExam\|\|passage\|\|\{input_mode:inputPolicy\.examMode\},value\)/);
 });
 
 test('timed session policy uses the configured durations and practice-only cycle restrictions', () => {
