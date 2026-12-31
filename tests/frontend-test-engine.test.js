@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { hasReachedRetypeBoundary, countCompletedWords, isBlockedPasteInputType, resultErrorLabel, isResultErrorCheckingPerformed, shouldWarnBeforeUnload, parseServerStartTime } from '../frontend/app/test.js';
+import { hasReachedRetypeBoundary, countCompletedWords, isBlockedPasteInputType, isBlockedEditingInputType, resultErrorLabel, isResultErrorCheckingPerformed, shouldWarnBeforeUnload, parseServerStartTime } from '../frontend/app/test.js';
 
 test('retype completion alignment is deferred until the final reference word is reached', () => {
   assert.equal(hasReachedRetypeBoundary('one two three', 4, 'four'), false);
@@ -136,4 +136,15 @@ test('highlighted reference cursor advances only after a completed word separato
   assert.equal(countCompletedWords('one '), 1);
   assert.equal(countCompletedWords('one two'), 1);
   assert.equal(countCompletedWords('one two '), 2);
+});
+
+
+test('profile editing policy blocks cut, forward-delete, drag-delete and undo bypasses', () => {
+  const locked = { pasteDisabled: true, backspaceAllowed: false, deleteAllowed: false, ctrlAllowed: false };
+  for (const type of ['insertFromPaste', 'insertFromDrop', 'insertFromYank', 'deleteContentBackward', 'deleteContentForward', 'deleteByCut', 'deleteByDrag', 'historyUndo', 'historyRedo']) {
+    assert.equal(isBlockedEditingInputType(type, locked), true, type);
+  }
+  assert.equal(isBlockedEditingInputType('deleteContentBackward', { backspaceAllowed: true, deleteAllowed: true }), false);
+  assert.equal(isBlockedEditingInputType('deleteContentForward', { backspaceAllowed: true, deleteAllowed: true }), false);
+  assert.equal(isBlockedEditingInputType('insertText', locked), false);
 });
