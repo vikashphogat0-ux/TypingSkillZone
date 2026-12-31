@@ -598,8 +598,25 @@ function alignWordsLinearSpace(expectedTokens, typedTokens, expectedOffset = 0, 
     }
   }
 
+  // A transposition is a two-reference/two-typed-token transition. If
+  // the optimal Hirschberg cut falls directly through that pair, neither
+  // recursive half can see the complete transition and it degrades into two
+  // substitutions. Move the cut one token to the right so the pair is aligned
+  // together by the left subproblem.
+  if (middle < expectedLength && split > 0 && split < typedLength) {
+    const leftExpectedBoundary = normalizeBoundaryText(expectedTokens[middle - 1].value);
+    const rightExpectedBoundary = normalizeBoundaryText(expectedTokens[middle].value);
+    const leftTypedBoundary = normalizeBoundaryText(typedTokens[split - 1].value);
+    const rightTypedBoundary = normalizeBoundaryText(typedTokens[split].value);
+    if (leftExpectedBoundary === rightTypedBoundary &&
+        rightExpectedBoundary === leftTypedBoundary) {
+      middle += 1;
+      split += 1;
+    }
+  }
+
   const left = alignWordsLinearSpace(
-    leftExpected,
+    expectedTokens.slice(0, middle),
     typedTokens.slice(0, split),
     expectedOffset,
     typedOffset
