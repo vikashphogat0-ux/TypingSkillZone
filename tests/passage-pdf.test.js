@@ -108,3 +108,8 @@ test('automatic English A4 typography uses a compact document font while Hindi u
   assert.match(canvasFontFamily('English', 'auto'), /Times New Roman/);
   assert.match(canvasFontFamily('Hindi', 'auto'), /Noto Sans Devanagari/);
 });
+
+
+test('A4 PDF renderer supports the CRPF Hindi Kruti Dev 010 font option', () => {
+  assert.match(canvasFontFamily('Hindi', 'kruti-dev-010'), /Kruti Dev 010/);
+});
