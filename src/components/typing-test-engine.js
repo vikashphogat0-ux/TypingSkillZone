@@ -792,7 +792,9 @@ function handleKeydown(event){
  if(testConfig.ctrlAllowed===false&&(event.key==='Control'||event.key==='Meta')){event.preventDefault();return;}
  if(event.ctrlKey||event.metaKey){
   if(testConfig.ctrlAllowed===false){event.preventDefault();return;}
-  if(testConfig.pasteDisabled&&['c','v','x','a'].includes(event.key.toLowerCase())){event.preventDefault();toast('Copy, paste and cut are disabled for this test.');}
+  const shortcut=event.key.toLowerCase();
+  if((shortcut==='x'&&!testConfig.deleteAllowed)||(['z','y'].includes(shortcut)&&(!testConfig.backspaceAllowed||!testConfig.deleteAllowed))){event.preventDefault();toast('This editing shortcut is disabled for this test.');return;}
+  if(testConfig.pasteDisabled&&['c','v','x','a'].includes(shortcut)){event.preventDefault();toast('Copy, paste and cut are disabled for this test.');}
   return;
  }
  if(event.key==='Escape'&&testConfig.escapeAllowed===false){event.preventDefault();return;}
@@ -974,10 +976,10 @@ elements.typingInput.addEventListener('compositionstart',handleCompositionStart)
 elements.typingInput.addEventListener('compositionend',handleCompositionEnd);
 elements.typingInput.addEventListener('input',handleInput);
 elements.typingInput.addEventListener('paste',event=>{if(testConfig?.pasteDisabled)event.preventDefault();});
-elements.typingInput.addEventListener('beforeinput',event=>{if(testConfig?.pasteDisabled&&['insertFromPaste','insertFromDrop','insertFromYank'].includes(event.inputType)){event.preventDefault();toast('Pasting and dropping text are disabled for this test.');}});
+elements.typingInput.addEventListener('beforeinput',event=>{const type=String(event.inputType||'');const blocked=(testConfig?.pasteDisabled&&['insertFromPaste','insertFromDrop','insertFromYank'].includes(type))||(testConfig?.backspaceAllowed===false&&type==='deleteContentBackward')||(testConfig?.deleteAllowed===false&&['deleteContentForward','deleteByCut','deleteByDrag'].includes(type))||(['historyUndo','historyRedo'].includes(type)&&(testConfig?.ctrlAllowed===false||testConfig?.backspaceAllowed===false||testConfig?.deleteAllowed===false));if(blocked){event.preventDefault();toast('This editing action is disabled for this test.');}});
 elements.typingInput.addEventListener('drop',event=>{if(testConfig?.pasteDisabled){event.preventDefault();toast('Dropping text is disabled for this test.');}});
 elements.typingInput.addEventListener('copy',event=>{if(testConfig?.pasteDisabled)event.preventDefault();});
-elements.typingInput.addEventListener('cut',event=>{if(testConfig?.pasteDisabled)event.preventDefault();});
+elements.typingInput.addEventListener('cut',event=>{if(testConfig?.pasteDisabled||!testConfig?.deleteAllowed){event.preventDefault();toast('Cut is disabled for this examination.');}});
 elements.typingInput.addEventListener('contextmenu',event=>event.preventDefault());
 elements.inputWrapper.addEventListener('click',()=>{if(state.status==='running')elements.typingInput.focus({preventScroll:true});});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(state.status==='running'&&state.startTime){event.preventDefault();toast('Timed tests cannot be paused. The official timer continues.');}else if(state.status==='paused')resumeTest();}});
