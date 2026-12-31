@@ -3,7 +3,7 @@ import {escapeHtml} from "./catalogue.js";
 import {resolveTimedSessionPolicy} from "../../src/timed-session-policy.js";
 import {resolvePracticeDisplayMode} from "../../src/practice-profile-policy.js";
 import {analyzeTyping} from "../../src/typing-evaluator.js";
-import {normalizeDiagnosticRows} from "../../src/components/typing-analysis-view.js?v=tsz-results-20261231-authoritative-errors-r14";
+import {normalizeDiagnosticRows} from "../../src/components/typing-analysis-view.js?v=tsz-results-20261231-authoritative-errors-r15";
 import {isCompleteRetypePass} from "../../src/retype-policy.js";
 import {getNativeExamProfile} from "../../src/native-exam-profiles.js";
 import {getDelhiPoliceHcmProfile} from "../../src/delhi-police-hcm-config.js"; import {getDelhiPoliceAwotpoProfile} from "../../src/delhi-police-awotpo-config.js";
