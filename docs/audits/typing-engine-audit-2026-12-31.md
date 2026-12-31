@@ -48,7 +48,7 @@ Audit the timed typing workflow from examination/profile resolution through pass
 17. **Timer retry and clock integrity:** a successful timer-start retry restores the running state; missing/invalid server timestamps are rejected rather than silently falling back to the client clock. The legacy countdown compensates for client/server clock offset.
 18. **Navigation recovery:** active and result-recovery attempts warn before accidental unload; the timer is restored after back-forward cache navigation.
 19. **Unattempted-word reporting:** result summaries distinguish the unattempted passage tail from zero-error attempts and expose the unattempted count separately.
-16. **Canonical timer consistency:** screen-to-screen and paper-to-screen sessions now both start the server clock on the first typed character; the countdown refreshes once per second.
+16. **Canonical timer policy:** screen-to-screen sessions start their clock when the session opens; paper-to-screen sessions start on the first character so printing the A4 reference does not consume test time. All timer refresh paths now use a one-second cadence.
 17. **Canonical active-word cursor:** the reference cursor advances only after a completed word separator, preventing the first keystroke from moving the highlight one word ahead.
 18. **Missing joint CAPF profiles:** both allowlisted CAPF joint HCM language codes were present in the allowlist but absent from the profile registry; complete practice-only configurations are now defined with common timing/speed/error rules and conservative editing controls.
 
