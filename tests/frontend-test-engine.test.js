@@ -118,7 +118,7 @@ test('canonical timer calibrates client clock against server current time, not t
   const api = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(source, /parseServerStartTime\(started\.session\?\.server_now\)/);
   assert.match(source, /state\.serverClockOffset=serverNow-Date\.now\(\)/);
-  assert.match(api, /typing_started_at, datetime\\'now\\' AS server_now FROM practice_sessions WHERE id = \? AND student_id = \?/);
+  assert.ok(api.includes("typing_started_at, datetime(\'now\') AS server_now FROM practice_sessions WHERE id = ? AND student_id = ?"));
 });
 
 test('canonical timer accepts valid UTC/offset server timestamps and rejects missing timestamps', () => {
