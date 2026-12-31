@@ -47,6 +47,7 @@ test('generated A4 PDF has exactly one page and a valid page tree', () => {
 
 test('PDF applies profile-required fonts unless a passage has an explicit font override', () => {
   assert.equal(resolvePdfFormatterConfig({ formatter_config: '{}' }, { defaultFontFamily: 'times-new-roman' }).fontFamily, 'times-new-roman');
+  assert.equal(resolvePdfFormatterConfig({ formatter_config: { fontFamily: 'auto' } }, { defaultFontFamily: 'mangal' }).fontFamily, 'mangal');
   assert.equal(resolvePdfFormatterConfig({ formatter_config: null }, { defaultFontFamily: 'mangal' }).fontFamily, 'mangal');
   assert.equal(resolvePdfFormatterConfig({ formatter_config: { fontFamily: 'arial' } }, { defaultFontFamily: 'mangal' }).fontFamily, 'arial');
 });
