@@ -543,6 +543,7 @@ async function startTimer(){
  const normalizedServerStart=serverStartValue.includes('T')?serverStartValue:serverStartValue.replace(' ','T')+'Z';
  const serverStartMs=serverStartValue?Date.parse(normalizedServerStart):NaN;
  if(!Number.isFinite(serverStartMs)){
+  state.serverStartPromise=null;
   state.status='paused';
   elements.pauseOverlay.hidden=false;
   elements.pauseOverlay.setAttribute('aria-hidden','false');
