@@ -1,4 +1,9 @@
 import { getPracticeInputPolicy } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r2';
+import { getDelhiPoliceHcmProfile } from '../delhi-police-hcm-config.js';
+import { getAiimsCreProfile } from '../aiims-cre-config.js';
+import { getAhcTypingProfile } from '../ahc-typing-config.js';
+import { getUpPoliceTypingProfile } from '../up-police-typing-config.js';
+import { getNativeExamProfile } from '../native-exam-profiles.js';
 
 (() => {
 'use strict';
@@ -59,7 +64,7 @@ function renderPassages(payload){
   const route='/test/'+encodeURIComponent(profile.id)+'/'+encodeURIComponent(passage.id)+'?mode=exam&displayMode='+encodeURIComponent(mode);
   const start=document.createElement('a');start.className='btn btn-primary btn-sm';start.href=route;start.textContent='Start timed test';
   const download=document.createElement('button');download.className='btn btn-outline btn-sm';download.type='button';download.textContent='Download A4 PDF';
-  download.addEventListener('click',async()=>{download.disabled=true;const label=download.textContent;download.textContent='Preparing PDF…';try{const detail=await api('/api/practice/passages/'+encodeURIComponent(passage.id)+'?profileId='+encodeURIComponent(profile.id));const pdf=await import('/src/components/passage-pdf.js');await pdf.downloadPassageA4Pdf(detail.passage,profile);}catch(error){show('Could not download this passage PDF: '+error?.message,'error');}finally{download.disabled=false;download.textContent=label;}});
+  download.addEventListener('click',async()=>{download.disabled=true;const label=download.textContent;download.textContent='Preparing PDF…';try{const detail=await api('/api/practice/passages/'+encodeURIComponent(passage.id)+'?profileId='+encodeURIComponent(profile.id));const pdf=await import('/src/components/passage-pdf.js?v=tsz-pdf-20261231-r9');const hcmPdfProfile=getDelhiPoliceHcmProfile(exam);const aiimsPdfProfile=getAiimsCreProfile(exam);const ahcPdfProfile=getAhcTypingProfile(exam);const upPdfProfile=getUpPoliceTypingProfile(exam);const nativePdfProfile=getNativeExamProfile(exam);await pdf.downloadPassageA4Pdf(detail.passage,{...exam,exam_name:exam.name,defaultFontFamily:hcmPdfProfile?.defaultFontFamily||nativePdfProfile?.defaultFontFamily||aiimsPdfProfile?.defaultFontFamily||(aiimsPdfProfile?.language==='Hindi'?'mangal':null)||((ahcPdfProfile?.language==='Hindi'||upPdfProfile?.language==='Hindi')?'mangal':null)});}catch(error){show('Could not download this passage PDF: '+error?.message,'error');}finally{download.disabled=false;download.textContent=label;}});
   actions.prepend(start);actions.append(download);card.append(top,desc,meta,actions);grid.append(card);
  });
 }

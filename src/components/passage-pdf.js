@@ -3,55 +3,108 @@ const A4_HEIGHT = 3508;
 const PAGE_MARGIN = 150;
 const BODY_BOTTOM = 3260;
 
-function parseFormatterConfig(value) {
-  if (value && typeof value === 'object') return value;
-  try { return JSON.parse(String(value || '{}')); } catch { return {}; }
+export function parseFormatterConfig(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  if (typeof value !== 'string' || !value.trim()) return {};
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
 }
 
-function canvasFontFamily(language, choice) {
+export function resolvePdfFormatterConfig(passage, profile) {
+  const config = parseFormatterConfig(passage?.formatter_config);
+  if ((!config.fontFamily || String(config.fontFamily).toLowerCase() === 'auto') && profile?.defaultFontFamily) config.fontFamily = profile.defaultFontFamily;
+  return config;
+}
+
+function graphemeSegments(value) {
+  const text = String(value ?? '');
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    return Array.from(segmenter.segment(text), item => item.segment);
+  }
+  return Array.from(text);
+}
+
+export function canvasFontFamily(language, choice) {
   const fonts = {
     'ibm-plex-mono': '"IBM Plex Mono", monospace',
     arial: 'Arial, sans-serif',
+    'times-new-roman': '"Times New Roman", Times, serif',
     'courier-new': '"Courier New", monospace',
     'noto-sans-devanagari': '"Noto Sans Devanagari", Mangal, sans-serif',
-    mangal: 'Mangal, "Noto Sans Devanagari", sans-serif'
+    mangal: 'Mangal, "Noto Sans Devanagari", sans-serif',
+    'kruti-dev-010': '"Kruti Dev 010", "Kruti Dev", sans-serif'
   };
   if (fonts[choice]) return fonts[choice];
   return /hindi|devanagari/i.test(String(language || ''))
     ? fonts['noto-sans-devanagari']
-    : fonts['ibm-plex-mono'];
+    : fonts['times-new-roman'];
 }
 
-function wrapLine(ctx, source, maxWidth) {
-  const text = String(source || '').replace(/\t/gu, '    ').replace(/[ ]{2,}/gu, value => value);
+export function wrapLine(ctx, source, maxWidth) {
+  const text = String(source ?? '').replace(/\t/gu, '    ');
+  const width = Math.max(1, Number(maxWidth) || 1);
   if (!text.trim()) return [{ text: '', blank: true }];
-  const words = text.split(/(\s+)/u).filter(Boolean);
+
+  const tokens = text.match(/\s+|\S+/gu) || [];
   const lines = [];
   let line = '';
-  for (const word of words) {
-    const candidate = line + word;
-    if (!line || ctx.measureText(candidate).width <= maxWidth) {
-      line = candidate;
+  const pushLine = () => {
+    lines.push({ text: line.trimEnd(), blank: false });
+    line = '';
+  };
+
+  for (const token of tokens) {
+    if (/^\s+$/u.test(token)) {
+      if (!line) {
+        line = token;
+      } else if (ctx.measureText(line + token).width <= width) {
+        line += token;
+      } else {
+        pushLine();
+        line = token;
+      }
       continue;
     }
-    lines.push({ text: line.trimEnd(), blank: false });
-    line = word.trimStart();
-    if (ctx.measureText(line).width > maxWidth) {
-      let fragment = '';
-      for (const character of line) {
-        if (fragment && ctx.measureText(fragment + character).width > maxWidth) {
-          lines.push({ text: fragment, blank: false });
-          fragment = character;
-        } else fragment += character;
-      }
-      line = fragment;
+
+    if (ctx.measureText(line + token).width <= width) {
+      line += token;
+      continue;
     }
+    if (line.trim()) pushLine();
+    else if (line) {
+      lines.push({ text: line, blank: false });
+      line = '';
+    }
+
+    let fragment = '';
+    for (const character of graphemeSegments(token)) {
+      if (fragment && ctx.measureText(fragment + character).width > width) {
+        lines.push({ text: fragment, blank: false });
+        fragment = character;
+      } else {
+        fragment += character;
+      }
+    }
+    line = fragment;
   }
+
   if (line.trim()) lines.push({ text: line.trimEnd(), blank: false });
   return lines.length ? lines : [{ text: '', blank: true }];
 }
 
-function layoutPassageLines(ctx, content, maxWidth) {
+export function resolvePdfBodyFontSize(config = {}) {
+  const configuredPoints = Number(config.fontSize ?? 12);
+  const points = Number.isFinite(configuredPoints) && configuredPoints > 0 ? configuredPoints : 12;
+  // Passage Studio stores CSS pixels. Convert 96-DPI CSS pixels to 300-DPI canvas pixels.
+  return Math.min(50, Math.max(46, points * (300 / 96)));
+}
+
+export function layoutPassageLines(ctx, content, maxWidth) {
   const sourceLines = String(content || '').replace(/\r\n?/gu, '\n').split('\n');
   const output = [];
   for (const line of sourceLines) {
@@ -108,17 +161,20 @@ function drawA4Page(passage, profile, config) {
 
   let titleSize = 62;
   let titleLines = [];
-  do {
+  while (titleSize >= 30) {
     ctx.font = '700 ' + titleSize + 'px "IBM Plex Sans Condensed", "IBM Plex Sans", Arial, sans-serif';
     titleLines = wrapLine(ctx, title, bodyWidth).filter(line => !line.blank);
-    if (titleLines.length <= 2 || titleSize <= 38) break;
+    if (titleLines.length <= 3) break;
     titleSize -= 2;
-  } while (titleSize > 36);
+  }
+  if (titleLines.length > 3) {
+    throw new Error('The passage title is too long to fit the A4 header. Shorten the title and try again.');
+  }
 
   ctx.fillStyle = '#17243B';
   ctx.font = '700 ' + titleSize + 'px "IBM Plex Sans Condensed", "IBM Plex Sans", Arial, sans-serif';
   let titleY = 444;
-  for (const line of titleLines.slice(0, 2)) {
+  for (const line of titleLines) {
     ctx.fillText(line.text, PAGE_MARGIN, titleY);
     titleY += titleSize * 1.18;
   }
@@ -143,12 +199,12 @@ function drawA4Page(passage, profile, config) {
   const bodyTop = metadataY + 105;
   const bodyHeight = BODY_BOTTOM - bodyTop;
   const maxBodyWidth = bodyWidth - 12;
-  let fontSize = Math.min(64, Math.max(22, Number(config.fontSize || 16) * 3.125));
+  let fontSize = resolvePdfBodyFontSize(config);
   let lines = [];
   let lineHeight = 0;
   let usedHeight = Number.POSITIVE_INFINITY;
 
-  while (fontSize >= 12) {
+  while (fontSize >= 46) {
     ctx.font = fontSize + 'px ' + family;
     lines = layoutPassageLines(ctx, passage.content, maxBodyWidth);
     lineHeight = fontSize * 1.34;
@@ -157,7 +213,7 @@ function drawA4Page(passage, profile, config) {
     fontSize -= 1;
   }
   if (usedHeight > bodyHeight) {
-    throw new Error('This passage is too long to fit legibly on one A4 page. Shorten the passage and try again.');
+    throw new Error('This passage exceeds the readable one-page A4 limit. Reduce its length or adjust the passage formatting before exporting.');
   }
 
   ctx.save();
@@ -196,15 +252,7 @@ function drawA4Page(passage, profile, config) {
   return canvas;
 }
 
-function dataUrlBytes(dataUrl) {
-  const encoded = dataUrl.slice(dataUrl.indexOf(',') + 1);
-  const binary = atob(encoded);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-  return bytes;
-}
-
-function assembleSinglePagePdf(jpegBytes) {
+export function assembleSinglePagePdf(jpegBytes) {
   const encoder = new TextEncoder();
   const chunks = [];
   let byteLength = 0;
@@ -265,10 +313,20 @@ function safeFilename(value) {
 
 export async function downloadPassageA4Pdf(passage, profile) {
   if (!passage || !passage.content) throw new Error('This passage has no printable content.');
-  const config = parseFormatterConfig(passage.formatter_config);
+  const config = resolvePdfFormatterConfig(passage, profile);
   if (document.fonts?.ready) await document.fonts.ready;
   const canvas = drawA4Page(passage, profile, config);
-  const jpeg = dataUrlBytes(canvas.toDataURL('image/jpeg', 0.92));
+  let jpeg;
+  try {
+    const jpegBlob = await new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('The browser could not encode the A4 page.')), 'image/jpeg', 0.92);
+    });
+    jpeg = new Uint8Array(await jpegBlob.arrayBuffer());
+  } finally {
+    // Release the 2480 × 3508 backing store before constructing the PDF blob.
+    canvas.width = 0;
+    canvas.height = 0;
+  }
   const pdfBytes = assembleSinglePagePdf(jpeg);
   const blob = new Blob([pdfBytes], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);

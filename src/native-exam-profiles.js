@@ -246,9 +246,9 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       errorClassificationStatus: 'one_whole_word_mistake_per_affected_word; half_mistakes_not_used',
       errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
       keyboardOptions, defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
-      fontFamilyOptions: hindi ? ['mangal'] : ['times-new-roman'],
+      fontFamilyOptions: hindi ? (force === 'CRPF' ? ['mangal', 'kruti-dev-010'] : ['mangal']) : ['times-new-roman'],
       defaultFontFamily: hindi ? 'mangal' : 'times-new-roman',
-      fontFamilyLocked: true,
+      fontFamilyLocked: !(hindi && force === 'CRPF'),
       keyboardPolicy: hindi
         ? force === 'CRPF'
           ? 'Mangal font with Inscript and Remington GAIL; Kruti Dev 010 is an additional CRPF option.'
@@ -277,45 +277,6 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
   }
 }
 
-// Joint CAPF HCM mode follows the nodal BSF engine, not the individual force presets.
-for (const language of ['EN', 'HI']) {
-  const hindi = language === 'HI';
-  const code = 'CAPF_JOINT_HCM_' + language;
-  nativeProfiles[code] = freezeProfile({
-    code, family: 'CAPF', authority: 'BSF nodal force / CAPF joint recruitment',
-    force: 'CAPF Joint', post: 'Head Constable (Ministerial)',
-    name: 'CAPF Joint HCM — ' + (hindi ? 'Hindi' : 'English'),
-    language: hindi ? 'Hindi' : 'English', recruitmentCycle: 'CAPF Joint HCM',
-    profileVersion: 1, durationSeconds: 600, minimumWpm: hindi ? 30 : 35,
-    minimumKeystrokesPerHour: hindi ? 9000 : 10500,
-    targetPassageKeystrokes: hindi ? { min: 1500, max: 1750 } : { min: 1750, max: 2000 },
-    errorAllowancePercentage: 5, excessErrorPenaltyWords: 10,
-    errorClassificationStatus: 'whole_word_mistakes_only; half_mistakes_disabled',
-    errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
-    passageFormats: ['continuous'],
-    keyboardOptions: hindi ? ['Mangal InScript', 'Remington GAIL'] : ['English (US)'],
-    defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
-    keyboardPolicy: hindi ? 'Mangal font with Inscript and Remington GAIL options.' : 'English QWERTY keyboard.',
-    fontFamilyOptions: hindi ? ['mangal'] : ['times-new-roman'],
-    defaultFontFamily: hindi ? 'mangal' : 'times-new-roman',
-    fontFamilyLocked: true,
-    inputMode: 'paper-to-screen',
-    inputModeOptions: ['paper-to-screen'],
-    inputModeStatus: 'Paper-to-screen under the BSF nodal-engine preset for joint CAPF HCM.',
-    backspaceRule: 'disabled', backspaceStatus: 'Joint-specific Backspace mapping is not separately specified; disabled is the simulator default.',
-    deleteAllowed: false, arrowKeysAllowed: false,
-    editingControlsStatus: 'Delete and arrow-key behaviour is not specified; disabled as simulator defaults.',
-    passageWordTarget: hindi ? 300 : 350,
-    passageSizeStatus: 'Approximate common CAPF passage target; not a hard disqualification gate.',
-    pasteDisabled: true, retypeAllowed: false,
-    errorHighlightingEnabled: false, wordHighlightingEnabled: false, autoScrollEnabled: false,
-    scoringStrategy: 'capf_hcm_direct_typing_v1', practiceOnly: false,
-    sourceUrl: 'https://rectt.bsf.gov.in/',
-    sourceDocumentMirrorUrl: 'https://sarkaripower.com/wp-content/uploads/2024/06/CAPF-HC-Ministerial-and-ASI-Steno-Notification-2024.pdf',
-    sourceStatus: 'common_2024_speed_duration_and_5_percent_10_word_penalty_rules_verified; joint-specific input and editing controls are not separately specified',
-    qualificationStatus: 'qualifying_only_no_skill_test_marks'
-  });
-}
 nativeProfiles.RRB_NTPC_2024_CBTST_UG_EN = freezeProfile({
   code: 'RRB_NTPC_2024_CBTST_UG_EN', family: 'RAILWAY', authority: 'Railway Recruitment Boards',
   name: 'RRB NTPC CEN 06/2024 — CBTST Undergraduate English', language: 'English',
@@ -499,6 +460,60 @@ for (const force of CAPF_FORCES) {
         : 'common_official_rules_verified_cycle_specific'
     });
   }
+}
+
+// Joint CAPF HCM profiles share the verified timing, speed and excess-error
+// formula. They remain practice-only until a force is selected because the
+// joint record does not resolve the force-specific Backspace exception.
+for (const language of ['EN', 'HI']) {
+  const hindi = language === 'HI';
+  const code = 'CAPF_JOINT_HCM_' + language;
+  nativeProfiles[code] = freezeProfile({
+    code,
+    family: 'CAPF',
+    authority: 'Central Armed Police Forces — Joint HCM',
+    force: 'Joint CAPF',
+    post: 'Head Constable (Ministerial)',
+    name: 'CAPF Joint Recruitment — HCM ' + (hindi ? 'Hindi' : 'English'),
+    language: hindi ? 'Hindi' : 'English',
+    recruitmentCycle: 'CAPF Joint HCM Recruitment',
+    profileVersion: 1,
+    durationSeconds: 600,
+    minimumWpm: hindi ? 30 : 35,
+    minimumKeystrokesPerHour: hindi ? 9000 : 10500,
+    speedBasis: 'typed_words_per_minute; 5 key depressions per word equivalent',
+    targetPassageKeystrokes: hindi ? { min: 1500, max: 1750 } : { min: 1750, max: 2000 },
+    errorAllowancePercentage: 5,
+    excessErrorPenaltyWords: 10,
+    errorClassificationStatus: 'one_whole_word_mistake_per_affected_word; half_mistakes_not_used',
+    errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
+    keyboardOptions: hindi ? ['Mangal InScript', 'Remington GAIL'] : ['English (US)'],
+    defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
+    keyboardPolicy: hindi ? 'Mangal font with Inscript and Remington GAIL options.' : 'English QWERTY keyboard.',
+    fontFamilyOptions: hindi ? ['mangal'] : ['times-new-roman'],
+    defaultFontFamily: hindi ? 'mangal' : 'times-new-roman',
+    fontFamilyLocked: true,
+    keyboardLockedAtStart: true,
+    languageChoiceLocked: true,
+    passageFormats: ['continuous'],
+    inputMode: 'paper-to-screen',
+    inputModeOptions: ['paper-to-screen'],
+    inputModeStatus: 'Paper-to-screen is the common CAPF HCM practice presentation.',
+    backspaceRule: 'disabled',
+    backspaceStatus: 'Conservative joint-profile default; force-specific SSB Backspace permission is not inferred.',
+    deleteAllowed: false,
+    arrowKeysAllowed: false,
+    pasteDisabled: true,
+    retypeAllowed: false,
+    editingControlsStatus: 'Joint profile uses conservative editing restrictions; select a force-specific profile for the SSB Backspace exception.',
+    errorHighlightingEnabled: false,
+    wordHighlightingEnabled: false,
+    autoScrollEnabled: false,
+    scoringStrategy: 'capf_joint_hcm_v1',
+    practiceOnly: true,
+    qualificationStatus: 'Practice only until a force-specific profile is selected and its editing controls are confirmed.',
+    sourceStatus: 'common CAPF HCM timing, speed and excess-error rules are configured; force-specific editing controls remain unresolved.'
+  });
 }
 
 export const APPROVED_NATIVE_EXAM_PROFILE_CODES = Object.freeze([
@@ -870,9 +885,11 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     qualified = minimumWordsMet && speedGateMet;
     errorCount = finalErrors;
     requiredSpeed = profile.minimumNetWpm;
-  } else if (['capf_ldce_typing_v1', 'capf_hcm_direct_typing_v1'].includes(profile.scoringStrategy)) {
+  } else if (['capf_ldce_typing_v1', 'capf_hcm_direct_typing_v1', 'capf_joint_hcm_v1'].includes(profile.scoringStrategy)) {
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
-    rawErrors = counts.affectedWords;
+    // Untouched trailing reference words are omitted words for CAPF scoring;
+    // the generic evaluator keeps them separate from attempted word rows.
+    rawErrors = counts.affectedWords + counts.unattemptedWords;
     scoredFullMistakes = rawErrors;
     scoredHalfMistakes = 0;
     errorCount = rawErrors;

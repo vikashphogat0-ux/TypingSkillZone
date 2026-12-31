@@ -9,10 +9,11 @@ const base = "http://127.0.0.1:" + port;
 const fixture = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/exam-catalogue-profiles.json"), "utf8")).exams;
 const exams = fixture.map((exam, index) => ({ ...exam, id: exam.id || index + 1, status: "active" }));
 const aiims = exams.find(exam => /^AIIMS_CRE_.*(LDC|UDC|JAA|SAA)/i.test(String(exam.code))) || exams.find(exam => String(exam.code).startsWith("AIIMS_CRE_")) || exams[0];
+const capf = exams.find(exam => exam.code === "CAPF_DIRECT_2024_BSF_HCM_EN") || exams[0];
 const passage = {
   id: 21, profile_id: 11, exam_id: aiims.id, exam_code: aiims.code, exam_name: aiims.name,
   language: "English", passage_number: 1, title: "Browser smoke timed passage",
-  status: "published", word_count: 80, format: "paragraph", difficulty: "standard", duration_minutes: 15, duration_seconds: 900,
+  status: "published", word_count: 525, format: "paragraph", difficulty: "standard", duration_minutes: 15, duration_seconds: 900,
   input_mode: "screen-to-screen", backspace_allowed: 1, delete_allowed: 0,
   arrow_keys_allowed: 0, paste_disabled: 1, passing_wpm: 35, passing_accuracy: 90,
   profile_configuration: JSON.stringify({ aiims_cre_config: {
@@ -21,11 +22,12 @@ const passage = {
     backspaceAllowed: true, retypeAllowed: false, wordHighlightingEnabled: false,
     errorHighlightingEnabled: false, autoScrollEnabled: true
   }}),
-  content: Array.from({ length: 80 }, (_, i) => ["Government","typing","practice","requires","careful","accuracy","steady","rhythm"][i % 8]).join(" ")
+  content: Array.from({ length: 525 }, (_, i) => ["Government","typing","practice","requires","careful","accuracy","steady","rhythm"][i % 8]).join(" ")
 };
+const paperPassage = { ...passage, id: 22, profile_id: 12, exam_id: capf.id, exam_code: capf.code, exam_name: capf.name, duration_minutes: 10, duration_seconds: 600, input_mode: "paper-to-screen", passing_wpm: 35, profile_configuration: JSON.stringify({ native_exam_config: { durationSeconds: 600, inputMode: "paper-to-screen" } }) };
 const routes = [
   "/", "/about", "/contact", "/privacy", "/terms", "/resources", "/faq", "/exams", "/exams/" + encodeURIComponent(aiims.code),
-  "/login", "/register", "/dashboard", "/passages", "/test/11/21",
+  "/login", "/register", "/dashboard", "/passages", "/test/11/21", "/test/12/22?mode=exam&displayMode=paper-to-screen",
   "/results", "/results/1", "/analytics", "/profile",
   "/admin/login", "/admin", "/admin/passages", "/admin/profiles",
   "/admin/students", "/admin/student-profiles", "/admin/roles", "/admin/audit", "/admin/diagnostics", "/rebuild"
@@ -69,6 +71,7 @@ try {
       localStorage.setItem("tsz_auth_token", "browser-smoke-student-token");
     });
     let timerStartRequests = 0;
+    const activePassage = target.includes("displayMode=paper-to-screen") ? paperPassage : passage;
     const apiRequests = [];
     await page.route("**/api/**", async route => {
       const request = route.request();
@@ -88,10 +91,10 @@ try {
       else if (pathname === "/api/student/profiles/ensure" && request.method() === "POST") data = { success: true, profile: { id: 11, exam_id: aiims.id, language: "English", keyboard: "QWERTY" } };
       else if (pathname === "/api/user/profile") data = { success: true, user: { id: 2, name: "Smoke Candidate", email: "candidate@example.test", profileCompletion: 60, plan: "free" } };
       else if (pathname === "/api/student/profiles") data = { success: true, profiles: [] };
-      else if (pathname === "/api/practice/passages" && request.method() === "GET") data = { success: true, passages: [passage], availability: { publishedPassages: 1 } };
-      else if (pathname.startsWith("/api/practice/passages/")) data = { success: true, passage };
+      else if (pathname === "/api/practice/passages" && request.method() === "GET") data = { success: true, passages: [activePassage], availability: { publishedPassages: 1 } };
+      else if (pathname.startsWith("/api/practice/passages/")) data = { success: true, passage: activePassage };
       else if (pathname === "/api/practice/sessions" && request.method() === "POST") data = { success: true, session: { id: 123 } };
-      else if (pathname === "/api/practice/sessions/123/start" && request.method() === "POST") { timerStartRequests++; data = { success: true, session: { id: 123, typing_started_at: new Date().toISOString() } }; }
+      else if (pathname === "/api/practice/sessions/123/start" && request.method() === "POST") { timerStartRequests++; data = { success: true, session: { id: 123, typing_started_at: new Date().toISOString(), server_now: new Date().toISOString() } }; }
       else if (pathname === "/api/results/1/analysis") data = {
         success: true,
         result: { id: 1, exam_name: aiims.name, examination_code: aiims.code, passage_number: 1, gross_wpm: 40, net_wpm: 36, accuracy: 94, total_errors: 3, qualification: "Qualified" },
@@ -154,6 +157,24 @@ try {
           liveStats: document.querySelectorAll(".test-live-stat,.live-wpm,.live-errors").length
         }));
         if (!state.inputReady || state.startVisible || state.liveStats || timerStartRequests !== 1) failures.push("timed test did not auto-open with an active server timer: " + JSON.stringify({ ...state, timerStartRequests, notice: await page.locator("#test-message").textContent().catch(() => ""), apiRequests }));
+      }
+      if (target.includes("displayMode=paper-to-screen")) {
+        await page.waitForFunction(() => {
+          const button = document.querySelector("#download-paper-reference");
+          return button && !button.hidden && !button.disabled;
+        }, null, { timeout: 10000 });
+        const [download] = await Promise.all([
+          page.waitForEvent("download", { timeout: 20000 }),
+          page.locator("#download-paper-reference").click()
+        ]);
+        const downloadedPath = await download.path();
+        if (!downloadedPath) throw new Error("A4 PDF download did not produce a readable file");
+        const pdf = fs.readFileSync(downloadedPath);
+        const source = pdf.toString("latin1");
+        if (!source.startsWith("%PDF-1.4")) failures.push("A4 export did not produce a PDF 1.4 document");
+        if (!/\/Count 1\b/.test(source)) failures.push("A4 export did not contain exactly one page");
+        if (!/\/MediaBox \[0 0 595\.28 841\.89\]/.test(source)) failures.push("A4 export did not use the A4 page dimensions");
+        if (pdf.length < 12000) failures.push("A4 export is unexpectedly small; canvas rendering may have failed");
       }
       if (target === "/admin/passages") {
         const text = await page.locator("body").innerText();

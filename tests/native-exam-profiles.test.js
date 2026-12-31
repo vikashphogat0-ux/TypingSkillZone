@@ -412,11 +412,12 @@ test('CAPF direct profiles preserve force-specific Backspace and the supplied pa
     if(force==='CRPF') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL','Kruti Dev 010']);
     else assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL']);
     assert.equal(hi.defaultKeyboard,'Mangal InScript');
-    assert.deepEqual(hi.fontFamilyOptions,['mangal']);
+    if(force==='CRPF') assert.deepEqual(hi.fontFamilyOptions,['mangal','kruti-dev-010']);
+    else assert.deepEqual(hi.fontFamilyOptions,['mangal']);
     assert.equal(en.defaultFontFamily,'times-new-roman');
     assert.deepEqual(en.fontFamilyOptions,['times-new-roman']);
     assert.equal(en.fontFamilyLocked,true);
-    assert.equal(hi.fontFamilyLocked,true);
+    assert.equal(hi.fontFamilyLocked,force!=='CRPF');
     assert.equal(en.passageWordTarget,350);
     assert.equal(hi.passageWordTarget,300);
     assert.match(en.editingControlsStatus,/not specified/);
@@ -476,6 +477,22 @@ test('native evaluator rejects an explicitly zero duration instead of substituti
   }), /duration must be positive/);
 });
 
+test('CAPF scoring counts the untouched passage tail as omitted-word errors', () => {
+  const profile = getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN');
+  const score = evaluateNativeExamTyping({
+    analysis: analysis({referenceWords:100,typedWords:90,fullMistakes:2,wordErrorCount:2,unattemptedWords:10}),
+    typedText: 'x'.repeat(450),
+    durationSeconds: 600,
+    profile
+  });
+  assert.equal(score.errorCount, 12);
+  assert.equal(score.fullMistakes, 12);
+  assert.equal(score.ignoredErrors, 4.5);
+  assert.equal(score.excessErrors, 7.5);
+  assert.equal(score.penaltyWords, 75);
+  assert.equal(score.netWPM, 1.5);
+});
+
 test('CAPF direct scoring applies the five-percent exemption and ten-word penalty', () => {
   const profile=getNativeExamProfile('CAPF_DIRECT_2024_BSF_HCM_EN');
   const score=evaluateNativeExamTyping({
@@ -505,7 +522,7 @@ test('CAPF joint mode locks editing and applies the nodal five-percent / ten-wor
     assert.equal(profile.backspaceRule,'disabled');
     assert.equal(profile.deleteAllowed,false);
     assert.equal(profile.arrowKeysAllowed,false);
-    assert.match(profile.errorClassificationStatus,/half_mistakes_disabled/);
+    assert.match(profile.errorClassificationStatus,/half_mistakes_(?:disabled|not_used)/);
   }
 });
 
@@ -525,9 +542,10 @@ test('CAPF force-specific input modes and Backspace settings match the supplied 
 
 test('SSB timed setup exposes the permitted alternate interface instead of silently locking it away', async () => {
   const engine=await readFile(new URL('../src/components/typing-test-engine.js',import.meta.url),'utf8');
-  assert.match(engine,/picker\.hidden=!inputPolicy\.userMayChoose/);
-  assert.match(engine,/inputPolicy\.allowedModes\.includes\(radio\.value\)/);
-  assert.match(engine,/resolvePracticeInputMode\(passage\|\|\{input_mode:inputPolicy\.examMode\},value\)/);
+  assert.match(engine,/picker\.hidden=allowedDisplayModes\.length<=1/);
+  assert.match(engine,/getInputModeForDisplayMode\(radio\.value\)/);
+  assert.match(engine,/inputPolicy\.allowedModes\.includes\(requiredInputMode\)/);
+  assert.match(engine,/resolvePracticeDisplayMode\(practiceDisplayExam\|\|passage\|\|\{input_mode:inputPolicy\.examMode\},value\)/);
 });
 
 test('timed session policy uses the configured durations and practice-only cycle restrictions', () => {
@@ -808,6 +826,13 @@ test('native RRB profiles cannot disable full-passage completion and error allow
   assert.equal(allowedOverride.practiceOnly, false);
 });
 
+
+test('joint CAPF HCM profile registry has one canonical definition per language', async () => {
+  const source = await readFile(new URL('../src/native-exam-profiles.js', import.meta.url), 'utf8');
+  assert.equal((source.match(/const code = 'CAPF_JOINT_HCM_'/gu) || []).length, 1);
+  assert.equal(getNativeExamProfile('CAPF_JOINT_HCM_EN').practiceOnly, true);
+  assert.equal(getNativeExamProfile('CAPF_JOINT_HCM_HI').practiceOnly, true);
+});
 
 test('native editing restrictions cannot be weakened by stored admin overrides', () => {
   for (const code of [

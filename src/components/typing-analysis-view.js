@@ -9,17 +9,23 @@ function formatCount(value) {
   const n=Number(value||0);return (Number.isFinite(n)?n:0).toLocaleString('en-IN');
 }
 
-function errorLabel(entry) {
+export function errorLabel(entry) {
+  if (entry.reportErrorLabel) return entry.reportErrorLabel;
   if (entry.status === 'missing') return 'OMITTED WORD · FULL';
   if (entry.status === 'extra') return 'EXTRA WORD · FULL';
   if (entry.errorType === 'incomplete-word') return 'INCOMPLETE WORD · FULL';
+  // Some profiles (notably AIIMS CRE) promote spelling and transposition
+  // differences to full mistakes. Respect the profile-normalized row status
+  // before applying the generic diagnostic half-mistake label.
+  if (entry.status === 'wrong' && entry.errorType === 'transposition') return 'WORD TRANSPOSITION · FULL';
+  if (entry.status === 'wrong' && entry.errorType === 'spelling') return 'SPELLING ERROR · FULL';
+  if (entry.status === 'wrong') return 'WRONG WORD · FULL';
   if (entry.errorType === 'spacing-merge' || entry.errorType === 'spacing-split') return 'SPACING ERROR · HALF';
   if (entry.errorType === 'transposition') return 'WORD TRANSPOSITION · HALF';
   if (entry.errorType === 'capitalization') return 'CAPITALIZATION · HALF';
   if (entry.errorType === 'punctuation') return 'PUNCTUATION · HALF';
   if (entry.errorType === 'case-and-punctuation') return 'CASE + PUNCTUATION · HALF';
   if (entry.errorType === 'spelling') return 'SPELLING ERROR · HALF';
-  if (entry.status === 'wrong') return 'WRONG WORD · FULL';
   return '';
 }
 
@@ -35,6 +41,14 @@ function appendDiagnostics(element, entry, side) {
   if (label) {
     const badge = makeElement('span', 'analysis-error-tag ' + entry.status, label);
     element.append(badge);
+  }
+  if (entry.expected && entry.typed && entry.status !== 'correct' && !entry.spacingError) {
+    const detail = makeElement('span', 'analysis-character-detail');
+    detail.append(
+      makeElement('span', 'analysis-character-detail-expected', 'Expected: ' + entry.expected),
+      makeElement('span', 'analysis-character-detail-typed', 'Typed: ' + entry.typed)
+    );
+    element.append(detail);
   }
   if (entry.spacingError) {
     const detail = makeElement('span', 'analysis-spacing-detail');
@@ -97,7 +111,7 @@ function reportSummaryTable(analysis, inputMetrics) {
   const words = analysis?.wordStats || {};
   const keystrokes = inputMetrics.typedKeystrokes ?? inputMetrics.typedLength ?? '';
   const grossWpm = inputMetrics.grossWPM ?? inputMetrics.tentativeWPM ?? inputMetrics.gross_wpm;
-  const errorCheckingPerformed = inputMetrics.errorCheckingPerformed !== false;
+  const errorCheckingPerformed = isErrorCheckingPerformed(inputMetrics);
   const netWpm = errorCheckingPerformed ? (inputMetrics.netWPM ?? inputMetrics.actualWPM ?? inputMetrics.net_wpm) : null;
   const accuracy = errorCheckingPerformed ? inputMetrics.accuracy : null;
   const marksObtained = inputMetrics.marksObtained ?? inputMetrics.marks_obtained;
@@ -256,7 +270,9 @@ function reportTextPane(title, sourceText, rows, side, unattemptedWords) {
       if (side === 'reference' && entry.status === 'extra') {
         content.append(makeElement('span', 'analysis-report-placeholder', '[extra word]'));
       } else if (side === 'typed' && entry.status === 'missing') {
-        content.append(makeElement('span', 'analysis-report-placeholder', '[omitted]'));
+        const placeholder = makeElement('span', 'analysis-report-placeholder', '[omitted]');
+        appendDiagnostics(placeholder, entry, side);
+        content.append(placeholder);
       }
       continue;
     }
@@ -269,7 +285,9 @@ function reportTextPane(title, sourceText, rows, side, unattemptedWords) {
     const statusClass = entry.spacingError ? 'partial' :
       entry.status === 'correct' ? 'correct' :
       entry.status === 'partial' ? 'partial' : 'wrong';
-    content.append(makeElement('span', 'analysis-report-token ' + statusClass, segment));
+    const token = makeElement('span', 'analysis-report-token ' + statusClass, segment);
+    appendDiagnostics(token, entry, side);
+    content.append(token);
     cursor = last.end;
   }
 
@@ -287,6 +305,33 @@ function reportTextPane(title, sourceText, rows, side, unattemptedWords) {
   return section;
 }
 
+export function isErrorCheckingPerformed(inputMetrics = {}) {
+  const value = inputMetrics.errorCheckingPerformed ?? inputMetrics.error_checking_performed;
+  if (value === undefined || value === null) return true;
+  return !(value === false || value === 0 || value === '0' || String(value).toLowerCase() === 'false');
+}
+
+export function normalizeDiagnosticRows(rows, scoringStrategy) {
+  const isAiims = scoringStrategy === 'aiims_cre_typing_v1';
+  const isFullAffectedWord = [
+    'ahc_word_deduction_v1',
+    'delhi_police_hcm_marks_v1',
+    'capf_hcm_direct_typing_v1',
+    'capf_ldce_typing_v1',
+    'capf_joint_hcm_v1'
+  ].includes(scoringStrategy);
+  const isUpProvisional = scoringStrategy === 'up_police_provisional_word_accuracy_v1';
+  const isUpFullHalf = scoringStrategy === 'up_police_full_half_v1';
+  return (Array.isArray(rows) ? rows : []).map(row => {
+    if (isAiims && row.status === 'partial' && ['spelling', 'transposition'].includes(row.errorType)) return { ...row, status: 'wrong' };
+    if (isFullAffectedWord && (row.status === 'partial' || (row.status === 'correct' && row.spacingError))) return { ...row, status: 'wrong' };
+    if (isUpProvisional && row.status === 'partial') return { ...row, status: 'wrong' };
+    if (isUpProvisional && row.status === 'correct' && row.spacingError) return { ...row, reportErrorLabel: 'SPACING VARIATION · NOT SCORED' };
+    if (isUpFullHalf && row.status === 'partial' && row.errorType === 'spelling') return { ...row, status: 'wrong' };
+    return row;
+  });
+}
+
 export function renderTypingAnalysis(root, analysis, expectedText, typedText, inputMetrics = {}) {
   if (!root) return;
   root.replaceChildren();
@@ -296,10 +341,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const errorCheckingPerformed = inputMetrics.errorCheckingPerformed !== false;
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
   const diagnosticRows = errorCheckingPerformed
-    ? (analysis?.rows || []).map(row => scoringStrategy === 'aiims_cre_typing_v1' &&
-      row.status === 'partial' && ['spelling', 'transposition'].includes(row.errorType)
-      ? { ...row, status: 'wrong' }
-      : row)
+    ? normalizeDiagnosticRows(analysis?.rows || [], scoringStrategy)
     : [];
   const isSscOmissionScoring = ['ssc_chsl_2026_typing_v1', 'ssc_typing_error_percentage_v1', 'ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(scoringStrategy);
   const isRrbScoring = scoringStrategy === 'rrb_ntpc_cbtst_v1';

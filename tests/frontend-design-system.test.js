@@ -26,9 +26,9 @@ function token(name) {
 test('the active frontend shell loads only the TypingSkillZone frontend design system', () => {
   const html = read('frontend/index.html');
   const main = read('frontend/app/main.js');
-  assert.match(html, /href="\/frontend\/styles\/tokens\.css"/);
-  assert.match(html, /href="\/frontend\/styles\/app\.css"/);
-  assert.match(html, /src="\/frontend\/app\/main\.js"/);
+  assert.match(html, /href="\/frontend\/styles\/tokens\.css(?:\?[^"]*)?"/);
+  assert.match(html, /href="\/frontend\/styles\/app\.css(?:\?[^"]*)?"/);
+  assert.match(html, /src="\/frontend\/app\/main\.js(?:\?[^"]*)?"/);
   assert.match(main, /\/frontend\/styles\/admin\.css/);
   assert.doesNotMatch(html, /myforexfunds|\/src\/styles\//i);
   assert.doesNotMatch(main, /myforexfunds\.css|data-theme=["']myforexfunds/i);

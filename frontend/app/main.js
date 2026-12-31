@@ -145,15 +145,15 @@ async function render(){if(!app)return;const _meta={"/":["Typing Skill Zone — 
  if(route==="/exams"){app.innerHTML=cataloguePage();await loadCatalogue();return;}
  if(route==="/dashboard"){const {renderDashboard}=await import("./student.js");await renderDashboard();return;}
  if(route==="/passages"){const {renderPassages}=await import("./student.js");await renderPassages();return;}
- if(route==="/results"){const {renderResults}=await import("./results.js");await renderResults();return;}
+ if(route==="/results"){const {renderResults}=await import("./results.js?v=typing-engine-results-20261231-r1");await renderResults();return;}
  const resultMatch=route.match(/^\/results\/(\d+)$/);
- if(resultMatch){const {renderResultDetail}=await import("./results.js");await renderResultDetail(Number(resultMatch[1]));return;}
- if(route==="/analytics"){const {renderAnalytics}=await import("./results.js");await renderAnalytics();return;}
+ if(resultMatch){const {renderResultDetail}=await import("./results.js?v=typing-engine-results-20261231-r1");await renderResultDetail(Number(resultMatch[1]));return;}
+ if(route==="/analytics"){const {renderAnalytics}=await import("./results.js?v=typing-engine-results-20261231-r1");await renderAnalytics();return;}
  if(route==="/profile"){const {renderProfile}=await import("./profile.js");await renderProfile();return;}
  if(route==="/admin"||route.startsWith("/admin/")){await ensureAdminStylesheet();const {renderAdmin}=await import("./admin.js");await renderAdmin(route);return;}
  if(route==="/practice"){location.replace(ROOT+"/exams");return;}
  const testMatch=route.match(/^\/test\/(\d+)\/(\d+)$/);
- if(testMatch){const {renderTest}=await import("./test.js");await renderTest(Number(testMatch[1]),Number(testMatch[2]));return;}
+ if(testMatch){const {renderTest}=await import("./test.js?v=typing-engine-20261231-r13");await renderTest(Number(testMatch[1]),Number(testMatch[2]));return;}
  const match=route.match(/^\/exams\/([^/]+)$/);
  if(match){app.innerHTML="<div class=\"state-screen\">Loading examination profile…</div>";try{const data=await getExam(decodeURIComponent(match[1]));if(!data.exam)throw new Error("Examination profile not found.");await renderExamDetail(data.exam);}catch(e){app.innerHTML=nav("exams")+"<main class=\"container section\"><div class=\"notice\" data-kind=\"error\">"+esc(e?.message||"Something went wrong. Please try again.")+"</div><p><a class=\"button button-outline\" href=\""+ROOT+"/exams\">Back to examinations</a></p></main>"+footer();}return;}
  app.innerHTML=nav()+"<main class=\"container section\"><div class=\"notice\">This section is not yet part of the verified replacement experience. The existing live page remains available.</div><p><a class=\"button button-outline\" href=\""+(ROOT||'/')+"\">Return to new homepage</a></p></main>"+footer();

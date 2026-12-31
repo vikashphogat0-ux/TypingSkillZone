@@ -2625,7 +2625,7 @@ app.post('/api/practice/sessions/:sessionId/start', async (c) => {
   if (!Number.isSafeInteger(sessionId) || sessionId <= 0) return c.json({ error: 'Invalid practice session.' }, 400);
 
   const session = await db.prepare(
-    'SELECT id, status, typing_started_at FROM practice_sessions WHERE id = ? AND student_id = ?'
+    'SELECT id, status, typing_started_at, datetime(\'now\') AS server_now FROM practice_sessions WHERE id = ? AND student_id = ?'
   ).bind(sessionId, userId).first();
   if (!session) return c.json({ error: 'Practice session not found.' }, 404);
   if (session.status !== 'active') return c.json({ error: 'Only an active practice session can be started.' }, 409);
@@ -2636,7 +2636,7 @@ app.post('/api/practice/sessions/:sessionId/start', async (c) => {
     ).bind(sessionId, userId).run();
   }
   const updated = await db.prepare(
-    'SELECT id, status, typing_started_at FROM practice_sessions WHERE id = ? AND student_id = ?'
+    'SELECT id, status, typing_started_at, datetime(\'now\') AS server_now FROM practice_sessions WHERE id = ? AND student_id = ?'
   ).bind(sessionId, userId).first();
   if (!updated || updated.status !== 'active' || !updated.typing_started_at) {
     return c.json({ error: 'Could not establish the server-side typing start time.' }, 409);

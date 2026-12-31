@@ -3,16 +3,43 @@ import {escapeHtml} from "./catalogue.js";
 import {resolveTimedSessionPolicy} from "../../src/timed-session-policy.js";
 import {resolvePracticeDisplayMode} from "../../src/practice-profile-policy.js";
 import {analyzeTyping} from "../../src/typing-evaluator.js";
+import {normalizeDiagnosticRows} from "../../src/components/typing-analysis-view.js?v=tsz-results-20261231-authoritative-errors-r16";
 import {isCompleteRetypePass} from "../../src/retype-policy.js";
 import {getNativeExamProfile} from "../../src/native-exam-profiles.js";
 import {getDelhiPoliceHcmProfile} from "../../src/delhi-police-hcm-config.js"; import {getDelhiPoliceAwotpoProfile} from "../../src/delhi-police-awotpo-config.js";
 import {getAiimsCreProfile} from "../../src/aiims-cre-config.js";
 import {getAhcTypingProfile} from "../../src/ahc-typing-config.js";
 import {getUpPoliceTypingProfile} from "../../src/up-police-typing-config.js";
+import {downloadPassageA4Pdf} from "../../src/components/passage-pdf.js?v=tsz-pdf-20261231-r9";
 const esc=escapeHtml,currentPath=typeof location!=="undefined"?location.pathname:"/rebuild",ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
 const formatTime=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");};
 const parseObject=value=>{if(value&&typeof value==="object")return value;try{return JSON.parse(value||"{}");}catch{return{};}};
 const flag=(value,fallback=false)=>value===null||value===undefined?fallback:(value===true||value===1||value==="1");
+export function countCompletedWords(inputText){return (String(inputText??'').match(/\S+(?=\s)/gu)||[]).length;}
+export function hasReachedRetypeBoundary(inputText,referenceWordCount,expectedLastWord){
+ const text=String(inputText??"");
+ const words=text.match(/\S+/gu)||[];
+ return words.length>=Number(referenceWordCount)&&(/\s$/u.test(text)||words.at(-1)===String(expectedLastWord??""));
+}
+export function isBlockedPasteInputType(inputType){
+ return ["insertFromPaste","insertFromDrop","insertFromYank"].includes(String(inputType||""));
+}
+export function isBlockedEditingInputType(inputType,policy={}){
+ const type=String(inputType||"");
+ if(policy.pasteDisabled===true&&isBlockedPasteInputType(type))return true;
+ if(policy.backspaceAllowed===false&&type==="deleteContentBackward")return true;
+ if(policy.deleteAllowed===false&&["deleteContentForward","deleteByCut","deleteByDrag"].includes(type))return true;
+ if(["historyUndo","historyRedo"].includes(type)&&(policy.ctrlAllowed===false||policy.backspaceAllowed===false||policy.deleteAllowed===false))return true;
+ return false;
+}
+export function shouldWarnBeforeUnload(state){const status=String(state?.status||"");return ["running","saving","awaiting-result"].includes(status)||(status==="idle"&&Number(state?.sessionId)>0);}
+export function parseServerStartTime(value){
+ const raw=String(value??"").trim();
+ if(!raw)return null;
+ const normalized=raw.replace(" ","T");
+ const timestamp=Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/i.test(normalized)?normalized:normalized+"Z");
+ return Number.isFinite(timestamp)?timestamp:null;
+}
 const tokens=text=>String(text||"").match(/\S+|\s+/gu)||[];
 function renderReference(text,currentWord,highlight){
  let index=0;return tokens(text).map(token=>{if(/^\s+$/u.test(token))return esc(token);const cls=highlight&&index===currentWord?' class="reference-word is-current"':' class="reference-word"';index++;return '<span'+cls+'>'+esc(token)+'</span>';}).join("");
@@ -21,18 +48,22 @@ function shell(){return `<main class="test-room"><header class="test-room-header
  <section class="test-room-content"><div class="test-instructions" id="test-instructions" role="status">Loading your configured exam session…</div><section class="test-reference-panel" id="reference-panel"><div class="test-panel-head"><span>REFERENCE PASSAGE</span><span id="reference-mode">SCREEN TO SCREEN</span></div><div class="test-reference" id="reference-text"></div></section>
  <section class="test-input-panel"><div class="test-panel-head"><span>YOUR TYPING AREA</span><span id="input-guidance">Exam rules are active</span></div><textarea id="test-input" rows="7" disabled spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Typing input area" placeholder="Select Start test to prepare your timed session."></textarea><div class="test-controls"><span id="test-input-status">No live speed or error statistics are shown during the test.</span><div><button class="button button-outline" id="test-start" type="button" hidden disabled>Retry session setup</button><button class="button button-outline" id="test-retype" type="button" hidden>Retype passage from beginning</button><button class="button button-primary" id="test-submit" type="button" disabled>Submit test</button></div></div></section>
  <div id="test-message" class="notice" hidden role="status"></div></section></main>`;}
-function resultErrorLabel(row) {
+export function isResultErrorCheckingPerformed(details={},result={}) {return flag(details.errorCheckingPerformed,true)&&flag(result.error_checking_performed,true);}
+export function resultErrorLabel(row) {
+ if(row.reportErrorLabel)return row.reportErrorLabel;
  const type=String(row.errorType||"").toLowerCase();
  if(row.status==="missing")return "OMITTED WORD · FULL";
  if(row.status==="extra")return "EXTRA WORD · FULL";
  if(type==="incomplete-word")return "INCOMPLETE WORD · FULL";
+ if(row.status==="wrong"&&type==="transposition")return "WORD TRANSPOSITION · FULL";
+ if(row.status==="wrong"&&type==="spelling")return "SPELLING ERROR · FULL";
+ if(row.status==="wrong")return "WRONG WORD · FULL";
  if(type==="spacing-merge"||type==="spacing-split"||row.spacingError)return "SPACING ERROR · HALF";
  if(type==="transposition")return "WORD TRANSPOSITION · HALF";
  if(type==="capitalization")return "CAPITALIZATION · HALF";
  if(type==="punctuation")return "PUNCTUATION · HALF";
  if(type==="case-and-punctuation")return "CASE + PUNCTUATION · HALF";
  if(type==="spelling")return "SPELLING ERROR · HALF";
- if(row.status==="wrong")return "WRONG WORD · FULL";
  if(row.status==="partial")return "PARTIAL WORD · HALF";
  return type?type.replace(/-/g," ").toUpperCase():"WORD ERROR";
 }
@@ -58,7 +89,7 @@ function renderSpacingDetail(row) {
 export function renderResultPage(payload,reference,typed,profileId,passageId){
  const result=payload.result||{},analysis=payload.analysis||{},details=payload.metrics||payload.score||{},summary=analysis.summary||{};
  const status=String(result.qualification||details.qualification||result.attempt_status||details.attemptStatus||"Result saved");
- const errorChecking=details.errorCheckingPerformed!==false&&result.error_checking_performed!==false;
+ const errorChecking=isResultErrorCheckingPerformed(details,result);
  const insufficientAttempt=details.attemptStatus==="insufficient-attempt"||result.attempt_status==="insufficient-attempt";
  const gate=value=>value===true?"Met":value===false?"Not met":value;
  const grossWpm=result.gross_wpm??details.tentativeWPM;
@@ -74,6 +105,8 @@ export function renderResultPage(payload,reference,typed,profileId,passageId){
   ["Duration",details.durationSeconds==null?"—":Math.round(Number(details.durationSeconds))+" sec"]
  ];
  if(details.marksObtained!==null&&details.marksObtained!==undefined)metricRows.push(["Marks",details.marksObtained+(details.maximumMarks==null?"":"/"+details.maximumMarks)]);
+ const wordStats=analysis.wordStats||{};
+ for(const [label,value] of [["Correct words",wordStats.exactWords],["Words not attempted",wordStats.unattemptedWords],["Omitted words",wordStats.omissions],["Extra words",wordStats.extraWords],["Spacing errors",wordStats.spacingErrors]])if(value!==null&&value!==undefined)metricRows.push([label,Number(value).toLocaleString("en-IN")]);
  const metrics=metricRows.map(([label,value])=>'<article><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></article>').join("");
  const ruleRows=[
   ["Evaluation method",details.evaluationMode||details.scoringStrategy||result.scoring_strategy],
@@ -116,15 +149,19 @@ export function renderResultPage(payload,reference,typed,profileId,passageId){
   ["Category status",details.categoryStatus]
  ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
  const rulePanel=ruleRows.length?'<section class="result-section"><h2>Exam rules and qualification gates</h2><div class="result-rule-grid">'+ruleRows.map(([label,value])=>'<article><small>'+esc(label)+'</small><strong>'+esc(typeof value==="number"&&/deduction|percentage|accuracy/i.test(label)?Number(value).toFixed(2):value)+'</strong></article>').join("")+'</div></section>':'';
- const rows=Array.isArray(analysis.rows)?analysis.rows:[];
+ const scoringStrategy=details.scoringStrategy||details.scoring_strategy||result.scoring_strategy;const rows=normalizeDiagnosticRows(Array.isArray(analysis.rows)?analysis.rows:[],scoringStrategy);
  const errors=rows.filter(row=>row.status!=="correct"||row.spacingError);
+ const unattemptedWords=Math.max(0,Number(wordStats.unattemptedWords)||0);
+ const unattemptedNote=errorChecking&&unattemptedWords>0?'<div class="notice">'+unattemptedWords.toLocaleString("en-IN")+' reference words were not reached before submission. They are shown separately from errors and are counted according to this profile’s scoring rules.</div>':"";
  const errorTable=!errorChecking
   ?'<div class="notice">'+(insufficientAttempt?"This was an insufficient attempt. Error checking was not performed; errors are not checked and no typing mistakes are reported.":"This profile uses its configured keystroke/threshold evaluation. Word-level error classification is not part of this scoring method.")+'</div>'
-  :errors.length
+  :unattemptedNote+(errors.length
    ?'<div class="result-error-list">'+errors.map(row=>'<article class="result-error-row '+esc(row.status||"error")+'"><div class="result-error-word"><small>Reference</small><strong>'+renderDiffWord(row,"reference")+'</strong></div><div class="result-error-word"><small>Your entry</small><strong>'+renderDiffWord(row,"typed")+'</strong></div><span class="result-error-label">'+esc(resultErrorLabel(row))+'</span>'+renderSpacingDetail(row)+'</article>').join("")+'</div>'
-   :'<div class="notice">No word-level differences were identified in the saved transcript.</div>';
- const retake=profileId>0&&passageId>0?'<a class="button button-primary" href="'+ROOT+'/test/'+profileId+'/'+passageId+'">Retake this passage</a>':'<a class="button button-primary" href="'+ROOT+'/exams">Choose an examination</a>';
- const back=profileId>0?'<a class="button button-outline" href="'+ROOT+'/passages?profileId='+profileId+'">Back to passage library</a>':'<a class="button button-outline" href="'+ROOT+'/exams">Browse examinations</a>';
+   :unattemptedWords?"":'<div class="notice">No word-level differences were identified in the saved transcript.</div>');
+ const savedInputMetrics=parseObject(payload.inputMetrics??result.input_metrics??{});const savedDisplayMode=["screen-to-screen","highlighted","paper-to-screen"].includes(savedInputMetrics.displayMode)?savedInputMetrics.displayMode:null;const retakeQuery=new URLSearchParams({mode:"exam"});if(savedDisplayMode)retakeQuery.set("displayMode",savedDisplayMode);
+ const retake=profileId>0&&passageId>0?'<a class="button button-primary" href="'+ROOT+'/test/'+profileId+'/'+passageId+'?'+retakeQuery.toString()+'">Retake this passage</a>':'<a class="button button-primary" href="'+ROOT+'/exams">Choose an examination</a>';
+ const backQuery=new URLSearchParams({profileId:String(profileId)});if(passageId>0)backQuery.set("passageId",String(passageId));
+ const back=profileId>0?'<a class="button button-outline" href="'+ROOT+'/passages?'+backQuery.toString()+'">Back to passage library</a>':'<a class="button button-outline" href="'+ROOT+'/exams">Browse examinations</a>';
  const html='<main class="result-page"><header class="result-top"><a class="brand" href="'+ROOT+'/dashboard"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><span class="result-status">'+esc(status)+'</span></header><section class="result-content"><p class="section-kicker">SERVER-EVALUATED ATTEMPT</p><h1>Your typing result</h1><p class="result-subtitle">'+esc(result.exam_name||result.examination_code||"Examination")+' · Passage '+esc(result.passage_number??"—")+'</p><div class="result-metrics">'+metrics+'</div><div class="notice">This report uses the server-scored attempt and the rule snapshot recorded when the test began. Qualification status: <strong>'+esc(status)+'</strong>.</div>'+rulePanel+'<section class="result-section"><h2>Error analysis</h2><p>Reference characters, submitted characters and evaluator classifications are compared below. Error treatment follows the saved examination rules.</p>'+errorTable+'</section><section class="result-section"><h2>Original and typed passage</h2><div class="result-comparison"><article><h3>Original passage</h3><pre>'+esc(reference||"")+'</pre></article><article><h3>Your submission</h3><pre>'+esc(typed||"")+'</pre></article></div></section><div class="result-actions">'+retake+back+'<a class="button button-quiet" href="'+ROOT+'/results">All results</a></div></section></main>';
  document.getElementById("app").innerHTML=html;
 }
@@ -139,7 +176,8 @@ export async function renderTest(profileId,passageId){
  if(!Number.isFinite(duration)||duration<=0){root.innerHTML='<main class="container section"><div class="notice" data-kind="error">This profile does not have a verified timed duration. The attempt cannot be started.</div></main>';return;}
  const config=parseObject(passage.profile_configuration);
  const native=getNativeExamProfile(passage)||null,hcm=getDelhiPoliceHcmProfile(passage),awotpo=getDelhiPoliceAwotpoProfile(passage),aiims=getAiimsCreProfile(passage),ahc=getAhcTypingProfile(passage),up=getUpPoliceTypingProfile(passage);
- const displayMode=resolvePracticeDisplayMode({...passage,code:passage.exam_code});
+ const requestedDisplayMode=new URLSearchParams(location.search).get("displayMode");
+ const displayMode=resolvePracticeDisplayMode({...passage,code:passage.exam_code},requestedDisplayMode);
  const retypeAllowed=native?.retypeAllowed===true||hcm?.retypeAllowed===true||awotpo?.retypeAllowed===true||up?.retypeAllowed===true;
  const backspaceAllowed=native?native.backspaceRule!=="disabled":hcm?true:awotpo?awotpo.backspaceAllowed!==false:(aiims||ahc)?(ahc?.backspaceAllowed??aiims?.backspaceAllowed)!==false:up?up.backspaceAllowed===true:Number(passage.backspace_allowed)!==0;
  const deleteAllowed=native?native.deleteAllowed:(hcm?hcm.deleteAllowed:awotpo?awotpo.deleteAllowed:(aiims||ahc)?false:up?up.deleteAllowed===true:Number(passage.delete_allowed)===1);
@@ -155,18 +193,24 @@ export async function renderTest(profileId,passageId){
  $("test-passage-title").textContent="Passage "+String(passage.passage_number).padStart(2,"0")+" · "+(passage.title||"Typing assessment");
  $("test-clock").textContent=formatTime(duration);
  $("reference-mode").textContent=displayMode.replace(/-/g," ").toUpperCase();
- $("test-instructions").textContent=isPaper?"Paper-to-screen mode is configured for this examination. Print the A4 reference before typing; the timed countdown starts with your first character. The reference is hidden during the attempt.":"Your profile rules are active. The timed countdown starts as soon as this session opens. Live WPM and error counts are intentionally hidden.";
+ $("test-instructions").textContent=isPaper?"Paper-to-screen mode is configured for this examination. Print the A4 reference before typing; the timed countdown starts with your first character. The reference is hidden during the attempt.":"Your profile rules are active. The timed countdown starts with your first character. Live WPM and error counts are intentionally hidden.";
  $("reference-text").innerHTML=isPaper?"<p class='paper-reference-note'>Use your printed reference passage. The reference text is not displayed during this test.</p>":renderReference(passage.content||"",0,displayMode==="highlighted");
+ let referenceWordNodes=Array.from(document.querySelectorAll("#reference-text .reference-word"));
+ let activeReferenceNode=referenceWordNodes.find(node=>node.classList.contains("is-current"))||null;
+ const refreshReferenceNodes=()=>{referenceWordNodes=Array.from(document.querySelectorAll("#reference-text .reference-word"));activeReferenceNode=referenceWordNodes.find(node=>node.classList.contains("is-current"))||null;};
  $("reference-panel").hidden=isPaper;
- if(isPaper){const printButton=document.createElement("button");printButton.type="button";printButton.className="button button-outline button-small";printButton.textContent="Print A4 reference";$("test-instructions").append(" ",printButton);printButton.addEventListener("click",()=>{ $("reference-text").innerHTML=renderReference(passage.content||"",0,false);document.body.classList.add("print-reference");window.print();document.body.classList.remove("print-reference");});}
+ if(isPaper){const pdfButton=document.createElement("button");pdfButton.id="download-paper-reference";pdfButton.type="button";pdfButton.className="button button-outline button-small";pdfButton.textContent="Download single-page A4 PDF";$("test-instructions").append(" ",pdfButton);pdfButton.addEventListener("click",async()=>{const label=pdfButton.textContent;pdfButton.disabled=true;pdfButton.textContent="Preparing A4 PDF…";try{await downloadPassageA4Pdf(passage,{exam_name:passage.exam_name||passage.exam_code,defaultFontFamily:hcm?.defaultFontFamily||native?.defaultFontFamily||aiims?.defaultFontFamily||(aiims?.language==="Hindi"||ahc?.language==="Hindi"||up?.language==="Hindi"?"mangal":null)});}catch(error){notify(error?.message||"Could not prepare the A4 reference PDF.","error");}finally{pdfButton.disabled=false;pdfButton.textContent=label;}});}
  $("input-guidance").textContent=[backspaceAllowed?"Backspace allowed":"Backspace disabled",pasteDisabled?"Paste disabled":"Paste allowed"].join(" · ");
  const input=$("test-input"),start=$("test-start"),retype=$("test-retype"),submit=$("test-submit"),clock=$("test-clock"),message=$("test-message");
- const state={sessionId:null,status:"ready",startAt:null,serverClockOffset:0,timer:null,startPromise:null,sessionCompleted:false,completedTranscript:"",resultId:null,elapsed:0,completedPasses:[],metrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
+ const referenceWords=(String(passage.content||"").match(/\S+/gu)||[]);
+ const referenceWordCount=referenceWords.length;
+ const expectedLastWord=referenceWords.at(-1)||"";
+ const state={sessionId:null,status:"ready",startAt:null,serverClockOffset:0,timer:null,startPromise:null,sessionCompleted:false,completedTranscript:"",resultId:null,elapsed:0,completedPasses:[],lastRetypeCheckText:null,lastRetypeCheckResult:false,metrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
  const notify=(text,kind="info")=>{message.hidden=!text;message.dataset.kind=kind;message.textContent=text||"";};
  const remaining=()=>state.startAt===null?duration:Math.max(0,duration-Math.floor(((Date.now()+state.serverClockOffset)-state.startAt)/1000));
- const updateRetype=()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0||state.completedPasses.length>=10||!input.value.trim()){retype.hidden=true;return;}const check=analyzeTyping(passage.content,input.value);retype.hidden=!isCompleteRetypePass(check);};
+ const updateRetype=()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0||state.completedPasses.length>=10){retype.hidden=true;return;}const text=input.value;if(!text.trim()){retype.hidden=true;state.lastRetypeCheckText=null;state.lastRetypeCheckResult=false;return;}if(!hasReachedRetypeBoundary(text,referenceWordCount,expectedLastWord)){retype.hidden=true;return;}if(state.lastRetypeCheckText===text){retype.hidden=!state.lastRetypeCheckResult;return;}state.lastRetypeCheckText=text;const check=analyzeTyping(passage.content,text);state.lastRetypeCheckResult=isCompleteRetypePass(check);retype.hidden=!state.lastRetypeCheckResult;};
  const updateTimer=()=>{const seconds=remaining();clock.textContent=formatTime(seconds);clock.dataset.urgent=String(seconds<=60);submit.disabled=state.status!=="running"||(!policy.allowEarlySubmission&&seconds>0);if(seconds<=0)retype.hidden=true;if(seconds<=0&&state.status==="running")finish();};
- async function startServerTimer(){if(state.startPromise)return state.startPromise;state.startPromise=api("/api/practice/sessions/"+state.sessionId+"/start",{method:"POST"});try{const started=await state.startPromise;const serverTime=started.session?.typing_started_at||started.session?.started_at||"";const normalized=String(serverTime).replace(" ","T");const parsed=normalized?Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(normalized)?normalized:normalized+"Z"):NaN;state.serverClockOffset=Number.isFinite(parsed)?parsed-Date.now():0;state.startAt=Number.isFinite(parsed)?parsed:Date.now();if(state.timer){clearInterval(state.timer);state.timer=null;}state.timer=setInterval(updateTimer,250);updateTimer();}catch(error){state.startPromise=null;state.status="idle";input.disabled=true;start.hidden=false;start.disabled=false;start.textContent="Retry timer start";notify(error?.message||"Something went wrong. Please try again.","error");throw error;}}
+ async function startServerTimer(){if(state.startPromise)return state.startPromise;state.startPromise=api("/api/practice/sessions/"+state.sessionId+"/start",{method:"POST"});try{const started=await state.startPromise;const serverTime=started.session?.typing_started_at||started.session?.started_at||"";const parsed=parseServerStartTime(serverTime);const serverNow=parseServerStartTime(started.session?.server_now);if(parsed===null||serverNow===null)throw new Error("The server did not return valid typing start and clock timestamps. Retry session setup.");state.serverClockOffset=serverNow-Date.now();state.startAt=parsed;if(state.status==="idle")state.status="running";if(state.timer){clearInterval(state.timer);state.timer=null;}state.timer=setInterval(updateTimer,1000);updateTimer();}catch(error){state.startPromise=null;state.status="idle";input.disabled=true;start.hidden=false;start.disabled=false;start.textContent="Retry timer start";notify(error?.message||"Something went wrong. Please try again.","error");throw error;}}
  async function begin(){if(state.status!=="ready")return;start.disabled=true;try{const data=await api("/api/practice/sessions",{method:"POST",body:JSON.stringify({passageId:Number(passage.id),passageNumber:Number(passage.passage_number),examProfileId:Number(passage.profile_id),attemptMode:"exam"})});state.sessionId=Number(data.session?.id);if(!state.sessionId)throw new Error("The server did not create a valid practice session.");state.status="running";if(!isPaper)await startServerTimer();input.disabled=false;input.placeholder="Begin typing the reference passage…";start.hidden=true;input.focus();notify(isPaper?"Session prepared. Print the A4 reference before typing; the countdown starts with your first character.":"Timed test started. Your configured countdown is running.","success");}catch(error){start.hidden=false;start.disabled=false;start.textContent=state.sessionId?"Retry timer start":"Retry session setup";notify(error?.message||"Something went wrong. Please try again.","error");}}
  async function sessionWasCompleted(transcript){
   const data=await api("/api/practice/sessions");
@@ -221,16 +265,17 @@ export async function renderTest(profileId,passageId){
    submit.disabled=state.sessionCompleted?false:!policy.allowEarlySubmission&&remaining()>0;
    submit.textContent=state.sessionCompleted?"Retry result →":"Retry submission →";
    notify(state.sessionCompleted?(error?.message||"Something went wrong. Please try again.")+" Your attempt is already submitted. Retry to retrieve its saved result.":error?.message||"Something went wrong. Please try again.","error");
-   if(!state.sessionCompleted&&state.startAt&&remaining()>0&&!state.timer)state.timer=setInterval(updateTimer,250);
+   if(!state.sessionCompleted&&state.startAt&&remaining()>0&&!state.timer)state.timer=setInterval(updateTimer,1000);
   }
  }
  start.addEventListener("click",()=>{if(state.sessionId){startServerTimer().then(()=>{start.hidden=true;input.disabled=false;input.focus();}).catch(()=>{});return;}begin();});submit.addEventListener("click",finish);
- retype.addEventListener("click",()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0)return;const check=analyzeTyping(passage.content,input.value);if(!isCompleteRetypePass(check))return;if(state.completedPasses.length>=10)return;state.completedPasses.push(input.value.trimEnd());state.metrics.retypePasses=state.completedPasses.length;input.value="";retype.hidden=true;$("reference-text").innerHTML=renderReference(passage.content,0,displayMode==="highlighted");input.focus();notify("Passage restarted. The original examination timer continues.","success");});
+ retype.addEventListener("click",()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0)return;const check=analyzeTyping(passage.content,input.value);if(!isCompleteRetypePass(check))return;if(state.completedPasses.length>=10)return;state.completedPasses.push(input.value.trimEnd());state.metrics.retypePasses=state.completedPasses.length;state.lastRetypeCheckText=null;state.lastRetypeCheckResult=false;input.value="";retype.hidden=true;$("reference-text").innerHTML=renderReference(passage.content,0,displayMode==="highlighted");refreshReferenceNodes();input.focus();notify("Passage restarted. The original examination timer continues.","success");});
  input.addEventListener("keydown",event=>{
   if(event.key==="Backspace"){if(!backspaceAllowed)event.preventDefault();else state.metrics.backspacePresses++;}
   if(event.key==="Delete"){if(!deleteAllowed)event.preventDefault();else state.metrics.deletePresses++;}
   if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key)&&!arrowsAllowed)event.preventDefault();
   if((event.ctrlKey||event.metaKey)&&!ctrlAllowed){event.preventDefault();return;}
+  if((event.ctrlKey||event.metaKey)&&((event.key.toLowerCase()==="x"&&!deleteAllowed)||(["z","y"].includes(event.key.toLowerCase())&&(!backspaceAllowed||!deleteAllowed)))){event.preventDefault();return;}
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="v"&&pasteDisabled)event.preventDefault();
   if(event.key==="Enter"){if(enterAllowed)state.metrics.enterPresses++;else event.preventDefault();}
   if(event.key==="Escape"&&!escapeAllowed)event.preventDefault();
@@ -238,14 +283,22 @@ export async function renderTest(profileId,passageId){
   if(event.key===" "&&blockDoubleSpaces){const pos=input.selectionStart;if(input.value[pos-1]===" "||input.value[pos]===" ")event.preventDefault();}
  });
  input.addEventListener("paste",event=>{if(pasteDisabled)event.preventDefault();});
+ input.addEventListener("copy",event=>{if(pasteDisabled)event.preventDefault();});
+ input.addEventListener("cut",event=>{if(pasteDisabled||!deleteAllowed)event.preventDefault();});
+ input.addEventListener("beforeinput",event=>{if(isBlockedEditingInputType(event.inputType,{pasteDisabled,backspaceAllowed,deleteAllowed,ctrlAllowed})){event.preventDefault();notify("This editing action is disabled by the examination profile.","warning");}});
+ input.addEventListener("drop",event=>{if(pasteDisabled){event.preventDefault();notify("Dropping text is disabled for this examination.","warning");}});
  input.addEventListener("input",async()=>{
   if(state.status!=="running")return;state.metrics.textInputEvents++;
   if(!state.startAt){try{await startServerTimer();}catch{return;}}
-  const wordCount=(input.value.match(/\S+/gu)||[]).length;updateRetype();
-  if(displayMode==="highlighted"||autoScroll){const target=document.querySelectorAll("#reference-text .reference-word")[Math.max(0,wordCount)];if(target){if(displayMode==="highlighted"){document.querySelectorAll(".reference-word.is-current").forEach(node=>node.classList.remove("is-current"));target.classList.add("is-current");}if(autoScroll)target.scrollIntoView({block:"nearest",behavior:"auto"});}}
+  updateRetype();
+  if(!isPaper&&(displayMode==="highlighted"||autoScroll)){const wordCount=countCompletedWords(input.value);const target=referenceWordNodes[Math.max(0,wordCount)];if(target){if(displayMode==="highlighted"&&target!==activeReferenceNode){activeReferenceNode?.classList.remove("is-current");target.classList.add("is-current");activeReferenceNode=target;}if(autoScroll)target.scrollIntoView({block:"nearest",behavior:"auto"});}else if(activeReferenceNode){activeReferenceNode.classList.remove("is-current");activeReferenceNode=null;}}
  });
  $("test-exit").addEventListener("click",async event=>{if(state.status==="awaiting-result"){event.preventDefault();notify("Your attempt has been submitted. Retry result recovery before leaving this page.","warning");return;}if(state.status==="running"||state.status==="saving"){event.preventDefault();if(!confirm("Exit this active test? Your current attempt will be abandoned."))return;cleanupTimer();removeUnloadListeners();if(state.sessionId){try{await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify({status:"abandoned"})});}catch{}}location.assign(ROOT+"/passages?profileId="+profileId);}});
  const cleanupTimer=()=>{if(state.timer){clearInterval(state.timer);state.timer=null;}};
- const removeUnloadListeners=()=>{window.removeEventListener("beforeunload",cleanupTimer);window.removeEventListener("pagehide",cleanupTimer);};window.addEventListener("beforeunload",cleanupTimer);window.addEventListener("pagehide",cleanupTimer);
+ const protectActiveAttempt=event=>{if(shouldWarnBeforeUnload(state)){event.preventDefault();event.returnValue="";}};
+ const pauseTimerForPageHide=()=>cleanupTimer();
+ const resumeTimerAfterPageShow=event=>{if(event.persisted&&state.status==="running"&&state.startAt!==null&&!state.timer){state.timer=setInterval(updateTimer,1000);updateTimer();}};
+ const removeUnloadListeners=()=>{window.removeEventListener("beforeunload",protectActiveAttempt);window.removeEventListener("pagehide",pauseTimerForPageHide);window.removeEventListener("pageshow",resumeTimerAfterPageShow);};
+ window.addEventListener("beforeunload",protectActiveAttempt);window.addEventListener("pagehide",pauseTimerForPageHide);window.addEventListener("pageshow",resumeTimerAfterPageShow);
  start.hidden=true;begin();
 }

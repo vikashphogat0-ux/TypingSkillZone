@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/styles/global.css">
-  <link rel="stylesheet" href="/src/styles/site-system.css?v=tsz-simulator-20261207-r13">
+  <link rel="stylesheet" href="/src/styles/site-system.css?v=tsz-simulator-20261231-error-diagnostics-r1">
 </head>
 <body>
   <!-- Typing Test Layout - Full Screen -->
@@ -278,7 +278,7 @@
       }).catch(() => {});
     }
   </script>
-  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-simulator-20261228-component-qualification-r1"></script>
+  <script type="module" src="/src/components/typing-test-engine.js?v=tsz-engine-20261231-audit-r17"></script>
 
   <style>
   /* ========================================
@@ -1009,6 +1009,14 @@
       .test-passage-area { padding:14px; }
       .passage-container { padding:19px; font-size:14px; }
       .test-input-area { max-height:none; min-height:230px; padding:13px 14px 16px; }
+    }
+    @media (max-height:620px) and (min-width:641px) {
+      .test-layout { height:100vh; height:100dvh; min-height:0; }
+      .test-header { min-height:56px; padding:7px 16px; }
+      .test-passage-area { min-height:80px; max-height:40vh; padding:9px 16px; }
+      .test-input-area { min-height:120px; max-height:40vh; padding:8px 16px; }
+      .input-wrapper { min-height:84px; }
+      .input-footer { margin-top:7px; }
     }
     @media (max-width:640px) {
       body:has(.test-layout) { overflow:auto; }
