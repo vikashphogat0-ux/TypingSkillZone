@@ -65,6 +65,7 @@ Audit the timed typing workflow from examination/profile resolution through pass
 - Explicit resolution and configuration checks for both CAPF joint HCM language profiles.
 - Seven approved profile groups: exactly 41 unique codes, with duration, input mode, keyboard settings, editing restrictions, practice-only status and scoring strategy.
 - Profile-specific full/half error labels and inline saved-report diagnostics.
+- Joint CAPF HCM English/Hindi registry resolution, 5% allowance and 10-word excess-penalty scoring.
 - Short desktop/landscape and mobile typing workspace layout.
 
 ## Validation status
