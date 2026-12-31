@@ -100,7 +100,7 @@ export function resolvePdfBodyFontSize(config = {}) {
   const configuredPoints = Number(config.fontSize ?? 12);
   const points = Number.isFinite(configuredPoints) && configuredPoints > 0 ? configuredPoints : 12;
   // Passage Studio stores CSS pixels. Convert 96-DPI CSS pixels to 300-DPI canvas pixels.
-  return Math.min(64, Math.max(46, points * (300 / 96)));
+  return Math.min(50, Math.max(46, points * (300 / 96)));
 }
 
 export function layoutPassageLines(ctx, content, maxWidth) {
