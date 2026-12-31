@@ -34,13 +34,15 @@ function resultErrorLabel(row) {
  if(row.status==="missing")return "OMITTED WORD · FULL";
  if(row.status==="extra")return "EXTRA WORD · FULL";
  if(type==="incomplete-word")return "INCOMPLETE WORD · FULL";
+ if(row.status==="wrong"&&type==="transposition")return "WORD TRANSPOSITION · FULL";
+ if(row.status==="wrong"&&type==="spelling")return "SPELLING ERROR · FULL";
+ if(row.status==="wrong")return "WRONG WORD · FULL";
  if(type==="spacing-merge"||type==="spacing-split"||row.spacingError)return "SPACING ERROR · HALF";
  if(type==="transposition")return "WORD TRANSPOSITION · HALF";
  if(type==="capitalization")return "CAPITALIZATION · HALF";
  if(type==="punctuation")return "PUNCTUATION · HALF";
  if(type==="case-and-punctuation")return "CASE + PUNCTUATION · HALF";
  if(type==="spelling")return "SPELLING ERROR · HALF";
- if(row.status==="wrong")return "WRONG WORD · FULL";
  if(row.status==="partial")return "PARTIAL WORD · HALF";
  return type?type.replace(/-/g," ").toUpperCase():"WORD ERROR";
 }
