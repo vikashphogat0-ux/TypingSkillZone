@@ -28,7 +28,7 @@ function renderProfiles(profiles){
   const facts=[
    profile.passing_wpm!=null?profile.passing_wpm+' WPM qualifying speed':null,
    profile.passing_accuracy!=null?profile.passing_accuracy+'% accuracy':null,
-   Number(profile.progress||0)+'% stored progress'
+   (Number.isFinite(Number(profile.progress))?Number(profile.progress):0)+'% stored progress'
   ].filter(Boolean);
   facts.forEach(value=>{const span=document.createElement('span');span.textContent=value;meta.append(span);});
   const actions=document.createElement('div');actions.className='student-card-actions';
@@ -46,7 +46,7 @@ async function load(){
  renderProfiles(profiles);
  show('');
 }
-load().catch(error=>show(error.message,'error'));
+load().catch(error=>show(error?.message || 'Unable to load practice profiles.','error'));
 };
 if(window.TSZStudent?.api) initializePractice();
 else window.addEventListener('tsz-student-shell-ready', initializePractice, { once: true });

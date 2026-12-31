@@ -532,7 +532,7 @@ async function startTimer(){
   elements.pauseOverlay.setAttribute('aria-hidden','false');
   $('pause-timer').textContent='Time remaining: '+formatTime(Math.max(0,testConfig.duration-state.elapsedTime));
   document.body.style.overflow='hidden';
-  toast(error.message||'Could not start the server timer. Your attempt is paused. Resume to retry the server start.');
+  toast(error?.message||'Could not start the server timer. Your attempt is paused. Resume to retry the server start.');
   return false;
  }
  if(state.status!=='running'||state.timerInterval)return;
@@ -626,7 +626,7 @@ async function startTest({automatic=false}={}){
   if(elements.submitTest){elements.submitTest.hidden=false;elements.submitTest.textContent='Submit Test';}
   elements.typingInput.focus({preventScroll:true});renderTyped();
   toast('Timed exam is ready. Click the typing box and begin; the timer starts with your first character.');
- }catch(error){if(automatic)showStartModal();toast(error.message||'Could not start the typing session.');}
+ }catch(error){if(automatic)showStartModal();toast(error?.message||'Could not start the typing session.');}
  finally{elements.confirmStart.disabled=false;}
 }
 function pauseTest(){
@@ -714,7 +714,7 @@ async function finishTest(){
   if(state.authoritativeScore)renderFinishedResult(state.authoritativeScore,analysis,scoringReference,scoringTranscript);
   status.textContent='Result saved to your account.';status.dataset.kind='success';
  }catch(error){
-  status.textContent='Result could not be saved: '+error.message+' You can retry below.';
+  status.textContent='Result could not be saved: '+(error?.message||'Please try again.')+' You can retry below.';
   status.dataset.kind='error';$('retry-result-save').hidden=false;
  }
 }
@@ -739,7 +739,7 @@ function showEndModal(result){
 async function retrySave(){
  if(!state.finishedResults)return;const button=$('retry-result-save');button.disabled=true;
  try{await saveResult(state.finishedResults);if(state.authoritativeScore)renderFinishedResult(state.authoritativeScore,state.finishedAnalysis,getScoringReference(),getScoringTranscript());$('result-save-status').textContent='Result saved to your account.';$('result-save-status').dataset.kind='success';button.hidden=true;}
- catch(error){$('result-save-status').textContent='Save failed: '+error.message;}
+ catch(error){$('result-save-status').textContent='Save failed: '+(error?.message||'Please try again.');}
  finally{button.disabled=false;}
 }
 function hideEndModal(){elements.endModalOverlay.hidden=true;elements.endModalOverlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
@@ -910,12 +910,12 @@ async function loadTest(){
   $('result-save-status').textContent='';$('retry-result-save').hidden=true;
   hideStartModal();await startTest({automatic:true});
  }catch(error){
-  if(error.status===401||error.status===403){
+  if(error?.status===401||error?.status===403){
    ['tsz_authenticated','tsz_auth_token','tsz_user_name','tsz_user_email'].forEach(key=>{try{localStorage.removeItem(key);}catch{}});
    location.replace('/login?redirect='+encodeURIComponent(location.pathname+location.search));
    return;
   }
-  showSplash('Unable to load this typing test',error.message||'The passage could not be loaded for this examination profile.');
+  showSplash('Unable to load this typing test',error?.message||'The passage could not be loaded for this examination profile.');
  }
 }
 elements.confirmStart.addEventListener('click',()=>startTest());
@@ -925,7 +925,7 @@ async function downloadReferenceSheet(button){
  const previous=button?.textContent;
  if(button){button.disabled=true;button.textContent='Preparing A4 sheet…';}
  try{await downloadPassageA4Pdf(passage,{exam_name:testConfig.examName});}
- catch(error){toast(error.message||'Could not prepare the A4 reference sheet.');}
+ catch(error){toast(error?.message||'Could not prepare the A4 reference sheet.');}
  finally{if(button){button.disabled=false;button.textContent=previous||'Download A4 reference';}}
 }
 if(elements.downloadPaper)elements.downloadPaper.addEventListener('click',()=>downloadReferenceSheet(elements.downloadPaper));

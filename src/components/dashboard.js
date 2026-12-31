@@ -164,12 +164,12 @@
         notice && (notice.hidden = true);
       }
     } catch (error) {
-      if (error.status === 401 || error.status === 403) {
+      if (error?.status === 401 || error?.status === 403) {
         clearSession();
         location.replace('/login?redirect=' + encodeURIComponent('/dashboard'));
         return;
       }
-      showNotice(error.message || 'Dashboard data is temporarily unavailable.', 'error');
+      showNotice(error?.message || 'Dashboard data is temporarily unavailable.', 'error');
       console.error('Dashboard data load failed:', error);
     }
   }

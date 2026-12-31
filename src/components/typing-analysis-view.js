@@ -6,7 +6,7 @@ function makeElement(tag, className, text) {
 }
 
 function formatCount(value) {
-  return Number(value || 0).toLocaleString('en-IN');
+  const n=Number(value||0);return (Number.isFinite(n)?n:0).toLocaleString('en-IN');
 }
 
 function errorLabel(entry) {
@@ -162,7 +162,7 @@ function reportSummaryTable(analysis, inputMetrics) {
     ['Correct word', errorCheckingPerformed ? formatCount(words.exactWords) : 'Not evaluated'],
     ['Words not attempted', formatCount(words.unattemptedWords)],
     ['Incorrect word', errorCheckingPerformed ? formatCount(summary.wordErrorCount) : 'Not evaluated'],
-    ['Tentative speed', grossWpm === undefined ? '—' : Number(grossWpm).toFixed(2) + ' WPM'],
+    ['Tentative speed', grossWpm == null ? '—' : Number(grossWpm).toFixed(2) + ' WPM'],
     ['Actual speed', netWpm === undefined || netWpm === null ? 'Not evaluated' : Number(netWpm).toFixed(2) + ' WPM'],
     ['Accuracy', accuracy === undefined || accuracy === null ? 'Not evaluated' : Number(accuracy).toFixed(1) + '%'],
     ...(marksObtained === undefined || marksObtained === null ? [] : [
