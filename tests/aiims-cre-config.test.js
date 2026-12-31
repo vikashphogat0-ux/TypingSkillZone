@@ -25,7 +25,7 @@ test('AIIMS CRE Hindi preserves 2250 strokes, 30 WPM and branch-limited keyboard
   const profile = getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI');
   assert.equal(profile.minimumKeystrokes, 2250);
   assert.equal(profile.minimumNetWpm, 30);
-  assert.deepEqual(profile.keyboardOptions, ['Mangal Inscript']);
+  assert.deepEqual(profile.keyboardOptions, ['Mangal InScript']);
   assert.deepEqual(profile.branchRestrictedKeyboardOptions, ['Kruti Dev 010 (branch-permitted only)']);
   assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_MANGAL'), null);
   assert.equal(getAiimsCreProfile('AIIMS_CRE_LDC_UDC_JAA_SAA_HI_KRUTI'), null);
@@ -43,21 +43,21 @@ test('AIIMS Kruti Dev is exposed only when the branch permission is explicitly c
   const restricted = getAiimsCreProfile({
     code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI',
     profile_configuration: JSON.stringify({ aiims_cre_config: {
-      keyboardOptions: ['Mangal Inscript', 'Kruti Dev 010 (branch-permitted only)'],
+      keyboardOptions: ['Mangal InScript', 'Kruti Dev 010 (branch-permitted only)'],
       branchPermittedKeyboardOptions: []
     }})
   });
-  assert.deepEqual(restricted.keyboardOptions, ['Mangal Inscript']);
+  assert.deepEqual(restricted.keyboardOptions, ['Mangal InScript']);
 
   const permitted = getAiimsCreProfile({
     code: 'AIIMS_CRE_LDC_UDC_JAA_SAA_HI',
     profile_configuration: JSON.stringify({ aiims_cre_config: {
-      keyboardOptions: ['Mangal Inscript', 'Kruti Dev 010 (branch-permitted only)'],
+      keyboardOptions: ['Mangal InScript', 'Kruti Dev 010 (branch-permitted only)'],
       branchPermittedKeyboardOptions: ['Kruti Dev 010 (branch-permitted only)']
     }})
   });
   assert.deepEqual(permitted.keyboardOptions, [
-    'Mangal Inscript',
+    'Mangal InScript',
     'Kruti Dev 010 (branch-permitted only)'
   ]);
 });
@@ -188,7 +188,7 @@ test('AIIMS CRE DEO qualification enforces the hard stroke floor without an infe
 
 test('AIIMS profile policy shows keyboard and editing controls with their verification status', () => {
   const rows=getEvaluationPresentation({code:'AIIMS_CRE_LDC_UDC_JAA_SAA_HI'});
-  assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value==='Mangal Inscript'));
+  assert.ok(rows.some(([label,value])=>label==='Keyboard options'&&value==='Mangal InScript'));
   assert.ok(rows.some(([label,value])=>label==='Branch-restricted keyboard'&&/Kruti Dev 010/.test(value)));
   assert.ok(rows.some(([label,value])=>label==='Backspace'&&/not specify Backspace/i.test(value)));
   assert.ok(rows.some(([label,value])=>label==='Retyping'&&/not specified/i.test(value)));
