@@ -89,7 +89,7 @@ export function wrapLine(ctx, source, maxWidth) {
   return lines.length ? lines : [{ text: '', blank: true }];
 }
 
-function layoutPassageLines(ctx, content, maxWidth) {
+export function layoutPassageLines(ctx, content, maxWidth) {
   const sourceLines = String(content || '').replace(/\r\n?/gu, '\n').split('\n');
   const output = [];
   for (const line of sourceLines) {
@@ -186,7 +186,7 @@ function drawA4Page(passage, profile, config) {
   let lineHeight = 0;
   let usedHeight = Number.POSITIVE_INFINITY;
 
-  while (fontSize >= 12) {
+  while (fontSize >= 28) {
     ctx.font = fontSize + 'px ' + family;
     lines = layoutPassageLines(ctx, passage.content, maxBodyWidth);
     lineHeight = fontSize * 1.34;
@@ -195,7 +195,7 @@ function drawA4Page(passage, profile, config) {
     fontSize -= 1;
   }
   if (usedHeight > bodyHeight) {
-    throw new Error('This passage is too long to fit legibly on one A4 page. Shorten the passage and try again.');
+    throw new Error('This passage exceeds the readable one-page A4 limit. Reduce its length or adjust the passage formatting before exporting.');
   }
 
   ctx.save();
@@ -234,7 +234,7 @@ function drawA4Page(passage, profile, config) {
   return canvas;
 }
 
-function assembleSinglePagePdf(jpegBytes) {
+export function assembleSinglePagePdf(jpegBytes) {
   const encoder = new TextEncoder();
   const chunks = [];
   let byteLength = 0;
