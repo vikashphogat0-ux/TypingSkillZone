@@ -246,7 +246,7 @@ export async function renderTest(profileId,passageId){
    submit.disabled=state.sessionCompleted?false:!policy.allowEarlySubmission&&remaining()>0;
    submit.textContent=state.sessionCompleted?"Retry result →":"Retry submission →";
    notify(state.sessionCompleted?(error?.message||"Something went wrong. Please try again.")+" Your attempt is already submitted. Retry to retrieve its saved result.":error?.message||"Something went wrong. Please try again.","error");
-   if(!state.sessionCompleted&&state.startAt&&remaining()>0&&!state.timer)state.timer=setInterval(updateTimer,250);
+   if(!state.sessionCompleted&&state.startAt&&remaining()>0&&!state.timer)state.timer=setInterval(updateTimer,1000);
   }
  }
  start.addEventListener("click",()=>{if(state.sessionId){startServerTimer().then(()=>{start.hidden=true;input.disabled=false;input.focus();}).catch(()=>{});return;}begin();});submit.addEventListener("click",finish);
@@ -275,7 +275,7 @@ export async function renderTest(profileId,passageId){
  const cleanupTimer=()=>{if(state.timer){clearInterval(state.timer);state.timer=null;}};
  const protectActiveAttempt=event=>{if(shouldWarnBeforeUnload(state)){event.preventDefault();event.returnValue="";}};
  const pauseTimerForPageHide=()=>cleanupTimer();
- const resumeTimerAfterPageShow=event=>{if(event.persisted&&state.status==="running"&&state.startAt!==null&&!state.timer){state.timer=setInterval(updateTimer,250);updateTimer();}};
+ const resumeTimerAfterPageShow=event=>{if(event.persisted&&state.status==="running"&&state.startAt!==null&&!state.timer){state.timer=setInterval(updateTimer,1000);updateTimer();}};
  const removeUnloadListeners=()=>{window.removeEventListener("beforeunload",protectActiveAttempt);window.removeEventListener("pagehide",pauseTimerForPageHide);window.removeEventListener("pageshow",resumeTimerAfterPageShow);};
  window.addEventListener("beforeunload",protectActiveAttempt);window.addEventListener("pagehide",pauseTimerForPageHide);window.addEventListener("pageshow",resumeTimerAfterPageShow);
  start.hidden=true;begin();
