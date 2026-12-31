@@ -88,3 +88,12 @@ test('server result payload preserves AHC deduction, speed and marks qualificati
   assert.match(api, /half_mistakes: score\.errorCheckingPerformed === false \? null : score\.halfMistakes/);
   assert.match(api, /total_mistakes: score\.errorCheckingPerformed === false \? null : score\.totalMistakes/);
 });
+
+
+test('saved result history renders from persisted results without an exam catalogue dependency', async () => {
+  const source = await read('frontend/app/results.js');
+  assert.match(source, /const data = await api\("\/api\/results\?limit=100"\)/);
+  assert.match(source, /result\.exam_name \|\| result\.examination_code \|\| "Typing examination"/);
+  assert.match(source, /const rows = \(Array\.isArray\(data\?\.results\) \? data\.results : \[\]\)/);
+  assert.doesNotMatch(source, /api\(["']\/api\/exams/);
+});
