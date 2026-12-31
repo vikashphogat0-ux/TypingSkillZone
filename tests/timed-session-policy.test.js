@@ -124,7 +124,9 @@ test('legacy typing engine uses the server start timestamp and blocks premature 
   const fs = await import('node:fs/promises');
   const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
   assert.match(engine, /startedSession\?\.session\?\.typing_started_at/);
-  assert.match(engine, /state\.startTime=Number\.isFinite\(serverStartMs\)\?serverStartMs/);
+  assert.match(engine, /if\(!Number\.isFinite\(serverStartMs\)\)\{/);
+  assert.match(engine, /state\.startTime=serverStartMs/);
+  assert.doesNotMatch(engine, /state\.startTime=Number\.isFinite\(serverStartMs\)\?serverStartMs:Date\.now\(\)/);
   assert.match(engine, /allowEarlySubmission:timedSessionPolicy\.allowEarlySubmission/);
   assert.match(engine, /testConfig\.allowEarlySubmission!==true&&state\.elapsedTime<testConfig\.duration/);
 });
