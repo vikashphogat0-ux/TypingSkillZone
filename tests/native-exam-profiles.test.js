@@ -866,3 +866,87 @@ test('native editing restrictions cannot be weakened by stored admin overrides',
   assert.equal(ssb.backspaceRule, 'full');
   assert.equal(ssb.practiceOnly, false);
 });
+
+
+test('SSC CHSL category error gate passes exactly at the UR boundary and fails immediately above it', () => {
+  const profile = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
+  const typedText = 'word '.repeat(350); // 1,750 key depressions over ten minutes.
+  const atLimit = evaluateNativeExamTyping({
+    analysis: analysis({
+      referenceWords: 350,
+      typedWords: 350,
+      fullMistakes: 24,
+      halfMistakes: 0,
+      wordErrorCount: 24,
+      correctCharacters: 1750
+    }),
+    typedText,
+    durationSeconds: 600,
+    profile,
+    candidateCategory: 'UR'
+  });
+  const aboveLimit = evaluateNativeExamTyping({
+    analysis: analysis({
+      referenceWords: 350,
+      typedWords: 350,
+      fullMistakes: 25,
+      halfMistakes: 0,
+      wordErrorCount: 25,
+      correctCharacters: 1750
+    }),
+    typedText,
+    durationSeconds: 600,
+    profile,
+    candidateCategory: 'UR'
+  });
+
+  assert.equal(atLimit.errorPercentage, 6.86);
+  assert.equal(atLimit.errorGateMet, true);
+  assert.equal(atLimit.speedGateMet, true);
+  assert.equal(atLimit.qualified, true);
+  assert.equal(aboveLimit.errorPercentage, 7.14);
+  assert.equal(aboveLimit.errorGateMet, false);
+  assert.equal(aboveLimit.qualified, false);
+});
+
+test('SSC CHSL category-dependent scoring cannot qualify when the candidate category is missing', () => {
+  const profile = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
+  const score = evaluateNativeExamTyping({
+    analysis: analysis({ referenceWords: 350, typedWords: 350, correctCharacters: 1750 }),
+    typedText: 'word '.repeat(350),
+    durationSeconds: 600,
+    profile
+  });
+
+  assert.equal(score.speedGateMet, true);
+  assert.equal(score.categoryRequired, true);
+  assert.equal(score.categoryStatus, 'not-set');
+  assert.equal(score.errorGateMet, false);
+  assert.equal(score.qualified, false);
+});
+
+test('SSC spelling and combined case-plus-punctuation errors retain their distinct weighted classifications', () => {
+  const profile = getNativeExamProfile('SSC_CHSL_2026_LDC_JSA_EN');
+  const spelling = evaluateNativeExamTyping({
+    analysis: analyzeTyping('quick', 'quik'),
+    typedText: 'quik',
+    durationSeconds: 600,
+    profile,
+    candidateCategory: 'UR'
+  });
+  const combined = evaluateNativeExamTyping({
+    analysis: analyzeTyping('HELLO,', 'hello'),
+    typedText: 'hello',
+    durationSeconds: 600,
+    profile,
+    candidateCategory: 'UR'
+  });
+
+  assert.equal(spelling.fullMistakes, 1);
+  assert.equal(spelling.halfMistakes, 0);
+  assert.equal(spelling.errorCount, 1);
+  assert.equal(combined.fullMistakes, 0);
+  assert.equal(combined.halfMistakes, 2);
+  assert.equal(combined.errorCount, 1);
+  assert.equal(combined.errorPercentage, 100);
+});
