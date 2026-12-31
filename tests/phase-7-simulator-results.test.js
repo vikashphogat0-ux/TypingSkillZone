@@ -88,3 +88,12 @@ test('server result payload preserves AHC deduction, speed and marks qualificati
   assert.match(api, /half_mistakes: score\.errorCheckingPerformed === false \? null : score\.halfMistakes/);
   assert.match(api, /total_mistakes: score\.errorCheckingPerformed === false \? null : score\.totalMistakes/);
 });
+
+
+test('saved result history remains renderable when the exam catalogue request fails', async () => {
+  const source = await read('src/components/results.js');
+  assert.match(source, /const allResults=await fetchAllResults\(resultsUrl\.pathname\+resultsUrl\.search\)/);
+  assert.match(source, /try\{\s*const examData=await api\('\/api\/exams'\)/);
+  assert.match(source, /catch\{\s*\/\/ Saved results include exam_name; the catalogue is only a fallback for legacy records\./);
+  assert.match(source, /row\.exam_name\|\|names\.get\(String\(row\.examination_code\|\|'UNKNOWN'\)\)\|\|String\(row\.examination_code\|\|'Unknown'\)/i);
+});
