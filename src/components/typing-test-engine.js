@@ -1,4 +1,4 @@
-import { getPracticeInputPolicy, resolvePracticeInputMode, resolvePracticeDisplayMode } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r2';
+import { getPracticeInputPolicy, resolvePracticeInputMode, resolvePracticeDisplayMode, getInputModeForDisplayMode } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r2';
 import { resolveTimedSessionPolicy } from '../timed-session-policy.js';
 import { isCompleteRetypePass } from '../retype-policy.js';
 import { evaluateTyping, analyzeTyping, createLiveWordAligner, countKeystrokes } from '../typing-evaluator.js?v=tsz-simulator-20261228-codepoint-strokes-r2';
@@ -166,8 +166,15 @@ function applyTypingMode(){
 function applyDisplayMode(value){
  displayMode=resolvePracticeDisplayMode(practiceDisplayExam||passage||{input_mode:inputPolicy.examMode},value);
  const picker=$('.display-mode-picker');
- if(picker){picker.hidden=!inputPolicy.userMayChoose;picker.setAttribute('aria-hidden',String(picker.hidden));}
- document.querySelectorAll('input[name="display-mode"]').forEach(radio=>{const allowed=inputPolicy.allowedModes.includes(radio.value);radio.closest('label').hidden=!allowed;radio.disabled=!allowed;});
+ const allowedDisplayModes=[];
+ document.querySelectorAll('input[name="display-mode"]').forEach(radio=>{
+  const requiredInputMode=getInputModeForDisplayMode(radio.value);
+  const allowed=Boolean(requiredInputMode&&inputPolicy.allowedModes.includes(requiredInputMode));
+  radio.closest('label').hidden=!allowed;
+  radio.disabled=!allowed;
+  if(allowed)allowedDisplayModes.push(radio.value);
+ });
+ if(picker){picker.hidden=allowedDisplayModes.length<=1;picker.setAttribute('aria-hidden',String(picker.hidden));}
  const radio=document.querySelector('input[name="display-mode"][value="'+displayMode+'"]');
  if(radio)radio.checked=true;
  elements.layout.dataset.displayMode=displayMode;
