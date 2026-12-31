@@ -306,11 +306,19 @@ function reportTextPane(title, sourceText, rows, side, unattemptedWords) {
 
 export function normalizeDiagnosticRows(rows, scoringStrategy) {
   const isAiims = scoringStrategy === 'aiims_cre_typing_v1';
-  const isCapf = ['capf_hcm_direct_typing_v1', 'capf_ldce_typing_v1', 'capf_joint_hcm_v1'].includes(scoringStrategy);
+  const isFullAffectedWord = [
+    'ahc_word_deduction_v1',
+    'delhi_police_hcm_marks_v1',
+    'capf_hcm_direct_typing_v1',
+    'capf_ldce_typing_v1',
+    'capf_joint_hcm_v1',
+    'up_police_provisional_word_accuracy_v1'
+  ].includes(scoringStrategy);
+  const isUpFullHalf = scoringStrategy === 'up_police_full_half_v1';
   return (Array.isArray(rows) ? rows : []).map(row => {
-    if (row.status !== 'partial') return row;
-    if (isAiims && ['spelling', 'transposition'].includes(row.errorType)) return { ...row, status: 'wrong' };
-    if (isCapf) return { ...row, status: 'wrong' };
+    if (isAiims && row.status === 'partial' && ['spelling', 'transposition'].includes(row.errorType)) return { ...row, status: 'wrong' };
+    if (isFullAffectedWord && (row.status === 'partial' || (row.status === 'correct' && row.spacingError))) return { ...row, status: 'wrong' };
+    if (isUpFullHalf && row.status === 'partial' && row.errorType === 'spelling') return { ...row, status: 'wrong' };
     return row;
   });
 }
