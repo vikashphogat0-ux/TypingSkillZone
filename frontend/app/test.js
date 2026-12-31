@@ -23,6 +23,14 @@ export function hasReachedRetypeBoundary(inputText,referenceWordCount,expectedLa
 export function isBlockedPasteInputType(inputType){
  return ["insertFromPaste","insertFromDrop","insertFromYank"].includes(String(inputType||""));
 }
+export function isBlockedEditingInputType(inputType,policy={}){
+ const type=String(inputType||"");
+ if(policy.pasteDisabled===true&&isBlockedPasteInputType(type))return true;
+ if(policy.backspaceAllowed===false&&type==="deleteContentBackward")return true;
+ if(policy.deleteAllowed===false&&["deleteContentForward","deleteByCut","deleteByDrag"].includes(type))return true;
+ if(["historyUndo","historyRedo"].includes(type)&&(policy.ctrlAllowed===false||policy.backspaceAllowed===false||policy.deleteAllowed===false))return true;
+ return false;
+}
 export function shouldWarnBeforeUnload(state){const status=String(state?.status||"");return ["running","saving","awaiting-result"].includes(status)||(status==="idle"&&Number(state?.sessionId)>0);}
 export function parseServerStartTime(value){
  const raw=String(value??"").trim();
@@ -263,6 +271,7 @@ export async function renderTest(profileId,passageId){
   if(event.key==="Delete"){if(!deleteAllowed)event.preventDefault();else state.metrics.deletePresses++;}
   if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(event.key)&&!arrowsAllowed)event.preventDefault();
   if((event.ctrlKey||event.metaKey)&&!ctrlAllowed){event.preventDefault();return;}
+  if((event.ctrlKey||event.metaKey)&&((event.key.toLowerCase()==="x"&&!deleteAllowed)||(["z","y"].includes(event.key.toLowerCase())&&(!backspaceAllowed||!deleteAllowed)))){event.preventDefault();return;}
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="v"&&pasteDisabled)event.preventDefault();
   if(event.key==="Enter"){if(enterAllowed)state.metrics.enterPresses++;else event.preventDefault();}
   if(event.key==="Escape"&&!escapeAllowed)event.preventDefault();
@@ -270,7 +279,7 @@ export async function renderTest(profileId,passageId){
   if(event.key===" "&&blockDoubleSpaces){const pos=input.selectionStart;if(input.value[pos-1]===" "||input.value[pos]===" ")event.preventDefault();}
  });
  input.addEventListener("paste",event=>{if(pasteDisabled)event.preventDefault();});
- input.addEventListener("beforeinput",event=>{if(pasteDisabled&&isBlockedPasteInputType(event.inputType)){event.preventDefault();notify("Pasting and dropping text are disabled for this examination.","warning");}});
+ input.addEventListener("beforeinput",event=>{if(isBlockedEditingInputType(event.inputType,{pasteDisabled,backspaceAllowed,deleteAllowed,ctrlAllowed})){event.preventDefault();notify("This editing action is disabled by the examination profile.","warning");}});
  input.addEventListener("drop",event=>{if(pasteDisabled){event.preventDefault();notify("Dropping text is disabled for this examination.","warning");}});
  input.addEventListener("input",async()=>{
   if(state.status!=="running")return;state.metrics.textInputEvents++;
