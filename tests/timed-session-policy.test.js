@@ -128,3 +128,11 @@ test('legacy typing engine uses the server start timestamp and blocks premature 
   assert.match(engine, /allowEarlySubmission:timedSessionPolicy\.allowEarlySubmission/);
   assert.match(engine, /testConfig\.allowEarlySubmission!==true&&state\.elapsedTime<testConfig\.duration/);
 });
+
+
+test('legacy typing room blocks paste and drag-drop insertion through beforeinput and drop events', async () => {
+  const fs = await import('node:fs/promises');
+  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /addEventListener\('beforeinput',[\s\S]*?insertFromPaste[\s\S]*?insertFromDrop/);
+  assert.match(engine, /addEventListener\('drop',event=>\{if\(testConfig\?\.pasteDisabled\)\{event\.preventDefault\(\)/);
+});
