@@ -96,6 +96,13 @@ export function wrapLine(ctx, source, maxWidth) {
   return lines.length ? lines : [{ text: '', blank: true }];
 }
 
+export function resolvePdfBodyFontSize(config = {}) {
+  const configuredPoints = Number(config.fontSize ?? 12);
+  const points = Number.isFinite(configuredPoints) && configuredPoints > 0 ? configuredPoints : 12;
+  // Canvas pixels at 300 DPI: 1 point = 300 / 72 pixels.
+  return Math.min(64, Math.max(46, points * (300 / 72)));
+}
+
 export function layoutPassageLines(ctx, content, maxWidth) {
   const sourceLines = String(content || '').replace(/\r\n?/gu, '\n').split('\n');
   const output = [];
@@ -191,7 +198,7 @@ function drawA4Page(passage, profile, config) {
   const bodyTop = metadataY + 105;
   const bodyHeight = BODY_BOTTOM - bodyTop;
   const maxBodyWidth = bodyWidth - 12;
-  let fontSize = Math.min(64, Math.max(22, Number(config.fontSize || 16) * 3.125));
+  let fontSize = resolvePdfBodyFontSize(config);
   let lines = [];
   let lineHeight = 0;
   let usedHeight = Number.POSITIVE_INFINITY;
