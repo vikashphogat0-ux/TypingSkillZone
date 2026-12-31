@@ -574,7 +574,6 @@ test('large linear-space alignment preserves a transposition across the Hirschbe
   const typedWords = expectedWords.slice();
   [typedWords[999], typedWords[1000]] = [typedWords[1000], typedWords[999]];
   const analysis = analyzeTyping(expectedWords.join(' '), typedWords.join(' '));
-  console.log('HIRSCHBERG_TRANSPOSE_DEBUG', JSON.stringify({stats: analysis.wordStats, rows: analysis.rows.slice(994, 1006)}));
 
   assert.equal(analysis.wordStats.attemptedReferenceWords, 2000);
   assert.equal(analysis.wordStats.unattemptedWords, 0);
