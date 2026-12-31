@@ -29,10 +29,11 @@ function graphemeSegments(value) {
   return Array.from(text);
 }
 
-function canvasFontFamily(language, choice) {
+export function canvasFontFamily(language, choice) {
   const fonts = {
     'ibm-plex-mono': '"IBM Plex Mono", monospace',
     arial: 'Arial, sans-serif',
+    'times-new-roman': '"Times New Roman", Times, serif',
     'courier-new': '"Courier New", monospace',
     'noto-sans-devanagari': '"Noto Sans Devanagari", Mangal, sans-serif',
     mangal: 'Mangal, "Noto Sans Devanagari", sans-serif'
