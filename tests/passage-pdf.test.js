@@ -91,6 +91,10 @@ test('typing room and passage library propagate the exam profile font to A4 down
   const library = await fs.readFile(new URL('../src/components/passages.js', import.meta.url), 'utf8');
   assert.match(engine, /testConfig\.aiimsCreConfig\?\.language==='Hindi'\?'mangal':null/);
   assert.match(engine, /testConfig\.nativeExamConfig\?\.defaultFontFamily/);
+  assert.match(engine, /testConfig\.ahcTypingConfig\?\.language==='Hindi'/);
+  assert.match(engine, /testConfig\.upPoliceConfig\?\.language==='Hindi'/);
   assert.match(library, /aiimsPdfProfile\?\.language==='Hindi'\?'mangal':null/);
   assert.match(library, /nativePdfProfile\?\.defaultFontFamily/);
+  assert.match(library, /ahcPdfProfile\?\.language==='Hindi'/);
+  assert.match(library, /upPdfProfile\?\.language==='Hindi'/);
 });
