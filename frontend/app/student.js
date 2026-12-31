@@ -18,6 +18,48 @@ function positiveId(value) {
 function metric(label, value, note) {
   return '<article class="student-metric"><span>' + label + '</span><strong>' + value + '</strong><small>' + note + '</small></article>';
 }
+function computePracticeStreak(recent) {
+  const dayMs = 86400000;
+  const days = new Set();
+  const list = Array.isArray(recent) ? recent : [];
+  for (const item of list) {
+    if (!item?.created_at) continue;
+    const d = new Date(item.created_at);
+    if (!Number.isFinite(d.getTime())) continue;
+    days.add(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  }
+  if (!days.size) return { currentStreak: 0, bestStreak: 0, last7Days: 0 };
+  const sorted = [...days].sort((a, b) => a - b);
+  let bestStreak = 1;
+  let run = 1;
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] - sorted[i - 1] === dayMs) run += 1;
+    else run = 1;
+    if (run > bestStreak) bestStreak = run;
+  }
+  const now = new Date();
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const latest = sorted[sorted.length - 1];
+  let currentStreak = 0;
+  if (today - latest <= dayMs) {
+    let cursor = latest;
+    while (days.has(cursor)) {
+      currentStreak += 1;
+      cursor -= dayMs;
+    }
+  }
+  const cutoff = today - 6 * dayMs;
+  let last7Days = 0;
+  for (const item of list) {
+    if (!item?.created_at) continue;
+    const d = new Date(item.created_at);
+    if (!Number.isFinite(d.getTime())) continue;
+    const utc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    if (utc >= cutoff && utc <= today) last7Days += 1;
+  }
+  return { currentStreak, bestStreak, last7Days };
+}
+
 
 function profileCard(profile, latest) {
   const id = positiveId(profile.id);
@@ -97,13 +139,20 @@ export async function renderDashboard() {
   const latest = new Map((summary.latestProfileResults || []).map(item => [Number(item.profileId), item]));
   const profileList = Array.isArray(profile.profiles) ? profile.profiles : [];
 
+    const streak = computePracticeStreak(recent);
+  const lastProfileId = positiveId(recent?.[0]?.examination_profile_id);
   const content =
-    '<section class="welcome-panel"><div><p class="section-kicker">YOUR PREPARATION OVERVIEW</p><h2>Welcome back, ' + esc(name) + '.</h2><p>Choose one of your active exam profiles to continue with its published passages.</p></div><a class="button button-primary" href="' + ROOT + '/exams">Explore examinations →</a></section>' +
+    '<section class="welcome-panel"><div><p class="section-kicker">YOUR PREPARATION OVERVIEW</p><h2>Welcome back, ' + esc(name) + '.</h2><p>Choose one of your active exam profiles to continue with its published passages.</p></div><a class="button button-primary" href="' + ROOT + '/exams">Explore examinations →</a>' + (lastProfileId ? '<a class="button button-outline" href="' + ROOT + '/passages?profileId=' + lastProfileId + '">Resume last exam →</a>' : '') + '</section>' +
     '<div class="student-metrics">' +
       metric("Completed tests", esc(stats.totalTests ?? 0), "Verified attempts") +
       metric("Average net speed", stats.averageNetWpm == null ? "—" : esc(Number(stats.averageNetWpm).toFixed(1) + " WPM"), "Across verified results") +
       metric("Best net speed", stats.bestNetWpm == null ? "—" : esc(Number(stats.bestNetWpm).toFixed(1) + " WPM"), "Personal best") +
       metric("Average accuracy", stats.averageAccuracy == null ? "—" : esc(Number(stats.averageAccuracy).toFixed(1) + "%"), "Across verified results") +
+    '</div>' +
+    '<div class="student-metrics" style="margin-top:12px">' +
+      metric("Current streak", esc(streak.currentStreak + (streak.currentStreak === 1 ? " day" : " days")), "Consecutive UTC practice days") +
+      metric("Best streak", esc(streak.bestStreak + (streak.bestStreak === 1 ? " day" : " days")), "In loaded recent results") +
+      metric("Last 7 days", esc(streak.last7Days), "Recent attempts") +
     '</div>' +
     '<div class="student-section-head"><div><p class="section-kicker">YOUR EXAMINATIONS</p><h2>Active exam profiles</h2><p>Profiles are created automatically when you start an examination. There is no manual profile-creation step.</p></div><a class="text-link" href="' + ROOT + '/exams">Browse all exams →</a></div>' +
     '<div class="student-profile-grid">' +
