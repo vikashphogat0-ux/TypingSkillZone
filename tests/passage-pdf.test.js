@@ -65,3 +65,13 @@ test('A4 renderer maps official Times New Roman and Hindi Mangal profile fonts',
   assert.match(canvasFontFamily('Hindi', 'mangal'), /Mangal/);
   assert.match(canvasFontFamily('Hindi', 'noto-sans-devanagari'), /Noto Sans Devanagari/);
 });
+
+
+test('long passage titles are never silently truncated in the A4 header', async () => {
+  const fs = await import('node:fs/promises');
+  const pdf = await fs.readFile(new URL('../src/components/passage-pdf.js', import.meta.url), 'utf8');
+  assert.match(pdf, /titleLines\.length <= 3/);
+  assert.match(pdf, /for \(const line of titleLines\)/);
+  assert.match(pdf, /passage title is too long to fit the A4 header/);
+  assert.doesNotMatch(pdf, /titleLines\.slice\(0,\s*2\)/);
+});
