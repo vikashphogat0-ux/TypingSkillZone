@@ -887,7 +887,9 @@ export function evaluateNativeExamTyping({ analysis, typedText, durationSeconds,
     requiredSpeed = profile.minimumNetWpm;
   } else if (['capf_ldce_typing_v1', 'capf_hcm_direct_typing_v1'].includes(profile.scoringStrategy)) {
     grossWPM = Number((typedKeystrokes / (5 * minutes)).toFixed(2));
-    rawErrors = counts.affectedWords;
+    // Untouched trailing reference words are omitted words for CAPF scoring;
+    // the generic evaluator keeps them separate from attempted word rows.
+    rawErrors = counts.affectedWords + counts.unattemptedWords;
     scoredFullMistakes = rawErrors;
     scoredHalfMistakes = 0;
     errorCount = rawErrors;
