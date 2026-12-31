@@ -487,6 +487,7 @@ test('large linear-space alignment keeps a final joined word pair inside the att
   const typedWords = expectedWords.slice(0, -2);
   typedWords.push(expectedWords.at(-2) + expectedWords.at(-1));
   const analysis = analyzeTyping(expectedWords.join(' '), typedWords.join(' '));
+  console.log('HIRSCHBERG_TRANSPOSE_DEBUG', JSON.stringify({stats: analysis.wordStats, rows: analysis.rows.slice(994, 1006)}));
 
   assert.equal(analysis.wordStats.attemptedReferenceWords, 2000);
   assert.equal(analysis.wordStats.unattemptedWords, 0);
