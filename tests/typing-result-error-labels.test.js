@@ -39,3 +39,28 @@ test('CAPF affected-word scoring promotes every partial diagnostic to a full-mis
   assert.equal(errorLabel(normalized[1]), 'WRONG WORD · FULL');
   assert.equal(normalizeDiagnosticRows(rows, 'rrb_ntpc_cbtst_v1')[0].status, 'partial');
 });
+
+
+test('AHC, Delhi Police HCM and UP profile reports reflect their own full/half scoring rules', () => {
+  const ahc = normalizeDiagnosticRows([
+    { status: 'partial', errorType: 'transposition' },
+    { status: 'correct', errorType: 'spacing-merge', spacingError: true }
+  ], 'ahc_word_deduction_v1');
+  assert.deepEqual(ahc.map(row => row.status), ['wrong', 'wrong']);
+
+  const hcm = normalizeDiagnosticRows([
+    { status: 'partial', errorType: 'punctuation' }
+  ], 'delhi_police_hcm_marks_v1');
+  assert.equal(hcm[0].status, 'wrong');
+
+  const provisionalUp = normalizeDiagnosticRows([
+    { status: 'partial', errorType: 'transposition' }
+  ], 'up_police_provisional_word_accuracy_v1');
+  assert.equal(provisionalUp[0].status, 'wrong');
+
+  const fullHalfUp = normalizeDiagnosticRows([
+    { status: 'partial', errorType: 'spelling' },
+    { status: 'partial', errorType: 'transposition' }
+  ], 'up_police_full_half_v1');
+  assert.deepEqual(fullHalfUp.map(row => row.status), ['wrong', 'partial']);
+});
