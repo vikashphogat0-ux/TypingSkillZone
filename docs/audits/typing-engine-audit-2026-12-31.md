@@ -27,6 +27,34 @@ Audit the timed typing workflow from examination/profile resolution through pass
 | `src/index.js` | Server-authoritative session timing, saved attempt snapshots and report reconstruction | Reviewed; server-side scoring remains authoritative and no database/schema mutation is included |
 | `src/styles/site-system.css` | Result report token, error and spacing-detail styles | Reviewed; existing styles support the new inline diagnostic labels |
 
+## Entry points and cache versions
+
+| File | Area reviewed | Disposition |
+|---|---|---|
+| `frontend/app/main.js` | Canonical route dispatch and dynamic test-module loading | Updated the test module cache key |
+| `frontend/index.html` | Canonical frontend shell and module entry | Updated the main module cache key |
+| `test.html` | Legacy test shell and engine module entry | Updated the legacy engine cache key |
+| `passages.html` | Student passage library module entry | Updated the passage-library cache key |
+| `result-detail.html` | Saved result detail module entry | Updated the result-detail cache key |
+
+## Regression test files
+
+| File | Coverage added or updated |
+|---|---|
+| `tests/frontend-test-engine.test.js` | Canonical timer, retype boundary, active-word cursor, paste/cut/undo restrictions, navigation recovery, result flags, A4 handoff and return navigation |
+| `tests/passage-pdf.test.js` | Formatter normalization, CSS-pixel to 300-DPI font sizing, profile font mapping, Unicode wrapping, long passages and single-page PDF structure |
+| `tests/typing-profile-matrix.test.js` | Exactly 41 unique approved profiles and required runtime configuration fields |
+| `tests/typing-analysis-view.test.js` | Error labels and shared error-checking flag normalization |
+| `tests/typing-result-error-labels.test.js` | Full/half error classification after profile normalization |
+| `tests/native-exam-profiles.test.js` | CAPF joint profiles, CRPF Kruti Dev font pairing and native profile configuration |
+| `tests/capf-joint-scoring.test.js` | CAPF joint 5% allowance and excess-error penalty |
+| `tests/practice-profile-policy.test.js` | Independent input/display mode resolution |
+| `tests/timed-session-policy.test.js` | Server-clock alignment, early-submit policy and legacy editing bypass prevention |
+| `tests/student-passage-experience.test.js` | Passage presentation, active-word cursor and profile-specific student workflow |
+| `tests/typing-engine-layout.test.js` | Short viewport, landscape and mobile typing workspace layout |
+| `tests/results-filtering.test.js`, `tests/phase-5-student-workflow.test.js`, `tests/phase-7-simulator-results.test.js` | Saved result navigation, filters, report rendering and cache-version contracts |
+| `tests/frontend-design-system.test.js` | Frontend entry, responsive design and WCAG contrast assertions |
+
 ## Defects fixed
 
 1. **Display-mode policy conflation:** the legacy engine resolved a presentation mode using the input-mode resolver. It also filtered radio options by comparing presentation values directly with input-mode values. Highlighted mode was therefore collapsed or hidden for screen-to-screen profiles. The engine now maps each display mode to its required input mode and exposes only compatible presentation choices.
