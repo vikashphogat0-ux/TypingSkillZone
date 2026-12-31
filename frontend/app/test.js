@@ -88,6 +88,8 @@ export function renderResultPage(payload,reference,typed,profileId,passageId){
   ["Duration",details.durationSeconds==null?"—":Math.round(Number(details.durationSeconds))+" sec"]
  ];
  if(details.marksObtained!==null&&details.marksObtained!==undefined)metricRows.push(["Marks",details.marksObtained+(details.maximumMarks==null?"":"/"+details.maximumMarks)]);
+ const wordStats=analysis.wordStats||{};
+ for(const [label,value] of [["Correct words",wordStats.exactWords],["Words not attempted",wordStats.unattemptedWords],["Omitted words",wordStats.omissions],["Extra words",wordStats.extraWords],["Spacing errors",wordStats.spacingErrors]])if(value!==null&&value!==undefined)metricRows.push([label,Number(value).toLocaleString("en-IN")]);
  const metrics=metricRows.map(([label,value])=>'<article><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></article>').join("");
  const ruleRows=[
   ["Evaluation method",details.evaluationMode||details.scoringStrategy||result.scoring_strategy],
@@ -132,11 +134,13 @@ export function renderResultPage(payload,reference,typed,profileId,passageId){
  const rulePanel=ruleRows.length?'<section class="result-section"><h2>Exam rules and qualification gates</h2><div class="result-rule-grid">'+ruleRows.map(([label,value])=>'<article><small>'+esc(label)+'</small><strong>'+esc(typeof value==="number"&&/deduction|percentage|accuracy/i.test(label)?Number(value).toFixed(2):value)+'</strong></article>').join("")+'</div></section>':'';
  const rows=Array.isArray(analysis.rows)?analysis.rows:[];
  const errors=rows.filter(row=>row.status!=="correct"||row.spacingError);
+ const unattemptedWords=Math.max(0,Number(wordStats.unattemptedWords)||0);
+ const unattemptedNote=errorChecking&&unattemptedWords>0?'<div class="notice">'+unattemptedWords.toLocaleString("en-IN")+' reference words were not reached before submission. They are shown separately from errors and are counted according to this profile’s scoring rules.</div>':"";
  const errorTable=!errorChecking
   ?'<div class="notice">'+(insufficientAttempt?"This was an insufficient attempt. Error checking was not performed; errors are not checked and no typing mistakes are reported.":"This profile uses its configured keystroke/threshold evaluation. Word-level error classification is not part of this scoring method.")+'</div>'
-  :errors.length
+  :unattemptedNote+(errors.length
    ?'<div class="result-error-list">'+errors.map(row=>'<article class="result-error-row '+esc(row.status||"error")+'"><div class="result-error-word"><small>Reference</small><strong>'+renderDiffWord(row,"reference")+'</strong></div><div class="result-error-word"><small>Your entry</small><strong>'+renderDiffWord(row,"typed")+'</strong></div><span class="result-error-label">'+esc(resultErrorLabel(row))+'</span>'+renderSpacingDetail(row)+'</article>').join("")+'</div>'
-   :'<div class="notice">No word-level differences were identified in the saved transcript.</div>';
+   :unattemptedWords?"":'<div class="notice">No word-level differences were identified in the saved transcript.</div>');
  const retake=profileId>0&&passageId>0?'<a class="button button-primary" href="'+ROOT+'/test/'+profileId+'/'+passageId+'">Retake this passage</a>':'<a class="button button-primary" href="'+ROOT+'/exams">Choose an examination</a>';
  const back=profileId>0?'<a class="button button-outline" href="'+ROOT+'/passages?profileId='+profileId+'">Back to passage library</a>':'<a class="button button-outline" href="'+ROOT+'/exams">Browse examinations</a>';
  const html='<main class="result-page"><header class="result-top"><a class="brand" href="'+ROOT+'/dashboard"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><span class="result-status">'+esc(status)+'</span></header><section class="result-content"><p class="section-kicker">SERVER-EVALUATED ATTEMPT</p><h1>Your typing result</h1><p class="result-subtitle">'+esc(result.exam_name||result.examination_code||"Examination")+' · Passage '+esc(result.passage_number??"—")+'</p><div class="result-metrics">'+metrics+'</div><div class="notice">This report uses the server-scored attempt and the rule snapshot recorded when the test began. Qualification status: <strong>'+esc(status)+'</strong>.</div>'+rulePanel+'<section class="result-section"><h2>Error analysis</h2><p>Reference characters, submitted characters and evaluator classifications are compared below. Error treatment follows the saved examination rules.</p>'+errorTable+'</section><section class="result-section"><h2>Original and typed passage</h2><div class="result-comparison"><article><h3>Original passage</h3><pre>'+esc(reference||"")+'</pre></article><article><h3>Your submission</h3><pre>'+esc(typed||"")+'</pre></article></div></section><div class="result-actions">'+retake+back+'<a class="button button-quiet" href="'+ROOT+'/results">All results</a></div></section></main>';
