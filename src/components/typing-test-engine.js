@@ -936,7 +936,7 @@ async function downloadReferenceSheet(button){
  if(!passage||!testConfig)return;
  const previous=button?.textContent;
  if(button){button.disabled=true;button.textContent='Preparing A4 sheet…';}
- try{await downloadPassageA4Pdf(passage,{exam_name:testConfig.examName});}
+ try{await downloadPassageA4Pdf({...passage,formatter_config:passageFormatter},{exam_name:testConfig.examName,defaultFontFamily:testConfig.delhiPoliceHcmConfig?.defaultFontFamily||testConfig.nativeExamConfig?.defaultFontFamily||passageFormatter.fontFamily});}
  catch(error){toast(error?.message||'Could not prepare the A4 reference sheet.');}
  finally{if(button){button.disabled=false;button.textContent=previous||'Download A4 reference';}}
 }
