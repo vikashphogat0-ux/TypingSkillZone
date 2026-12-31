@@ -165,3 +165,14 @@ test('legacy typing room compensates for client clock skew using the server star
   assert.match(engine, /state\.serverClockOffset=serverNowMs-Date\.now\(\)/);
   assert.match(engine, /Date\.now\(\)\+state\.serverClockOffset-state\.startTime/);
 });
+
+
+test('legacy typing room blocks cut, undo and browser beforeinput editing bypasses', async () => {
+  const fs = await import('node:fs/promises');
+  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /shortcut==='x'&&!testConfig\.deleteAllowed/);
+  assert.match(engine, /\['z','y'\]\.includes\(shortcut\)/);
+  assert.match(engine, /type==='deleteByCut'/);
+  assert.match(engine, /type==='deleteByDrag'/);
+  assert.match(engine, /testConfig\?\.pasteDisabled\|\|!testConfig\?\.deleteAllowed/);
+});
