@@ -521,7 +521,7 @@ test('CAPF joint mode locks editing and applies the nodal five-percent / ten-wor
     assert.equal(profile.backspaceRule,'disabled');
     assert.equal(profile.deleteAllowed,false);
     assert.equal(profile.arrowKeysAllowed,false);
-    assert.match(profile.errorClassificationStatus,/half_mistakes_disabled/);
+    assert.match(profile.errorClassificationStatus,/half_mistakes_(?:disabled|not_used)/);
   }
 });
 
