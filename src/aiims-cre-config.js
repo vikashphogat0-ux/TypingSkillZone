@@ -58,7 +58,7 @@ export function getAiimsCreProfile(examOrCode) {
     profile.branchRestrictedKeyboardOptions.includes(option)
   );
   profile.keyboardOptions = [
-    ...requestedKeyboardOptions.filter(option => option === 'Mangal Inscript'),
+    ...requestedKeyboardOptions.filter(option => option === 'Mangal InScript'),
     ...profile.branchRestrictedKeyboardOptions.filter(option => profile.branchPermittedKeyboardOptions.includes(option))
   ];
   profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
