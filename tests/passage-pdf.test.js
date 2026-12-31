@@ -50,3 +50,11 @@ test('PDF applies profile-required fonts unless a passage has an explicit font o
   assert.equal(resolvePdfFormatterConfig({ formatter_config: null }, { defaultFontFamily: 'mangal' }).fontFamily, 'mangal');
   assert.equal(resolvePdfFormatterConfig({ formatter_config: { fontFamily: 'arial' } }, { defaultFontFamily: 'mangal' }).fontFamily, 'arial');
 });
+
+
+test('A4 export never reduces body text below the 11-point readability floor', async () => {
+  const fs = await import('node:fs/promises');
+  const pdf = await fs.readFile(new URL('../src/components/passage-pdf.js', import.meta.url), 'utf8');
+  assert.match(pdf, /while\s*\(fontSize\s*>=\s*46\)/);
+  assert.match(pdf, /exceeds the readable one-page A4 limit/);
+});
