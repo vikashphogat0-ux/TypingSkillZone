@@ -492,7 +492,14 @@ function updateStats(resultOverride){
  if(retypePassageButton&&testConfig?.retypeAllowed){
   if(state.typedText!==lastRetypeCheckText){
    lastRetypeCheckText=state.typedText;
-   if(state.typedText.trim()){
+   const typedWords=state.typedText.match(/\S+/gu)||[];
+   const finalRange=passageWordRanges[passageWordRanges.length-1];
+   const expectedLastWord=finalRange?passageContent.slice(finalRange.start,finalRange.end):'';
+   const lastTypedWord=typedWords[typedWords.length-1]||'';
+   const reachedFinalWord=passageWordRanges.length>0&&typedWords.length>=passageWordRanges.length&&(
+    state.typedText.length>=passageContent.length||/\s$/u.test(state.typedText)||lastTypedWord===expectedLastWord
+   );
+   if(reachedFinalWord){
     const check=analyzeTyping(passageContent,state.typedText);
     retypeReady=isCompleteRetypePass(check);
    }else retypeReady=false;
