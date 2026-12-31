@@ -232,7 +232,7 @@ test('typing input preserves caret and scrolls the active text into view', () =>
   assert.match(testEngine, /input\.setSelectionRange\(start,end\)/);
   assert.match(testEngine, /input\.scrollTop=input\.scrollHeight/);
   assert.match(testEngine, /elements\.typedDisplay\.scrollTop=input\.scrollTop/);
-  assert.match(testEngine, /scrollIntoView\(\{block:'center',behavior:'smooth'\}\)/);
+  assert.match(testEngine, /scrollIntoView\(\{block:'nearest',behavior:'auto'\}\)/);
 });
 
 test('saved analysis identifies specific word errors and whitespace mapping', () => {
@@ -259,7 +259,7 @@ test('all three display modes share live reference word indexing and the same po
   assert.match(testEngine, /liveWordAligner=createLiveWordAligner\(passageContent\)/);
   assert.match(testEngine, /const referenceCursor=liveWordAligner\?\.getCurrentExpectedIndex/);
   assert.match(testEngine, /const activeIndex=referenceCursor<passageWordElements\.length\?referenceCursor:-1/);
-  assert.match(testEngine, /if\(displayMode!=='paper-to-screen'\)active\.scrollIntoView/);
+  assert.match(testEngine, /if\(displayMode!=='paper-to-screen'\)scheduleEngineScroll\(/);
   assert.match(testEngine, /renderTypingAnalysis\(\$\('result-analysis'\),analysis,scoringReference,scoringTranscript/);
 });
 
