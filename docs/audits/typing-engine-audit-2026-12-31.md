@@ -43,7 +43,7 @@ Audit the timed typing workflow from examination/profile resolution through pass
 12. **Canonical retype hot path:** the rebuilt `frontend/app/test.js` route previously ran full-passage alignment on every input event for retype-enabled profiles. It now waits until the final reference word is reached, then caches the analysed text to avoid duplicate work.
 13. **Canonical reference DOM work:** highlighted mode previously queried and cleared every active reference node on each keystroke. It now caches reference word nodes and changes only the previous/current active nodes.
 14. **Canonical paste restrictions:** the rebuilt route now blocks `beforeinput` paste/drop/yank and drag-and-drop events in addition to the paste and Ctrl/Cmd+V handlers.
-15. **Canonical result labels:** profile-promoted full spelling/transposition errors are explicitly labelled as full mistakes rather than falling through to generic half-mistake labels. CAPF affected-word scoring now promotes all partial diagnostics to full-mistake labels, matching the zero-half-mistake scoring formula.
+15. **Canonical result labels:** profile-promoted full spelling/transposition errors are explicitly labelled as full mistakes rather than falling through to generic half-mistake labels. CAPF, AHC and Delhi Police HCM affected-word scoring now promote partial diagnostics to full-mistake labels; UP Police normalizes only the error classes its full/half rules score as full. Both legacy and canonical result screens use the same profile-aware normalizer.
 16. **Canonical A4 handoff:** paper-to-screen mode now uses the shared single-page PDF renderer instead of relying on browser print pagination.
 17. **Timer retry and clock integrity:** a successful timer-start retry restores the running state; missing/invalid server timestamps are rejected rather than silently falling back to the client clock. The legacy countdown compensates for client/server clock offset.
 18. **Navigation recovery:** active and result-recovery attempts warn before accidental unload; the timer is restored after back-forward cache navigation.
@@ -64,7 +64,7 @@ Audit the timed typing workflow from examination/profile resolution through pass
 - Canonical rebuilt-engine retype-boundary, paste/drop, first-key timer, active-word cursor and full/half result-label tests.
 - Explicit resolution and configuration checks for both CAPF joint HCM language profiles.
 - Seven approved profile groups: exactly 41 unique codes, with duration, input mode, keyboard settings, editing restrictions, practice-only status and scoring strategy.
-- Profile-specific full/half error labels and inline saved-report diagnostics.
+- Profile-specific full/half error labels and inline saved-report diagnostics across AIIMS, AHC, Delhi Police HCM, UP Police, CAPF, SSC and RRB strategies.
 - Joint CAPF HCM English/Hindi registry resolution, 5% allowance and 10-word excess-penalty scoring.
 - Short desktop/landscape and mobile typing workspace layout.
 
