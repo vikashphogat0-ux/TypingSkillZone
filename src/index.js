@@ -689,7 +689,7 @@ async function sendPasswordResetEmail(env, email, name, token) {
     throw new Error('Password reset email is not configured.');
   }
 
-  const resetUrl = new URL('/reset-password', env.FRONTEND_URL);
+  const resetUrl = new URL('/reset-password', env.FRONTEND_URL || 'https://typingskillzone.in');
   resetUrl.searchParams.set('email', email);
   resetUrl.searchParams.set('token', token);
   const response = await fetch('https://api.resend.com/emails', {
@@ -1414,7 +1414,7 @@ app.patch('/api/admin/exams/:examId', authMiddleware, adminMiddleware, zValidato
     const updated = await c.get('db').prepare('UPDATE examinations SET ' + assignments.join(', ') + ' WHERE id = ?').bind(...values).run();
     if (updated.meta?.changes !== 1) return c.json({ error: 'Examination not found.' }, 404);
   } catch (error) {
-    if (String(error.message || '').toLowerCase().includes('unique')) return c.json({ error: 'An examination with this code already exists.' }, 409);
+    if (String(error?.message || '').toLowerCase().includes('unique')) return c.json({ error: 'An examination with this code already exists.' }, 409);
     throw error;
   }
   const exam = await c.get('db').prepare('SELECT * FROM examinations WHERE id = ?').bind(examId).first();
@@ -1632,7 +1632,7 @@ app.post('/api/admin/passages/import', authMiddleware, adminMiddleware, zValidat
     } catch (error) {
       // Do not repeatedly retry a failed number for later files in this batch.
       nextNumber = Math.min(100001, Math.max(nextNumber, candidateNumber + 1));
-      rejected.push({ index: fileIndex, filename: file.sourceFilename, error: String(error.message || 'Import failed') });
+      rejected.push({ index: fileIndex, filename: file.sourceFilename, error: String(error?.message || 'Import failed') });
     }
   }
   return c.json({ success: rejected.length === 0, imported: created.length, rejected, passages: created }, rejected.length ? 207 : 201);
@@ -2105,7 +2105,7 @@ app.post('/api/admin/passages/:passageId/duplicate', authMiddleware, adminMiddle
     month: current.month,
     year: current.year,
     format: current.format,
-    formatterConfig: (() => { try { return JSON.parse(current.formatter_config || '{}'); } catch { return {}; } })(),
+    formatterConfig: (() => { try { const parsed = JSON.parse(current.formatter_config || '{}'); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}; } catch { return {}; } })(),
     difficulty: current.difficulty,
     status: 'draft',
     displayOrder: passageNumber
@@ -2213,7 +2213,7 @@ app.post('/api/admin/passages', authMiddleware, adminMiddleware, zValidator('jso
     const passage = await insertPassage(db, data, c.get('user').userId, exam, data.passageNumber);
     return c.json({ success: true, passage }, 201);
   } catch (error) {
-    if (String(error.message || '').toLowerCase().includes('unique')) return c.json({ error: 'This passage number is already used for the selected examination.' }, 409);
+    if (String(error?.message || '').toLowerCase().includes('unique')) return c.json({ error: 'This passage number is already used for the selected examination.' }, 409);
     throw error;
   }
 });
@@ -2300,7 +2300,7 @@ app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zVa
       if (updated.meta?.changes !== 1) return c.json({ error: 'Passage not found.' }, 404);
     }
   } catch (error) {
-    if (String(error.message || '').toLowerCase().includes('unique')) return c.json({ error: 'This passage number is already used for the selected examination.' }, 409);
+    if (String(error?.message || '').toLowerCase().includes('unique')) return c.json({ error: 'This passage number is already used for the selected examination.' }, 409);
     throw error;
   }
   const passage = await db.prepare('SELECT * FROM passages WHERE id = ?').bind(passageId).first();
@@ -2734,7 +2734,7 @@ app.patch('/api/practice/sessions/:sessionId', zValidator('json', sessionUpdateS
       );
       if (!authoritative.score) return c.json({ error: authoritative.result?.historical_integrity_reason || 'The server could not calculate a score for this attempt.' }, 409);
     } catch (error) {
-      return c.json({ error: error.message || 'Timed session or scoring policy is invalid.' }, 409);
+      return c.json({ error: error?.message || 'Timed session or scoring policy is invalid.' }, 409);
     }
   }
 
@@ -3039,9 +3039,9 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   }  if (typedText === null || typedText === undefined) {
     let savedInputMetrics = {};
     try {
-      savedInputMetrics = record.input_metrics && typeof record.input_metrics === 'string'
+      const parsedInputMetrics = record.input_metrics && typeof record.input_metrics === 'string'
         ? JSON.parse(record.input_metrics)
-        : (record.input_metrics && typeof record.input_metrics === 'object' ? record.input_metrics : {});
+        : record.input_metrics; savedInputMetrics = parsedInputMetrics && typeof parsedInputMetrics === 'object' && !Array.isArray(parsedInputMetrics) ? parsedInputMetrics : {};
     } catch { savedInputMetrics = {}; }
     const nativeProfile = getNativeExamProfile(record);
     const hcmProfile = getDelhiPoliceHcmProfile(record);
@@ -3074,9 +3074,9 @@ function deriveSavedAttemptMetrics(record, referenceText, typedText) {
   const nativeExamProfile = getNativeExamProfile(record);
   let savedInputMetrics = {};
   try {
-    savedInputMetrics = record.input_metrics && typeof record.input_metrics === 'string'
+    const parsedInputMetrics = record.input_metrics && typeof record.input_metrics === 'string'
       ? JSON.parse(record.input_metrics)
-      : (record.input_metrics && typeof record.input_metrics === 'object' ? record.input_metrics : {});
+      : record.input_metrics; savedInputMetrics = parsedInputMetrics && typeof parsedInputMetrics === 'object' && !Array.isArray(parsedInputMetrics) ? parsedInputMetrics : {};
   } catch { savedInputMetrics = {}; }
   const retypePasses = (nativeExamProfile?.retypeAllowed === true || delhiPoliceHcmProfile?.retypeAllowed === true || upPoliceProfile?.retypeAllowed === true)
     ? Math.min(10, Math.max(0, Number(savedInputMetrics.retypePasses) || 0))
@@ -3399,7 +3399,7 @@ app.get('/api/results/:resultId/analysis', async (c) => {
   if (!record) return c.json({ error: 'Result record not found.' }, 404);
   let inputMetrics = {};
   try {
-    inputMetrics = record.input_metrics ? JSON.parse(record.input_metrics) : {};
+    const parsed = record.input_metrics ? JSON.parse(record.input_metrics) : {}; inputMetrics = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   } catch {
     inputMetrics = {};
   }
@@ -3469,7 +3469,7 @@ app.post('/api/results', zValidator('json', resultSchema), async (c) => {
     timeTaken = policy.isTimed ? Math.min(policy.durationSeconds, elapsed) : elapsed;
     derived = deriveSavedAttemptMetrics({ ...session, time_taken: timeTaken }, session.reference_text, session.typed_text);
   } catch (error) {
-    return c.json({ error: error.message || 'Server scoring could not be reproduced.' }, 409);
+    return c.json({ error: error?.message || 'Server scoring could not be reproduced.' }, 409);
   }
   if (!derived.score) return c.json({ error: 'The server could not reproduce the completed session score.' }, 409);
 
