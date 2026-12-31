@@ -14,6 +14,12 @@ export function parseFormatterConfig(value) {
   }
 }
 
+export function resolvePdfFormatterConfig(passage, profile) {
+  const config = parseFormatterConfig(passage?.formatter_config);
+  if (!config.fontFamily && profile?.defaultFontFamily) config.fontFamily = profile.defaultFontFamily;
+  return config;
+}
+
 function graphemeSegments(value) {
   const text = String(value ?? '');
   if (typeof Intl !== 'undefined' && Intl.Segmenter) {
@@ -295,8 +301,7 @@ function safeFilename(value) {
 
 export async function downloadPassageA4Pdf(passage, profile) {
   if (!passage || !passage.content) throw new Error('This passage has no printable content.');
-  const config = parseFormatterConfig(passage.formatter_config);
-  if (!config.fontFamily && profile?.defaultFontFamily) config.fontFamily = profile.defaultFontFamily;
+  const config = resolvePdfFormatterConfig(passage, profile);
   if (document.fonts?.ready) await document.fonts.ready;
   const canvas = drawA4Page(passage, profile, config);
   let jpeg;
