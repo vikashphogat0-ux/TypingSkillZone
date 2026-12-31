@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFormatterConfig, resolvePdfFormatterConfig, wrapLine, layoutPassageLines, assembleSinglePagePdf } from '../src/components/passage-pdf.js';
+import { parseFormatterConfig, resolvePdfFormatterConfig, wrapLine, layoutPassageLines, assembleSinglePagePdf, canvasFontFamily } from '../src/components/passage-pdf.js';
 
 test('PDF formatter accepts only plain object configurations', () => {
   assert.deepEqual(parseFormatterConfig(null), {});
