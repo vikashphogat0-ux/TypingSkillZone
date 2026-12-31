@@ -16,7 +16,7 @@ export function parseFormatterConfig(value) {
 
 export function resolvePdfFormatterConfig(passage, profile) {
   const config = parseFormatterConfig(passage?.formatter_config);
-  if (!config.fontFamily && profile?.defaultFontFamily) config.fontFamily = profile.defaultFontFamily;
+  if ((!config.fontFamily || String(config.fontFamily).toLowerCase() === 'auto') && profile?.defaultFontFamily) config.fontFamily = profile.defaultFontFamily;
   return config;
 }
 
