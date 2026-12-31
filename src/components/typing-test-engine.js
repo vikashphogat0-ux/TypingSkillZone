@@ -717,7 +717,7 @@ async function finishTest(){
  if(state.status==='finished'||state.status==='loading')return;
  if(state.serverStartPromise){try{await state.serverStartPromise;}catch{return;}}
  if(!state.startTime){toast('Start typing before submitting this session.');return;}
- else if(state.status!=='paused')state.elapsedTime=Math.max(1,Math.floor((Date.now()-state.startTime)/1000));
+ else if(state.status!=='paused')state.elapsedTime=Math.max(1,Math.floor((Date.now()+state.serverClockOffset-state.startTime)/1000));
  state.elapsedTime=Math.min(testConfig.duration,state.elapsedTime);
  if(testConfig.allowEarlySubmission!==true&&state.elapsedTime<testConfig.duration){
   toast('This examination requires the full '+formatTime(testConfig.duration)+' duration. The timer will submit your attempt automatically when time expires.');
