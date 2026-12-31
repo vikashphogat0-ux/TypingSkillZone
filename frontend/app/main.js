@@ -145,10 +145,10 @@ async function render(){if(!app)return;const _meta={"/":["Typing Skill Zone — 
  if(route==="/exams"){app.innerHTML=cataloguePage();await loadCatalogue();return;}
  if(route==="/dashboard"){const {renderDashboard}=await import("./student.js");await renderDashboard();return;}
  if(route==="/passages"){const {renderPassages}=await import("./student.js");await renderPassages();return;}
- if(route==="/results"){const {renderResults}=await import("./results.js");await renderResults();return;}
+ if(route==="/results"){const {renderResults}=await import("./results.js?v=typing-engine-results-20261231-r1");await renderResults();return;}
  const resultMatch=route.match(/^\/results\/(\d+)$/);
- if(resultMatch){const {renderResultDetail}=await import("./results.js");await renderResultDetail(Number(resultMatch[1]));return;}
- if(route==="/analytics"){const {renderAnalytics}=await import("./results.js");await renderAnalytics();return;}
+ if(resultMatch){const {renderResultDetail}=await import("./results.js?v=typing-engine-results-20261231-r1");await renderResultDetail(Number(resultMatch[1]));return;}
+ if(route==="/analytics"){const {renderAnalytics}=await import("./results.js?v=typing-engine-results-20261231-r1");await renderAnalytics();return;}
  if(route==="/profile"){const {renderProfile}=await import("./profile.js");await renderProfile();return;}
  if(route==="/admin"||route.startsWith("/admin/")){await ensureAdminStylesheet();const {renderAdmin}=await import("./admin.js");await renderAdmin(route);return;}
  if(route==="/practice"){location.replace(ROOT+"/exams");return;}
