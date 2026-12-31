@@ -101,7 +101,7 @@ test('active timed exam UI and API separate display mode from exam input policy'
   assert.match(passages, /getModePolicy/);
   assert.doesNotMatch(html, /id="practice-display-mode"/);
   assert.match(cleanTest, /resolvePracticeDisplayMode/);
-  assert.match(cleanTest, /resolvePracticeDisplayMode\(\{\.\.\.passage,code:passage\.exam_code\}\)/);
+  assert.match(cleanTest, /resolvePracticeDisplayMode\(\{\.\.\.passage,code:passage\.exam_code\},requestedDisplayMode\)/);
   assert.match(api, /getInputModeForDisplayMode\(data\.inputMetrics\.displayMode\)/);
   assert.match(api, /policy\.allowedModes\.includes\(selectedInputMode\)/);
 });
