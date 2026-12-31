@@ -137,3 +137,22 @@ test('active timed attempts start automatically with the configured profile rule
   assert.match(cleanTest, /start\.hidden=true;begin\(\)/);
   assert.doesNotMatch(cleanTest, /Start free practice|Free practice is ready/);
 });
+
+
+test('display presentation modes are resolved separately from the enforced input mode', () => {
+  const screenExam = { code: 'AHC_JA_PA_EN', ahc_typing_config: { input_mode: 'screen-to-screen' } };
+  assert.equal(resolvePracticeDisplayMode(screenExam, 'highlighted'), 'highlighted');
+  assert.equal(resolvePracticeDisplayMode(screenExam, 'screen-to-screen'), 'screen-to-screen');
+
+  const paperExam = { code: 'GENERIC_PAPER', input_mode: 'paper-to-screen' };
+  assert.equal(resolvePracticeDisplayMode(paperExam, 'highlighted'), 'paper-to-screen');
+  assert.equal(resolvePracticeDisplayMode(paperExam, 'paper-to-screen'), 'paper-to-screen');
+});
+
+test('legacy typing room uses display-mode resolver and honours the requested displayMode URL', async () => {
+  const fs = await import('node:fs/promises');
+  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  assert.match(engine, /resolvePracticeDisplayMode/);
+  assert.match(engine, /resolvePracticeDisplayMode\(practiceDisplayExam\s*\|\|\s*passage/);
+  assert.match(engine, /params\.get\('displayMode'\)\s*\|\|\s*inputPolicy\.examMode/);
+});
