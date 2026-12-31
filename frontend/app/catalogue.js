@@ -28,7 +28,7 @@ function profileCard(profile,group,base){
  '<span class="profile-card-head"><span class="profile-card-kicker">'+esc(group.name)+'</span>'+logoMarkup(group,true,profile.code)+'</span>'+
  '<strong class="profile-card-title">'+esc(name)+'</strong>'+
  '<span class="profile-card-tags">'+tags.join("")+'</span>'+
- '<span class="profile-card-foot"><span class="profile-card-cta">▶ Start Test</span><span class="profile-card-meta">'+esc(profile.passing_wpm>0?Number(profile.passing_wpm)+" WPM":"View rules")+'</span></span></a>';
+ '<span class="profile-card-foot"><span class="profile-card-cta">▶ Start Test</span><span class="profile-card-meta">View rules</span></span></a>';
 }
 export function renderCategories(profiles,{base="",query="",language="all",family="all"}={}){
  const term=String(query||"").trim().toLocaleLowerCase();
@@ -42,10 +42,11 @@ export function renderCategories(profiles,{base="",query="",language="all",famil
   return {...group,items};
  }).filter(group=>group.items.length);
  if(!groups.length)return '<div class="notice">No configured examination profiles match these filters.</div>';
- return groups.map(group=>'<details class="category" data-family="'+group.id+'"><summary class="category-summary">'+
- logoMarkup(group)+'<span class="category-copy"><strong>'+esc(group.name)+'</strong><small>'+esc(group.description)+'</small></span>'+
- '<span class="category-count">'+group.items.length+'</span><svg class="category-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>'+
- '<div class="profile-grid">'+group.items.map(p=>profileCard(p,group,base)).join("")+'</div></details>').join("");
+ return '<div class="category-grid">'+groups.map(group=>'<details class="category" data-family="'+group.id+'"><summary class="category-summary">'+
+ '<span class="category-card-top">'+logoMarkup(group)+'<span class="category-count">'+group.items.length+' '+(group.items.length===1?'test':'tests')+'</span></span>'+
+ '<span class="category-copy"><strong>'+esc(group.name)+'</strong><small>'+esc(group.description)+'</small></span>'+
+ '<span class="category-card-foot"><span class="category-card-cta">Open category →</span></span></summary>'+
+ '<div class="profile-grid">'+group.items.map(p=>profileCard(p,group,base)).join("")+'</div></details>').join("")+'</div>';
 }
 export function renderFamilyFilters(profiles,active="all"){
  const list=Array.isArray(profiles)?profiles:[];
