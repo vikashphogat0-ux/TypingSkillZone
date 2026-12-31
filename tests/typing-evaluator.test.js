@@ -533,3 +533,55 @@ test('large linear-space alignment classifies a final transposed pair once', () 
   assert.equal(analysis.summary.halfMistakes, 1);
   assert.equal(analysis.rows.at(-1).errorType, 'transposition');
 });
+
+
+test('large linear-space alignment preserves a merged pair across the Hirschberg midpoint', () => {
+  const expectedWords = Array.from({ length: 2000 }, (_, index) => 'word' + index);
+  const typedWords = expectedWords.slice();
+  typedWords.splice(999, 2, expectedWords[999] + expectedWords[1000]);
+  const analysis = analyzeTyping(expectedWords.join(' '), typedWords.join(' '));
+
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 2000);
+  assert.equal(analysis.wordStats.unattemptedWords, 0);
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.wordStats.extraWords, 0);
+  assert.equal(analysis.wordStats.substitutions, 0);
+  assert.equal(analysis.wordStats.spacingErrors, 1);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.summary.halfMistakes, 1);
+  assert.equal(analysis.rows.filter(row => row.errorType === 'spacing-merge').length, 1);
+});
+
+test('large linear-space alignment preserves a split word across the Hirschberg midpoint', () => {
+  const expectedWords = Array.from({ length: 2000 }, (_, index) => 'word' + index);
+  const typedWords = expectedWords.slice();
+  const splitWord = typedWords.splice(999, 1)[0];
+  typedWords.splice(999, 0, splitWord.slice(0, 4), splitWord.slice(4));
+  const analysis = analyzeTyping(expectedWords.join(' '), typedWords.join(' '));
+
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 2000);
+  assert.equal(analysis.wordStats.unattemptedWords, 0);
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.wordStats.extraWords, 0);
+  assert.equal(analysis.wordStats.spacingErrors, 1);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.summary.halfMistakes, 1);
+  assert.equal(analysis.rows.filter(row => row.errorType === 'spacing-split').length, 1);
+});
+
+test('large linear-space alignment preserves a transposition across the Hirschberg midpoint', () => {
+  const expectedWords = Array.from({ length: 2000 }, (_, index) => 'word' + index);
+  const typedWords = expectedWords.slice();
+  [typedWords[999], typedWords[1000]] = [typedWords[1000], typedWords[999]];
+  const analysis = analyzeTyping(expectedWords.join(' '), typedWords.join(' '));
+
+  assert.equal(analysis.wordStats.attemptedReferenceWords, 2000);
+  assert.equal(analysis.wordStats.unattemptedWords, 0);
+  assert.equal(analysis.wordStats.omissions, 0);
+  assert.equal(analysis.wordStats.extraWords, 0);
+  assert.equal(analysis.wordStats.substitutions, 0);
+  assert.equal(analysis.wordStats.transpositionErrors, 1);
+  assert.equal(analysis.summary.fullMistakes, 0);
+  assert.equal(analysis.summary.halfMistakes, 1);
+  assert.equal(analysis.rows.filter(row => row.errorType === 'transposition').length, 1);
+});
