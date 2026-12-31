@@ -25,9 +25,18 @@ const passage = {
   content: Array.from({ length: 525 }, (_, i) => ["Government","typing","practice","requires","careful","accuracy","steady","rhythm"][i % 8]).join(" ")
 };
 const paperPassage = { ...passage, id: 22, profile_id: 12, exam_id: capf.id, exam_code: capf.code, exam_name: capf.name, duration_minutes: 10, duration_seconds: 600, input_mode: "paper-to-screen", passing_wpm: 35, profile_configuration: JSON.stringify({ native_exam_config: { durationSeconds: 600, inputMode: "paper-to-screen" } }) };
+const lifecyclePassage = {
+  id: 41, profile_id: 41, exam_id: 41, exam_code: "E2E_GENERIC_EN", exam_name: "Typing Lifecycle E2E",
+  language: "English", passage_number: 1, title: "Complete lifecycle fixture",
+  status: "published", word_count: 11, format: "paragraph", difficulty: "standard",
+  duration_minutes: 10, duration_seconds: 600, input_mode: "screen-to-screen",
+  backspace_allowed: 1, delete_allowed: 1, arrow_keys_allowed: 1, paste_disabled: 1,
+  profile_configuration: JSON.stringify({ timed_practice: { durationSeconds: 600, allowEarlySubmission: true } }),
+  content: "The quick brown fox jumps over the quiet river every morning."
+};
 const routes = [
   "/", "/about", "/contact", "/privacy", "/terms", "/resources", "/faq", "/exams", "/exams/" + encodeURIComponent(aiims.code),
-  "/login", "/register", "/dashboard", "/passages", "/test/11/21", "/test/12/22?mode=exam&displayMode=paper-to-screen",
+  "/login", "/register", "/dashboard", "/passages", "/test/11/21", "/test/12/22?mode=exam&displayMode=paper-to-screen", "/test/41/41?mode=exam",
   "/results", "/results/1", "/analytics", "/profile",
   "/admin/login", "/admin", "/admin/passages", "/admin/profiles",
   "/admin/students", "/admin/student-profiles", "/admin/roles", "/admin/audit", "/admin/diagnostics", "/rebuild"
@@ -71,12 +80,15 @@ try {
       localStorage.setItem("tsz_auth_token", "browser-smoke-student-token");
     });
     let timerStartRequests = 0;
-    const activePassage = target.includes("displayMode=paper-to-screen") ? paperPassage : passage;
+    const activePassage = target.includes("displayMode=paper-to-screen") ? paperPassage : target.startsWith("/test/41/41") ? lifecyclePassage : passage;
     const apiRequests = [];
+    let lifecycleTypedText = "";
     await page.route("**/api/**", async route => {
       const request = route.request();
       const pathname = new URL(request.url()).pathname;
-      apiRequests.push({ method: request.method(), pathname });
+      let requestBody = null;
+      try { requestBody = request.postDataJSON(); } catch {}
+      apiRequests.push({ method: request.method(), pathname, body: requestBody });
       let data = { success: true };
       if (pathname === "/api/exams") data = { success: true, exams };
       else if (pathname.startsWith("/api/exams/")) data = { success: true, exam: exams.find(x => x.code === decodeURIComponent(pathname.split("/").pop())) || aiims };
@@ -94,11 +106,21 @@ try {
       else if (pathname === "/api/practice/passages" && request.method() === "GET") data = { success: true, passages: [activePassage], availability: { publishedPassages: 1 } };
       else if (pathname.startsWith("/api/practice/passages/")) data = { success: true, passage: activePassage };
       else if (pathname === "/api/practice/sessions" && request.method() === "POST") data = { success: true, session: { id: 123 } };
-      else if (pathname === "/api/practice/sessions/123/start" && request.method() === "POST") { timerStartRequests++; data = { success: true, session: { id: 123, typing_started_at: new Date().toISOString(), server_now: new Date().toISOString() } }; }
+      else if (pathname === "/api/practice/sessions/123/start" && request.method() === "POST") { timerStartRequests++; data = { success: true, session: { id: 123, typing_started_at: "2026-12-31T10:00:00.000Z", server_now: "2026-12-31T10:00:00.000Z" } }; }
+      else if (pathname === "/api/practice/sessions/123" && request.method() === "PATCH") {
+        lifecycleTypedText = String(requestBody?.typedText ?? "");
+        data = { success: true, session: { id: 123, status: "completed", typed_text: lifecycleTypedText } };
+      }
+      else if (pathname === "/api/results" && request.method() === "POST") data = { success: true, result: { id: 1 } };
       else if (pathname === "/api/results/1/analysis") data = {
         success: true,
-        result: { id: 1, exam_name: aiims.name, examination_code: aiims.code, passage_number: 1, gross_wpm: 40, net_wpm: 36, accuracy: 94, total_errors: 3, qualification: "Qualified" },
-        referenceText: passage.content, typedText: passage.content, analysis: { summary: { wordErrorCount: 0 }, rows: [] }
+        result: { id: 1, exam_name: target.startsWith("/test/41/41") ? lifecyclePassage.exam_name : aiims.name, examination_code: target.startsWith("/test/41/41") ? lifecyclePassage.exam_code : aiims.code, passage_number: 1, gross_wpm: 40, net_wpm: 38, accuracy: 97.5, total_errors: target.startsWith("/test/41/41") ? 1 : 3, qualification: "Qualified", typed_keystrokes: lifecycleTypedText.length },
+        metrics: { durationSeconds: 30, typedKeystrokes: lifecycleTypedText.length, errorCheckingPerformed: true },
+        referenceText: target.startsWith("/test/41/41") ? lifecyclePassage.content : passage.content,
+        typedText: target.startsWith("/test/41/41") ? lifecycleTypedText : passage.content,
+        analysis: target.startsWith("/test/41/41")
+          ? { summary: { wordErrorCount: 1 }, wordStats: { exactWords: 10, unattemptedWords: 0, omissions: 0, extraWords: 0, spacingErrors: 0 }, rows: [{ status: "wrong", errorType: "spelling", expected: "quick", typed: "quik", characterDiffs: [] }] }
+          : { summary: { wordErrorCount: 0 }, rows: [] }
       };
       else if (pathname === "/api/results" || pathname === "/api/results/recent") data = { success: true, results: [] };
       else if (pathname === "/api/student/dashboard-summary") data = { success: true, summary: { totalTests: 0, averageNetWpm: null, bestNetWpm: null, averageAccuracy: null }, latestProfileResults: [] };
@@ -157,6 +179,35 @@ try {
           liveStats: document.querySelectorAll(".test-live-stat,.live-wpm,.live-errors").length
         }));
         if (!state.inputReady || state.startVisible || state.liveStats || timerStartRequests !== 1) failures.push("timed test did not auto-open with an active server timer: " + JSON.stringify({ ...state, timerStartRequests, notice: await page.locator("#test-message").textContent().catch(() => ""), apiRequests }));
+      }
+      if (target === "/test/41/41?mode=exam") {
+        await page.waitForFunction(() => document.querySelector("#test-input") && !document.querySelector("#test-input").disabled, null, { timeout: 10000 });
+        const input = page.locator("#test-input");
+        await input.fill("The quik brown fox jumps over the quiet river every morning.");
+        const submit = page.locator("#test-submit");
+        await page.waitForFunction(() => {
+          const button = document.querySelector("#test-submit");
+          return button && !button.disabled;
+        }, null, { timeout: 10000 });
+        await submit.click();
+        await page.waitForFunction(() => document.querySelector("#app")?.innerText?.includes("Your typing result"), null, { timeout: 10000 });
+        const report = await page.locator("#app").innerText();
+        const expectedCalls = [
+          ["POST", "/api/practice/sessions"],
+          ["POST", "/api/practice/sessions/123/start"],
+          ["PATCH", "/api/practice/sessions/123"],
+          ["POST", "/api/results"],
+          ["GET", "/api/results/1/analysis"]
+        ];
+        for (const [method, pathname] of expectedCalls) {
+          if (!apiRequests.some(call => call.method === method && call.pathname === pathname)) failures.push("typing lifecycle missed " + method + " " + pathname + ": " + JSON.stringify(apiRequests));
+        }
+        const submitted = apiRequests.find(call => call.method === "PATCH" && call.pathname === "/api/practice/sessions/123")?.body?.typedText;
+        if (submitted !== "The quik brown fox jumps over the quiet river every morning.") failures.push("typing lifecycle did not persist the exact submitted transcript: " + JSON.stringify(submitted));
+        for (const required of ["SPELLING ERROR · FULL", "Original passage", "Your submission", "The quik brown fox"]) {
+          if (!report.includes(required)) failures.push("saved result report omitted " + required);
+        }
+        if (timerStartRequests !== 1) failures.push("typing lifecycle did not start exactly one server timer: " + timerStartRequests);
       }
       if (target.includes("displayMode=paper-to-screen")) {
         await page.waitForFunction(() => {
