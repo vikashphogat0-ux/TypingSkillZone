@@ -501,6 +501,60 @@ for (const force of CAPF_FORCES) {
   }
 }
 
+// Joint CAPF HCM profiles share the verified timing, speed and excess-error
+// formula. They remain practice-only until a force is selected because the
+// joint record does not resolve the force-specific Backspace exception.
+for (const language of ['EN', 'HI']) {
+  const hindi = language === 'HI';
+  const code = 'CAPF_JOINT_HCM_' + language;
+  nativeProfiles[code] = freezeProfile({
+    code,
+    family: 'CAPF',
+    authority: 'Central Armed Police Forces — Joint HCM',
+    force: 'Joint CAPF',
+    post: 'Head Constable (Ministerial)',
+    name: 'CAPF Joint Recruitment — HCM ' + (hindi ? 'Hindi' : 'English'),
+    language: hindi ? 'Hindi' : 'English',
+    recruitmentCycle: 'CAPF Joint HCM Recruitment',
+    profileVersion: 1,
+    durationSeconds: 600,
+    minimumWpm: hindi ? 30 : 35,
+    minimumKeystrokesPerHour: hindi ? 9000 : 10500,
+    speedBasis: 'typed_words_per_minute; 5 key depressions per word equivalent',
+    targetPassageKeystrokes: hindi ? { min: 1500, max: 1750 } : { min: 1750, max: 2000 },
+    errorAllowancePercentage: 5,
+    excessErrorPenaltyWords: 10,
+    errorClassificationStatus: 'one_whole_word_mistake_per_affected_word; half_mistakes_not_used',
+    errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
+    keyboardOptions: hindi ? ['Mangal InScript', 'Remington GAIL'] : ['English (US)'],
+    defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
+    keyboardPolicy: hindi ? 'Mangal font with Inscript and Remington GAIL options.' : 'English QWERTY keyboard.',
+    fontFamilyOptions: hindi ? ['mangal'] : ['times-new-roman'],
+    defaultFontFamily: hindi ? 'mangal' : 'times-new-roman',
+    fontFamilyLocked: true,
+    keyboardLockedAtStart: true,
+    languageChoiceLocked: true,
+    passageFormats: ['continuous'],
+    inputMode: 'paper-to-screen',
+    inputModeOptions: ['paper-to-screen'],
+    inputModeStatus: 'Paper-to-screen is the common CAPF HCM practice presentation.',
+    backspaceRule: 'disabled',
+    backspaceStatus: 'Conservative joint-profile default; force-specific SSB Backspace permission is not inferred.',
+    deleteAllowed: false,
+    arrowKeysAllowed: false,
+    pasteDisabled: true,
+    retypeAllowed: false,
+    editingControlsStatus: 'Joint profile uses conservative editing restrictions; select a force-specific profile for the SSB Backspace exception.',
+    errorHighlightingEnabled: false,
+    wordHighlightingEnabled: false,
+    autoScrollEnabled: false,
+    scoringStrategy: 'capf_joint_hcm_v1',
+    practiceOnly: true,
+    qualificationStatus: 'Practice only until a force-specific profile is selected and its editing controls are confirmed.',
+    sourceStatus: 'common CAPF HCM timing, speed and excess-error rules are configured; force-specific editing controls remain unresolved.'
+  });
+}
+
 export const APPROVED_NATIVE_EXAM_PROFILE_CODES = Object.freeze([
   'SSC_CHSL_2026_LDC_JSA_EN',
   'SSC_CHSL_2026_LDC_JSA_HI',
