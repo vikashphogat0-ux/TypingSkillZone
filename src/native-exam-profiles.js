@@ -246,9 +246,9 @@ for (const { force, post } of CAPF_DIRECT_2024_FORCES) {
       errorClassificationStatus: 'one_whole_word_mistake_per_affected_word; half_mistakes_not_used',
       errorFormula: 'gross_typed_words_times_5_percent_ignored; each_excess_mistake_deducts_10_words',
       keyboardOptions, defaultKeyboard: hindi ? 'Mangal InScript' : 'English (US)',
-      fontFamilyOptions: hindi ? ['mangal'] : ['times-new-roman'],
+      fontFamilyOptions: hindi ? (force === 'CRPF' ? ['mangal', 'kruti-dev-010'] : ['mangal']) : ['times-new-roman'],
       defaultFontFamily: hindi ? 'mangal' : 'times-new-roman',
-      fontFamilyLocked: true,
+      fontFamilyLocked: !(hindi && force === 'CRPF'),
       keyboardPolicy: hindi
         ? force === 'CRPF'
           ? 'Mangal font with Inscript and Remington GAIL; Kruti Dev 010 is an additional CRPF option.'
