@@ -9,7 +9,8 @@ Audit the timed typing workflow from examination/profile resolution through pass
 | File | Area reviewed | Disposition |
 |---|---|---|
 | `test.html` | Test shell, start modal, interface selection, responsive layout, keyboard input and result containers | Fixed display-mode selection and short-viewport layout; cache version advanced |
-| `src/components/typing-test-engine.js` | Session lifecycle, timer start, early submission, input restrictions, word cursor, retype completion, result save and PDF handoff | Fixed display/input mode separation, server-clock anchoring, early-submit guard, paste/drop bypass and hot-path DOM/retype analysis costs |
+| `src/components/typing-test-engine.js` | Legacy session lifecycle, timer start, early submission, input restrictions, word cursor, retype completion, result save and PDF handoff | Fixed display/input mode separation, server-clock anchoring, early-submit guard, paste/drop bypass and hot-path DOM/retype analysis costs |
+| `frontend/app/test.js` | Canonical rebuilt test route, server timer, paper-to-screen first-input timing, retype completion, keyboard restrictions and saved result rendering | Fixed repeated full-passage retype analysis, per-keystroke reference DOM sweeps, paste/drop bypass and profile-normalized full-mistake labels |
 | `src/typing-evaluator.js` | Unicode keystrokes, word/character alignment, omissions, insertions, split/merged words, transpositions and long-passage alignment | Reviewed; existing bounded-memory alignment and diagnostic classifications retained |
 | `src/components/typing-analysis-view.js` | Summary metrics, typed/reference comparison, error labels and spacing diagnostics | Fixed profile-normalized full-mistake labels and rendered per-word diagnostics in the typed transcript |
 | `src/components/passage-pdf.js` | Formatter parsing, A4 geometry, wrapping, Unicode, rasterization and PDF page tree | Fixed invalid formatter input, unbroken-token wrapping, grapheme integrity, profile fonts, memory-heavy base64 conversion and unreadable shrink-to-fit |
@@ -39,6 +40,10 @@ Audit the timed typing workflow from examination/profile resolution through pass
 9. **A4 memory usage:** canvas export now uses `toBlob()` and releases the large backing store instead of allocating a large base64 data URL.
 10. **A4 legibility and profile fonts:** the renderer enforces a readable minimum font size and applies profile-required default fonts when no passage-level override exists. Both test-room and passage-library downloads pass resolved formatter settings.
 11. **Result error identification:** profile-normalized full spelling/transposition mistakes now receive full-mistake labels; typed response tokens and omission placeholders display the exact error category and spacing detail.
+12. **Canonical retype hot path:** the rebuilt `frontend/app/test.js` route previously ran full-passage alignment on every input event for retype-enabled profiles. It now waits until the final reference word is reached, then caches the analysed text to avoid duplicate work.
+13. **Canonical reference DOM work:** highlighted mode previously queried and cleared every active reference node on each keystroke. It now caches reference word nodes and changes only the previous/current active nodes.
+14. **Canonical paste restrictions:** the rebuilt route now blocks `beforeinput` paste/drop/yank and drag-and-drop events in addition to the paste and Ctrl/Cmd+V handlers.
+15. **Canonical result labels:** profile-promoted full spelling/transposition errors are explicitly labelled as full mistakes rather than falling through to generic half-mistake labels.
 
 ## Regression coverage added
 
@@ -49,13 +54,14 @@ Audit the timed typing workflow from examination/profile resolution through pass
 - Independent display/input mode resolution and legacy test-room wiring.
 - Server start timestamp use, early-submit guard and paste/drop restrictions.
 - Per-keystroke passage DOM sweep and retype-analysis performance guards.
+- Canonical rebuilt-engine retype-boundary, paste/drop and full/half result-label tests.
 - Seven approved profile groups: exactly 41 unique codes, with duration, input mode, keyboard settings, editing restrictions, practice-only status and scoring strategy.
 - Profile-specific full/half error labels and inline saved-report diagnostics.
 - Short desktop/landscape and mobile typing workspace layout.
 
 ## Validation status
 
-The first PR CI run executed 792 tests and reported 790 passing with two failures: a stale SSB assertion that expected the previous resolver and missing explicit AIIMS scoring-strategy metadata. Both findings have been corrected, and additional regression tests have been added since that run. A fresh full CI result for the latest branch head is required before merge.
+The first PR CI run executed 792 tests and reported 790 passing with two failures: a stale SSB assertion that expected the previous resolver and missing explicit AIIMS scoring-strategy metadata. Both findings have been corrected, and additional regression tests have been added since that run. A later CI / Passage Studio run executed 793 tests and reported 791 passing with two failures: the passage-script cache-version assertion and a redundant profile-code identity assertion. Both test defects were corrected, and the canonical rebuilt engine received additional regression coverage afterward. A fresh full CI result for the latest branch head is required before merge.
 
 ## Change safety
 
