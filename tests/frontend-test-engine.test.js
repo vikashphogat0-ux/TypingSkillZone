@@ -99,7 +99,7 @@ test('canonical active-word tracking advances only after a completed word separa
 test('canonical screen-mode countdown starts with the session while paper mode starts on first input', async () => {
   const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
   const begin = source.slice(source.indexOf('async function begin'), source.indexOf('async function sessionWasCompleted'));
-  assert.match(begin, /if\(!isPaper\)await startServerTimer\(\)/);
+  assert.doesNotMatch(begin, /await startServerTimer\(\)/); assert.match(begin, /Session prepared\. The countdown starts with your first character\./);
   assert.match(source, /if\(!state\.startAt\)\{try\{await startServerTimer\(\)/);
   assert.match(source, /state\.timer=setInterval\(updateTimer,1000\)/);
 });
