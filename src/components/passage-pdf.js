@@ -36,7 +36,8 @@ export function canvasFontFamily(language, choice) {
     'times-new-roman': '"Times New Roman", Times, serif',
     'courier-new': '"Courier New", monospace',
     'noto-sans-devanagari': '"Noto Sans Devanagari", Mangal, sans-serif',
-    mangal: 'Mangal, "Noto Sans Devanagari", sans-serif'
+    mangal: 'Mangal, "Noto Sans Devanagari", sans-serif',
+    'kruti-dev-010': '"Kruti Dev 010", "Kruti Dev", sans-serif'
   };
   if (fonts[choice]) return fonts[choice];
   return /hindi|devanagari/i.test(String(language || ''))
