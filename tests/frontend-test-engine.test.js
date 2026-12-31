@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { hasReachedRetypeBoundary, isBlockedPasteInputType, resultErrorLabel } from '../frontend/app/test.js';
+import { hasReachedRetypeBoundary, isBlockedPasteInputType, resultErrorLabel, isResultErrorCheckingPerformed } from '../frontend/app/test.js';
 
 test('retype completion alignment is deferred until the final reference word is reached', () => {
   assert.equal(hasReachedRetypeBoundary('one two three', 4, 'four'), false);
@@ -34,4 +34,14 @@ test('canonical typing hot path caches reference nodes instead of sweeping the D
   assert.match(source, /let referenceWordNodes=Array\.from\(document\.querySelectorAll\("#reference-text \.reference-word"\)\)/);
   assert.match(source, /activeReferenceNode\?\.classList\.remove\("is-current"\)/);
   assert.doesNotMatch(source, /document\.querySelectorAll\("\.reference-word\.is-current"\)/);
+});
+
+
+test('canonical result report treats SQLite 0 and boolean false as disabled error checking', () => {
+  assert.equal(isResultErrorCheckingPerformed({}, {}), true);
+  assert.equal(isResultErrorCheckingPerformed({ errorCheckingPerformed: false }, {}), false);
+  assert.equal(isResultErrorCheckingPerformed({ errorCheckingPerformed: 0 }, {}), false);
+  assert.equal(isResultErrorCheckingPerformed({}, { error_checking_performed: 0 }), false);
+  assert.equal(isResultErrorCheckingPerformed({}, { error_checking_performed: 1 }), true);
+  assert.equal(isResultErrorCheckingPerformed({ errorCheckingPerformed: true }, { error_checking_performed: false }), false);
 });
