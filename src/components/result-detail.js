@@ -1,4 +1,4 @@
-import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261231-authoritative-errors-r10';
+import { renderTypingAnalysis } from './typing-analysis-view.js?v=tsz-results-20261231-error-labels-r4';
 import { classifyQualification } from './qualification-status.js?v=tsz-results-20261228-insufficient-attempt-r1';
 
 (() => {
