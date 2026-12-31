@@ -491,7 +491,7 @@ function updateStats(resultOverride){
    lastRetypeCheckText=state.typedText;
    const typedWords=state.typedText.match(/\S+/gu)||[];
    const finalRange=passageWordRanges[passageWordRanges.length-1];
-   const expectedLastWord=finalRange?passageContent.slice(finalRange.start,finalRange.end):'';
+   const expectedLastWord=finalRange?finalRange.text:'';
    const lastTypedWord=typedWords[typedWords.length-1]||'';
    const reachedFinalWord=passageWordRanges.length>0&&typedWords.length>=passageWordRanges.length&&(
     state.typedText.length>=passageContent.length||/\s$/u.test(state.typedText)||lastTypedWord===expectedLastWord
