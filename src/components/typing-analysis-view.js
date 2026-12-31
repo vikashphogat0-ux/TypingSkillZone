@@ -41,6 +41,14 @@ function appendDiagnostics(element, entry, side) {
     const badge = makeElement('span', 'analysis-error-tag ' + entry.status, label);
     element.append(badge);
   }
+  if (entry.expected && entry.typed && entry.status !== 'correct' && !entry.spacingError) {
+    const detail = makeElement('span', 'analysis-character-detail');
+    detail.append(
+      makeElement('span', 'analysis-character-detail-expected', 'Expected: ' + entry.expected),
+      makeElement('span', 'analysis-character-detail-typed', 'Typed: ' + entry.typed)
+    );
+    element.append(detail);
+  }
   if (entry.spacingError) {
     const detail = makeElement('span', 'analysis-spacing-detail');
     detail.append(
