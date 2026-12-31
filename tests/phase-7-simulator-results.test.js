@@ -90,13 +90,10 @@ test('server result payload preserves AHC deduction, speed and marks qualificati
 });
 
 
-test('saved result history remains renderable when the exam catalogue request fails', async () => {
-  const source = await read('src/components/results.js');
-  assert.match(source, /const allResults=await fetchAllResults\(resultsUrl\.pathname\+resultsUrl\.search\)/);
-  assert.match(source, /try\{\s*const examData=await api\('\/api\/exams'\)/);
-  assert.match(source, /catch\{\s*\/\/ Saved results include exam_name; the catalogue is only a fallback for legacy records\./);
-  const resultsLoaded = source.indexOf('const allResults=await fetchAllResults(resultsUrl.pathname+resultsUrl.search)');
-  const catalogueRequested = source.indexOf("const examData=await api('/api/exams')");
-  assert.ok(resultsLoaded >= 0 && catalogueRequested > resultsLoaded, 'saved result history must load before the optional exam catalogue');
-  assert.match(source, /const examName=row\.exam_name\|\|names\.get\(String\(row\.examination_code\|\|''\)\.toUpperCase\(\)\)\|\|String\(row\.examination_code\|\|'Unknown'\)/);
-});
+test('saved result history renders from persisted results without an exam catalogue dependency', async () => {
+  const source = await read('frontend/app/results.js');
+  assert.match(source, /const data = await api\("\/api\/results\?limit=100"\)/);
+  assert.match(source, /result\.exam_name \|\| result\.examination_code \|\| "Typing examination"/);
+  assert.match(source, /const rows = \(Array\.isArray\(data\?\.results\) \? data\.results : \[\]\)/);
+  assert.doesNotMatch(source, /api\(["']\/api\/exams/);
+});;
