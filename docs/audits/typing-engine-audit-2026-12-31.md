@@ -23,7 +23,7 @@ Audit the timed typing workflow from examination/profile resolution through pass
 | `src/ahc-typing-config.js` | AHC post/language rules, marks and word deductions | Added explicit scoring strategy and qualification/practice status for all six variants; Stenographer remains practice-only pending shorthand evaluation |
 | `src/delhi-police-hcm-config.js` | Delhi Police HCM English/Hindi duration, marks and controls | Made official/non-practice qualification status explicit for both variants |
 | `src/up-police-typing-config.js` | UP Police post/language profiles and provisional rules | Reviewed; existing language and qualification guards retained |
-| `src/native-exam-profiles.js` | SSC, RRB NTPC and CAPF HCM profiles | Restored both missing joint CAPF HCM profiles so all 23 allowlisted native codes resolve; force-specific SSB Backspace exception remains isolated |
+| `src/native-exam-profiles.js` | SSC, RRB NTPC and CAPF HCM profiles | Restored both missing joint CAPF HCM profiles so all 23 allowlisted native codes resolve; wired the joint scoring strategy to the CAPF penalty evaluator and retained the force-specific SSB Backspace exception |
 | `src/index.js` | Server-authoritative session timing, saved attempt snapshots and report reconstruction | Reviewed; server-side scoring remains authoritative and no database/schema mutation is included |
 | `src/styles/site-system.css` | Result report token, error and spacing-detail styles | Reviewed; existing styles support the new inline diagnostic labels |
 
@@ -43,14 +43,14 @@ Audit the timed typing workflow from examination/profile resolution through pass
 12. **Canonical retype hot path:** the rebuilt `frontend/app/test.js` route previously ran full-passage alignment on every input event for retype-enabled profiles. It now waits until the final reference word is reached, then caches the analysed text to avoid duplicate work.
 13. **Canonical reference DOM work:** highlighted mode previously queried and cleared every active reference node on each keystroke. It now caches reference word nodes and changes only the previous/current active nodes.
 14. **Canonical paste restrictions:** the rebuilt route now blocks `beforeinput` paste/drop/yank and drag-and-drop events in addition to the paste and Ctrl/Cmd+V handlers.
-15. **Canonical result labels:** profile-promoted full spelling/transposition errors are explicitly labelled as full mistakes rather than falling through to generic half-mistake labels.
+15. **Canonical result labels:** profile-promoted full spelling/transposition errors are explicitly labelled as full mistakes rather than falling through to generic half-mistake labels. CAPF affected-word scoring now promotes all partial diagnostics to full-mistake labels, matching the zero-half-mistake scoring formula.
 16. **Canonical A4 handoff:** paper-to-screen mode now uses the shared single-page PDF renderer instead of relying on browser print pagination.
 17. **Timer retry and clock integrity:** a successful timer-start retry restores the running state; missing/invalid server timestamps are rejected rather than silently falling back to the client clock. The legacy countdown compensates for client/server clock offset.
 18. **Navigation recovery:** active and result-recovery attempts warn before accidental unload; the timer is restored after back-forward cache navigation.
 19. **Unattempted-word reporting:** result summaries distinguish the unattempted passage tail from zero-error attempts and expose the unattempted count separately.
 16. **Canonical timer policy:** screen-to-screen sessions start their clock when the session opens; paper-to-screen sessions start on the first character so printing the A4 reference does not consume test time. All timer refresh paths now use a one-second cadence.
 17. **Canonical active-word cursor:** the reference cursor advances only after a completed word separator, preventing the first keystroke from moving the highlight one word ahead.
-18. **Missing joint CAPF profiles:** both allowlisted CAPF joint HCM language codes were present in the allowlist but absent from the profile registry; complete common-rule configurations are now defined with timing/speed/error rules; force-specific editing controls are explicitly marked as simulator defaults.
+18. **Missing joint CAPF profiles and scoring route:** both allowlisted CAPF joint HCM language codes were absent from the profile registry, and their strategy was not routed through the native CAPF evaluator. Complete common-rule configurations are now registered and scored with the CAPF 5% error allowance / 10-word excess penalty; force-specific editing controls remain explicit simulator defaults.
 
 ## Regression coverage added
 
