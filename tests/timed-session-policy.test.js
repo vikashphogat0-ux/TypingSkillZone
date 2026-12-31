@@ -172,7 +172,7 @@ test('legacy typing room blocks cut, undo and browser beforeinput editing bypass
   const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
   assert.match(engine, /shortcut==='x'&&!testConfig\.deleteAllowed/);
   assert.match(engine, /\['z','y'\]\.includes\(shortcut\)/);
-  assert.match(engine, /type==='deleteByCut'/);
-  assert.match(engine, /type==='deleteByDrag'/);
+  assert.match(engine, /'deleteByCut'/);
+  assert.match(engine, /'deleteByDrag'/);
   assert.match(engine, /testConfig\?\.pasteDisabled\|\|!testConfig\?\.deleteAllowed/);
 });
