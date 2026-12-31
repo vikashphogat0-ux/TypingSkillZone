@@ -9,7 +9,7 @@ import {getDelhiPoliceHcmProfile} from "../../src/delhi-police-hcm-config.js"; i
 import {getAiimsCreProfile} from "../../src/aiims-cre-config.js";
 import {getAhcTypingProfile} from "../../src/ahc-typing-config.js";
 import {getUpPoliceTypingProfile} from "../../src/up-police-typing-config.js";
-import {downloadPassageA4Pdf} from "../../src/components/passage-pdf.js?v=tsz-pdf-20261231-r5";
+import {downloadPassageA4Pdf} from "../../src/components/passage-pdf.js?v=tsz-pdf-20261231-r6";
 const esc=escapeHtml,currentPath=typeof location!=="undefined"?location.pathname:"/rebuild",ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
 const formatTime=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");};
 const parseObject=value=>{if(value&&typeof value==="object")return value;try{return JSON.parse(value||"{}");}catch{return{};}};
