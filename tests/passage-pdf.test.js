@@ -66,6 +66,7 @@ test('A4 renderer maps official Times New Roman and Hindi Mangal profile fonts',
   assert.match(canvasFontFamily('English', 'times-new-roman'), /Times New Roman/);
   assert.match(canvasFontFamily('Hindi', 'mangal'), /Mangal/);
   assert.match(canvasFontFamily('Hindi', 'noto-sans-devanagari'), /Noto Sans Devanagari/);
+  assert.match(canvasFontFamily('Hindi', 'kruti-dev-010'), /Kruti Dev 010/);
 });
 
 
