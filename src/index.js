@@ -2636,7 +2636,7 @@ app.post('/api/practice/sessions/:sessionId/start', async (c) => {
     ).bind(sessionId, userId).run();
   }
   const updated = await db.prepare(
-    'SELECT id, status, typing_started_at FROM practice_sessions WHERE id = ? AND student_id = ?'
+    'SELECT id, status, typing_started_at, datetime(\'now\') AS server_now FROM practice_sessions WHERE id = ? AND student_id = ?'
   ).bind(sessionId, userId).first();
   if (!updated || updated.status !== 'active' || !updated.typing_started_at) {
     return c.json({ error: 'Could not establish the server-side typing start time.' }, 409);
