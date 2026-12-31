@@ -83,8 +83,8 @@ test('canonical paper-to-screen route uses the shared one-page A4 PDF renderer',
 test('canonical app entry busts cached test module after engine changes', async () => {
   const source = await readFile(new URL('../frontend/app/main.js', import.meta.url), 'utf8');
   const html = await readFile(new URL('../frontend/index.html', import.meta.url), 'utf8');
-  assert.match(source, /import\("\.\/test\.js\?v=typing-engine-20261231-r5"\)/);
-  assert.match(html, /main\.js\?v=typing-engine-20261231-r1/);
+  assert.match(source, /import\("\.\/test\.js\?v=typing-engine-20261231-r9"\)/);
+  assert.match(html, /main\.js\?v=typing-engine-20261231-r9/);
 });
 
 
@@ -160,5 +160,5 @@ test('canonical input blocks context-menu copy and cut when profile rules requir
 test('canonical saved result rows use the shared profile-aware diagnostic normalizer', async () => {
   const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
   assert.match(source, /normalizeDiagnosticRows\(Array\.isArray\(analysis\.rows\)\?analysis\.rows:\[\],scoringStrategy\)/);
-  assert.match(source, /typing-analysis-view\.js\?v=tsz-results-20261231-authoritative-errors-r13/);
+  assert.match(source, /typing-analysis-view\.js\?v=tsz-results-20261231-authoritative-errors-r14/);
 });
