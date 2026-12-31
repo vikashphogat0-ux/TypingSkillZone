@@ -10,7 +10,7 @@ Audit the timed typing workflow from examination/profile resolution through pass
 |---|---|---|
 | `test.html` | Test shell, start modal, interface selection, responsive layout, keyboard input and result containers | Fixed display-mode selection and short-viewport layout; cache version advanced |
 | `src/components/typing-test-engine.js` | Legacy session lifecycle, timer start, early submission, input restrictions, word cursor, retype completion, result save and PDF handoff | Fixed display/input mode separation, server-clock anchoring, early-submit guard, paste/drop bypass and hot-path DOM/retype analysis costs |
-| `frontend/app/test.js` | Canonical rebuilt test route, server timer, paper-to-screen first-input timing, retype completion, keyboard restrictions and saved result rendering | Fixed repeated full-passage retype analysis, per-keystroke reference DOM sweeps, paste/drop bypass and profile-normalized full-mistake labels |
+| `frontend/app/test.js` | Canonical rebuilt test route, server timer, display-mode URL resolution, active-word cursor, paper-to-screen PDF, retype completion, keyboard restrictions and saved result rendering | Fixed first-key timer consistency, active-word cursor off-by-one, repeated full-passage retype analysis, per-keystroke reference DOM sweeps, paste/drop bypass and profile-normalized full-mistake labels |
 | `src/typing-evaluator.js` | Unicode keystrokes, word/character alignment, omissions, insertions, split/merged words, transpositions and long-passage alignment | Reviewed; existing bounded-memory alignment and diagnostic classifications retained |
 | `src/components/typing-analysis-view.js` | Summary metrics, typed/reference comparison, error labels and spacing diagnostics | Fixed profile-normalized full-mistake labels and rendered per-word diagnostics in the typed transcript |
 | `src/components/passage-pdf.js` | Formatter parsing, A4 geometry, wrapping, Unicode, rasterization and PDF page tree | Fixed invalid formatter input, unbroken-token wrapping, grapheme integrity, profile fonts, memory-heavy base64 conversion and unreadable shrink-to-fit |
@@ -20,10 +20,10 @@ Audit the timed typing workflow from examination/profile resolution through pass
 | `src/practice-profile-policy.js` | Allowed input modes and display-mode mapping | Reviewed; used as the authoritative mapping for presentation-mode availability |
 | `src/timed-session-policy.js` | Timed duration and early-submission policy | Reused by the typing room to keep client submission behaviour aligned with server policy |
 | `src/aiims-cre-config.js` | AIIMS CRE English/Hindi and DEO Grade A profile rules | Added explicit scoring strategy metadata to all three approved variants |
-| `src/ahc-typing-config.js` | AHC post/language rules, marks and word deductions | Reviewed; existing profile-specific scoring retained |
+| `src/ahc-typing-config.js` | AHC post/language rules, marks and word deductions | Added explicit scoring strategy and qualification/practice status for all six variants; Stenographer remains practice-only pending shorthand evaluation |
 | `src/delhi-police-hcm-config.js` | Delhi Police HCM English/Hindi duration, marks and controls | Made official/non-practice qualification status explicit for both variants |
 | `src/up-police-typing-config.js` | UP Police post/language profiles and provisional rules | Reviewed; existing language and qualification guards retained |
-| `src/native-exam-profiles.js` | SSC, RRB NTPC and CAPF HCM profiles | Reviewed against the explicit 23-code native allowlist; existing force/cycle rules retained |
+| `src/native-exam-profiles.js` | SSC, RRB NTPC and CAPF HCM profiles | Restored both missing joint CAPF HCM profiles so all 23 allowlisted native codes resolve; force-specific SSB Backspace exception remains isolated |
 | `src/index.js` | Server-authoritative session timing, saved attempt snapshots and report reconstruction | Reviewed; server-side scoring remains authoritative and no database/schema mutation is included |
 | `src/styles/site-system.css` | Result report token, error and spacing-detail styles | Reviewed; existing styles support the new inline diagnostic labels |
 
@@ -43,7 +43,7 @@ Audit the timed typing workflow from examination/profile resolution through pass
 12. **Canonical retype hot path:** the rebuilt `frontend/app/test.js` route previously ran full-passage alignment on every input event for retype-enabled profiles. It now waits until the final reference word is reached, then caches the analysed text to avoid duplicate work.
 13. **Canonical reference DOM work:** highlighted mode previously queried and cleared every active reference node on each keystroke. It now caches reference word nodes and changes only the previous/current active nodes.
 14. **Canonical paste restrictions:** the rebuilt route now blocks `beforeinput` paste/drop/yank and drag-and-drop events in addition to the paste and Ctrl/Cmd+V handlers.
-15. **Canonical result labels:** profile-promoted full spelling/transposition errors are explicitly labelled as full mistakes rather than falling through to generic half-mistake labels.
+15. **Canonical result labels:** profile-promoted full spelling/transposition errors are explicitly labelled as full mistakes rather than falling through to generic half-mistake labels.\n16. **Canonical timer consistency:** screen-to-screen and paper-to-screen sessions now both start the server clock on the first typed character; the countdown refreshes once per second.\n17. **Canonical active-word cursor:** the reference cursor advances only after a completed word separator, preventing the first keystroke from moving the highlight one word ahead.\n18. **Missing joint CAPF profiles:** both allowlisted CAPF joint HCM language codes were present in the allowlist but absent from the profile registry; complete practice-only configurations are now defined with common timing/speed/error rules and conservative editing controls.
 
 ## Regression coverage added
 
@@ -54,7 +54,7 @@ Audit the timed typing workflow from examination/profile resolution through pass
 - Independent display/input mode resolution and legacy test-room wiring.
 - Server start timestamp use, early-submit guard and paste/drop restrictions.
 - Per-keystroke passage DOM sweep and retype-analysis performance guards.
-- Canonical rebuilt-engine retype-boundary, paste/drop and full/half result-label tests.
+- Canonical rebuilt-engine retype-boundary, paste/drop, first-key timer, active-word cursor and full/half result-label tests.\n- Explicit resolution and configuration checks for both CAPF joint HCM language profiles.
 - Seven approved profile groups: exactly 41 unique codes, with duration, input mode, keyboard settings, editing restrictions, practice-only status and scoring strategy.
 - Profile-specific full/half error labels and inline saved-report diagnostics.
 - Short desktop/landscape and mobile typing workspace layout.
