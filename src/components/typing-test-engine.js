@@ -542,7 +542,16 @@ async function startTimer(){
  const serverStartValue=String(startedSession?.session?.typing_started_at||'').trim();
  const normalizedServerStart=serverStartValue.includes('T')?serverStartValue:serverStartValue.replace(' ','T')+'Z';
  const serverStartMs=serverStartValue?Date.parse(normalizedServerStart):NaN;
- state.startTime=Number.isFinite(serverStartMs)?serverStartMs:Date.now()-state.elapsedTime*1000;
+ if(!Number.isFinite(serverStartMs)){
+  state.status='paused';
+  elements.pauseOverlay.hidden=false;
+  elements.pauseOverlay.setAttribute('aria-hidden','false');
+  $('pause-timer').textContent='Time remaining: '+formatTime(Math.max(0,testConfig.duration-state.elapsedTime));
+  document.body.style.overflow='hidden';
+  toast('The server did not return a valid typing start timestamp. The timer is paused; resume to retry securely.');
+  return false;
+ }
+ state.startTime=serverStartMs;
  state.timerInterval=setInterval(()=>{
   state.elapsedTime=Math.floor((Date.now()-state.startTime)/1000);
   const remaining=Math.max(0,testConfig.duration-state.elapsedTime);
