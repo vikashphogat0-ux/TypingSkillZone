@@ -192,7 +192,7 @@ function drawA4Page(passage, profile, config) {
   let lineHeight = 0;
   let usedHeight = Number.POSITIVE_INFINITY;
 
-  while (fontSize >= 28) {
+  while (fontSize >= 46) {
     ctx.font = fontSize + 'px ' + family;
     lines = layoutPassageLines(ctx, passage.content, maxBodyWidth);
     lineHeight = fontSize * 1.34;
