@@ -22,8 +22,8 @@ function profileCard(profile,group,base){
  const langRaw=String(profile.language||"");
  const langCls=langRaw.toLowerCase().includes("hindi")?" is-hindi":langRaw.toLowerCase().includes("english")?" is-english":"";
  const tags=['<span class="profile-tag'+langCls+'">'+esc(langRaw||"General")+'</span>'];
- if(Number(profile.duration_minutes)>0)tags.push('<span class="profile-tag">'+Number(profile.duration_minutes)+' min</span>');
- if(Number(profile.passing_wpm)>0)tags.push('<span class="profile-tag">'+Number(profile.passing_wpm)+' WPM</span>');
+ const durSec=Number(profile.duration_seconds??profile.durationSeconds);if(durSec>0)tags.push('<span class="profile-tag">'+Math.round(durSec/60)+' min</span>');else if(Number(profile.duration_minutes)>0)tags.push('<span class="profile-tag">'+Number(profile.duration_minutes)+' min</span>');
+ const minKs=Number(profile.minimum_keystrokes??profile.minimumKeystrokes);const minKsHr=Number(profile.minimum_keystrokes_per_hour??profile.minimumKeystrokesPerHour);if(Number(profile.passing_wpm)>0)tags.push('<span class="profile-tag">'+Number(profile.passing_wpm)+' WPM</span>');else if(minKs>0)tags.push('<span class="profile-tag">'+minKs+' keystrokes</span>');else if(minKsHr>0)tags.push('<span class="profile-tag">'+minKsHr+' keystrokes/hr</span>');else if((profile.exam_code||profile.code)==='AIIMS_CRE_DEO_GRADE_A_EN')tags.push('<span class="profile-tag">2000 keystrokes</span>');
  return '<a class="profile-card" href="'+esc(base)+'/exams/'+encodeURIComponent(profile.code)+'" aria-label="View '+esc(name)+'">'+
  '<span class="profile-card-head"><span class="profile-card-kicker">'+esc(group.name)+'</span>'+logoMarkup(group,true,profile.code)+'</span>'+
  '<strong class="profile-card-title">'+esc(name)+'</strong>'+

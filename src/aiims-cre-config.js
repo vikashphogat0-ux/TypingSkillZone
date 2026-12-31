@@ -9,7 +9,7 @@ export const AIIMS_CRE_PROFILES = Object.freeze({
     group: 'AIIMS CRE', posts: ['LDC', 'UDC', 'JAA', 'SAA'], language: 'Hindi',
     durationSeconds: 900, scoringStrategy: 'aiims_cre_typing_v1', minimumKeystrokes: 2250, minimumNetWpm: 30,
     penaltyStrokesPerMistake: 50,
-    keyboardOptions: ['Mangal Inscript'], branchRestrictedKeyboardOptions: ['Kruti Dev 010 (branch-permitted only)'], branchPermittedKeyboardOptions: [],
+    keyboardOptions: ['Mangal InScript'], branchRestrictedKeyboardOptions: ['Kruti Dev 010 (branch-permitted only)'], branchPermittedKeyboardOptions: [],
     passageFormats: ['paragraph', 'tabbed'], wordHighlightingEnabled: false,
     errorHighlightingEnabled: false, autoScrollEnabled: false, backspaceAllowed: true, backspaceStatus: 'The supplied AIIMS CRE rules do not specify Backspace; enabled as the current simulator configuration, not an asserted official rule.', retypeAllowed: false, retypeStatus: 'Retyping is not specified in the supplied AIIMS CRE rules; disabled as a simulator default.', deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, inputMode: 'screen-to-screen', practiceOnly: true, qualificationStatus: 'User-supplied AIIMS CRE simulator rules; exact post/cycle match requires review against the controlling notice.', editingControlsStatus: 'Delete and arrow-key rules are not specified; disabled as simulator defaults. Backspace remains enabled only as the current simulator configuration, not as a verified official rule.'
   }),
@@ -58,7 +58,7 @@ export function getAiimsCreProfile(examOrCode) {
     profile.branchRestrictedKeyboardOptions.includes(option)
   );
   profile.keyboardOptions = [
-    ...requestedKeyboardOptions.filter(option => option === 'Mangal Inscript'),
+    ...requestedKeyboardOptions.filter(option => option === 'Mangal InScript'),
     ...profile.branchRestrictedKeyboardOptions.filter(option => profile.branchPermittedKeyboardOptions.includes(option))
   ];
   profile.passageFormats = Array.isArray(profile.passageFormats) ? profile.passageFormats.map(String) : [];
