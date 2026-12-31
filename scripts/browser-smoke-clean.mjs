@@ -186,7 +186,7 @@ try {
           startVisible: Boolean(document.querySelector("#test-start") && !document.querySelector("#test-start").hidden),
           liveStats: document.querySelectorAll(".test-live-stat,.live-wpm,.live-errors").length
         }));
-        if (!state.inputReady || state.startVisible || state.liveStats || timerStartRequests !== 1) failures.push("timed test did not auto-open with an active server timer: " + JSON.stringify({ ...state, timerStartRequests, notice: await page.locator("#test-message").textContent().catch(() => ""), apiRequests }));
+        const notice = await page.locator("#test-message").textContent().catch(() => ""); if (!state.inputReady || state.startVisible || state.liveStats || timerStartRequests !== 0 || !notice?.includes("countdown starts with your first character")) failures.push("timed test did not wait for the first character before starting the server timer: " + JSON.stringify({ ...state, timerStartRequests, notice, apiRequests }));
       }
       if (target === "/test/41/41?mode=exam") {
         await page.waitForFunction(() => document.querySelector("#test-input") && !document.querySelector("#test-input").disabled, null, { timeout: 10000 });
