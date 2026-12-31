@@ -1,6 +1,6 @@
 import { api, readStudentToken } from "./api.js";
 import { escapeHtml } from "./catalogue.js";
-import { renderResultPage } from "./test.js";
+import { renderResultPage } from "./test.js?v=typing-engine-20261231-r13";
 import { studentShell, bindStudentLogout } from "./student-shell.js";
 
 const esc = escapeHtml;
