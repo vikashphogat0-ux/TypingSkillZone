@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { hasReachedRetypeBoundary, isBlockedPasteInputType, resultErrorLabel, isResultErrorCheckingPerformed, shouldWarnBeforeUnload } from '../frontend/app/test.js';
+import { hasReachedRetypeBoundary, countCompletedWords, isBlockedPasteInputType, resultErrorLabel, isResultErrorCheckingPerformed, shouldWarnBeforeUnload } from '../frontend/app/test.js';
 
 test('retype completion alignment is deferred until the final reference word is reached', () => {
   assert.equal(hasReachedRetypeBoundary('one two three', 4, 'four'), false);
@@ -85,4 +85,20 @@ test('canonical app entry busts cached test module after engine changes', async 
   const html = await readFile(new URL('../frontend/index.html', import.meta.url), 'utf8');
   assert.match(source, /import\("\.\/test\.js\?v=typing-engine-20261231-r1"\)/);
   assert.match(html, /main\.js\?v=typing-engine-20261231-r1/);
+});
+
+
+test('canonical active-word tracking advances only after a completed word separator', () => {
+  assert.equal(countCompletedWords('The'), 0);
+  assert.equal(countCompletedWords('The quick'), 1);
+  assert.equal(countCompletedWords('The quick '), 2);
+  assert.equal(countCompletedWords('The  quick'), 1);
+  assert.equal(countCompletedWords('The quick brown '), 3);
+});
+
+test('canonical timed countdown starts consistently on the first character in every display mode', async () => {
+  const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /if\(!isPaper\)await startServerTimer\(\)/);
+  assert.match(source, /if\(!state\.startAt\)\{try\{await startServerTimer\(\)/);
+  assert.match(source, /state\.timer=setInterval\(updateTimer,1000\)/);
 });
