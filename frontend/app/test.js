@@ -28,7 +28,7 @@ export function parseServerStartTime(value){
  const raw=String(value??"").trim();
  if(!raw)return null;
  const normalized=raw.replace(" ","T");
- const timestamp=Date.parse(/(?:Z|[+-]\\d{2}:\\d{2})$/i.test(normalized)?normalized:normalized+"Z");
+ const timestamp=Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/i.test(normalized)?normalized:normalized+"Z");
  return Number.isFinite(timestamp)?timestamp:null;
 }
 const tokens=text=>String(text||"").match(/\S+|\s+/gu)||[];
