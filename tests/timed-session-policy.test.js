@@ -162,6 +162,6 @@ test('retype completion alignment is deferred until the final reference word is 
 test('legacy typing room compensates for client clock skew using the server start timestamp', async () => {
   const fs = await import('node:fs/promises');
   const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
-  assert.match(engine, /state\.serverClockOffset=serverStartMs-Date\.now\(\)/);
+  assert.match(engine, /state\.serverClockOffset=serverNowMs-Date\.now\(\)/);
   assert.match(engine, /Date\.now\(\)\+state\.serverClockOffset-state\.startTime/);
 });
