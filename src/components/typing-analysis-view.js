@@ -304,6 +304,17 @@ function reportTextPane(title, sourceText, rows, side, unattemptedWords) {
   return section;
 }
 
+export function normalizeDiagnosticRows(rows, scoringStrategy) {
+  const isAiims = scoringStrategy === 'aiims_cre_typing_v1';
+  const isCapf = ['capf_hcm_direct_typing_v1', 'capf_ldce_typing_v1', 'capf_joint_hcm_v1'].includes(scoringStrategy);
+  return (Array.isArray(rows) ? rows : []).map(row => {
+    if (row.status !== 'partial') return row;
+    if (isAiims && ['spelling', 'transposition'].includes(row.errorType)) return { ...row, status: 'wrong' };
+    if (isCapf) return { ...row, status: 'wrong' };
+    return row;
+  });
+}
+
 export function renderTypingAnalysis(root, analysis, expectedText, typedText, inputMetrics = {}) {
   if (!root) return;
   root.replaceChildren();
@@ -313,10 +324,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
   const errorCheckingPerformed = inputMetrics.errorCheckingPerformed !== false;
   const scoringStrategy = inputMetrics.scoringStrategy ?? inputMetrics.scoring_strategy;
   const diagnosticRows = errorCheckingPerformed
-    ? (analysis?.rows || []).map(row => scoringStrategy === 'aiims_cre_typing_v1' &&
-      row.status === 'partial' && ['spelling', 'transposition'].includes(row.errorType)
-      ? { ...row, status: 'wrong' }
-      : row)
+    ? normalizeDiagnosticRows(analysis?.rows || [], scoringStrategy)
     : [];
   const isSscOmissionScoring = ['ssc_chsl_2026_typing_v1', 'ssc_typing_error_percentage_v1', 'ssc_deo_keystroke_error_percentage_v1', 'ssc_deo_keystroke_speed_v1'].includes(scoringStrategy);
   const isRrbScoring = scoringStrategy === 'rrb_ntpc_cbtst_v1';
