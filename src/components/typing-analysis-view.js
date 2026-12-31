@@ -10,6 +10,7 @@ function formatCount(value) {
 }
 
 export function errorLabel(entry) {
+  if (entry.reportErrorLabel) return entry.reportErrorLabel;
   if (entry.status === 'missing') return 'OMITTED WORD · FULL';
   if (entry.status === 'extra') return 'EXTRA WORD · FULL';
   if (entry.errorType === 'incomplete-word') return 'INCOMPLETE WORD · FULL';
@@ -319,6 +320,7 @@ export function normalizeDiagnosticRows(rows, scoringStrategy) {
     if (isAiims && row.status === 'partial' && ['spelling', 'transposition'].includes(row.errorType)) return { ...row, status: 'wrong' };
     if (isFullAffectedWord && (row.status === 'partial' || (row.status === 'correct' && row.spacingError))) return { ...row, status: 'wrong' };
     if (isUpProvisional && row.status === 'partial') return { ...row, status: 'wrong' };
+    if (isUpProvisional && row.status === 'correct' && row.spacingError) return { ...row, reportErrorLabel: 'SPACING VARIATION · NOT SCORED' };
     if (isUpFullHalf && row.status === 'partial' && row.errorType === 'spelling') return { ...row, status: 'wrong' };
     return row;
   });
