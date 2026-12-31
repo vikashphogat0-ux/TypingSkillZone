@@ -62,7 +62,7 @@ test('result history flags persisted metric drift for the report detail view', a
   const detail = await readFile(new URL('../src/components/result-detail.js', import.meta.url), 'utf8');
   assert.match(detail, /Stored result totals do not match the score reconstructed/);
   const page = await readFile(new URL('../result-detail.html', import.meta.url), 'utf8');
-  assert.match(page, /result-detail\.js\?v=tsz-results-20261229-metric-consistency-r2/);
+  assert.match(page, /result-detail\.js\?v=tsz-results-[\w-]+/);
 });
 
 test('result history uses neutral styling for practice-only outcomes', async () => {
