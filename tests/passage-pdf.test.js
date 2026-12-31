@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFormatterConfig, wrapLine } from '../src/components/passage-pdf.js';
+import { parseFormatterConfig, wrapLine, layoutPassageLines, assembleSinglePagePdf } from '../src/components/passage-pdf.js';
 
 test('PDF formatter accepts only plain object configurations', () => {
   assert.deepEqual(parseFormatterConfig(null), {});
@@ -24,4 +24,22 @@ test('PDF line wrapping handles long unbroken words without dropping content', (
   const lines = wrapLine(ctx, 'abcdefgh', 3);
   assert.equal(lines.map(line => line.text).join(''), 'abcdefgh');
   assert.ok(lines.every(line => line.text.length <= 3));
+});
+
+
+test('500-word profile passages remain laid out within a readable single A4 page', () => {
+  const content = Array.from({ length: 500 }, (_, index) => 'government' + (index % 10)).join(' ');
+  const ctx = { measureText: value => ({ width: Array.from(value).length * 14 }) };
+  const lines = layoutPassageLines(ctx, content, 2180);
+  const usedHeight = lines.reduce((height, line) => height + 28 * 1.34 * (line.blank ? 0.48 : 1), 0);
+  assert.ok(usedHeight < 2569);
+  assert.equal(lines.map(line => line.text).join(' ').replace(/\s+/gu, ' ').trim(), content);
+});
+
+test('generated A4 PDF has exactly one page and a valid page tree', () => {
+  const bytes = assembleSinglePagePdf(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
+  const source = new TextDecoder().decode(bytes);
+  assert.match(source, /\/Count 1/);
+  assert.match(source, /\/MediaBox \[0 0 595\.28 841\.89\]/);
+  assert.match(source, /startxref\n\d+\n%%EOF$/);
 });
