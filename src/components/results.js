@@ -181,7 +181,7 @@ async function init(){
    source:['mock','practice','exam'].includes(String(row.source))?String(row.source):'exam',
    isQualified:qualified(row.qualification)
   };
- }).sort((left,right)=>{const r=dateValue(right.created_at),l=dateValue(left.created_at);if(Number.isNaN(r)&&Number.isNaN(l))return 0;if(Number.isNaN(r))return 1;if(Number.isNaN(l))return -1;return r-l;});
+}).sort((left,right)=>dateValue(right.created_at)-dateValue(left.created_at));
  render();
 }
 ['result-search','result-status','result-type'].forEach(id=>{
