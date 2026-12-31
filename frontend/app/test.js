@@ -167,6 +167,9 @@ export async function renderTest(profileId,passageId){
  $("reference-mode").textContent=displayMode.replace(/-/g," ").toUpperCase();
  $("test-instructions").textContent=isPaper?"Paper-to-screen mode is configured for this examination. Print the A4 reference before typing; the timed countdown starts with your first character. The reference is hidden during the attempt.":"Your profile rules are active. The timed countdown starts as soon as this session opens. Live WPM and error counts are intentionally hidden.";
  $("reference-text").innerHTML=isPaper?"<p class='paper-reference-note'>Use your printed reference passage. The reference text is not displayed during this test.</p>":renderReference(passage.content||"",0,displayMode==="highlighted");
+ let referenceWordNodes=Array.from(document.querySelectorAll("#reference-text .reference-word"));
+ let activeReferenceNode=referenceWordNodes.find(node=>node.classList.contains("is-current"))||null;
+ const refreshReferenceNodes=()=>{referenceWordNodes=Array.from(document.querySelectorAll("#reference-text .reference-word"));activeReferenceNode=referenceWordNodes.find(node=>node.classList.contains("is-current"))||null;};
  $("reference-panel").hidden=isPaper;
  if(isPaper){const printButton=document.createElement("button");printButton.type="button";printButton.className="button button-outline button-small";printButton.textContent="Print A4 reference";$("test-instructions").append(" ",printButton);printButton.addEventListener("click",()=>{ $("reference-text").innerHTML=renderReference(passage.content||"",0,false);document.body.classList.add("print-reference");window.print();document.body.classList.remove("print-reference");});}
  $("input-guidance").textContent=[backspaceAllowed?"Backspace allowed":"Backspace disabled",pasteDisabled?"Paste disabled":"Paste allowed"].join(" · ");
@@ -238,7 +241,7 @@ export async function renderTest(profileId,passageId){
   }
  }
  start.addEventListener("click",()=>{if(state.sessionId){startServerTimer().then(()=>{start.hidden=true;input.disabled=false;input.focus();}).catch(()=>{});return;}begin();});submit.addEventListener("click",finish);
- retype.addEventListener("click",()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0)return;const check=analyzeTyping(passage.content,input.value);if(!isCompleteRetypePass(check))return;if(state.completedPasses.length>=10)return;state.completedPasses.push(input.value.trimEnd());state.metrics.retypePasses=state.completedPasses.length;state.lastRetypeCheckText=null;input.value="";retype.hidden=true;$("reference-text").innerHTML=renderReference(passage.content,0,displayMode==="highlighted");input.focus();notify("Passage restarted. The original examination timer continues.","success");});
+ retype.addEventListener("click",()=>{if(!retypeAllowed||state.status!=="running"||remaining()<=0)return;const check=analyzeTyping(passage.content,input.value);if(!isCompleteRetypePass(check))return;if(state.completedPasses.length>=10)return;state.completedPasses.push(input.value.trimEnd());state.metrics.retypePasses=state.completedPasses.length;state.lastRetypeCheckText=null;input.value="";retype.hidden=true;$("reference-text").innerHTML=renderReference(passage.content,0,displayMode==="highlighted");refreshReferenceNodes();input.focus();notify("Passage restarted. The original examination timer continues.","success");});
  input.addEventListener("keydown",event=>{
   if(event.key==="Backspace"){if(!backspaceAllowed)event.preventDefault();else state.metrics.backspacePresses++;}
   if(event.key==="Delete"){if(!deleteAllowed)event.preventDefault();else state.metrics.deletePresses++;}
@@ -256,8 +259,8 @@ export async function renderTest(profileId,passageId){
  input.addEventListener("input",async()=>{
   if(state.status!=="running")return;state.metrics.textInputEvents++;
   if(!state.startAt){try{await startServerTimer();}catch{return;}}
-  const wordCount=(input.value.match(/\S+/gu)||[]).length;updateRetype();
-  if(displayMode==="highlighted"||autoScroll){const target=document.querySelectorAll("#reference-text .reference-word")[Math.max(0,wordCount)];if(target){if(displayMode==="highlighted"){document.querySelectorAll(".reference-word.is-current").forEach(node=>node.classList.remove("is-current"));target.classList.add("is-current");}if(autoScroll)target.scrollIntoView({block:"nearest",behavior:"auto"});}}
+  updateRetype();
+  if(!isPaper&&(displayMode==="highlighted"||autoScroll)){const wordCount=(input.value.match(/\S+/gu)||[]).length;const target=referenceWordNodes[Math.max(0,wordCount)];if(target){if(displayMode==="highlighted"&&target!==activeReferenceNode){activeReferenceNode?.classList.remove("is-current");target.classList.add("is-current");activeReferenceNode=target;}if(autoScroll)target.scrollIntoView({block:"nearest",behavior:"auto"});}}
  });
  $("test-exit").addEventListener("click",async event=>{if(state.status==="awaiting-result"){event.preventDefault();notify("Your attempt has been submitted. Retry result recovery before leaving this page.","warning");return;}if(state.status==="running"||state.status==="saving"){event.preventDefault();if(!confirm("Exit this active test? Your current attempt will be abandoned."))return;cleanupTimer();removeUnloadListeners();if(state.sessionId){try{await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify({status:"abandoned"})});}catch{}}location.assign(ROOT+"/passages?profileId="+profileId);}});
  const cleanupTimer=()=>{if(state.timer){clearInterval(state.timer);state.timer=null;}};
