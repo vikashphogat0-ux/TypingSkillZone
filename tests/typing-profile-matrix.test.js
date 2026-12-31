@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   APPROVED_NATIVE_EXAM_PROFILE_CODES,
+  NATIVE_EXAM_PROFILES,
   getNativeExamProfile
 } from '../src/native-exam-profiles.js';
 import { AIIMS_CRE_PROFILES, getAiimsCreProfile } from '../src/aiims-cre-config.js';
@@ -26,6 +27,7 @@ test('approved seven-group catalogue contains exactly 41 unique profile codes', 
   assert.equal(Object.keys(DELHI_POLICE_HCM_PROFILES).length, 2);
   assert.equal(Object.keys(UP_POLICE_TYPING_PROFILES).length, 7);
   assert.equal(APPROVED_NATIVE_EXAM_PROFILE_CODES.length, 23);
+  assert.equal(Object.keys(NATIVE_EXAM_PROFILES).length, 23);
 });
 
 test('every approved profile resolves to a complete, positive-duration typing configuration', () => {
