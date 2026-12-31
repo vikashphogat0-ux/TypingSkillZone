@@ -412,11 +412,12 @@ test('CAPF direct profiles preserve force-specific Backspace and the supplied pa
     if(force==='CRPF') assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL','Kruti Dev 010']);
     else assert.deepEqual(hi.keyboardOptions,['Mangal InScript','Remington GAIL']);
     assert.equal(hi.defaultKeyboard,'Mangal InScript');
-    assert.deepEqual(hi.fontFamilyOptions,['mangal']);
+    if(force==='CRPF') assert.deepEqual(hi.fontFamilyOptions,['mangal','kruti-dev-010']);
+    else assert.deepEqual(hi.fontFamilyOptions,['mangal']);
     assert.equal(en.defaultFontFamily,'times-new-roman');
     assert.deepEqual(en.fontFamilyOptions,['times-new-roman']);
     assert.equal(en.fontFamilyLocked,true);
-    assert.equal(hi.fontFamilyLocked,true);
+    assert.equal(hi.fontFamilyLocked,force!=='CRPF');
     assert.equal(en.passageWordTarget,350);
     assert.equal(hi.passageWordTarget,300);
     assert.match(en.editingControlsStatus,/not specified/);
