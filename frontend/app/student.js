@@ -252,7 +252,7 @@ export async function renderPassages() {
     const content =
       '<div class="student-section-head"><div><p class="section-kicker">' + esc(profile.exam_code || "EXAM PROFILE") + '</p><h2>' + esc(profile.exam_name || "Examination") + '</h2><p>' +
       esc(profile.exam_language || "") + ' · ' + esc(profile.profile_keyboard || profile.exam_keyboard || "Configured keyboard") + ' · ' +
-      esc(profile.duration_minutes || "—") + ' minute(s)</p></div><a class="button button-outline button-small" href="' + ROOT + '/dashboard">Back to dashboard</a></div>' +
+      esc(profile.duration_minutes || "—") + (Number(profile.duration_minutes) === 1 ? ' minute' : ' minutes') + '</p></div><a class="button button-outline button-small" href="' + ROOT + '/dashboard">Back to dashboard</a></div>' +
       '<div class="passage-library-summary"><strong>' + count + '</strong><span>published passage' + (count === 1 ? "" : "s") + ' available for timed practice</span></div>' +
       '<div class="passage-list">' + (count ? cards : '<div class="notice">No published passages are available for this exam profile yet. Please check back after the administrator publishes passage material.</div>') + '</div>';
 
