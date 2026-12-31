@@ -21,7 +21,7 @@ const requestedMock=params.get('mode')==='mock';
 let mode=requestedMock?'mock':'exam';
 let displayMode=['screen-to-screen','highlighted','paper-to-screen'].includes(params.get('displayMode'))?params.get('displayMode'):'screen-to-screen';
 const layout=$('test-layout');
-const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',completedPasses:[],isComposing:false,sessionId:null,serverStartPromise:null,sessionSaved:false,resultSaved:false,savedResultId:null,authoritativeScore:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
+const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,serverClockOffset:0,typedText:'',completedPasses:[],isComposing:false,sessionId:null,serverStartPromise:null,sessionSaved:false,resultSaved:false,savedResultId:null,authoritativeScore:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
 let passageContent='';
 let testConfig=null;
 let lastRetypeCheckText=null;
@@ -552,9 +552,10 @@ async function startTimer(){
   toast('The server did not return a valid typing start timestamp. The timer is paused; resume to retry securely.');
   return false;
  }
+ state.serverClockOffset=serverStartMs-Date.now();
  state.startTime=serverStartMs;
  state.timerInterval=setInterval(()=>{
-  state.elapsedTime=Math.floor((Date.now()-state.startTime)/1000);
+  state.elapsedTime=Math.floor((Date.now()+state.serverClockOffset-state.startTime)/1000);
   const remaining=Math.max(0,testConfig.duration-state.elapsedTime);
   elements.timerValue.textContent=formatTime(remaining);
   elements.timerValue.className='timer-value'+(remaining<=60?' danger':remaining<=180?' warning':'');
