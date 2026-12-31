@@ -9,6 +9,7 @@ import {getDelhiPoliceHcmProfile} from "../../src/delhi-police-hcm-config.js"; i
 import {getAiimsCreProfile} from "../../src/aiims-cre-config.js";
 import {getAhcTypingProfile} from "../../src/ahc-typing-config.js";
 import {getUpPoliceTypingProfile} from "../../src/up-police-typing-config.js";
+import {downloadPassageA4Pdf} from "../../src/components/passage-pdf.js?v=tsz-pdf-20261231-r5";
 const esc=escapeHtml,currentPath=typeof location!=="undefined"?location.pathname:"/rebuild",ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
 const formatTime=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");};
 const parseObject=value=>{if(value&&typeof value==="object")return value;try{return JSON.parse(value||"{}");}catch{return{};}};
@@ -173,7 +174,7 @@ export async function renderTest(profileId,passageId){
  let activeReferenceNode=referenceWordNodes.find(node=>node.classList.contains("is-current"))||null;
  const refreshReferenceNodes=()=>{referenceWordNodes=Array.from(document.querySelectorAll("#reference-text .reference-word"));activeReferenceNode=referenceWordNodes.find(node=>node.classList.contains("is-current"))||null;};
  $("reference-panel").hidden=isPaper;
- if(isPaper){const printButton=document.createElement("button");printButton.type="button";printButton.className="button button-outline button-small";printButton.textContent="Print A4 reference";$("test-instructions").append(" ",printButton);printButton.addEventListener("click",()=>{ $("reference-text").innerHTML=renderReference(passage.content||"",0,false);document.body.classList.add("print-reference");window.print();document.body.classList.remove("print-reference");});}
+ if(isPaper){const pdfButton=document.createElement("button");pdfButton.type="button";pdfButton.className="button button-outline button-small";pdfButton.textContent="Download single-page A4 PDF";$("test-instructions").append(" ",pdfButton);pdfButton.addEventListener("click",async()=>{const label=pdfButton.textContent;pdfButton.disabled=true;pdfButton.textContent="Preparing A4 PDF…";try{await downloadPassageA4Pdf(passage,{exam_name:passage.exam_name||passage.exam_code,defaultFontFamily:hcm?.defaultFontFamily||native?.defaultFontFamily||aiims?.defaultFontFamily||(aiims?.language==="Hindi"||ahc?.language==="Hindi"||up?.language==="Hindi"?"mangal":null)});}catch(error){notify(error?.message||"Could not prepare the A4 reference PDF.","error");}finally{pdfButton.disabled=false;pdfButton.textContent=label;}});}
  $("input-guidance").textContent=[backspaceAllowed?"Backspace allowed":"Backspace disabled",pasteDisabled?"Paste disabled":"Paste allowed"].join(" · ");
  const input=$("test-input"),start=$("test-start"),retype=$("test-retype"),submit=$("test-submit"),clock=$("test-clock"),message=$("test-message");
  const referenceWords=(String(passage.content||"").match(/\S+/gu)||[]);
