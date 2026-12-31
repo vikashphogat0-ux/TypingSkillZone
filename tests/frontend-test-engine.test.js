@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { hasReachedRetypeBoundary, isBlockedPasteInputType, resultErrorLabel, isResultErrorCheckingPerformed } from '../frontend/app/test.js';
+import { hasReachedRetypeBoundary, isBlockedPasteInputType, resultErrorLabel, isResultErrorCheckingPerformed, shouldWarnBeforeUnload } from '../frontend/app/test.js';
 
 test('retype completion alignment is deferred until the final reference word is reached', () => {
   assert.equal(hasReachedRetypeBoundary('one two three', 4, 'four'), false);
@@ -44,4 +44,20 @@ test('canonical result report treats SQLite 0 and boolean false as disabled erro
   assert.equal(isResultErrorCheckingPerformed({}, { error_checking_performed: 0 }), false);
   assert.equal(isResultErrorCheckingPerformed({}, { error_checking_performed: 1 }), true);
   assert.equal(isResultErrorCheckingPerformed({ errorCheckingPerformed: true }, { error_checking_performed: false }), false);
+});
+
+
+test('active, saving and result-recovery attempts warn before accidental navigation', () => {
+  assert.equal(shouldWarnBeforeUnload({ status: 'running' }), true);
+  assert.equal(shouldWarnBeforeUnload({ status: 'saving' }), true);
+  assert.equal(shouldWarnBeforeUnload({ status: 'awaiting-result' }), true);
+  assert.equal(shouldWarnBeforeUnload({ status: 'completed' }), false);
+  assert.equal(shouldWarnBeforeUnload({ status: 'ready' }), false);
+});
+
+test('canonical test route resumes its server-clock timer after back-forward cache restoration', async () => {
+  const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  assert.match(source, /addEventListener\("pageshow",resumeTimerAfterPageShow\)/);
+  assert.match(source, /event\.persisted&&state\.status==="running"/);
+  assert.match(source, /addEventListener\("beforeunload",protectActiveAttempt\)/);
 });
