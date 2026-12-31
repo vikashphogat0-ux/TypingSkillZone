@@ -8,6 +8,13 @@ const exam = (code, durationMinutes, configuration = {}) => ({
   profile_configuration: JSON.stringify(configuration)
 });
 
+test('legacy retype completion compares the final grapheme-safe passage token', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  assert.match(source, /const expectedLastWord=finalRange\?finalRange\.text:'';/);
+  assert.doesNotMatch(source, /passageContent\.slice\(finalRange\.start,finalRange\.end\)/);
+});
+
 test('AIIMS CRE policy resolves its configured 15-minute duration and blocks early submission by default', () => {
   const policy = resolveTimedSessionPolicy({ exam: exam('AIIMS_CRE_LDC_UDC_JAA_SAA_EN', 10), attemptMode: 'exam' });
   assert.equal(policy.durationSeconds, 900);
