@@ -960,6 +960,8 @@ elements.typingInput.addEventListener('compositionstart',handleCompositionStart)
 elements.typingInput.addEventListener('compositionend',handleCompositionEnd);
 elements.typingInput.addEventListener('input',handleInput);
 elements.typingInput.addEventListener('paste',event=>{if(testConfig?.pasteDisabled)event.preventDefault();});
+elements.typingInput.addEventListener('beforeinput',event=>{if(testConfig?.pasteDisabled&&['insertFromPaste','insertFromDrop','insertFromYank'].includes(event.inputType)){event.preventDefault();toast('Pasting and dropping text are disabled for this test.');}});
+elements.typingInput.addEventListener('drop',event=>{if(testConfig?.pasteDisabled){event.preventDefault();toast('Dropping text is disabled for this test.');}});
 elements.typingInput.addEventListener('copy',event=>{if(testConfig?.pasteDisabled)event.preventDefault();});
 elements.typingInput.addEventListener('cut',event=>{if(testConfig?.pasteDisabled)event.preventDefault();});
 elements.typingInput.addEventListener('contextmenu',event=>event.preventDefault());
