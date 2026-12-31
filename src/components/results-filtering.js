@@ -8,9 +8,9 @@ export function filterResultRecords(records, options = {}) {
       || String(result?.qualification ?? '').trim().toLowerCase() === 'practice only'
       || String(result?.source ?? '').trim().toLowerCase() === 'practice';
     if (status === 'qualified' && (!verified || practiceOnly || result.isQualified !== true)) return false;
-    if (status === 'not-qualified' && (!verified || practiceOnly || result.isQualified !== false)) return false;
+    if (status === 'not-qualified' && (!verified || practiceOnly || String(resultOutcomeLabel(result)).toLowerCase()==='insufficient attempt' || result.isQualified !== false)) return false;
     if (type !== 'all' && result.source !== type) return false;
-    const searchable = [result.examName, result.examination_code, result.passage_number, result.passage_title]
+    const searchable = [result?.examName, result.examination_code, result.passage_number, result.passage_title]
       .map(value => String(value ?? '')).join(' ').toLowerCase();
     return !query || searchable.includes(query);
   });
