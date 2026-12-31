@@ -21,7 +21,7 @@ const requestedMock=params.get('mode')==='mock';
 let mode=requestedMock?'mock':'exam';
 let displayMode=['screen-to-screen','highlighted','paper-to-screen'].includes(params.get('displayMode'))?params.get('displayMode'):'screen-to-screen';
 const layout=$('test-layout');
-const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',completedPasses:[],keystrokes:[],isComposing:false,sessionId:null,serverStartPromise:null,sessionSaved:false,resultSaved:false,savedResultId:null,authoritativeScore:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
+const state={status:'loading',startTime:null,endTime:null,elapsedTime:0,timerInterval:null,typedText:'',completedPasses:[],isComposing:false,sessionId:null,serverStartPromise:null,sessionSaved:false,resultSaved:false,savedResultId:null,authoritativeScore:null,finishedResults:null,finishedAnalysis:null,inputMetrics:{textInputEvents:0,backspacePresses:0,deletePresses:0,enterPresses:0,tabPresses:0,retypePasses:0}};
 let passageContent='';
 let testConfig=null;
 let lastRetypeCheckText=null;
@@ -54,9 +54,6 @@ const elements={
  cancelStart:$('cancel-start'),resumeBtn:$('resume-btn'),endTestBtn:$('end-test-btn'),retakeTest:$('retake-test'),
  exitToDashboard:$('exit-to-dashboard'),exitBtn:$('exit-btn'),fullscreenBtn:$('fullscreen-btn'),
  inputHints:$('input-hints'),backspaceHint:$('backspace-hint'),pasteHint:$('paste-hint'),
- passageSheetExam:$('passage-sheet-exam'),passageSheetTitle:$('passage-sheet-title'),
- passageSheetNumber:$('passage-sheet-number'),passageSheetRecordId:$('passage-sheet-record-id'),
- passageSheetWordCount:$('passage-sheet-word-count'),passageSheetCharacterCount:$('passage-sheet-character-count')
 };
 // Keep the existing submit action in the workspace footer, matching exam-room layouts.
 const examActionFooter=$('.input-footer');
