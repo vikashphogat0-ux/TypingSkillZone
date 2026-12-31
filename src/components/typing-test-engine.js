@@ -1,4 +1,4 @@
-import { getPracticeInputPolicy, resolvePracticeInputMode, resolvePracticeDisplayMode, getInputModeForDisplayMode } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r2';
+import { getPracticeInputPolicy, resolvePracticeDisplayMode, getInputModeForDisplayMode } from '../practice-profile-policy.js?v=tsz-profile-policy-20261228-r2';
 import { resolveTimedSessionPolicy } from '../timed-session-policy.js';
 import { isCompleteRetypePass } from '../retype-policy.js';
 import { evaluateTyping, analyzeTyping, createLiveWordAligner, countKeystrokes } from '../typing-evaluator.js?v=tsz-simulator-20261228-codepoint-strokes-r2';
