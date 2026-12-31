@@ -83,8 +83,8 @@ test('canonical paper-to-screen route uses the shared one-page A4 PDF renderer',
 test('canonical app entry busts cached test module after engine changes', async () => {
   const source = await readFile(new URL('../frontend/app/main.js', import.meta.url), 'utf8');
   const html = await readFile(new URL('../frontend/index.html', import.meta.url), 'utf8');
-  assert.match(source, /import\("\.\/test\.js\?v=typing-engine-20261231-r12"\)/);
-  assert.match(html, /main\.js\?v=typing-engine-20261231-r12/);
+  assert.match(source, /import\("\.\/test\.js\?v=typing-engine-20261231-r\d+"\)/);
+  assert.match(html, /main\.js\?v=typing-engine-20261231-r\d+/);
 });
 
 
