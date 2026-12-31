@@ -1,0 +1,66 @@
+# Typing Engine Audit — 31 December 2026
+
+## Objective
+
+Audit the timed typing workflow from examination/profile resolution through passage rendering, input handling, timing, scoring, result reconstruction and A4 reference-sheet export. Preserve the existing Hono/Cloudflare Worker + D1 architecture and the approved seven-group, 41-profile catalogue.
+
+## File-by-file review
+
+| File | Area reviewed | Disposition |
+|---|---|---|
+| `test.html` | Test shell, start modal, interface selection, responsive layout, keyboard input and result containers | Fixed display-mode selection and short-viewport layout; cache version advanced |
+| `src/components/typing-test-engine.js` | Session lifecycle, timer start, early submission, input restrictions, word cursor, retype completion, result save and PDF handoff | Fixed display/input mode separation, server-clock anchoring, early-submit guard, paste/drop bypass and hot-path DOM/retype analysis costs |
+| `src/typing-evaluator.js` | Unicode keystrokes, word/character alignment, omissions, insertions, split/merged words, transpositions and long-passage alignment | Reviewed; existing bounded-memory alignment and diagnostic classifications retained |
+| `src/components/typing-analysis-view.js` | Summary metrics, typed/reference comparison, error labels and spacing diagnostics | Fixed profile-normalized full-mistake labels and rendered per-word diagnostics in the typed transcript |
+| `src/components/passage-pdf.js` | Formatter parsing, A4 geometry, wrapping, Unicode, rasterization and PDF page tree | Fixed invalid formatter input, unbroken-token wrapping, grapheme integrity, profile fonts, memory-heavy base64 conversion and unreadable shrink-to-fit |
+| `src/components/passages.js` | Published passage cards and library PDF downloads | Fixed profile-aware font handoff to PDF export |
+| `src/components/result-detail.js` | Saved report reconstruction and result-analysis rendering | Cache version advanced for the updated shared analysis renderer |
+| `src/components/results.js` | Result history, qualification status, filters and CSV export | Reviewed; existing pagination and verified/practice-only separation retained |
+| `src/practice-profile-policy.js` | Allowed input modes and display-mode mapping | Reviewed; used as the authoritative mapping for presentation-mode availability |
+| `src/timed-session-policy.js` | Timed duration and early-submission policy | Reused by the typing room to keep client submission behaviour aligned with server policy |
+| `src/aiims-cre-config.js` | AIIMS CRE English/Hindi and DEO Grade A profile rules | Added explicit scoring strategy metadata to all three approved variants |
+| `src/ahc-typing-config.js` | AHC post/language rules, marks and word deductions | Reviewed; existing profile-specific scoring retained |
+| `src/delhi-police-hcm-config.js` | Delhi Police HCM English/Hindi duration, marks and controls | Made official/non-practice qualification status explicit for both variants |
+| `src/up-police-typing-config.js` | UP Police post/language profiles and provisional rules | Reviewed; existing language and qualification guards retained |
+| `src/native-exam-profiles.js` | SSC, RRB NTPC and CAPF HCM profiles | Reviewed against the explicit 23-code native allowlist; existing force/cycle rules retained |
+| `src/index.js` | Server-authoritative session timing, saved attempt snapshots and report reconstruction | Reviewed; server-side scoring remains authoritative and no database/schema mutation is included |
+| `src/styles/site-system.css` | Result report token, error and spacing-detail styles | Reviewed; existing styles support the new inline diagnostic labels |
+
+## Defects fixed
+
+1. **Display-mode policy conflation:** the legacy engine resolved a presentation mode using the input-mode resolver. It also filtered radio options by comparing presentation values directly with input-mode values. Highlighted mode was therefore collapsed or hidden for screen-to-screen profiles. The engine now maps each display mode to its required input mode and exposes only compatible presentation choices.
+2. **Timer drift:** the browser countdown previously started after the session-start request returned. It now anchors to the D1-backed `typing_started_at` returned by the server.
+3. **Premature submission:** the client now applies the shared timed-session policy and prevents manual submission before the full duration where early submission is not permitted.
+4. **Paste restrictions:** browser `beforeinput` and `drop` paths are blocked in addition to the existing paste event, preventing clipboard/drag-drop insertion bypasses.
+5. **Per-keystroke DOM work:** the active typing path no longer removes feedback classes from every passage word on each input. Feedback is cleared once when the live aligner resets.
+6. **Retype analysis cost:** full passage alignment is deferred until the final reference word is reached rather than recalculated on every keystroke for retype-enabled profiles.
+7. **A4 formatter robustness:** JSON `null`, arrays, malformed strings and empty formatter data now normalize safely to a plain object.
+8. **A4 long-token and Unicode wrapping:** long unbroken tokens are wrapped by grapheme cluster instead of being horizontally compressed; grapheme-aware segmentation is used where supported.
+9. **A4 memory usage:** canvas export now uses `toBlob()` and releases the large backing store instead of allocating a large base64 data URL.
+10. **A4 legibility and profile fonts:** the renderer enforces a readable minimum font size and applies profile-required default fonts when no passage-level override exists. Both test-room and passage-library downloads pass resolved formatter settings.
+11. **Result error identification:** profile-normalized full spelling/transposition mistakes now receive full-mistake labels; typed response tokens and omission placeholders display the exact error category and spacing detail.
+
+## Regression coverage added
+
+- Formatter null/malformed/array handling.
+- Unicode grapheme and long unbroken-token wrapping.
+- Representative 500-word A4 body layout and a one-page PDF page tree with A4 MediaBox.
+- Profile default font versus explicit passage font precedence.
+- Independent display/input mode resolution and legacy test-room wiring.
+- Server start timestamp use, early-submit guard and paste/drop restrictions.
+- Per-keystroke passage DOM sweep and retype-analysis performance guards.
+- Seven approved profile groups: exactly 41 unique codes, with duration, input mode, keyboard settings, editing restrictions, practice-only status and scoring strategy.
+- Profile-specific full/half error labels and inline saved-report diagnostics.
+- Short desktop/landscape and mobile typing workspace layout.
+
+## Validation status
+
+The first PR CI run executed 792 tests and reported 790 passing with two failures: a stale SSB assertion that expected the previous resolver and missing explicit AIIMS scoring-strategy metadata. Both findings have been corrected, and additional regression tests have been added since that run. A fresh full CI result for the latest branch head is required before merge.
+
+## Change safety
+
+- One consolidated PR against `main`.
+- No production deployment.
+- No D1 schema changes or database writes.
+- No changes to the approved profile catalogue or historical attempt data.
+- Existing server-authoritative scoring and attempt snapshots remain the source of truth.
