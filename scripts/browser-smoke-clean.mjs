@@ -12,7 +12,7 @@ const aiims = exams.find(exam => /^AIIMS_CRE_.*(LDC|UDC|JAA|SAA)/i.test(String(e
 const passage = {
   id: 21, profile_id: 11, exam_id: aiims.id, exam_code: aiims.code, exam_name: aiims.name,
   language: "English", passage_number: 1, title: "Browser smoke timed passage",
-  status: "published", word_count: 80, format: "paragraph", difficulty: "standard", duration_minutes: 15, duration_seconds: 900,
+  status: "published", word_count: 525, format: "paragraph", difficulty: "standard", duration_minutes: 15, duration_seconds: 900,
   input_mode: "screen-to-screen", backspace_allowed: 1, delete_allowed: 0,
   arrow_keys_allowed: 0, paste_disabled: 1, passing_wpm: 35, passing_accuracy: 90,
   profile_configuration: JSON.stringify({ aiims_cre_config: {
@@ -21,11 +21,11 @@ const passage = {
     backspaceAllowed: true, retypeAllowed: false, wordHighlightingEnabled: false,
     errorHighlightingEnabled: false, autoScrollEnabled: true
   }}),
-  content: Array.from({ length: 80 }, (_, i) => ["Government","typing","practice","requires","careful","accuracy","steady","rhythm"][i % 8]).join(" ")
+  content: Array.from({ length: 525 }, (_, i) => ["Government","typing","practice","requires","careful","accuracy","steady","rhythm"][i % 8]).join(" ")
 };
 const routes = [
   "/", "/about", "/contact", "/privacy", "/terms", "/resources", "/faq", "/exams", "/exams/" + encodeURIComponent(aiims.code),
-  "/login", "/register", "/dashboard", "/passages", "/test/11/21",
+  "/login", "/register", "/dashboard", "/passages", "/test/11/21", "/test/11/21?mode=exam&displayMode=paper-to-screen",
   "/results", "/results/1", "/analytics", "/profile",
   "/admin/login", "/admin", "/admin/passages", "/admin/profiles",
   "/admin/students", "/admin/student-profiles", "/admin/roles", "/admin/audit", "/admin/diagnostics", "/rebuild"
@@ -154,6 +154,24 @@ try {
           liveStats: document.querySelectorAll(".test-live-stat,.live-wpm,.live-errors").length
         }));
         if (!state.inputReady || state.startVisible || state.liveStats || timerStartRequests !== 1) failures.push("timed test did not auto-open with an active server timer: " + JSON.stringify({ ...state, timerStartRequests, notice: await page.locator("#test-message").textContent().catch(() => ""), apiRequests }));
+      }
+      if (target.includes("displayMode=paper-to-screen")) {
+        await page.waitForFunction(() => {
+          const button = document.querySelector("#download-paper-reference");
+          return button && !button.hidden && !button.disabled;
+        }, null, { timeout: 10000 });
+        const [download] = await Promise.all([
+          page.waitForEvent("download", { timeout: 20000 }),
+          page.locator("#download-paper-reference").click()
+        ]);
+        const downloadedPath = await download.path();
+        if (!downloadedPath) throw new Error("A4 PDF download did not produce a readable file");
+        const pdf = fs.readFileSync(downloadedPath);
+        const source = pdf.toString("latin1");
+        if (!source.startsWith("%PDF-1.4")) failures.push("A4 export did not produce a PDF 1.4 document");
+        if (!/\/Count 1\b/.test(source)) failures.push("A4 export did not contain exactly one page");
+        if (!/\/MediaBox \[0 0 595\.28 841\.89\]/.test(source)) failures.push("A4 export did not use the A4 page dimensions");
+        if (pdf.length < 12000) failures.push("A4 export is unexpectedly small; canvas rendering may have failed");
       }
       if (target === "/admin/passages") {
         const text = await page.locator("body").innerText();
