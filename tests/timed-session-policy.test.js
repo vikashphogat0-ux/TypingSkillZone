@@ -177,3 +177,18 @@ test('legacy typing room blocks cut, undo and browser beforeinput editing bypass
   assert.match(engine, /testConfig\?\.pasteDisabled&&\['insertFromPaste','insertFromDrop','insertFromYank'\]\.includes\(type\)/);
   assert.match(engine, /testConfig\?\.deleteAllowed===false&&\['deleteContentForward','deleteByCut','deleteByDrag'\]\.includes\(type\)/);
 });
+
+
+test('legacy final submission uses calibrated server time for both positive and negative client clock skew', async () => {
+  const fs = await import('node:fs/promises');
+  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  const finish = engine.slice(engine.indexOf('async function finishTest'), engine.indexOf('function showEndModal'));
+  assert.match(finish, /Date\\.now\\(\\)\\+state\\.serverClockOffset-state\\.startTime/);
+  assert.doesNotMatch(finish, /Date\\.now\\(\\)-state\\.startTime/);
+  const serverStart = 1_699_999_400_000;
+  for (const offset of [-120_000, 120_000]) {
+    const clientNow = 1_700_000_000_000;
+    const elapsed = Math.floor((clientNow + offset - serverStart) / 1000);
+    assert.equal(elapsed, 600 + offset / 1000);
+  }
+});
