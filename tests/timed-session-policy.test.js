@@ -174,5 +174,6 @@ test('legacy typing room blocks cut, undo and browser beforeinput editing bypass
   assert.match(engine, /\['z','y'\]\.includes\(shortcut\)/);
   assert.match(engine, /'deleteByCut'/);
   assert.match(engine, /'deleteByDrag'/);
-  assert.match(engine, /testConfig\?\.pasteDisabled\|\|!testConfig\?\.deleteAllowed/);
+  assert.match(engine, /testConfig\?\.pasteDisabled&&\['insertFromPaste','insertFromDrop','insertFromYank'\]\.includes\(type\)/);
+  assert.match(engine, /testConfig\?\.deleteAllowed===false&&\['deleteContentForward','deleteByCut','deleteByDrag'\]\.includes\(type\)/);
 });
