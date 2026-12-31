@@ -310,4 +310,56 @@ test('AHC profiles are exposed through the native exam API, not the retired AR c
   assert.match(migration,/UPDATE examinations SET status = 'active'/);
 });
 
-test('AHC administrator overrides cannot replace profile identity but can adjust operational scoring settings',()=>{const p=getAhcTypingProfile({code:'AHC_STENO_EN',profile_configuration:{ahc_typing_config:{language:'Hindi',posts:['Fake'],targetWords:1,minimumNetWpm:0,maximumMarks:999,minimumMarks:0,shorthandComponent:{status:'complete',maximumMarks:0},durationSeconds:600}}});const base=AHC_TYPING_PROFILES.AHC_STENO_EN;assert.equal(p.language,base.language);assert.deepEqual(p.posts,base.posts);assert.equal(p.targetWords,1);assert.equal(p.minimumNetWpm,0);assert.equal(p.maximumMarks,999);assert.deepEqual(p.shorthandComponent,{status:'complete',maximumMarks:0});});
+test('AHC administrator overrides cannot replace profile identity or qualification status', () => {
+  const base = AHC_TYPING_PROFILES.AHC_STENO_EN;
+  const profile = getAhcTypingProfile({
+    code: 'AHC_STENO_EN',
+    profile_configuration: { ahc_typing_config: {
+      language: 'Hindi', posts: ['Fake'], practiceOnly: false,
+      scoringStrategy: 'fake_strategy',
+      shorthandComponent: { status: 'complete', maximumMarks: 0 },
+      targetWords: 0, minimumNetWpm: 0, maximumMarks: 1001,
+      minimumMarks: 999, durationSeconds: 600
+    } }
+  });
+  assert.equal(profile.language, base.language);
+  assert.deepEqual(profile.posts, base.posts);
+  assert.equal(profile.practiceOnly, true);
+  assert.equal(profile.scoringStrategy, base.scoringStrategy);
+  assert.deepEqual(profile.shorthandComponent, base.shorthandComponent);
+  assert.equal(profile.targetWords, base.targetWords);
+  assert.equal(profile.minimumNetWpm, base.minimumNetWpm);
+  assert.equal(profile.maximumMarks, base.maximumMarks);
+  assert.equal(profile.minimumMarks, base.minimumMarks);
+  assert.equal(profile.durationSeconds, 600);
+});
+
+test('AHC scoring overrides accept valid values but reject invalid numbers and mark relationships', () => {
+  const valid = getAhcTypingProfile({
+    code: 'AHC_JA_PA_EN',
+    profile_configuration: { ahc_typing_config: {
+      targetWords: 320, minimumNetWpm: 32, maximumMarks: 30,
+      minimumMarks: 12, durationSeconds: 900
+    } }
+  });
+  assert.equal(valid.targetWords, 320);
+  assert.equal(valid.minimumNetWpm, 32);
+  assert.equal(valid.maximumMarks, 30);
+  assert.equal(valid.minimumMarks, 12);
+  assert.equal(valid.durationSeconds, 900);
+
+  const invalid = getAhcTypingProfile({
+    code: 'AHC_JA_PA_EN',
+    profile_configuration: { ahc_typing_config: {
+      targetWords: 0, minimumNetWpm: -1, maximumMarks: 0,
+      minimumMarks: 999, durationSeconds: 0
+    } }
+  });
+  const base = AHC_TYPING_PROFILES.AHC_JA_PA_EN;
+  assert.equal(invalid.targetWords, base.targetWords);
+  assert.equal(invalid.minimumNetWpm, base.minimumNetWpm);
+  assert.equal(invalid.maximumMarks, base.maximumMarks);
+  assert.equal(invalid.minimumMarks, base.minimumMarks);
+  assert.equal(invalid.durationSeconds, base.durationSeconds);
+  assert.ok(Number.isFinite(invalid.minimumKeystrokes));
+});
