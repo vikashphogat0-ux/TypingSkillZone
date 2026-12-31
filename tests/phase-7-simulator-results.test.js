@@ -96,4 +96,4 @@ test('saved result history renders from persisted results without an exam catalo
   assert.match(source, /result\.exam_name \|\| result\.examination_code \|\| "Typing examination"/);
   assert.match(source, /const rows = \(Array\.isArray\(data\?\.results\) \? data\.results : \[\]\)/);
   assert.doesNotMatch(source, /api\(["']\/api\/exams/);
-});;
+});
