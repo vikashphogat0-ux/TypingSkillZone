@@ -211,14 +211,6 @@ function drawA4Page(passage, profile, config) {
   return canvas;
 }
 
-function dataUrlBytes(dataUrl) {
-  const encoded = dataUrl.slice(dataUrl.indexOf(',') + 1);
-  const binary = atob(encoded);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-  return bytes;
-}
-
 function assembleSinglePagePdf(jpegBytes) {
   const encoder = new TextEncoder();
   const chunks = [];
