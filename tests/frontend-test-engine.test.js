@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { hasReachedRetypeBoundary, countCompletedWords, isBlockedPasteInputType, resultErrorLabel, isResultErrorCheckingPerformed, shouldWarnBeforeUnload, parseServerStartTime, countCompletedWords } from '../frontend/app/test.js';
+import { hasReachedRetypeBoundary, countCompletedWords, isBlockedPasteInputType, resultErrorLabel, isResultErrorCheckingPerformed, shouldWarnBeforeUnload, parseServerStartTime } from '../frontend/app/test.js';
 
 test('retype completion alignment is deferred until the final reference word is reached', () => {
   assert.equal(hasReachedRetypeBoundary('one two three', 4, 'four'), false);
