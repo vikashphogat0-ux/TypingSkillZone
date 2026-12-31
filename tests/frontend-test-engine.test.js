@@ -53,6 +53,8 @@ test('active, saving and result-recovery attempts warn before accidental navigat
   assert.equal(shouldWarnBeforeUnload({ status: 'awaiting-result' }), true);
   assert.equal(shouldWarnBeforeUnload({ status: 'completed' }), false);
   assert.equal(shouldWarnBeforeUnload({ status: 'ready' }), false);
+  assert.equal(shouldWarnBeforeUnload({ status: 'idle', sessionId: 41 }), true);
+  assert.equal(shouldWarnBeforeUnload({ status: 'idle', sessionId: null }), false);
 });
 
 test('canonical test route resumes its server-clock timer after back-forward cache restoration', async () => {
@@ -60,4 +62,10 @@ test('canonical test route resumes its server-clock timer after back-forward cac
   assert.match(source, /addEventListener\("pageshow",resumeTimerAfterPageShow\)/);
   assert.match(source, /event\.persisted&&state\.status==="running"/);
   assert.match(source, /addEventListener\("beforeunload",protectActiveAttempt\)/);
+});
+
+
+test('successful server timer retry restores the canonical test session to running state', async () => {
+  const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  assert.match(source, /if\(state\.status==="idle"\)state\.status="running"/);
 });
