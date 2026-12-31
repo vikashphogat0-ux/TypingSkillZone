@@ -38,30 +38,53 @@ function canvasFontFamily(language, choice) {
 }
 
 export function wrapLine(ctx, source, maxWidth) {
-  const text = String(source || '').replace(/\t/gu, '    ').replace(/[ ]{2,}/gu, value => value);
+  const text = String(source ?? '').replace(/\t/gu, '    ');
+  const width = Math.max(1, Number(maxWidth) || 1);
   if (!text.trim()) return [{ text: '', blank: true }];
-  const words = text.split(/(\s+)/u).filter(Boolean);
+
+  const tokens = text.match(/\s+|\S+/gu) || [];
   const lines = [];
   let line = '';
-  for (const word of words) {
-    const candidate = line + word;
-    if (!line || ctx.measureText(candidate).width <= maxWidth) {
-      line = candidate;
+  const pushLine = () => {
+    lines.push({ text: line.trimEnd(), blank: false });
+    line = '';
+  };
+
+  for (const token of tokens) {
+    if (/^\s+$/u.test(token)) {
+      if (!line) {
+        line = token;
+      } else if (ctx.measureText(line + token).width <= width) {
+        line += token;
+      } else {
+        pushLine();
+        line = token;
+      }
       continue;
     }
-    lines.push({ text: line.trimEnd(), blank: false });
-    line = word.trimStart();
-    if (ctx.measureText(line).width > maxWidth) {
-      let fragment = '';
-      for (const character of graphemeSegments(line)) {
-        if (fragment && ctx.measureText(fragment + character).width > maxWidth) {
-          lines.push({ text: fragment, blank: false });
-          fragment = character;
-        } else fragment += character;
-      }
-      line = fragment;
+
+    if (ctx.measureText(line + token).width <= width) {
+      line += token;
+      continue;
     }
+    if (line.trim()) pushLine();
+    else if (line) {
+      lines.push({ text: line, blank: false });
+      line = '';
+    }
+
+    let fragment = '';
+    for (const character of graphemeSegments(token)) {
+      if (fragment && ctx.measureText(fragment + character).width > width) {
+        lines.push({ text: fragment, blank: false });
+        fragment = character;
+      } else {
+        fragment += character;
+      }
+    }
+    line = fragment;
   }
+
   if (line.trim()) lines.push({ text: line.trimEnd(), blank: false });
   return lines.length ? lines : [{ text: '', blank: true }];
 }
