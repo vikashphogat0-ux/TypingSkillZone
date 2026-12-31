@@ -19,11 +19,16 @@ function logoMarkup(group,profile=false,code=""){
 }
 function profileCard(profile,group,base){
  const name=profile.name||profile.code;
- const facts=[];
- if(Number(profile.duration_minutes)>0)facts.push(Number(profile.duration_minutes)+" min");
- if(Number(profile.passing_wpm)>0)facts.push(Number(profile.passing_wpm)+" WPM");
+ const langRaw=String(profile.language||"");
+ const langCls=langRaw.toLowerCase().includes("hindi")?" is-hindi":langRaw.toLowerCase().includes("english")?" is-english":"";
+ const tags=['<span class="profile-tag'+langCls+'">'+esc(langRaw||"General")+'</span>'];
+ if(Number(profile.duration_minutes)>0)tags.push('<span class="profile-tag">'+Number(profile.duration_minutes)+' min</span>');
+ if(Number(profile.passing_wpm)>0)tags.push('<span class="profile-tag">'+Number(profile.passing_wpm)+' WPM</span>');
  return '<a class="profile-card" href="'+esc(base)+'/exams/'+encodeURIComponent(profile.code)+'" aria-label="View '+esc(name)+'">'+
- logoMarkup(group,true,profile.code)+'<span class="profile-copy"><strong>'+esc(name)+'</strong><small>'+esc(profile.language||"Language not specified")+(facts.length?" · "+facts.join(" · "):"")+'</small></span><span class="profile-arrow" aria-hidden="true">→</span></a>';
+ '<span class="profile-card-head"><span class="profile-card-kicker">'+esc(group.name)+'</span>'+logoMarkup(group,true,profile.code)+'</span>'+
+ '<strong class="profile-card-title">'+esc(name)+'</strong>'+
+ '<span class="profile-card-tags">'+tags.join("")+'</span>'+
+ '<span class="profile-card-foot"><span class="profile-card-cta">▶ Start Test</span><span class="profile-card-meta">'+esc(profile.passing_wpm>0?Number(profile.passing_wpm)+" WPM":"View rules")+'</span></span></a>';
 }
 export function renderCategories(profiles,{base="",query="",language="all",family="all"}={}){
  const term=String(query||"").trim().toLocaleLowerCase();
