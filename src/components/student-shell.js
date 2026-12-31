@@ -7,7 +7,7 @@ const api=async(url,options={})=>{const r=await fetch(url,{...options,headers:{A
 const showNotice=(text,kind='info')=>{const n=$('#student-notice');if(n){n.hidden=!text;n.textContent=text||'';n.dataset.kind=kind;}};
 (async()=>{
  try{const d=await api('/api/user/profile');const user=d.user||{};if(['ADMIN','SUPER_ADMIN','EXAM_MANAGER','PASSAGE_MANAGER','RESULT_MANAGER','STUDENT_SUPPORT','INSTITUTE_MANAGER'].includes(String(user.role||'').toUpperCase())){location.replace('/admin');return;}const name=user.name||'Student';$('#student-name').textContent=name;$('#student-avatar').textContent=name.trim().charAt(0).toUpperCase()||'S';$('#student-email').textContent=user.email||'';$('#student-topbar-user').textContent=name;}
- catch(error){if(error.status===401||error.status===403){['tsz_authenticated','tsz_auth_token','tsz_user_name','tsz_user_email'].forEach(k=>{try{localStorage.removeItem(k);}catch{}});location.replace('/login?redirect='+encodeURIComponent(location.pathname+location.search));return;}showNotice(error.message,'error');}
+ catch(error){if(error?.status===401||error?.status===403{)['tsz_authenticated','tsz_auth_token','tsz_user_name','tsz_user_email'].forEach(k=>{try{localStorage.removeItem(k);}catch{}});location.replace('/login?redirect='+encodeURIComponent(location.pathname+location.search));return;}showNotice(error?.message || 'Unable to load account details.','error');}
 })();
 const path=location.pathname.replace(/\/$/,'')||'/dashboard';
 const canonicalPath=path.startsWith('/results/')?'/results':({
