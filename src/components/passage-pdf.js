@@ -153,17 +153,20 @@ function drawA4Page(passage, profile, config) {
 
   let titleSize = 62;
   let titleLines = [];
-  do {
+  while (titleSize >= 30) {
     ctx.font = '700 ' + titleSize + 'px "IBM Plex Sans Condensed", "IBM Plex Sans", Arial, sans-serif';
     titleLines = wrapLine(ctx, title, bodyWidth).filter(line => !line.blank);
-    if (titleLines.length <= 2 || titleSize <= 38) break;
+    if (titleLines.length <= 3) break;
     titleSize -= 2;
-  } while (titleSize > 36);
+  }
+  if (titleLines.length > 3) {
+    throw new Error('The passage title is too long to fit the A4 header. Shorten the title and try again.');
+  }
 
   ctx.fillStyle = '#17243B';
   ctx.font = '700 ' + titleSize + 'px "IBM Plex Sans Condensed", "IBM Plex Sans", Arial, sans-serif';
   let titleY = 444;
-  for (const line of titleLines.slice(0, 2)) {
+  for (const line of titleLines) {
     ctx.fillText(line.text, PAGE_MARGIN, titleY);
     titleY += titleSize * 1.18;
   }
