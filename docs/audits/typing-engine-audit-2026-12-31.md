@@ -44,6 +44,10 @@ Audit the timed typing workflow from examination/profile resolution through pass
 13. **Canonical reference DOM work:** highlighted mode previously queried and cleared every active reference node on each keystroke. It now caches reference word nodes and changes only the previous/current active nodes.
 14. **Canonical paste restrictions:** the rebuilt route now blocks `beforeinput` paste/drop/yank and drag-and-drop events in addition to the paste and Ctrl/Cmd+V handlers.
 15. **Canonical result labels:** profile-promoted full spelling/transposition errors are explicitly labelled as full mistakes rather than falling through to generic half-mistake labels.
+16. **Canonical A4 handoff:** paper-to-screen mode now uses the shared single-page PDF renderer instead of relying on browser print pagination.
+17. **Timer retry and clock integrity:** a successful timer-start retry restores the running state; missing/invalid server timestamps are rejected rather than silently falling back to the client clock. The legacy countdown compensates for client/server clock offset.
+18. **Navigation recovery:** active and result-recovery attempts warn before accidental unload; the timer is restored after back-forward cache navigation.
+19. **Unattempted-word reporting:** result summaries distinguish the unattempted passage tail from zero-error attempts and expose the unattempted count separately.
 16. **Canonical timer consistency:** screen-to-screen and paper-to-screen sessions now both start the server clock on the first typed character; the countdown refreshes once per second.
 17. **Canonical active-word cursor:** the reference cursor advances only after a completed word separator, preventing the first keystroke from moving the highlight one word ahead.
 18. **Missing joint CAPF profiles:** both allowlisted CAPF joint HCM language codes were present in the allowlist but absent from the profile registry; complete practice-only configurations are now defined with common timing/speed/error rules and conservative editing controls.
