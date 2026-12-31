@@ -9,7 +9,7 @@ function formatCount(value) {
   const n=Number(value||0);return (Number.isFinite(n)?n:0).toLocaleString('en-IN');
 }
 
-export export function errorLabel(entry) {
+export function errorLabel(entry) {
   if (entry.status === 'missing') return 'OMITTED WORD · FULL';
   if (entry.status === 'extra') return 'EXTRA WORD · FULL';
   if (entry.errorType === 'incomplete-word') return 'INCOMPLETE WORD · FULL';
