@@ -3,6 +3,7 @@ import {escapeHtml} from "./catalogue.js";
 import {resolveTimedSessionPolicy} from "../../src/timed-session-policy.js";
 import {resolvePracticeDisplayMode} from "../../src/practice-profile-policy.js";
 import {analyzeTyping} from "../../src/typing-evaluator.js";
+import {normalizeDiagnosticRows} from "../../src/components/typing-analysis-view.js?v=tsz-results-20261231-authoritative-errors-r13";
 import {isCompleteRetypePass} from "../../src/retype-policy.js";
 import {getNativeExamProfile} from "../../src/native-exam-profiles.js";
 import {getDelhiPoliceHcmProfile} from "../../src/delhi-police-hcm-config.js"; import {getDelhiPoliceAwotpoProfile} from "../../src/delhi-police-awotpo-config.js";
@@ -147,7 +148,7 @@ export function renderResultPage(payload,reference,typed,profileId,passageId){
   ["Category status",details.categoryStatus]
  ].filter(([,value])=>value!==null&&value!==undefined&&value!=="");
  const rulePanel=ruleRows.length?'<section class="result-section"><h2>Exam rules and qualification gates</h2><div class="result-rule-grid">'+ruleRows.map(([label,value])=>'<article><small>'+esc(label)+'</small><strong>'+esc(typeof value==="number"&&/deduction|percentage|accuracy/i.test(label)?Number(value).toFixed(2):value)+'</strong></article>').join("")+'</div></section>':'';
- const rows=Array.isArray(analysis.rows)?analysis.rows:[];
+ const scoringStrategy=details.scoringStrategy||details.scoring_strategy||result.scoring_strategy;const rows=normalizeDiagnosticRows(Array.isArray(analysis.rows)?analysis.rows:[],scoringStrategy);
  const errors=rows.filter(row=>row.status!=="correct"||row.spacingError);
  const unattemptedWords=Math.max(0,Number(wordStats.unattemptedWords)||0);
  const unattemptedNote=errorChecking&&unattemptedWords>0?'<div class="notice">'+unattemptedWords.toLocaleString("en-IN")+' reference words were not reached before submission. They are shown separately from errors and are counted according to this profile’s scoring rules.</div>':"";
