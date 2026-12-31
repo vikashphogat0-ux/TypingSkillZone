@@ -33,6 +33,26 @@ function handlePageError(app, title, error, backLink = "") {
   );
   bindStudentLogout();
 }
+function csvCell(value) {
+  const raw = value == null ? "" : String(value);
+  const safe = /^[\s\u0000-\u001f]*[=+\-@|]|^[\t\r]/u.test(raw) ? "'" + raw : raw;
+  return '"' + safe.replace(/"/g, '""') + '"';
+}
+
+function downloadCsv(filename, headers, rows) {
+  const lines = [headers.map(csvCell).join(",")];
+  for (const row of rows) lines.push(row.map(csvCell).join(","));
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 
 export async function renderResults() {
   if (!guard()) return;
@@ -52,9 +72,28 @@ export async function renderResults() {
 
     app.innerHTML = studentShell(
       "Results",
-      '<div class="student-section-head"><div><p class="section-kicker">VERIFIED ATTEMPT HISTORY</p><h2>Your results</h2><p>Each report is reconstructed from the saved attempt transcript and immutable exam-rule snapshot where available.</p></div></div><div class="history-list">' + list + '</div>'
+      '<div class="student-section-head"><div><p class="section-kicker">VERIFIED ATTEMPT HISTORY</p><h2>Your results</h2><p>Each report is reconstructed from the saved attempt transcript and immutable exam-rule snapshot where available.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button button-small button-outline" type="button" id="refresh-results">Refresh</button><button class="button button-small button-outline" type="button" id="export-results-csv">Export CSV</button></div></div><div class="history-list">' + list + '</div>'
     );
     bindStudentLogout();
+    document.getElementById("refresh-results")?.addEventListener("click", async event => {
+      event.currentTarget.disabled = true;
+      await renderResults();
+    });
+    document.getElementById("export-results-csv")?.addEventListener("click", () => {
+      downloadCsv(
+        "typing-results.csv",
+        ["Date", "Exam", "Passage", "Net WPM", "Gross WPM", "Accuracy", "Status"],
+        rows.map(result => [
+          result.created_at || "",
+          result.exam_name || result.examination_code || "Typing examination",
+          result.passage_number ?? "",
+          result.net_wpm ?? "",
+          result.gross_wpm ?? "",
+          result.accuracy ?? "",
+          result.qualification || "Evaluated"
+        ])
+      );
+    });
   } catch (error) {
     handlePageError(app, "Results", error);
   }
