@@ -311,13 +311,14 @@ export function normalizeDiagnosticRows(rows, scoringStrategy) {
     'delhi_police_hcm_marks_v1',
     'capf_hcm_direct_typing_v1',
     'capf_ldce_typing_v1',
-    'capf_joint_hcm_v1',
-    'up_police_provisional_word_accuracy_v1'
+    'capf_joint_hcm_v1'
   ].includes(scoringStrategy);
+  const isUpProvisional = scoringStrategy === 'up_police_provisional_word_accuracy_v1';
   const isUpFullHalf = scoringStrategy === 'up_police_full_half_v1';
   return (Array.isArray(rows) ? rows : []).map(row => {
     if (isAiims && row.status === 'partial' && ['spelling', 'transposition'].includes(row.errorType)) return { ...row, status: 'wrong' };
     if (isFullAffectedWord && (row.status === 'partial' || (row.status === 'correct' && row.spacingError))) return { ...row, status: 'wrong' };
+    if (isUpProvisional && row.status === 'partial') return { ...row, status: 'wrong' };
     if (isUpFullHalf && row.status === 'partial' && row.errorType === 'spelling') return { ...row, status: 'wrong' };
     return row;
   });
