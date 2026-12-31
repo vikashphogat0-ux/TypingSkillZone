@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { hasReachedRetypeBoundary, isBlockedPasteInputType, resultErrorLabel } from '../frontend/app/test.js';
 
 test('retype completion alignment is deferred until the final reference word is reached', () => {
@@ -25,4 +26,12 @@ test('canonical result report preserves profile-promoted full mistake classifica
   assert.equal(resultErrorLabel({ status: 'partial', errorType: 'spelling' }), 'SPELLING ERROR · HALF');
   assert.equal(resultErrorLabel({ status: 'partial', errorType: 'transposition' }), 'WORD TRANSPOSITION · HALF');
   assert.equal(resultErrorLabel({ status: 'wrong', errorType: 'substitution' }), 'WRONG WORD · FULL');
+});
+
+
+test('canonical typing hot path caches reference nodes instead of sweeping the DOM on every key', async () => {
+  const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  assert.match(source, /let referenceWordNodes=Array\.from\(document\.querySelectorAll\("#reference-text \.reference-word"\)\)/);
+  assert.match(source, /activeReferenceNode\?\.classList\.remove\("is-current"\)/);
+  assert.doesNotMatch(source, /document\.querySelectorAll\("\.reference-word\.is-current"\)/);
 });
