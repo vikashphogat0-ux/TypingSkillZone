@@ -83,6 +83,7 @@ try {
     const activePassage = target.includes("displayMode=paper-to-screen") ? paperPassage : target.startsWith("/test/41/41") ? lifecyclePassage : passage;
     const apiRequests = [];
     let lifecycleTypedText = "";
+    let resultPostAttempts = 0;
     await page.route("**/api/**", async route => {
       const request = route.request();
       const pathname = new URL(request.url()).pathname;
@@ -90,6 +91,7 @@ try {
       try { requestBody = request.postDataJSON(); } catch {}
       apiRequests.push({ method: request.method(), pathname, body: requestBody });
       let data = { success: true };
+      let responseStatus = 200;
       if (pathname === "/api/exams") data = { success: true, exams };
       else if (pathname.startsWith("/api/exams/")) data = { success: true, exam: exams.find(x => x.code === decodeURIComponent(pathname.split("/").pop())) || aiims };
       else if (pathname === "/api/admin/me") data = { success: true, user: { id: 1, name: "Smoke Administrator", role: "SUPER_ADMIN" } };
@@ -111,7 +113,13 @@ try {
         lifecycleTypedText = String(requestBody?.typedText ?? "");
         data = { success: true, session: { id: 123, status: "completed", typed_text: lifecycleTypedText } };
       }
-      else if (pathname === "/api/results" && request.method() === "POST") data = { success: true, result: { id: 1 } };
+      else if (pathname === "/api/results" && request.method() === "POST") {
+        resultPostAttempts++;
+        if (target.startsWith("/test/41/41") && resultPostAttempts === 1) {
+          responseStatus = 503;
+          data = { success: false, error: "Temporary result storage failure" };
+        } else data = { success: true, result: { id: 1 } };
+      }
       else if (pathname === "/api/results/1/analysis") data = {
         success: true,
         result: { id: 1, exam_name: target.startsWith("/test/41/41") ? lifecyclePassage.exam_name : aiims.name, examination_code: target.startsWith("/test/41/41") ? lifecyclePassage.exam_code : aiims.code, passage_number: 1, gross_wpm: 40, net_wpm: 38, accuracy: 97.5, total_errors: target.startsWith("/test/41/41") ? 1 : 3, qualification: "Qualified", typed_keystrokes: lifecycleTypedText.length },
@@ -125,7 +133,7 @@ try {
       else if (pathname === "/api/results" || pathname === "/api/results/recent") data = { success: true, results: [] };
       else if (pathname === "/api/student/dashboard-summary") data = { success: true, summary: { totalTests: 0, averageNetWpm: null, bestNetWpm: null, averageAccuracy: null }, latestProfileResults: [] };
       if (apiRequests.length) apiRequests[apiRequests.length - 1].response = data;
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(data) });
+      await route.fulfill({ status: responseStatus, contentType: "application/json", body: JSON.stringify(data) });
     });
     page.on("pageerror", error => pageErrors.push(error.message));
     page.on("response", response => {
@@ -190,6 +198,13 @@ try {
           return button && !button.disabled;
         }, null, { timeout: 10000 });
         await submit.click();
+        await page.waitForFunction(() => document.querySelector("#test-submit")?.textContent?.includes("Retry result"), null, { timeout: 10000 });
+        const firstRecoveryState = {
+          patchCount: apiRequests.filter(call => call.method === "PATCH" && call.pathname === "/api/practice/sessions/123").length,
+          resultPostAttempts
+        };
+        if (firstRecoveryState.patchCount !== 1 || firstRecoveryState.resultPostAttempts !== 1) failures.push("first result-save failure did not preserve a single completed session for recovery: " + JSON.stringify(firstRecoveryState));
+        await submit.click();
         await page.waitForFunction(() => document.querySelector("#app")?.innerText?.includes("Your typing result"), null, { timeout: 10000 });
         const report = await page.locator("#app").innerText();
         const expectedCalls = [
@@ -208,6 +223,8 @@ try {
           if (!report.includes(required)) failures.push("saved result report omitted " + required);
         }
         if (timerStartRequests !== 1) failures.push("typing lifecycle did not start exactly one server timer: " + timerStartRequests);
+        if (resultPostAttempts !== 2) failures.push("result recovery did not retry result creation exactly once: " + resultPostAttempts);
+        if (apiRequests.filter(call => call.method === "PATCH" && call.pathname === "/api/practice/sessions/123").length !== 1) failures.push("result recovery re-submitted the completed typing transcript instead of recovering the saved attempt.");
       }
       if (target.includes("displayMode=paper-to-screen")) {
         await page.waitForFunction(() => {
