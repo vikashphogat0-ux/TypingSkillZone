@@ -83,3 +83,14 @@ test('A4 body font converts configured 11–12 point sizes at 300 DPI', () => {
   assert.equal(resolvePdfBodyFontSize({ fontSize: 0 }), 50);
   assert.equal(resolvePdfBodyFontSize({ fontSize: 16 }), 64);
 });
+
+
+test('typing room and passage library propagate the exam profile font to A4 downloads', async () => {
+  const fs = await import('node:fs/promises');
+  const engine = await fs.readFile(new URL('../src/components/typing-test-engine.js', import.meta.url), 'utf8');
+  const library = await fs.readFile(new URL('../src/components/passages.js', import.meta.url), 'utf8');
+  assert.match(engine, /testConfig\.aiimsCreConfig\?\.language==='Hindi'\?'mangal':null/);
+  assert.match(engine, /testConfig\.nativeExamConfig\?\.defaultFontFamily/);
+  assert.match(library, /aiimsPdfProfile\?\.language==='Hindi'\?'mangal':null/);
+  assert.match(library, /nativePdfProfile\?\.defaultFontFamily/);
+});
