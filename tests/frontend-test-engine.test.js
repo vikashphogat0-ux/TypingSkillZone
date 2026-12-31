@@ -155,3 +155,10 @@ test('canonical input blocks context-menu copy and cut when profile rules requir
   assert.match(source, /addEventListener\("copy",event=>\{if\(pasteDisabled\)event\.preventDefault\(\);\}\)/);
   assert.match(source, /addEventListener\("cut",event=>\{if\(pasteDisabled\|\|!deleteAllowed\)event\.preventDefault\(\);\}\)/);
 });
+
+
+test('canonical saved result rows use the shared profile-aware diagnostic normalizer', async () => {
+  const source = await readFile(new URL('../frontend/app/test.js', import.meta.url), 'utf8');
+  assert.match(source, /normalizeDiagnosticRows\(Array\.isArray\(analysis\.rows\)\?analysis\.rows:\[\],scoringStrategy\)/);
+  assert.match(source, /typing-analysis-view\.js\?v=tsz-results-20261231-authoritative-errors-r13/);
+});
