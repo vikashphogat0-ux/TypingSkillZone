@@ -264,6 +264,7 @@ function buildPassageWordRanges(source){
  return words;
 }
 function resetLiveWordAligner(){
+ passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error','current','current-word'));
  liveWordAligner=createLiveWordAligner(passageContent);
  liveCompletedWords=[];
  lastMappedExpectedIndex=-1;
@@ -311,7 +312,6 @@ function updatePassageWordStates(){
  // Never expose live correctness or error feedback during an active attempt.
  // The result view may render the configured error treatment after submission.
  if(state.status!=='finished'){
-  passageWordElements.forEach(element=>element.classList.remove('correct','error','partial','extra','typing-error'));
   if(elements.liveWordStatus)elements.liveWordStatus.hidden=true;
   if(elements.wordProgress)elements.wordProgress.hidden=false;
   const referenceCursor=liveWordAligner?.getCurrentExpectedIndex?.()??liveCompletedWords.length;
