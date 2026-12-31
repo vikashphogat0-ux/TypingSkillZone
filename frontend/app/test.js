@@ -21,6 +21,7 @@ export function hasReachedRetypeBoundary(inputText,referenceWordCount,expectedLa
 export function isBlockedPasteInputType(inputType){
  return ["insertFromPaste","insertFromDrop","insertFromYank"].includes(String(inputType||""));
 }
+export function shouldWarnBeforeUnload(state){return ["running","saving","awaiting-result"].includes(String(state?.status||""));}
 const tokens=text=>String(text||"").match(/\S+|\s+/gu)||[];
 function renderReference(text,currentWord,highlight){
  let index=0;return tokens(text).map(token=>{if(/^\s+$/u.test(token))return esc(token);const cls=highlight&&index===currentWord?' class="reference-word is-current"':' class="reference-word"';index++;return '<span'+cls+'>'+esc(token)+'</span>';}).join("");
@@ -265,6 +266,10 @@ export async function renderTest(profileId,passageId){
  });
  $("test-exit").addEventListener("click",async event=>{if(state.status==="awaiting-result"){event.preventDefault();notify("Your attempt has been submitted. Retry result recovery before leaving this page.","warning");return;}if(state.status==="running"||state.status==="saving"){event.preventDefault();if(!confirm("Exit this active test? Your current attempt will be abandoned."))return;cleanupTimer();removeUnloadListeners();if(state.sessionId){try{await api("/api/practice/sessions/"+state.sessionId,{method:"PATCH",body:JSON.stringify({status:"abandoned"})});}catch{}}location.assign(ROOT+"/passages?profileId="+profileId);}});
  const cleanupTimer=()=>{if(state.timer){clearInterval(state.timer);state.timer=null;}};
- const removeUnloadListeners=()=>{window.removeEventListener("beforeunload",cleanupTimer);window.removeEventListener("pagehide",cleanupTimer);};window.addEventListener("beforeunload",cleanupTimer);window.addEventListener("pagehide",cleanupTimer);
+ const protectActiveAttempt=event=>{if(shouldWarnBeforeUnload(state)){event.preventDefault();event.returnValue="";}};
+ const pauseTimerForPageHide=()=>cleanupTimer();
+ const resumeTimerAfterPageShow=event=>{if(event.persisted&&state.status==="running"&&state.startAt!==null&&!state.timer){state.timer=setInterval(updateTimer,250);updateTimer();}};
+ const removeUnloadListeners=()=>{window.removeEventListener("beforeunload",protectActiveAttempt);window.removeEventListener("pagehide",pauseTimerForPageHide);window.removeEventListener("pageshow",resumeTimerAfterPageShow);};
+ window.addEventListener("beforeunload",protectActiveAttempt);window.addEventListener("pagehide",pauseTimerForPageHide);window.addEventListener("pageshow",resumeTimerAfterPageShow);
  start.hidden=true;begin();
 }
