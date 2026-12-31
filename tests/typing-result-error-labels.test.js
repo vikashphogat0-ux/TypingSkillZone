@@ -20,5 +20,7 @@ test('saved report attaches exact error labels and spacing diagnostics to the ty
   const fs = await import('node:fs/promises');
   const source = await fs.readFile(new URL('../src/components/typing-analysis-view.js', import.meta.url), 'utf8');
   assert.match(source, /appendDiagnostics\(token, entry, side\)/);
-  assert.match(source, /appendDiagnostics\(placeholder, entry, side\)/);\n  assert.match(source, /analysis-character-detail-expected/);\n  assert.match(source, /analysis-character-detail-typed/);
+  assert.match(source, /appendDiagnostics\(placeholder, entry, side\)/);
+  assert.match(source, /analysis-character-detail-expected/);
+  assert.match(source, /analysis-character-detail-typed/);
 });
