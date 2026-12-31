@@ -1,21 +1,21 @@
 export const AHC_TYPING_PROFILES = Object.freeze({
   AHC_JA_PA_EN: Object.freeze({
     group: 'AHC Group C', posts: ['Junior Assistant', 'Paid Apprentice'], language: 'English',
-    durationSeconds: 600, targetWords: 300, minimumNetWpm: 30, maximumMarks: 25, minimumMarks: 10,
+    durationSeconds: 600, scoringStrategy: 'ahc_word_deduction_v1', practiceOnly: false, targetWords: 300, minimumNetWpm: 30, maximumMarks: 25, minimumMarks: 10,
     keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
     backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, languageChoiceLocked: true, editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied AHC profile; disabled as simulator defaults.', inputMode: 'screen-to-screen', shorthandComponent: null
   }),
   AHC_JA_PA_HI_MANGAL: Object.freeze({
     group: 'AHC Group C', posts: ['Junior Assistant', 'Paid Apprentice'], language: 'Hindi',
-    durationSeconds: 600, targetWords: 250, minimumNetWpm: 25, maximumMarks: 25, minimumMarks: 10,
+    durationSeconds: 600, scoringStrategy: 'ahc_word_deduction_v1', practiceOnly: false, targetWords: 250, minimumNetWpm: 25, maximumMarks: 25, minimumMarks: 10,
     keyboardOptions: ['Mangal Inscript'], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
     backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, languageChoiceLocked: true, editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied AHC profile; disabled as simulator defaults.', inputMode: 'screen-to-screen', shorthandComponent: null
   }),
   AHC_STENO_EN: Object.freeze({
     group: 'AHC Stenographer Grade III', posts: ['Stenographer Grade III'], language: 'English',
-    durationSeconds: 600, targetWords: 300, minimumNetWpm: 30, maximumMarks: 25, minimumMarks: 10,
+    durationSeconds: 600, scoringStrategy: 'ahc_word_deduction_v1', practiceOnly: true, targetWords: 300, minimumNetWpm: 30, maximumMarks: 25, minimumMarks: 10,
     keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
     backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, languageChoiceLocked: true, editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied AHC profile; disabled as simulator defaults.', inputMode: 'screen-to-screen',
@@ -23,7 +23,7 @@ export const AHC_TYPING_PROFILES = Object.freeze({
   }),
   AHC_STENO_HI_MANGAL: Object.freeze({
     group: 'AHC Stenographer Grade III', posts: ['Stenographer Grade III'], language: 'Hindi',
-    durationSeconds: 600, targetWords: 250, minimumNetWpm: 25, maximumMarks: 25, minimumMarks: 10,
+    durationSeconds: 600, scoringStrategy: 'ahc_word_deduction_v1', practiceOnly: true, targetWords: 250, minimumNetWpm: 25, maximumMarks: 25, minimumMarks: 10,
     keyboardOptions: ['Mangal Inscript'], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
     backspaceAllowed: true, deleteAllowed: false, arrowKeysAllowed: false, pasteDisabled: true, keyboardLockedAtStart: true, languageChoiceLocked: true, editingControlsStatus: 'Delete and arrow-key rules are not specified in the supplied AHC profile; disabled as simulator defaults.', inputMode: 'screen-to-screen',
@@ -31,7 +31,7 @@ export const AHC_TYPING_PROFILES = Object.freeze({
   }),
   AHC_RO_ARO_EN: Object.freeze({
     group: 'AHC High Court Cadre', posts: ['Review Officer', 'Assistant Review Officer'], language: 'English',
-    durationSeconds: 1200, targetWords: 500, minimumNetWpm: 25, maximumMarks: 50, minimumMarks: 25,
+    durationSeconds: 1200, scoringStrategy: 'ahc_word_deduction_v1', practiceOnly: false, targetWords: 500, minimumNetWpm: 25, maximumMarks: 50, minimumMarks: 25,
     allowEarlySubmission: true,
     keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
@@ -39,7 +39,7 @@ export const AHC_TYPING_PROFILES = Object.freeze({
   }),
   AHC_COMPUTER_ASSISTANT_EN: Object.freeze({
     group: 'AHC High Court Cadre', posts: ['Computer Assistant'], language: 'English',
-    durationSeconds: 1200, targetWords: 500, minimumNetWpm: 25, maximumMarks: 50, minimumMarks: 25,
+    durationSeconds: 1200, scoringStrategy: 'ahc_word_deduction_v1', practiceOnly: false, targetWords: 500, minimumNetWpm: 25, maximumMarks: 50, minimumMarks: 25,
     allowEarlySubmission: true,
     keyboardOptions: [], passageFormats: ['normal', 'continuous', 'paragraph', 'tabbed'],
     wordHighlightingEnabled: false, errorHighlightingEnabled: false, autoScrollEnabled: false,
