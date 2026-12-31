@@ -220,7 +220,7 @@ test('passage cards never invent a ten-minute duration when an exam duration is 
   assert.match(passages, /Number\(profile\.duration_minutes\?\?exam\.duration_minutes\)\*60/);
   assert.doesNotMatch(passages, /native\.minimumWpm\?\?native\.minimumNetWpm\?\?exam\.passing_wpm\?\?0/);
   assert.match(passages, /No WPM threshold/);
-  assert.match(page, /passages\.js\?v=20261231-pdf-profile-font-r3/);
+  assert.match(page, /passages\.js\?v=20261231-pdf-profile-font-r4/);
 });
 
 
