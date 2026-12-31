@@ -29,7 +29,7 @@ function shell(){return `<main class="test-room"><header class="test-room-header
  <section class="test-room-content"><div class="test-instructions" id="test-instructions" role="status">Loading your configured exam session…</div><section class="test-reference-panel" id="reference-panel"><div class="test-panel-head"><span>REFERENCE PASSAGE</span><span id="reference-mode">SCREEN TO SCREEN</span></div><div class="test-reference" id="reference-text"></div></section>
  <section class="test-input-panel"><div class="test-panel-head"><span>YOUR TYPING AREA</span><span id="input-guidance">Exam rules are active</span></div><textarea id="test-input" rows="7" disabled spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Typing input area" placeholder="Select Start test to prepare your timed session."></textarea><div class="test-controls"><span id="test-input-status">No live speed or error statistics are shown during the test.</span><div><button class="button button-outline" id="test-start" type="button" hidden disabled>Retry session setup</button><button class="button button-outline" id="test-retype" type="button" hidden>Retype passage from beginning</button><button class="button button-primary" id="test-submit" type="button" disabled>Submit test</button></div></div></section>
  <div id="test-message" class="notice" hidden role="status"></div></section></main>`;}
-function resultErrorLabel(row) {
+export function resultErrorLabel(row) {
  const type=String(row.errorType||"").toLowerCase();
  if(row.status==="missing")return "OMITTED WORD · FULL";
  if(row.status==="extra")return "EXTRA WORD · FULL";
