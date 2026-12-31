@@ -50,7 +50,7 @@ Audit the timed typing workflow from examination/profile resolution through pass
 19. **Unattempted-word reporting:** result summaries distinguish the unattempted passage tail from zero-error attempts and expose the unattempted count separately.
 16. **Canonical timer policy:** screen-to-screen sessions start their clock when the session opens; paper-to-screen sessions start on the first character so printing the A4 reference does not consume test time. All timer refresh paths now use a one-second cadence.
 17. **Canonical active-word cursor:** the reference cursor advances only after a completed word separator, preventing the first keystroke from moving the highlight one word ahead.
-18. **Missing joint CAPF profiles:** both allowlisted CAPF joint HCM language codes were present in the allowlist but absent from the profile registry; complete practice-only configurations are now defined with common timing/speed/error rules and conservative editing controls.
+18. **Missing joint CAPF profiles:** both allowlisted CAPF joint HCM language codes were present in the allowlist but absent from the profile registry; complete common-rule configurations are now defined with timing/speed/error rules; force-specific editing controls are explicitly marked as simulator defaults.
 
 ## Regression coverage added
 
