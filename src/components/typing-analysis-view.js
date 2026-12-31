@@ -16,6 +16,8 @@ export export function errorLabel(entry) {
   // Some profiles (notably AIIMS CRE) promote spelling and transposition
   // differences to full mistakes. Respect the profile-normalized row status
   // before applying the generic diagnostic half-mistake label.
+  if (entry.status === 'wrong' && entry.errorType === 'transposition') return 'WORD TRANSPOSITION · FULL';
+  if (entry.status === 'wrong' && entry.errorType === 'spelling') return 'SPELLING ERROR · FULL';
   if (entry.status === 'wrong') return 'WRONG WORD · FULL';
   if (entry.errorType === 'spacing-merge' || entry.errorType === 'spacing-split') return 'SPACING ERROR · HALF';
   if (entry.errorType === 'transposition') return 'WORD TRANSPOSITION · HALF';
@@ -259,7 +261,9 @@ function reportTextPane(title, sourceText, rows, side, unattemptedWords) {
       if (side === 'reference' && entry.status === 'extra') {
         content.append(makeElement('span', 'analysis-report-placeholder', '[extra word]'));
       } else if (side === 'typed' && entry.status === 'missing') {
-        content.append(makeElement('span', 'analysis-report-placeholder', '[omitted]'));
+        const placeholder = makeElement('span', 'analysis-report-placeholder', '[omitted]');
+        appendDiagnostics(placeholder, entry, side);
+        content.append(placeholder);
       }
       continue;
     }
@@ -272,7 +276,9 @@ function reportTextPane(title, sourceText, rows, side, unattemptedWords) {
     const statusClass = entry.spacingError ? 'partial' :
       entry.status === 'correct' ? 'correct' :
       entry.status === 'partial' ? 'partial' : 'wrong';
-    content.append(makeElement('span', 'analysis-report-token ' + statusClass, segment));
+    const token = makeElement('span', 'analysis-report-token ' + statusClass, segment);
+    appendDiagnostics(token, entry, side);
+    content.append(token);
     cursor = last.end;
   }
 
