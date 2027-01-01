@@ -2436,6 +2436,7 @@ app.get('/api/exams', async (c) => {
       ...(upPoliceConfig ? { up_police_typing_config: { ...upPoliceConfig, duration_seconds: upPoliceConfig.durationSeconds, minimum_net_wpm: upPoliceConfig.minimumNetWpm, accuracy_threshold: upPoliceConfig.accuracyThreshold, target_words: upPoliceConfig.targetWords, keyboard_options: upPoliceConfig.keyboardOptions } } : {})
     };
   });
+ c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
   return c.json({ success: true, exams: items });
 });
 
@@ -2463,6 +2464,7 @@ app.get('/api/exams/:code', async (c) => {
     keyboard_options: config.keyboardOptions,
     passage_formats: config.passageFormats
   };
+ c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
   return c.json({ success: true, exam });
 });
 
