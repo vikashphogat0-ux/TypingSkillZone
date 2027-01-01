@@ -2332,7 +2332,7 @@ app.get('/api/practice/passages', async (c) => {
     rejectionReasons: []
   };
   if (ahcConfig) profile.ahc_typing_config = { duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, word_highlighting_enabled: ahcConfig.wordHighlightingEnabled, error_highlighting_enabled: ahcConfig.errorHighlightingEnabled, auto_scroll_enabled: ahcConfig.autoScrollEnabled, backspace_allowed: ahcConfig.backspaceAllowed, input_mode: ahcConfig.inputMode };
-  if (nativeExamConfig) profile.native_exam_config = nativeExamConfig;
+  if (nativeExamConfig) profile.native_exam_config = nativeExamConfig; { const resolvedDurationSeconds = Number(nativeExamConfig?.durationSeconds || resolveTimedSessionPolicy({ exam: profile })?.durationSeconds); if (Number.isFinite(resolvedDurationSeconds) && resolvedDurationSeconds > 0) { profile.duration_seconds = resolvedDurationSeconds; profile.duration_minutes = Math.round(resolvedDurationSeconds / 60); } }
   if (delhiPoliceHcmConfig) profile.delhi_police_hcm_config = { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode };
   if (upPoliceConfig) profile.up_police_typing_config = { ...upPoliceConfig, duration_seconds: upPoliceConfig.durationSeconds, minimum_net_wpm: upPoliceConfig.minimumNetWpm, accuracy_threshold: upPoliceConfig.accuracyThreshold, target_words: upPoliceConfig.targetWords, keyboard_options: upPoliceConfig.keyboardOptions };
   if (aiimsConfig) profile.aiims_cre_config = {
@@ -2413,7 +2413,7 @@ app.get('/api/exams', async (c) => {
     const nativeExamConfig = getNativeExamProfile(exam);
     return {
       ...exam,
-      ...(nativeExamConfig ? { native_exam_config: nativeExamConfig } : {}),
+      ...(nativeExamConfig ? { native_exam_config: nativeExamConfig } : {}), ...(() => { const resolvedDurationSeconds = Number(nativeExamConfig?.durationSeconds || resolveTimedSessionPolicy({ exam })?.durationSeconds); return Number.isFinite(resolvedDurationSeconds) && resolvedDurationSeconds > 0 ? { duration_seconds: resolvedDurationSeconds, duration_minutes: Math.round(resolvedDurationSeconds / 60) } : {}; })(),
       ...(config ? {
         aiims_cre_config: {
           duration_seconds: config.durationSeconds,
@@ -2448,7 +2448,7 @@ app.get('/api/exams/:code', async (c) => {
   const delhiPoliceHcmConfig = getDelhiPoliceHcmProfile(exam);
   const upPoliceConfig = getUpPoliceTypingProfile(exam);
   const nativeExamConfig = getNativeExamProfile(exam);
-  if (nativeExamConfig) exam.native_exam_config = nativeExamConfig;
+  if (nativeExamConfig) exam.native_exam_config = nativeExamConfig; { const resolvedDurationSeconds = Number(nativeExamConfig?.durationSeconds || resolveTimedSessionPolicy({ exam })?.durationSeconds); if (Number.isFinite(resolvedDurationSeconds) && resolvedDurationSeconds > 0) { exam.duration_seconds = resolvedDurationSeconds; exam.duration_minutes = Math.round(resolvedDurationSeconds / 60); } }
   if (delhiPoliceHcmConfig) exam.delhi_police_hcm_config = { ...delhiPoliceHcmConfig, duration_seconds: delhiPoliceHcmConfig.durationSeconds, minimum_words: delhiPoliceHcmConfig.minimumWords, minimum_keystrokes: delhiPoliceHcmConfig.minimumKeystrokes, minimum_net_wpm: delhiPoliceHcmConfig.minimumNetWpm, maximum_marks: delhiPoliceHcmConfig.maximumMarks, minimum_marks: delhiPoliceHcmConfig.minimumMarks, keyboard_options: delhiPoliceHcmConfig.keyboardOptions, input_mode: delhiPoliceHcmConfig.inputMode };
   if (ahcConfig) exam.ahc_typing_config = { ...ahcConfig, duration_seconds: ahcConfig.durationSeconds, target_words: ahcConfig.targetWords, minimum_net_wpm: ahcConfig.minimumNetWpm, maximum_marks: ahcConfig.maximumMarks, minimum_marks: ahcConfig.minimumMarks, keyboard_options: ahcConfig.keyboardOptions, passage_formats: ahcConfig.passageFormats, input_mode: ahcConfig.inputMode };
   if (upPoliceConfig) exam.up_police_typing_config = { ...upPoliceConfig, duration_seconds: upPoliceConfig.durationSeconds, minimum_net_wpm: upPoliceConfig.minimumNetWpm, accuracy_threshold: upPoliceConfig.accuracyThreshold, target_words: upPoliceConfig.targetWords, keyboard_options: upPoliceConfig.keyboardOptions };
@@ -2469,7 +2469,7 @@ app.get('/api/student/profiles', async (c) => {
   const profiles = await c.get('db').prepare(
     "SELECT sp.*, e.name AS exam_name, e.code AS exam_code, e.status AS exam_status, e.duration_minutes, e.passing_wpm, e.passing_accuracy FROM student_profiles sp JOIN examinations e ON e.id = sp.exam_id WHERE sp.user_id = ? ORDER BY sp.created_at DESC"
   ).bind(c.get('user').userId).all();
-  return c.json({ success: true, profiles: (profiles.results || []).filter(profile => profile.exam_status === 'active' && isApprovedExamProfileCode(profile.exam_code)) });
+  return c.json({ success: true, profiles: (profiles.results || []).filter(profile => profile.exam_status === 'active' && isApprovedExamProfileCode(profile.exam_code)).map(profile => { const nativeExamConfig = getNativeExamProfile(profile); const resolvedDurationSeconds = Number(nativeExamConfig?.durationSeconds || resolveTimedSessionPolicy({ exam: profile })?.durationSeconds); return Number.isFinite(resolvedDurationSeconds) && resolvedDurationSeconds > 0 ? { ...profile, duration_seconds: resolvedDurationSeconds, duration_minutes: Math.round(resolvedDurationSeconds / 60) } : profile; }) });
 });
 
 app.post('/api/student/profiles/ensure', zValidator('json', z.object({ examId: z.number().int().positive() }).strict()), async (c) => {
