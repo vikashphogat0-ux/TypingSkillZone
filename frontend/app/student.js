@@ -227,12 +227,57 @@ function isPaperToScreenPassage(passage, profile) {
   return cfgMode.includes("paper") || config?.paperToScreen === true;
 }
 
+const IST_ROLLOVER_OFFSET_MS = 1.5 * 3600 * 1000;
+
+function parsePassageTimestamp(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+  const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(s);
+  const normalized = !hasTz && /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(s)
+    ? s.replace(" ", "T") + "Z"
+    : s;
+  const d = new Date(normalized);
+  return Number.isFinite(d.getTime()) ? d : null;
+}
+
+function getActivePracticeDayIst(now = new Date()) {
+  const base = now instanceof Date ? now : new Date(now);
+  if (!Number.isFinite(base.getTime())) return "";
+  const shifted = new Date(base.getTime() - IST_ROLLOVER_OFFSET_MS);
+  return shifted.getUTCFullYear() + "-" +
+    String(shifted.getUTCMonth() + 1).padStart(2, "0") + "-" +
+    String(shifted.getUTCDate()).padStart(2, "0");
+}
+
+function getPassagePracticeDayIst(p) {
+  const raw = p?.scheduled_at || p?.scheduledAt || p?.published_at || p?.publishedAt || p?.created_at || p?.createdAt || "";
+  const d = parsePassageTimestamp(raw);
+  if (!d) return "";
+  const shifted = new Date(d.getTime() - IST_ROLLOVER_OFFSET_MS);
+  return shifted.getUTCFullYear() + "-" +
+    String(shifted.getUTCMonth() + 1).padStart(2, "0") + "-" +
+    String(shifted.getUTCDate()).padStart(2, "0");
+}
+
 function extractPassageMonth(passage) {
-  const raw = passage?.published_at || passage?.created_at || passage?.updated_at || "";
-  if (!raw) return "";
-  const d = new Date(raw);
-  if (!Number.isFinite(d.getTime())) return "";
+  const day = getPassagePracticeDayIst(passage);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day)) return day.slice(0, 7);
+  const raw = passage?.updated_at || "";
+  const d = parsePassageTimestamp(raw);
+  if (!d) return "";
   return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0");
+}
+
+function formatMonthHeading(monthKey) {
+  if (!/^\d{4}-\d{2}$/.test(monthKey)) return monthKey || "Other Passages";
+  const [y, m] = monthKey.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1, 1));
+  try {
+    return d.toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
+  } catch {
+    return monthKey;
+  }
 }
 
 function formatMonthLabel(monthKey) {
@@ -418,7 +463,7 @@ function buildPassageToolbar(validPassages, profile, attemptedIds) {
   return '<div class="passage-library-toolbar" role="region" aria-label="Filter and print passages">' +
     '<div class="passage-toolbar-top">' +
       '<input type="search" id="passage-search-input" class="passage-search-input" placeholder="Search passages by title, number, or keyword..." aria-label="Search passages by title, number, or keyword">' +
-      '<button type="button" id="passages-print-bundle" class="button button-outline button-small">Print visible set</button>' +
+      '<button type="button" id="passages-print-bundle" class="button button-outline button-small">Print Today's Set</button>' +
     '</div>' +
     '<div class="passage-filter-chips" role="group" aria-label="Filter passages">' + chips.join("") + '</div>' +
   '</div>';
@@ -468,38 +513,91 @@ export async function renderPassages() {
       ? buildAttemptedPassageSet(resultsResult.value?.results, profileId)
       : new Set();
 
-    const cards = renderPassageCards(validPassages, profileId, profile, attemptedIds);
-    const count = validPassages.length;
-    const toolbar = count ? buildPassageToolbar(validPassages, profile, attemptedIds) : "";
+    const activeDay = getActivePracticeDayIst();
+    const dailyPassages = validPassages.filter(p => getPassagePracticeDayIst(p) === activeDay);
+    const dailyCount = dailyPassages.length;
+    const allCount = validPassages.length;
+    const monthGroups = new Map();
+    for (const p of validPassages) {
+      const m = extractPassageMonth(p) || "unknown";
+      if (!monthGroups.has(m)) monthGroups.set(m, []);
+      monthGroups.get(m).push(p);
+    }
+    const sortedMonthKeys = [...monthGroups.keys()].sort((a, b) => {
+      if (a === "unknown") return 1;
+      if (b === "unknown") return -1;
+      return b.localeCompare(a);
+    });
+    const dailyEmptyHtml = '<div class="passage-daily-empty" role="status">' +
+      '<strong>Today\'s 07:00 AM IST practice set isn\'t published yet.</strong>' +
+      '<p>New daily passages roll over at 07:00 AM IST each morning. You can practice from the full archive in the meantime.</p>' +
+      '<button type="button" class="button button-outline button-small" id="browse-all-passages-btn">Browse All Passages →</button>' +
+    '</div>';
+    const dailyCardsHtml = dailyCount
+      ? renderPassageCards(dailyPassages, profileId, profile, attemptedIds)
+      : dailyEmptyHtml;
+    const allGroupedHtml = sortedMonthKeys.map(m => {
+      const items = monthGroups.get(m) || [];
+      const heading = m === "unknown" ? "Other Passages" : formatMonthHeading(m);
+      return '<section class="passage-month-group" data-month-group="' + esc(m) + '">' +
+        '<h3 class="passage-month-heading">' + esc(heading) + '</h3>' +
+        renderPassageCards(items, profileId, profile, attemptedIds) +
+      '</section>';
+    }).join("");
+    const tabsHtml = allCount
+      ? '<div class="passage-library-tabs" role="tablist" aria-label="Passage views">' +
+          '<button type="button" role="tab" class="passage-library-tab is-active" data-tab="daily" aria-selected="true" aria-controls="passage-pane-daily">Daily Practice Passages (' + dailyCount + ')</button>' +
+          '<button type="button" role="tab" class="passage-library-tab" data-tab="all" aria-selected="false" aria-controls="passage-pane-all">All Passages (' + allCount + ')</button>' +
+        '</div>'
+      : '';
+    const toolbar = allCount ? buildPassageToolbar(validPassages, profile, attemptedIds) : "";
     const content =
       '<div class="student-section-head"><div><p class="section-kicker">' + esc(profile.exam_code || "EXAM PROFILE") + '</p><h2>' + esc(profile.exam_name || "Examination") + '</h2><p>' +
       esc(profile.exam_language || "") + ' · ' + esc(profile.profile_keyboard || profile.exam_keyboard || "Configured keyboard") + ' · ' +
       esc(profile.duration_minutes || "—") + (Number(profile.duration_minutes) === 1 ? ' minute' : ' minutes') + '</p></div><a class="button button-outline button-small" href="' + ROOT + '/dashboard">Back to dashboard</a></div>' +
-      '<div class="passage-library-summary"><strong id="passages-visible-count">' + count + '</strong><span>published passage' + (count === 1 ? "" : "s") + ' available for timed practice</span></div>' +
+      '<div class="passage-library-summary"><strong id="passages-visible-count">' + dailyCount + '</strong> <span id="passages-visible-label">' + (dailyCount === 1 ? "published passage" : "published passages") + ' available for timed practice</span></div>' +
+      tabsHtml +
       toolbar +
-      '<div class="passage-list">' + (count ? cards : '<div class="notice">No published passages are available for this exam profile yet. Please check back after the administrator publishes passage material.</div>') + '</div>' +
-      (count ? '<div class="notice" id="passages-filter-empty" hidden>No passages match your current search or filter.</div>' : '');
+      '<div class="passage-list">' +
+        (allCount
+          ? '<div class="passage-list-pane" id="passage-pane-daily" role="tabpanel" data-tab-pane="daily">' + dailyCardsHtml + '</div>' +
+            '<div class="passage-list-pane" id="passage-pane-all" role="tabpanel" data-tab-pane="all" hidden>' + allGroupedHtml + '</div>'
+          : '<div class="notice">No published passages are available for this exam profile yet. Please check back after the administrator publishes passage material.</div>') +
+      '</div>' +
+      (allCount ? '<div class="notice" id="passages-filter-empty" hidden>No passages match your current search or filter.</div>' : '');
 
     const appEl = document.getElementById("app");
     appEl.innerHTML = studentShell("Passage library", content);
     bindStudentLogout();
 
-    if (count && typeof appEl.querySelector === "function" && typeof appEl.querySelectorAll === "function") {
+    if (allCount && typeof appEl.querySelector === "function" && typeof appEl.querySelectorAll === "function") {
       const searchInput = appEl.querySelector("#passage-search-input");
+      const tabBtns = Array.from(appEl.querySelectorAll(".passage-library-tab"));
+      const dailyPane = appEl.querySelector("#passage-pane-daily");
+      const allPane = appEl.querySelector("#passage-pane-all");
+      const browseAllBtn = appEl.querySelector("#browse-all-passages-btn");
       const chips = Array.from(appEl.querySelectorAll(".passage-filter-chip"));
-      const rows = Array.from(appEl.querySelectorAll(".passage-card-row"));
+      const monthGroupEls = Array.from(appEl.querySelectorAll(".passage-month-group"));
       const emptyNotice = appEl.querySelector("#passages-filter-empty");
       const visibleCountEl = appEl.querySelector("#passages-visible-count");
+      const visibleLabelEl = appEl.querySelector("#passages-visible-label");
       const bundleBtn = appEl.querySelector("#passages-print-bundle");
       const printBtns = Array.from(appEl.querySelectorAll(".passage-card-print"));
+      let activeTab = "daily";
       let activeFilter = "all";
 
-      const getVisibleRows = () => rows.filter(row => !row.hidden);
+      const getActivePane = () => (activeTab === "daily" ? dailyPane : allPane);
+      const getActiveRows = () => {
+        const pane = getActivePane();
+        return pane ? Array.from(pane.querySelectorAll(".passage-card-row")) : [];
+      };
+      const getVisibleRows = () => getActiveRows().filter(row => !row.hidden);
 
       const applyFilters = () => {
         const query = String(searchInput?.value || "").trim().toLowerCase();
+        const paneRows = getActiveRows();
         let shown = 0;
-        for (const row of rows) {
+        for (const row of paneRows) {
           const hay = String(row.getAttribute("data-search") || "");
           const isAttempted = row.getAttribute("data-attempted") === "1";
           const isPaper = row.getAttribute("data-paper") === "1";
@@ -514,11 +612,42 @@ export async function renderPassages() {
           row.hidden = !visible;
           if (visible) shown += 1;
         }
+        if (activeTab === "all") {
+          for (const group of monthGroupEls) {
+            const groupRows = Array.from(group.querySelectorAll(".passage-card-row"));
+            group.hidden = !groupRows.some(r => !r.hidden);
+          }
+        }
         if (visibleCountEl) visibleCountEl.textContent = String(shown);
-        if (emptyNotice) emptyNotice.hidden = shown > 0;
-        if (bundleBtn) bundleBtn.disabled = shown === 0;
+        if (visibleLabelEl) {
+          visibleLabelEl.textContent = (shown === 1 ? "published passage" : "published passages") + " available for timed practice";
+        }
+        if (emptyNotice) emptyNotice.hidden = paneRows.length === 0 || shown > 0;
+        if (bundleBtn) {
+          bundleBtn.textContent = activeTab === "daily" ? "Print Today\'s Set" : "Print Visible Set";
+          bundleBtn.disabled = shown === 0;
+        }
       };
 
+      const switchTab = (nextTab) => {
+        activeTab = nextTab === "all" ? "all" : "daily";
+        for (const btn of tabBtns) {
+          const isActive = (btn.getAttribute("data-tab") || "daily") === activeTab;
+          btn.classList?.toggle("is-active", isActive);
+          btn.setAttribute?.("aria-selected", String(isActive));
+        }
+        if (dailyPane) dailyPane.hidden = activeTab !== "daily";
+        if (allPane) allPane.hidden = activeTab !== "all";
+        applyFilters();
+      };
+
+      for (const btn of tabBtns) {
+        if (typeof btn.addEventListener !== "function") continue;
+        btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab") || "daily"));
+      }
+      if (browseAllBtn && typeof browseAllBtn.addEventListener === "function") {
+        browseAllBtn.addEventListener("click", () => switchTab("all"));
+      }
       if (searchInput && typeof searchInput.addEventListener === "function") {
         searchInput.addEventListener("input", applyFilters);
       }
@@ -550,6 +679,7 @@ export async function renderPassages() {
           if (passage) printPassagesSheet([passage], profile, profileId, btn);
         });
       }
+      applyFilters();
     }
   } catch (error) {
     if (error?.status === 401 || error?.status === 403) {
