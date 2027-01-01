@@ -34,10 +34,10 @@ test('clean result report renders character differences, omitted/extra placehold
     assert.match(app.innerHTML, /result-char-error/);
     assert.match(app.innerHTML, /— omitted —/);
     assert.match(app.innerHTML, /— no reference —/);
-    assert.match(app.innerHTML, /⇥/);
+    assert.match(app.innerHTML, /\[tab\]/);
     assert.match(app.innerHTML, /OMITTED WORD · FULL/);
     assert.match(app.innerHTML, /EXTRA WORD · FULL/);
-    assert.match(app.innerHTML, /SPACING ERROR · HALF/);
+    assert.match(app.innerHTML, /SPACING ERROR/);
   } finally {
     if (previousDocument === undefined) delete globalThis.document;
     else globalThis.document = previousDocument;

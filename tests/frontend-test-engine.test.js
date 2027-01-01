@@ -83,8 +83,8 @@ test('canonical paper-to-screen route uses the shared one-page A4 PDF renderer',
 test('canonical app entry busts cached test module after engine changes', async () => {
   const source = await readFile(new URL('../frontend/app/main.js', import.meta.url), 'utf8');
   const html = await readFile(new URL('../frontend/index.html', import.meta.url), 'utf8');
-  assert.match(source, /import\("\.\/test\.js\?v=20270101-r15"\)/);
-  assert.match(html, /main\.js\?v=20270101-r15/);
+  assert.match(source, /import\("\.\/test\.js\?v=20270101-r16"\)/);
+  assert.match(html, /main\.js\?v=20270101-r16/);
 });
 
 
@@ -182,6 +182,6 @@ test('canonical result back link returns to the same exam passage section', asyn
 test('result history imports the same versioned result renderer as the live test route', async () => {
   const results = await readFile(new URL('../frontend/app/results.js', import.meta.url), 'utf8');
   const main = await readFile(new URL('../frontend/app/main.js', import.meta.url), 'utf8');
-  assert.match(results, /from "\.\/test\.js\?v=typing-engine-20261231-r13"/);
-  assert.match(main, /import\("\.\/results\.js\?v=20270101-r15"\)/);
+  assert.match(results, /from "\.\/test\.js\?v=20270101-r16"/);
+  assert.match(main, /import\("\.\/results\.js\?v=20270101-r16"\)/);
 });
