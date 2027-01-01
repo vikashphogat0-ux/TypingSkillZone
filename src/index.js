@@ -31,6 +31,35 @@ const isApprovedExamProfileCode = code => {
 };
 
 const app = new Hono();
+const PUBLIC_API_CACHE_CONTROL = 'public, max-age=60, s-maxage=60, stale-while-revalidate=300';
+
+function publicApiCacheKey(c) {
+  return new Request(c.req.url, { method: 'GET' });
+}
+
+async function readPublicApiCache(c) {
+  const cache = globalThis.caches?.default;
+  if (!cache) return null;
+  try {
+    return await cache.match(publicApiCacheKey(c));
+  } catch (error) {
+    console.warn('Public API cache read failed:', error?.message || error);
+    return null;
+  }
+}
+
+function cachePublicApiResponse(c, response) {
+  response.headers.set('Cache-Control', PUBLIC_API_CACHE_CONTROL);
+  const cache = globalThis.caches?.default;
+  const executionContext = c.executionCtx;
+  if (cache && executionContext?.waitUntil) {
+    executionContext.waitUntil(
+      cache.put(publicApiCacheKey(c), response.clone())
+        .catch(error => console.warn('Public API cache write failed:', error?.message || error))
+    );
+  }
+  return response;
+}
 
 app.use('*', cors({
   origin: (origin, c) => {
@@ -56,9 +85,11 @@ app.use('/api/*', async (c, next) => {
 
 app.get('/api/health', async (c) => {
   try {
-    const databaseCheck = await c.get('db').prepare('SELECT 1 AS db_ok').first();
-    if (!databaseCheck || Number(databaseCheck.db_ok) !== 1) {
-      throw new Error('Database health query returned an unexpected result.');
+    const databaseCheck = await c.get('db').prepare(
+      "SELECT 1 AS db_ok, EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'examinations') AS schema_ok"
+    ).first();
+    if (!databaseCheck || Number(databaseCheck.db_ok) !== 1 || Number(databaseCheck.schema_ok) !== 1) {
+      throw new Error('Database readiness query returned an unexpected result.');
     }
     return c.json({
       status: 'ok',
@@ -2403,6 +2434,8 @@ app.get('/api/admin/me', authMiddleware, adminMiddleware, async (c) => {
 });
 
 app.get('/api/exams', async (c) => {
+  const cached = await readPublicApiCache(c);
+  if (cached) return cached;
   const exams = await c.get('db').prepare(
     "SELECT * FROM examinations WHERE status = 'active' ORDER BY display_order"
   ).all();
@@ -2436,11 +2469,12 @@ app.get('/api/exams', async (c) => {
       ...(upPoliceConfig ? { up_police_typing_config: { ...upPoliceConfig, duration_seconds: upPoliceConfig.durationSeconds, minimum_net_wpm: upPoliceConfig.minimumNetWpm, accuracy_threshold: upPoliceConfig.accuracyThreshold, target_words: upPoliceConfig.targetWords, keyboard_options: upPoliceConfig.keyboardOptions } } : {})
     };
   });
- c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-  return c.json({ success: true, exams: items });
+  return cachePublicApiResponse(c, c.json({ success: true, exams: items }));
 });
 
 app.get('/api/exams/:code', async (c) => {
+  const cached = await readPublicApiCache(c);
+  if (cached) return cached;
   const exam = await c.get('db').prepare(
     "SELECT * FROM examinations WHERE code = ? AND status = 'active'"
   ).bind(c.req.param('code')).first();
@@ -2464,8 +2498,7 @@ app.get('/api/exams/:code', async (c) => {
     keyboard_options: config.keyboardOptions,
     passage_formats: config.passageFormats
   };
- c.header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-  return c.json({ success: true, exam });
+  return cachePublicApiResponse(c, c.json({ success: true, exam }));
 });
 
 app.get('/api/student/profiles', async (c) => {
