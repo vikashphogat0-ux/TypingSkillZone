@@ -19,8 +19,8 @@ const RSS_TIMEOUT_MS = 5000;
 const MIN_CORPUS_CHARS = 400;
 
 const THE_HINDU_RSS_FEEDS = [
-  "https://www.thehindu.com/news/national/feeder/default.rss",
   "https://www.thehindu.com/opinion/editorial/feeder/default.rss",
+  "https://www.thehindu.com/news/national/feeder/default.rss",
   "https://www.thehindu.com/business/feeder/default.rss",
   "https://www.thehindu.com/sci-tech/feeder/default.rss",
 ];
