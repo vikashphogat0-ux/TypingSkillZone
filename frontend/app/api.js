@@ -12,7 +12,10 @@ export async function api(path,{token,admin=false,...options}={}){
  if(options.body&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");
  const credential=token??(admin?readAdminToken():readStudentToken());
  if(credential)headers.set("Authorization","Bearer "+credential);
- const response=await fetch(path,{...options,headers,credentials:"same-origin",cache:options.cache||"no-store"});
+const method=String(options.method||"GET").toUpperCase();
+const fetchOptions={...options,headers,credentials:"same-origin",cache:options.cache||"no-store"};
+let response=await fetch(path,fetchOptions);
+if(method==="GET"&&response.status===503){await new Promise(resolve=>setTimeout(resolve,350));response=await fetch(path,fetchOptions);} 
  const type=response.headers.get("content-type")||"";
  const payload=type.includes("application/json")?await response.json().catch(()=>({})):null;
  if(!response.ok){const error=new Error(payload?.error||payload?.message||("Request failed ("+response.status+")"));error.status=response.status;error.payload=payload;throw error;}
