@@ -153,5 +153,5 @@ test("exam passage number styling is scoped and information-page styles stay org
 
 test("Passage Studio library requests the full supported admin page",()=>{
  const admin=read("../frontend/app/admin.js");
- assert.match(admin,/api\("\/api\/admin\/passages\?limit=500"/);
+ assert.match(admin,/api\("\/api\/admin\/passages\?limit=2000"/);
 });
