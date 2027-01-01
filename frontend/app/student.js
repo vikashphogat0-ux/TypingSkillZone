@@ -463,7 +463,7 @@ function buildPassageToolbar(validPassages, profile, attemptedIds) {
   return '<div class="passage-library-toolbar" role="region" aria-label="Filter and print passages">' +
     '<div class="passage-toolbar-top">' +
       '<input type="search" id="passage-search-input" class="passage-search-input" placeholder="Search passages by title, number, or keyword..." aria-label="Search passages by title, number, or keyword">' +
-      '<button type="button" id="passages-print-bundle" class="button button-outline button-small">Print Today's Set</button>' +
+      '<button type="button" id="passages-print-bundle" class="button button-outline button-small">Print Today\'s Set</button>' +
     '</div>' +
     '<div class="passage-filter-chips" role="group" aria-label="Filter passages">' + chips.join("") + '</div>' +
   '</div>';
