@@ -942,7 +942,7 @@ app.post('/api/auth/login', zValidator('json', loginSchema), async (c) => {
     return c.json({ error: 'Please verify your email before signing in.' }, 403);
   }
 
-  await db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?")
+  await db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ? AND (last_login_at IS NULL OR last_login_at < datetime('now', '-10 minutes'))")
     .bind(user.id).run();
 
   const token = await issueAuthSession(db, c, user, rememberMe);
@@ -978,7 +978,7 @@ app.post('/api/admin/auth/login', zValidator('json', loginSchema), async (c) => 
   if (String(user.status || '').toLowerCase() !== 'active') {
     return c.json({ error: 'Administrator account is inactive. Contact the system owner.' }, 403);
   }
-  await db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(user.id).run();
+  await db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ? AND (last_login_at IS NULL OR last_login_at < datetime('now', '-10 minutes'))").bind(user.id).run();
   const token = await issueAuthSession(db, c, user, rememberMe);
   return c.json({
     success: true,
