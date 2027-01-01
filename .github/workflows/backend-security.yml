@@ -22,7 +22,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "22.12.0"
+          node-version: "22.19.0"
       - name: Generate and commit missing npm lockfile on branch pushes
         if: github.event_name == 'push'
         run: |
