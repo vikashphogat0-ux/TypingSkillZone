@@ -392,23 +392,23 @@ export async function ensureDailyBatchForProfile(db, exam, dateStr, options = {}
     }
 
     const titlePrefix = `${dateStr} - ${slot.titleTag}`;
-    let existingCount = 0;
+    const existingIndexes = new Set();
     try {
       const existingRes = await db
-        .prepare("SELECT COUNT(*) AS cnt FROM passages WHERE exam_id = ? AND title LIKE ?")
+        .prepare("SELECT title FROM passages WHERE exam_id = ? AND title LIKE ?")
         .bind(examId, `${titlePrefix}%`)
-        .first();
-      existingCount = Number(existingRes && existingRes.cnt) || 0;
+        .all();
+      const rows = (existingRes && Array.isArray(existingRes.results)) ? existingRes.results : []; for (const row of rows) { const m = String((row && row.title) || "").match(/#(\d+)\s*$/); if (m) { const idx = Number(m[1]); if (Number.isInteger(idx) && idx >= 1 && idx <= slot.count) existingIndexes.add(idx); } }
     } catch (err) {
       summary.errors.push(`Failed checking existing rows for ${titlePrefix}: ${err.message || err}`);
       continue;
     }
 
-    const missingCount = Math.max(0, slot.count - existingCount);
-    const skippedCount = Math.min(slot.count, existingCount);
+    const missingIndexes = []; for (let idx = 1; idx <= slot.count; idx += 1) { if (!existingIndexes.has(idx)) missingIndexes.push(idx); }
+    const skippedCount = existingIndexes.size;
     summary.skipped += skippedCount;
 
-    if (missingCount === 0) {
+    if (missingIndexes.length === 0) {
       summary.slots.push({
         slotId,
         created: 0,
@@ -421,8 +421,8 @@ export async function ensureDailyBatchForProfile(db, exam, dateStr, options = {}
     const isScheduled = isFutureUtcSql(scheduledUtcSql);
     let slotCreated = 0;
 
-    for (let i = 0; i < missingCount; i += 1) {
-      const variantIndex = existingCount + i;
+    for (let i = 0; i < missingIndexes.length; i += 1) {
+      const variantIndex = missingIndexes[i] - 1;
       const generated = generateDailyPassageContent(
         exam,
         dateStr,
