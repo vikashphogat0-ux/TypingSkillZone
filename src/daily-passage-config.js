@@ -32,7 +32,7 @@ export const DAILY_GEN_SLOTS = {
 
 export const AUTO_SCHEDULE_START_DATE_IST = "2027-01-02";
 
-const HINDI_EXAM_PATTERN = /hindi|hi\b|devanagari|krutidev|mangal/i;
+const HINDI_EXAM_PATTERN = /hindi|(?:^|[\s_\-/])hi(?:$|[\s_\-/])|devanagari|krutidev|mangal/i;
 
 export function isHindiExam(exam = {}) {
   if (!exam || typeof exam !== "object") return false;
