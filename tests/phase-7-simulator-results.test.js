@@ -71,9 +71,9 @@ test('result navigation returns to the same passage library and preserves the re
 test('spacing diagnostics render actual tabs, carriage returns and line feeds visibly', async () => {
   const source = await read('frontend/app/test.js');
   const helper = source.slice(source.indexOf('function renderSpacingDetail'), source.indexOf('export function renderResultPage'));
-  assert.ok(helper.includes(String.raw`replace(/\t/g,"⇥")`));
-  assert.ok(helper.includes(String.raw`replace(/\r/g,"␍")`));
-  assert.ok(helper.includes(String.raw`replace(/\n/g,"↵")`));
+  assert.ok(helper.includes(String.raw`replace(/\t/g,"[tab]")`));
+  assert.ok(helper.includes(String.raw`replace(/\r/g,"[cr]")`));
+  assert.ok(helper.includes(String.raw`replace(/\n/g,"[enter]")`));
 });
 test('server result payload preserves AHC deduction, speed and marks qualification metadata', async () => {
   const api = await read('src/index.js');
