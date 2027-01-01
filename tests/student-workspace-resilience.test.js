@@ -77,7 +77,7 @@ test("passage cards escape untrusted content and omit invalid passage identifier
     assert.doesNotMatch(appElement.innerHTML, /<img src=x onerror/);
     assert.doesNotMatch(appElement.innerHTML, /test\/12\/NaN/);
     assert.doesNotMatch(appElement.innerHTML, /Invalid row/);
-    assert.match(appElement.innerHTML, /published passage available/);
+    assert.match(appElement.innerHTML, /published passages? available/);
   } finally {
     globalThis.fetch = previousFetch;
     globalThis.location.search = "";
