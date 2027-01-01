@@ -342,8 +342,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .profile-card:hover,.student-profile-card:hover{border-color:#B9CDF2;box-shadow:0 8px 22px rgba(15,23,42,.06);transform:translateY(-2px);}
 .profile-card .profile-logo{width:34px;height:34px;padding:4px;border-radius:9px;}
 .profile-card .category-logo.multi{width:38px;height:34px;padding:2px;}
-.profile-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
-.profile-card-kicker{color:var(--ink-500);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+.profile-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;min-width:0;}
+.profile-card-kicker{color:var(--ink-500);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;min-width:0;max-width:100%;overflow-wrap:anywhere;}
 .profile-card-title{color:var(--ink-950);font:700 15px/1.3 var(--font-display);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .profile-card-tags{display:flex;flex-wrap:wrap;gap:6px;}
 .profile-tag{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;background:#F1F5F9;color:#475569;font-size:11px;font-weight:600;line-height:1.2;}
