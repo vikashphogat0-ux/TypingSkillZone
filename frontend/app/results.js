@@ -1,6 +1,6 @@
 import { api, readStudentToken } from "./api.js";
 import { escapeHtml } from "./catalogue.js";
-import { renderResultPage } from "./test.js?v=20270101-r18";
+import { renderResultPage } from "./test.js?v=20270101-r19";
 import { studentShell, bindStudentLogout } from "./student-shell.js";
 
 const esc = escapeHtml;
