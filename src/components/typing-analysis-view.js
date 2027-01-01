@@ -19,7 +19,7 @@ export function errorLabel(entry) {
   // before applying the generic diagnostic half-mistake label.
   if (entry.status === 'wrong' && entry.errorType === 'transposition') return 'WORD TRANSPOSITION · FULL';
   if (entry.status === 'wrong' && entry.errorType === 'spelling') return 'SPELLING ERROR · FULL';
-  if (entry.status === 'wrong') return 'WRONG WORD · FULL';
+  if ((entry.spacingError && entry.expected === entry.typed) || entry.errorType === 'spacing') return 'SPACING ERROR'; if (entry.status === 'wrong') return 'WRONG WORD · FULL';
   if (entry.errorType === 'spacing-merge' || entry.errorType === 'spacing-split') return 'SPACING ERROR · HALF';
   if (entry.errorType === 'transposition') return 'WORD TRANSPOSITION · HALF';
   if (entry.errorType === 'capitalization') return 'CAPITALIZATION · HALF';
@@ -31,7 +31,7 @@ export function errorLabel(entry) {
 
 function displayGap(value) {
   const text = String(value ?? '');
-  if (!text) return '∅';
+  if (!text) return '[none]';
   return text.replace(/ /g, '·').replace(/\t/g, '⇥').replace(/\r/g, '␍').replace(/\n/g, '↵\n');
 }
 
@@ -178,7 +178,7 @@ function reportSummaryTable(analysis, inputMetrics) {
     ['Incorrect word', errorCheckingPerformed ? formatCount(summary.wordErrorCount) : 'Not evaluated'],
     ['Tentative speed', grossWpm == null ? '—' : Number(grossWpm).toFixed(2) + ' WPM'],
     ['Actual speed', netWpm === undefined || netWpm === null ? 'Not evaluated' : Number(netWpm).toFixed(2) + ' WPM'],
-    ['Accuracy', accuracy === undefined || accuracy === null ? 'Not evaluated' : Number(accuracy).toFixed(1) + '%'],
+    ['Accuracy', accuracy === undefined || accuracy === null ? 'Not evaluated' : Number(accuracy).toFixed(2) + '%'],
     ...(marksObtained === undefined || marksObtained === null ? [] : [
       ['Marks obtained', Number(marksObtained).toFixed(2) + ' / ' + String(maximumMarks ?? '—')],
       ['Wrong words', formatCount(wrongWords)],
@@ -367,7 +367,7 @@ export function renderTypingAnalysis(root, analysis, expectedText, typedText, in
     reportTextPane('QUESTION PARAGRAPH', expectedText, diagnosticRows, 'reference', words.unattemptedWords),
     reportTextPane('YOUR RESPONSE WITH EVALUATION', typedText, diagnosticRows, 'typed', 0)
   );
-  comparison.append(passageGrid);
+  { const [refScroll, typedScroll] = passageGrid.querySelectorAll('.analysis-report-text'); if (refScroll && typedScroll) { let syncing = false; const sync = (src, dst) => () => { if (syncing) return; const ms = src.scrollHeight - src.clientHeight, mt = dst.scrollHeight - dst.clientHeight; if (ms <= 0 || mt <= 0) return; syncing = true; dst.scrollTop = Math.round((src.scrollTop / ms) * mt); requestAnimationFrame(() => { syncing = false; }); }; refScroll.addEventListener('scroll', sync(refScroll, typedScroll), { passive: true }); typedScroll.addEventListener('scroll', sync(typedScroll, refScroll), { passive: true }); } } comparison.append(passageGrid);
   root.append(comparison);
 
   const sourceText = String(expectedText || '');
