@@ -82,7 +82,7 @@ function render(){
  $('#result-best-speed').textContent=speeds.length?Math.max(...speeds).toFixed(2)+' WPM':'—';
  const accuracies=qualificationVerified.map(result=>nullableNumber(result.accuracy)).filter(value=>value!==null);
  $('#result-average-accuracy').textContent=accuracies.length
-  ?(accuracies.reduce((sum,value)=>sum+value,0)/accuracies.length).toFixed(1)+'%'
+  ?(accuracies.reduce((sum,value)=>sum+value,0)/accuracies.length).toFixed(2)+'%'
   :'—';
  const knownStrokeValues=verified.map(result=>nullableNumber(result.typed_keystrokes)).filter(value=>value!==null);
  const totalStrokes=knownStrokeValues.reduce((sum,value)=>sum+value,0);
@@ -111,7 +111,7 @@ function render(){
   makeCell(row,nullableNumber(result.total_errors)===null?'—':number(result.total_errors).toLocaleString('en-IN'));
   const netWpm=nullableNumber(result.net_wpm),accuracy=nullableNumber(result.accuracy);
   makeCell(row,netWpm===null?'—':fmtNumber(netWpm)+' WPM','result-actual-speed');
-  makeCell(row,accuracy===null?'—':accuracy.toFixed(1)+'%');
+  makeCell(row,accuracy===null?'—':accuracy.toFixed(2)+'%');
   makeCell(row,result.maximum_marks===null||result.maximum_marks===undefined?'—':fmtNumber(result.marks_obtained)+' / '+fmtNumber(result.maximum_marks));
   makeCell(row,duration(result.time_taken));
   const verifiedAttempt=isVerified(result);
