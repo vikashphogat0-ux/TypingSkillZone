@@ -72,7 +72,7 @@ test('the active UI keeps consistent brand typography and surfaces', () => {
 test('hero entrance motion is lightweight and disabled for reduced-motion users', () => {
   const html = read('frontend/index.html');
   const app = read('frontend/styles/app.css');
-  assert.match(html, /app\.css\?v=20270101-r24/);
+  assert.match(html, /app\.css\?v=20270101-r25/);
   assert.match(app, /prefers-reduced-motion:no-preference/);
   assert.match(app, /hero-copy-enter 420ms/);
   assert.match(app, /hero-preview-enter 520ms/);
