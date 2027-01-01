@@ -68,3 +68,13 @@ test('the active UI keeps consistent brand typography and surfaces', () => {
   assert.match(tokens, /--surface:#FFFFFF/);
   assert.match(tokens, /--footer:#0B1426/);
 });
+
+test('hero entrance motion is lightweight and disabled for reduced-motion users', () => {
+  const html = read('frontend/index.html');
+  const app = read('frontend/styles/app.css');
+  assert.match(html, /app\.css\?v=20270101-r19/);
+  assert.match(app, /prefers-reduced-motion:no-preference/);
+  assert.match(app, /hero-copy-enter 420ms/);
+  assert.match(app, /hero-preview-enter 520ms/);
+  assert.doesNotMatch(app, /animation:\s*[^;]*infinite/);
+});
