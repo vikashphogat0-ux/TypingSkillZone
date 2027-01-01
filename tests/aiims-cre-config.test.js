@@ -177,7 +177,7 @@ test('AIIMS CRE DEO qualification enforces the hard stroke floor without an infe
   assert.equal(result.minimumNetKeystrokesPerHour, 8000);
   assert.equal(result.netKeystrokesPerHour, 8000);
   assert.equal(result.requirements.netWPM, undefined);
-  assert.equal(result.requirements.netKeystrokesPerHour, undefined);
+  assert.deepEqual(result.requirements.netKeystrokesPerHour, { required: 8000, achieved: 8000, met: true });
 
   const belowStrokeFloor = applyAiimsCreQualification({
     ...evaluateAiimsCreTyping({ typedKeystrokes: 1999, analysis: analysis(0, 0) })
