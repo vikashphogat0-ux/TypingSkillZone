@@ -19,10 +19,10 @@ const RSS_TIMEOUT_MS = 5000;
 const MIN_CORPUS_CHARS = 400;
 
 const THE_HINDU_RSS_FEEDS = [
-  "https://www.thehindu.com/opinion/editorial/feeder/default.rss",
-  "https://www.thehindu.com/news/national/feeder/default.rss",
-  "https://www.thehindu.com/business/feeder/default.rss",
-  "https://www.thehindu.com/sci-tech/feeder/default.rss",
+  { url: "https://www.thehindu.com/opinion/editorial/feeder/default.rss", label: "The Hindu · Editorial" }, { url: "https://www.thehindu.com/opinion/lead/feeder/default.rss", label: "The Hindu · Lead Article" }, { url: "https://www.thehindu.com/opinion/op-ed/feeder/default.rss", label: "The Hindu · Op-Ed" },
+  { url: "https://www.thehindu.com/news/national/feeder/default.rss", label: "The Hindu · Current Events" },
+  { url: "https://www.thehindu.com/business/feeder/default.rss", label: "The Hindu · Business" },
+  { url: "https://www.thehindu.com/sci-tech/feeder/default.rss", label: "The Hindu · Sci-Tech" },
 ];
 
 function stripCdata(value) {
@@ -76,12 +76,12 @@ function parseRssItems(xmlText) {
     const title = extractTagText(itemXml, "title");
     const contentEncoded = extractTagText(itemXml, "content:encoded");
     const description = extractTagText(itemXml, "description");
-    const body = contentEncoded || description;
+    const link = extractTagText(itemXml, "link"); const body = contentEncoded || description; if (!body || body.length < 80 || /\/sport\/|\/multimedia\/|\/crossword\/|podcast|watch\s*\|/i.test(`${link} ${title} ${body}`)) continue;
     const combined = [title, body]
       .filter(Boolean)
       .map((part) => (/[.?!।]$/.test(part) ? part : `${part}.`))
       .join(" ");
-    if (combined.length >= 60) {
+    if (combined.length >= 120) {
       items.push(combined);
     }
   }
@@ -116,7 +116,7 @@ export async function fetchTheHinduNewsCorpus(seed = 0, maxAttempts = 3) {
     THE_HINDU_RSS_FEEDS.length;
 
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const feedUrl = THE_HINDU_RSS_FEEDS[(startFeedIdx + attempt) % THE_HINDU_RSS_FEEDS.length];
+    const feed = THE_HINDU_RSS_FEEDS[(startFeedIdx + attempt) % THE_HINDU_RSS_FEEDS.length]; const feedUrl = feed.url;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), RSS_TIMEOUT_MS);
 
@@ -138,7 +138,7 @@ export async function fetchTheHinduNewsCorpus(seed = 0, maxAttempts = 3) {
           text: assembled,
           items,
           feedUrl,
-          source: "the_hindu_rss",
+          source: feed.label,
         };
       }
     } catch (_err) {
@@ -293,7 +293,7 @@ export function generateDailyPassageContent(
   const seed = dateHash + slotOffset + Math.floor(Number(variantOffset) || 0);
 
   let rawText = "";
-  let source = hindi ? "hindi_fallback_bank" : "english_fallback_bank";
+  let source = hindi ? "Hindi Current Affairs" : "Editorial Archive (Fallback)";
 
   if (hindi) {
     rawText = buildExpandedBankText(HINDI_FALLBACK_BANK, seed, difficulty, true, TARGET_MAX_CHARS);
@@ -311,7 +311,7 @@ export function generateDailyPassageContent(
         );
         rawText = `${rawText} ${supplement}`.trim();
       }
-      source = (corpusOverride && corpusOverride.source) || "the_hindu_rss";
+      source = (corpusOverride && corpusOverride.source) || "The Hindu · Editorial";
     } else {
       rawText = buildExpandedBankText(
         ENGLISH_FALLBACK_BANK,
