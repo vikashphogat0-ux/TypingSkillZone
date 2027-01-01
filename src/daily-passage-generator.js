@@ -25,6 +25,14 @@ const THE_HINDU_RSS_FEEDS = [
   { url: "https://www.thehindu.com/sci-tech/feeder/default.rss", label: "The Hindu · Sci-Tech" },
 ];
 
+export const HINDI_NEWS_RSS_FEEDS = [
+{ url: "https://www.amarujala.com/rss/editors-pick.xml", label: "Amar Ujala · Editor's Pick" },
+{ url: "https://www.amarujala.com/rss/business.xml", label: "Amar Ujala · Business" },
+{ url: "https://www.amarujala.com/rss/education.xml", label: "Amar Ujala · Education" },
+{ url: "https://www.amarujala.com/rss/breaking-news.xml", label: "Amar Ujala · Current Affairs" },
+];
+
+
 function stripCdata(value) {
   return String(value || "")
     .replace(/<!\[CDATA\[/gi, "")
@@ -150,6 +158,41 @@ export async function fetchTheHinduNewsCorpus(seed = 0, maxAttempts = 3) {
 
   return null;
 }
+
+/**
+* Fetches Hindi news articles from Amar Ujala public RSS feeds.
+* Never throws; returns null when all attempts fail or produce insufficient Devanagari text.
+*/
+export async function fetchHindiNewsCorpus(seed = 0, maxAttempts = 3) {
+const attempts = Math.max(1, Math.min(HINDI_NEWS_RSS_FEEDS.length, Number(maxAttempts) || 3));
+const startFeedIdx = ((Math.floor(Number(seed) || 0) % HINDI_NEWS_RSS_FEEDS.length) + HINDI_NEWS_RSS_FEEDS.length) % HINDI_NEWS_RSS_FEEDS.length;
+for (let attempt = 0; attempt < attempts; attempt += 1) {
+const feed = HINDI_NEWS_RSS_FEEDS[(startFeedIdx + attempt) % HINDI_NEWS_RSS_FEEDS.length];
+const feedUrl = feed.url;
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), RSS_TIMEOUT_MS);
+try {
+const response = await fetch(feedUrl, {
+method: "GET",
+signal: controller.signal,
+headers: { Accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8", "User-Agent": "TypingSkillZone-DailyGenerator/1.0" },
+});
+if (!response || !response.ok) continue;
+const xml = await response.text();
+const items = parseRssItems(xml).filter((item) => /[\u0900-\u097F]/.test(item));
+const assembled = assembleFromItems(items, seed, TARGET_MAX_CHARS);
+if (assembled.length >= MIN_CORPUS_CHARS && /[\u0900-\u097F]/.test(assembled)) {
+return { text: assembled, items, feedUrl, source: feed.label, label: feed.label };
+}
+} catch (_err) {
+// Try next alternate feed silently; never throw.
+} finally {
+clearTimeout(timer);
+}
+}
+return null;
+}
+
 
 export const ENGLISH_FALLBACK_BANK = [
   "Public institutions across India are steadily modernizing administrative workflows to improve transparency, accountability, and speed of citizen service delivery. Digital records, unified portals, and interoperable identity frameworks have reduced paperwork delays across municipal offices, district registries, and state departments. When routine approvals follow clear timelines and verifiable audit trails, households and small enterprises spend less time navigating bureaucratic procedures and more time focusing on productive economic activity.",
@@ -293,10 +336,10 @@ export function generateDailyPassageContent(
   const seed = dateHash + slotOffset + Math.floor(Number(variantOffset) || 0);
 
   let rawText = "";
-  let source = hindi ? "Hindi Current Affairs" : "Editorial Archive (Fallback)";
+  let source = hindi ? "Hindi Editorial Archive (Fallback)" : "Editorial Archive (Fallback)";
 
   if (hindi) {
-    rawText = buildExpandedBankText(HINDI_FALLBACK_BANK, seed, difficulty, true, TARGET_MAX_CHARS);
+    const hindiCorpusItems = typeof corpusOverride?.text === "string" && /[\u0900-\u097F]/.test(corpusOverride.text) ? extractCorpusItems(corpusOverride) : null; if (hindiCorpusItems && hindiCorpusItems.length > 0) { rawText = assembleFromItems(hindiCorpusItems, seed, TARGET_MAX_CHARS); if (rawText.length < TARGET_MAX_CHARS * 0.75) { const supplement = buildExpandedBankText(HINDI_FALLBACK_BANK, seed, difficulty, true, TARGET_MAX_CHARS); rawText = `${rawText} ${supplement}`.trim(); } source = corpusOverride.label || corpusOverride.source || "Hindi Editorial Archive (Fallback)"; } else { rawText = buildExpandedBankText(HINDI_FALLBACK_BANK, seed, difficulty, true, TARGET_MAX_CHARS); }
   } else {
     const corpusItems = extractCorpusItems(corpusOverride);
     if (corpusItems && corpusItems.length > 0) {
@@ -587,7 +630,7 @@ export async function runDailyAutoScheduler(db, options = {}) {
     };
   }
 
-  const hasEnglishExam = exams.some((exam) => !isHindiExam(exam));
+  const hasEnglishExam = exams.some((exam) => !isHindiExam(exam)); const hasHindiExam = exams.some((exam) => isHindiExam(exam)); let sharedHindiCorpus = null; if (hasHindiExam) { sharedHindiCorpus = options.hindiCorpusOverride || (await fetchHindiNewsCorpus(simpleHash(dateIst), 3)); }
   let sharedCorpus = null;
   if (hasEnglishExam) {
     sharedCorpus = options.corpusOverride || (await fetchTheHinduNewsCorpus(simpleHash(dateIst), 3));
@@ -600,7 +643,7 @@ export async function runDailyAutoScheduler(db, options = {}) {
     try {
       const profileResult = await ensureDailyBatchForProfile(db, exam, dateIst, {
         slotIds: options.slotIds,
-        corpusOverride: isHindiExam(exam) ? null : sharedCorpus,
+        corpusOverride: isHindiExam(exam) ? sharedHindiCorpus : sharedCorpus,
       });
       totalCreated += profileResult.created;
       totalSkipped += profileResult.skipped;
@@ -621,3 +664,58 @@ export async function runDailyAutoScheduler(db, options = {}) {
     results,
   };
 }
+function toIstDateString(date) {
+const d = date instanceof Date ? date : new Date(date);
+const istMs = d.getTime() + 5.5 * 60 * 60 * 1000;
+return new Date(istMs).toISOString().slice(0, 10);
+}
+
+/**
+* Computes daily scheduler health metrics for today and tomorrow (IST).
+*/
+export async function getDailySchedulerHealth(db, referenceDate = new Date()) {
+const ref = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
+const todayIst = toIstDateString(ref);
+const tomorrowIst = toIstDateString(new Date(ref.getTime() + 24 * 60 * 60 * 1000));
+const emptyBucket = (expected) => ({ total: 0, scheduled: 0, published: 0, draft: 0, hard: 0, missing: expected });
+if (!db) {
+return { todayIst, tomorrowIst, activeExams: { total: 0, english: 0, hindi: 0 }, expectedPerDay: 0, today: emptyBucket(0), tomorrow: emptyBucket(0) };
+}
+const examsRes = await db.prepare("SELECT * FROM examinations WHERE status = 'active' ORDER BY id").all();
+const exams = (examsRes && examsRes.results) || [];
+const hindiCount = exams.filter((exam) => isHindiExam(exam)).length;
+const englishCount = exams.length - hindiCount;
+const expectedPerDay = exams.length * 12;
+const queryDay = async (dateStr) => {
+const res = await db
+.prepare(
+`SELECT status, difficulty, COUNT(*) AS cnt FROM passages WHERE title LIKE ? OR date(scheduled_at, '+5 hours', '+30 minutes') = ? GROUP BY status, difficulty`
+)
+.bind(`${dateStr}%`, dateStr)
+.all();
+const rows = (res && res.results) || [];
+const stats = { total: 0, scheduled: 0, published: 0, draft: 0, hard: 0, missing: 0 };
+for (const row of rows) {
+const count = Number(row && row.cnt) || 0;
+stats.total += count;
+const status = String((row && row.status) || "").toLowerCase();
+if (status === "scheduled") stats.scheduled += count;
+else if (status === "published") stats.published += count;
+else if (status === "draft") stats.draft += count;
+if (String((row && row.difficulty) || "").toLowerCase() === "hard") stats.hard += count;
+}
+stats.missing = Math.max(0, expectedPerDay - stats.total);
+return stats;
+};
+const [today, tomorrow] = await Promise.all([queryDay(todayIst), queryDay(tomorrowIst)]);
+return {
+todayIst,
+tomorrowIst,
+activeExams: { total: exams.length, english: englishCount, hindi: hindiCount },
+expectedPerDay,
+today,
+tomorrow,
+};
+}
+
+
