@@ -39,7 +39,7 @@ test('Admin dashboard improves metric labels and recent activity hierarchy witho
   assert.match(controller, /api\('\/api\/admin\/dashboard'\)/);
   assert.match(controller, /counts\.published_passages/);
   const cleanAdmin = await read('frontend/app/admin.js');
-  assert.match(cleanAdmin, /api\('\/api\/admin\/passages\?limit=500'/);
+  assert.match(cleanAdmin, /api\('\/api\/admin\/passages\?limit=2000'/);
   assert.match(cleanAdmin, /Up to 500 latest records/);
   assert.doesNotMatch(controller, /INSERT INTO|UPDATE |DELETE FROM/);
 });
@@ -52,5 +52,5 @@ test('Passage Studio upload summary includes ZIP alongside the accepted source f
 
 test('Passage Studio library requests the full supported passage page size', async () => {
   const controller = await readFile(new URL('../frontend/app/admin.js', import.meta.url), 'utf8');
-  assert.match(controller, /api\("\/api\/admin\/passages\?limit=500",\{admin:true\}\)/);
+  assert.match(controller, /api\("\/api\/admin\/passages\?limit=2000",\{admin:true\}\)/);
 });

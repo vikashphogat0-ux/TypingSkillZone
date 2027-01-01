@@ -1563,7 +1563,7 @@ async function assignPassageTargets(db, passageId, targets, actorId, startsAt, e
 
 app.get('/api/admin/passages', authMiddleware, adminMiddleware, async (c) => {
   const rawLimit = Number(c.req.query('limit') || 250);
-  const limit = Number.isSafeInteger(rawLimit) ? Math.min(Math.max(rawLimit, 1), 500) : 250;
+  const limit = Number.isSafeInteger(rawLimit) ? Math.min(Math.max(rawLimit, 1), 2000) : 250;
   const query = String(c.req.query('q') || '').trim().slice(0, 100);
   const status = String(c.req.query('status') || 'all');
   const examId = Number(c.req.query('examId') || 0);
@@ -1575,7 +1575,7 @@ app.get('/api/admin/passages', authMiddleware, adminMiddleware, async (c) => {
     "AND (? = '' OR lower(p.title) LIKE lower(?) OR lower(e.name) LIKE lower(?) OR CAST(p.passage_number AS TEXT) LIKE ?) " +
     "ORDER BY e.display_order, p.year DESC, p.month DESC, p.display_order, p.passage_number LIMIT ?"
   ).bind(status, status, examId, examId, month, month, year, year, query, '%' + query + '%', '%' + query + '%', '%' + query + '%', limit).all();
-  return c.json({ success: true, passages: rows.results || [] });
+  const countRow = await c.get('db').prepare("SELECT COUNT(*) AS total FROM passages p JOIN examinations e ON e.id = p.exam_id WHERE (? = 'all' OR p.status = ?) AND (? = 0 OR p.exam_id = ?) AND (? = 0 OR p.month = ?) AND (? = 0 OR p.year = ?) AND (? = '' OR lower(p.title) LIKE lower(?) OR lower(e.name) LIKE lower(?) OR CAST(p.passage_number AS TEXT) LIKE ?)").bind(status, status, examId, examId, month, month, year, year, query, '%' + query + '%', '%' + query + '%', '%' + query + '%').first(); return c.json({ success: true, passages: rows.results || [], total: Number(countRow?.total || 0) });
 });
 
 app.get('/api/admin/passages/:passageId/versions', authMiddleware, adminMiddleware, async (c) => {
