@@ -7,6 +7,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "node --test",
+    "loadtest": "k6 run scripts/k6-benchmark.mjs",
     "audit:site": "node scripts/audit-site-integrity.mjs",
     "postinstall": "node scripts/patch-word-extractor-browser.mjs",
     "build:passage-parser": "node scripts/build-passage-parser.mjs",
@@ -28,6 +29,9 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.177.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
   }
 }
