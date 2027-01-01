@@ -389,10 +389,10 @@ test('CAPF direct profiles preserve force-specific Backspace and the supplied pa
   const expected={
     BSF:['paper-to-screen','disabled',false,false],
     CRPF:['paper-to-screen','disabled',false,false],
-    CISF:['paper-to-screen','disabled',false,false],
+    CISF:['paper-to-screen','full',false,false],
     ITBP:['paper-to-screen','disabled',false,false],
     SSB:['paper-to-screen','full',false,false],
-    AR:['paper-to-screen','disabled',false,false]
+    AR:['paper-to-screen','full',false,false]
   };
   for(const [force,[mode,backspace,del,arrows,modes=[mode]]] of Object.entries(expected)){
     const enCode=force==='AR'?'CAPF_DIRECT_2024_AR_HAV_CLERK_EN':'CAPF_DIRECT_2024_'+force+'_HCM_EN';
