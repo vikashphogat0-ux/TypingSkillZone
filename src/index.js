@@ -18,7 +18,8 @@ import { getPracticeInputPolicy, getInputModeForDisplayMode } from './practice-p
 import { resolveTimedSessionPolicy, evaluateTimedSessionCompletion } from './timed-session-policy.js';
 import { registerLegacyPageRedirects } from './legacy-page-redirects.js';
 import { compareStoredAttemptMetrics } from './result-metric-consistency.js';
-
+import { getDailyProfileFormatConfig, istTomorrowDateString } from './daily-passage-config.js';
+import { fetchTheHinduNewsCorpus, generateDailyPassageContent, runDailyAutoScheduler } from './daily-passage-generator.js';
 const isApprovedExamProfileCode = code => {
   const normalized = String(code || '').trim().toUpperCase();
   return Boolean(
@@ -2338,6 +2339,8 @@ app.patch('/api/admin/passages/:passageId', authMiddleware, adminMiddleware, zVa
   const passage = await db.prepare('SELECT * FROM passages WHERE id = ?').bind(passageId).first();
   return c.json({ success: true, passage });
 });
+app.post('/api/admin/daily-generator/generate', authMiddleware, adminMiddleware, async (c) => { const body = await c.req.json().catch(() => ({})); const examId = Number(body.examId); if (!Number.isSafeInteger(examId) || examId <= 0) return c.json({ error: 'Invalid exam ID.' }, 400); const db = c.get('db'); const exam = await db.prepare("SELECT * FROM examinations WHERE id = ? AND status = 'active'").bind(examId).first(); if (!exam) return c.json({ error: 'Active examination not found.' }, 404); const { date, slotId = 'morning', difficulty, variantOffset = 0 } = body; const offset = Number(variantOffset) || 0; const isEnglish = String(exam.language || '').toLowerCase() === 'english'; const corpus = isEnglish ? await fetchTheHinduNewsCorpus(offset) : null; const generated = await generateDailyPassageContent(exam, date || istTomorrowDateString(), slotId, offset, difficulty || (slotId === 'evening' ? 'hard' : 'standard'), corpus); return c.json({ success: true, examId: exam.id, examCode: exam.code, examName: exam.name, ...generated, config: getDailyProfileFormatConfig(exam) }); });
+app.post('/api/admin/daily-generator/run-batch', authMiddleware, adminMiddleware, async (c) => { const body = await c.req.json().catch(() => ({})); const { examIds, date, slot = 'full' } = body; const validSlots = ['morning', 'afternoon', 'evening']; const slotIds = slot === 'full' ? validSlots : (validSlots.includes(slot) ? [slot] : null); if (!slotIds) return c.json({ error: 'Invalid slot.' }, 400); const db = c.get('db'); const result = await runDailyAutoScheduler(db, { targetDateIst: date || istTomorrowDateString(), examIds: Array.isArray(examIds) && examIds.length ? examIds.map(Number).filter(n => Number.isSafeInteger(n) && n > 0) : undefined, slotIds }); return c.json({ success: true, ...result }); });
 
 app.get('/api/practice/passages', async (c) => {
   const profileId = Number(c.req.query('profileId'));
@@ -3641,9 +3644,9 @@ export async function publishDueScheduledPassages(db) {
   return { published, returnedToDraft };
 }
 
-app.scheduled = async (_controller, env) => {
+app.scheduled = async (controller, env) => {
   const db = createDb(env.DB);
-  await publishDueScheduledPassages(db);
+  await publishDueScheduledPassages(db); try { if (new Date(controller?.scheduledTime || Date.now()).getUTCMinutes() % 10 === 0) { await runDailyAutoScheduler(db, { autoCron: true }); } } catch (error) { console.error("Daily auto scheduler failed:", error); }
 };
 
 export default app;
