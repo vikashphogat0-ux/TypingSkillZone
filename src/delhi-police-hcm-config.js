@@ -16,8 +16,8 @@ const MARKS_SLABS = Object.freeze({
     { min: 31, maxExclusive: 36, marks: 12, qualified: true },
     { min: 36, maxExclusive: 41, marks: 15, qualified: true },
     { min: 41, maxExclusive: 46, marks: 18, qualified: true },
-    { min: 46, maxExclusive: 51, marks: 21, qualified: true },
-    { min: 51, maxExclusive: Infinity, marks: 25, qualified: true }
+    { min: 46, maxInclusive: 50, marks: 21, qualified: true },
+    { minExclusive: 50, maxExclusive: Infinity, marks: 25, qualified: true }
   ]),
   Hindi: Object.freeze([
     { min: 0, maxExclusive: 25, marks: 0, qualified: false },
@@ -25,8 +25,8 @@ const MARKS_SLABS = Object.freeze({
     { min: 26, maxExclusive: 31, marks: 12, qualified: true },
     { min: 31, maxExclusive: 36, marks: 15, qualified: true },
     { min: 36, maxExclusive: 41, marks: 18, qualified: true },
-    { min: 41, maxExclusive: 46, marks: 21, qualified: true },
-    { min: 46, maxExclusive: Infinity, marks: 25, qualified: true }
+    { min: 41, maxInclusive: 45, marks: 21, qualified: true },
+    { minExclusive: 45, maxExclusive: Infinity, marks: 25, qualified: true }
   ])
 });
 
@@ -170,7 +170,7 @@ export function evaluateDelhiPoliceHcmTyping({ analysis, typedText, durationSeco
   const detectedMistakes = Math.max(0, Number(analysis.summary?.wordErrorCount) || 0);
   const grossWpm = Number(((typedKeystrokes / 5) / (duration / 60)).toFixed(2));
   const netWpm = Number(Math.max(0, grossWpm - detectedMistakes).toFixed(2));
-  const slab = profile.marksSlabs.find(item => netWpm >= item.min && netWpm < item.maxExclusive);
+  const slab = profile.marksSlabs.find(item => (item.minExclusive != null ? netWpm > item.minExclusive : netWpm >= item.min) && (item.maxInclusive != null ? netWpm <= item.maxInclusive : netWpm < item.maxExclusive));
   const marksObtained = slab?.marks ?? 0;
   const qualified = netWpm >= profile.minimumNetWpm && marksObtained >= profile.minimumMarks;
   const accuracy = typedWords ? Number((Math.max(0, typedWords - detectedMistakes) / typedWords * 100).toFixed(2)) : 0;

@@ -50,8 +50,8 @@ const CONTINUOUS_PATTERNS = [
   /\b(bsf|crpf|itbp|cisf|ssb)\b/i,
   /\bcapf\b.*\bhcm\b|\bjoint\s*hcm\b/i,
   /\bassam\s*rifles\b|\bhavildar\s*\(?clerk\)?/i,
-  /\bntpc\b.*\b(07\/2025|undergraduate|ug)\b|\b(cen\s*07\/2025)\b/i,
-  /\b(allahabad\s*high\s*court|ahc)\b.*\b(ro\s*\/?\s*aro|review\s*officer|computer\s*assistant)\b/i,
+
+
 ];
 
 const TABBED_PATTERNS = [

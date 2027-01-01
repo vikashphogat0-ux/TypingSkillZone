@@ -35,7 +35,7 @@ test('AIIMS CRE DEO Grade A has the supplied 2000-stroke floor without an inferr
   const profile = getAiimsCreProfile('AIIMS_CRE_DEO_GRADE_A_EN');
   assert.equal(profile.minimumKeystrokes, 2000);
   assert.equal(profile.minimumNetWpm, null);
-  assert.equal(profile.minimumNetKeystrokesPerHour, null);
+  assert.equal(profile.minimumNetKeystrokesPerHour, 8000);
   assert.equal(profile.language, 'English');
 });
 
@@ -174,10 +174,10 @@ test('AIIMS CRE DEO qualification enforces the hard stroke floor without an infe
   }, 'AIIMS_CRE_DEO_GRADE_A_EN');
   assert.equal(result.qualified, true);
   assert.equal(result.minimumNetWPM, null);
-  assert.equal(result.minimumNetKeystrokesPerHour, null);
+  assert.equal(result.minimumNetKeystrokesPerHour, 8000);
   assert.equal(result.netKeystrokesPerHour, 8000);
   assert.equal(result.requirements.netWPM, undefined);
-  assert.equal(result.requirements.netKeystrokesPerHour, undefined);
+  assert.deepEqual(result.requirements.netKeystrokesPerHour, { required: 8000, achieved: 8000, met: true });
 
   const belowStrokeFloor = applyAiimsCreQualification({
     ...evaluateAiimsCreTyping({ typedKeystrokes: 1999, analysis: analysis(0, 0) })
@@ -196,8 +196,8 @@ test('AIIMS profile policy shows keyboard and editing controls with their verifi
 
 test('AIIMS CRE DEO presentation does not promote a derived KDPH conversion to an official gate', () => {
   const rows=getEvaluationPresentation({code:'AIIMS_CRE_DEO_GRADE_A_EN'});
-  assert.ok(rows.some(([label,value])=>label==='Minimum net speed'&&value==='No WPM threshold for this post'));
-  assert.ok(rows.some(([label,value])=>label==='Qualification'&&value==='Minimum keystroke gate'));
+  assert.ok(rows.some(([label,value])=>label==='Minimum net speed'&&value==='8,000 net KDPH'));
+  assert.ok(rows.some(([label,value])=>label==='Qualification'&&value==='Minimum keystroke gate and net KDPH gate'));
 });
 
 test('AIIMS CRE evaluator accepts editable whole-minute durations and rejects invalid durations', () => {
