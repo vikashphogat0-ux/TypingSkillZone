@@ -47,7 +47,8 @@ app.use('*', cors({
 app.use('/api/*', async (c, next) => {
   try {
     c.set('db', createDb(c.env.DB));
-  } catch {
+  } catch (error) {
+   console.error('Database initialization failed:', error?.message || error);
     return c.json({ error: 'Database service is not configured.' }, 503);
   }
   await next();
