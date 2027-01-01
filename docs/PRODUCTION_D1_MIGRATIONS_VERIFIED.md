@@ -16,7 +16,7 @@ The production `d1_migrations` ledger was checked before the release update. Mig
 | 0039 | `0039_add_candidate_category.sql` | Add the optional `users.candidate_category` field |
 | 0040 | `0040_aiims_hindi_keyboard_branch_gate.sql` | Reconcile AIIMS CRE Hindi keyboard branch-permission rules |
 | 0041 | `0041_reconcile_up_police_asi_accountant_passage_target.sql` | Reconcile UP Police ASI Accountant passage target |
-| 0042 | `0042_auth_login_rate_limits.sql` | Verify the additive login-abuse table/index and reconcile its migration-ledger entry |
+| 0042 | `0042_auth_login_rate_limits.sql` | Verify the additive login-abuse table/index and reconcile its migration-ledger entry (`auth_login_rate_limits` is auto-created idempotently at runtime by `src/middleware/auth-rate-limit.js` from PR #107) |
 
 Post-application verification confirmed that the ledger contains 0037 through 0042 in order. On 2026-12-31, migration 0042's exact table and index definitions were inspected in production; the objects already existed with the expected schema, so the migration's `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS` statements were safely re-applied and its missing ledger entry was recorded. A follow-up read confirmed the exact table/index definitions, the 0042 ledger row, and zero rate-limit rows. Migration 0033 was already recorded in production; `passage_source_versions.source_format` was independently confirmed present. The local migration script skips 0033 because the checked-in schema baseline already contains that column.
 
