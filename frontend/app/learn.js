@@ -258,7 +258,7 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
           </div>
 
           <div class="learn-session-bar"><strong>Timed practice</strong><div class="learn-duration-switch" role="group" aria-label="Practice duration"><button type="button" data-duration="3" aria-pressed="${sessionDuration === 3}" class="${sessionDuration === 3 ? "is-selected" : ""}">3 minutes</button><button type="button" data-duration="5" aria-pressed="${sessionDuration === 5}" class="${sessionDuration === 5 ? "is-selected" : ""}">5 minutes</button></div><span class="learn-countdown" data-timer>${Math.floor(remaining / 60)}:${String(Math.ceil(remaining) % 60).padStart(2,"0")}</span></div>
-          <div class="learn-session-progress"><span data-session-progress style="width:${startMs ? Math.min(100, Math.round((1 - remaining / (sessionDuration * 60)) * 100)) : 0}%"></span></div>
+          <div class="learn-session-progress" role="progressbar" aria-label="Timed session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${startMs ? Math.min(100, Math.round((1 - remaining / (sessionDuration * 60)) * 100)) : 0}"><span data-session-progress style="width:${startMs ? Math.min(100, Math.round((1 - remaining / (sessionDuration * 60)) * 100)) : 0}%"></span></div>
           <div class="learn-stage" tabindex="0" data-stage aria-label="Typing lesson stage">
             <div class="learn-text" data-text>${renderChars()}</div>
             <textarea class="learn-input" data-input rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the displayed lesson text" ${finished ? "disabled" : ""} placeholder="Click here and type the passage. Keep your eyes on the text above…"></textarea>
@@ -325,7 +325,7 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
     app.querySelectorAll("[data-duration]").forEach((btn) => btn.addEventListener("click", () => { const value = Number(btn.dataset.duration); if (![3,5].includes(value) || value === sessionDuration) return; sessionDuration = value; resetSession(); draw(); }));
 
     app.querySelector("[data-clear-stats]")?.addEventListener("click", () => {
-      stopTimer(); weakStats = {}; saveJSON(WEAK_KEY, weakStats); sessionKeys = {};
+      weakStats = {}; saveJSON(WEAK_KEY, weakStats); resetSession();
       draw();
     });
 
