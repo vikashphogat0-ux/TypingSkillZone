@@ -50,7 +50,7 @@ test("dashboard remains usable when the optional recent-results request fails", 
     assert.match(appElement.innerHTML, /38\.5 WPM/);
     assert.match(appElement.innerHTML, /Recent activity is temporarily unavailable/);
     assert.doesNotMatch(appElement.innerHTML, /Unable to load your workspace/);
-    assert.equal(calls.length, 5);
+    assert.equal(calls.length, 6);
   } finally {
     globalThis.fetch = previousFetch;
   }
