@@ -32,6 +32,7 @@ run_worker_first = [
   "/practice",
   "/passages",
   "/exams",
+  "/learn",
   "/exams/*",
   "/results",
   "/results/*",
