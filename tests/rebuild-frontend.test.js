@@ -52,7 +52,7 @@ test("administrator styles load only when the administrator workspace is entered
  const main=read("../frontend/app/main.js");
  assert.doesNotMatch(html,/\/frontend\/styles\/admin\.css/);
  assert.match(main,/link\.href='\/frontend\/styles\/admin\.css'/);
- assert.match(main,/await ensureAdminStylesheet\(\);const \{renderAdmin\}=await import\("\.\/admin\.js"\)/);
+ assert.match(main,/await ensureAdminStylesheet\(\);const \{renderAdmin\}=await import\("\.\/admin\.js(?:\?v=[^"]+)?"\)/);
 });
 
 test("administrator stylesheet covers the complete Passage Studio and admin workspaces",()=>{
