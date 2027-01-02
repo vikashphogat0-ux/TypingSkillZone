@@ -312,11 +312,11 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
       const found = LESSONS.find((l) => l.id === btn.dataset.lesson);
       if (!found) return;
       catalogueScrollY = window.scrollY; activeLesson = found; isCustomDrill = false; viewMode = "practice"; resetSession();
-      draw(); window.scrollTo({ top: 0, behavior: "instant" });
+      draw(); window.scrollTo({ top: 0, behavior: "auto" });
       app.querySelector("[data-input]")?.focus({ preventScroll: true });
     }));
 
-    app.querySelector("[data-back-lessons]")?.addEventListener("click", () => { viewMode = "catalogue"; resetSession(); draw(); window.scrollTo({ top: catalogueScrollY, behavior: "instant" }); });
+    app.querySelector("[data-back-lessons]")?.addEventListener("click", () => { viewMode = "catalogue"; resetSession(); draw(); window.scrollTo({ top: catalogueScrollY, behavior: "auto" }); });
 
     app.querySelector("[data-restart]")?.addEventListener("click", () => {
       resetSession();
