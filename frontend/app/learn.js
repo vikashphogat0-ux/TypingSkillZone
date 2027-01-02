@@ -267,6 +267,10 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
     const focusInput = () => { if (input && !finished) input.focus({ preventScroll: true }); };
 
     stage?.addEventListener("click", focusInput);
+    input?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") event.preventDefault();
+    });
+    input?.addEventListener("paste", (event) => event.preventDefault());
     app.querySelector("[data-heatmap]")?.addEventListener("change", (e) => {
       heatmap = Boolean(e.target.checked);
       const wrap = app.querySelector("[data-kb-wrap]");
