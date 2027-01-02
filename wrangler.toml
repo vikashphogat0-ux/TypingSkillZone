@@ -41,6 +41,7 @@ run_worker_first = [
   "/test/*",
   "/admin",
   "/admin/*",
+  "/admin/reports",
   "/dashboard/*",
   "/library",
   "/mock-exams",
