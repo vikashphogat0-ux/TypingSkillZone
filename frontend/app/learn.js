@@ -179,8 +179,8 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
       return `<span class="${cls.join(" ")}" data-key="${esc(k)}">${label}</span>`;
     }).join("")}</div>`).join("");
     return `<div class="learn-kb-head">
-      <span>Next key: <strong>${nextChar === " " ? "SPACE" : esc(nextChar || "—")}</strong></span>
-      <span class="learn-finger-pill">${esc(hint)}</span>
+      <span>Next key: <strong data-next-key>${nextChar === " " ? "SPACE" : esc(nextChar || "—")}</strong></span>
+      <span class="learn-finger-pill" data-finger-hint>${esc(hint)}</span>
       <label class="learn-toggle"><input type="checkbox" data-heatmap ${heatmap ? "checked" : ""}> Heatmap mode</label>
     </div>
     <div class="learn-keyboard" aria-label="On-screen QWERTY keyboard">${rowsHtml}</div>
@@ -345,7 +345,19 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
       if (eEl) eEl.textContent = String(s.errs);
 
       const kb = app.querySelector("[data-kb-wrap]");
-      if (kb) kb.innerHTML = renderKeyboard();
+      if (kb) {
+        const nextChar = text[typed.length] || "";
+        const nextKey = normKey(nextChar);
+        kb.querySelector(".learn-key--active")?.classList.remove("learn-key--active");
+        const keyNode = [...kb.querySelectorAll("[data-key]")].find((node) => node.dataset.key === nextKey);
+        if (keyNode && !finished) keyNode.classList.add("learn-key--active");
+        const nextLabel = kb.querySelector("[data-next-key]");
+        if (nextLabel) nextLabel.textContent = nextChar === " " ? "SPACE" : (nextChar || "—");
+        const fingerHint = kb.querySelector("[data-finger-hint]");
+        if (fingerHint) fingerHint.textContent = nextChar
+          ? (nextChar !== nextChar.toLowerCase() ? "Opposite-hand Shift + " : "") + (FINGERS[nextKey] || "Standard finger")
+          : "Lesson Complete";
+      }
 
       if (typed.length >= text.length) {
         finished = true;
