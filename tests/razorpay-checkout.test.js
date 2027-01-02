@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRazorpayOrder, verifyRazorpaySignature } from '../src/razorpay.js';
 
+import { verifyRazorpayWebhookSignature } from '../src/razorpay.js';
+import { checkAndRecordOrderRateLimit, MAX_ORDERS_PER_WINDOW } from '../src/razorpay-rate-limit.js';
 const TEST_ENV = {
   RAZORPAY_KEY_ID: 'rzp_test_placeholder',
   RAZORPAY_KEY_SECRET: 'test_secret_123',
@@ -74,4 +76,78 @@ test('verifyRazorpaySignature throws status 400 when required fields are missing
       return true;
     }
   );
+});
+test('verifyRazorpayWebhookSignature throws status 400 when signature header is missing', async () => {
+  const env = { RAZORPAY_WEBHOOK_SECRET: 'webhook_secret_123' };
+  await assert.rejects(
+    () => verifyRazorpayWebhookSignature(env, '{}', ''),
+    (err) => {
+      assert.equal(err.status, 400);
+      return true;
+    }
+  );
+});
+
+test('verifyRazorpayWebhookSignature throws status 503 when webhook secret is missing', async () => {
+  await assert.rejects(
+    () => verifyRazorpayWebhookSignature({}, '{}', 'deadbeef'),
+    (err) => {
+      assert.equal(err.status, 503);
+      return true;
+    }
+  );
+});
+
+test('verifyRazorpayWebhookSignature returns valid: false for wrong signature', async () => {
+  const env = { RAZORPAY_WEBHOOK_SECRET: 'webhook_secret_123' };
+  const rawBody = JSON.stringify({ event: 'payment.captured' });
+  const validSig = await computeHmacHex(env.RAZORPAY_WEBHOOK_SECRET, rawBody);
+  const wrongSig = validSig.slice(0, -1) + (validSig.endsWith('0') ? '1' : '0');
+
+  const result = await verifyRazorpayWebhookSignature(env, rawBody, wrongSig);
+  assert.equal(result.valid, false);
+});
+
+test('verifyRazorpayWebhookSignature returns valid: true for valid HMAC-SHA256 signature', async () => {
+  const env = { RAZORPAY_WEBHOOK_SECRET: 'webhook_secret_123' };
+  const rawBody = JSON.stringify({ event: 'payment.captured' });
+  const validSig = await computeHmacHex(env.RAZORPAY_WEBHOOK_SECRET, rawBody);
+
+  const result = await verifyRazorpayWebhookSignature(env, rawBody, validSig);
+  assert.equal(result.valid, true);
+});
+
+test('checkAndRecordOrderRateLimit allows 10 orders and blocks the 11th', async () => {
+  const counts = new Map();
+  const mockDb = {
+    prepare() {
+      return {
+        bind(key) {
+          return {
+            async first() {
+              const next = (counts.get(key) || 0) + 1;
+              counts.set(key, next);
+              return { attempts: next };
+            },
+            async run() {
+              return { success: true };
+            },
+          };
+        },
+        async run() {
+          return { success: true };
+        },
+      };
+    },
+  };
+
+  for (let i = 1; i <= MAX_ORDERS_PER_WINDOW; i++) {
+    const res = await checkAndRecordOrderRateLimit(mockDb, 'user:42');
+    assert.equal(res.limited, false);
+    assert.equal(res.attempts, i);
+  }
+
+  const blocked = await checkAndRecordOrderRateLimit(mockDb, 'user:42');
+  assert.equal(blocked.limited, true);
+  assert.equal(blocked.attempts, MAX_ORDERS_PER_WINDOW + 1);
 });

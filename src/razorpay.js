@@ -112,3 +112,30 @@ export async function verifyRazorpaySignature(
     payment_id: razorpay_payment_id,
   };
 }
+
+export async function verifyRazorpayWebhookSignature(env, rawBody, signatureHeader) {
+  if (typeof rawBody !== 'string' || typeof signatureHeader !== 'string' || !signatureHeader.trim()) {
+    throw createHttpError('Missing webhook signature header.', 400);
+  }
+
+  const secret = env?.RAZORPAY_WEBHOOK_SECRET;
+  if (!secret) {
+    throw createHttpError('Razorpay webhook secret is not configured on the server.', 503);
+  }
+
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+
+  const signatureBuffer = await crypto.subtle.sign('HMAC', key, encoder.encode(rawBody));
+  const expectedHex = bytesToHex(new Uint8Array(signatureBuffer));
+  const valid = timingSafeEqualHex(expectedHex, signatureHeader.trim().toLowerCase());
+
+  return { valid };
+}
+
