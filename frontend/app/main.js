@@ -1,5 +1,5 @@
 import {api,getExams,getExam,readStudentToken} from "./api.js";
-import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js?v=20270101-r25";
+import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js?v=20270102-r26";
 
 const currentPath=typeof location!=="undefined"?location.pathname:"/rebuild";
 const ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
@@ -110,7 +110,7 @@ async function renderExamDetail(exam){
   try{const ensured=await api('/api/student/profiles/ensure',{method:'POST',body:JSON.stringify({examId:Number(exam.id)})});const profileId=Number(ensured.profile?.id);if(!Number.isSafeInteger(profileId)||profileId<=0)throw new Error('The examination profile could not be prepared.');const data=await api('/api/practice/passages?profileId='+profileId);options={profileId,profile:data.profile||{},passages:data.passages||[]};}
   catch(error){options={error:error?.message||"Something went wrong. Please try again.",passages:[]};}
  }
- app.innerHTML=detailPage(exam,options);bindExamStart(exam,options.profileId,options.passages||[]);if(readStudentToken()&&options.passages&&options.passages.length){const mountEl=document.getElementById('exam-passage-library');if(mountEl){let attemptedIds=new Set();try{const res=await api('/api/results?limit=100');const rows=Array.isArray(res?.results)?res.results:[];for(const r of rows){const pid=Number(r?.passage_id);if(Number.isSafeInteger(pid)&&pid>0&&(!options.profileId||Number(r?.profile_id)===Number(options.profileId)))attemptedIds.add(pid);}}catch(_){}try{const {mountPassageLibrary}=await import('./student.js?v=20270101-r25');mountPassageLibrary(mountEl,{profile:{...(options.profile||{}),id:options.profileId,exam_code:exam.code,exam_name:exam.name,exam_language:exam.language},passages:options.passages,attemptedIds});}catch(_){}}}
+ app.innerHTML=detailPage(exam,options);bindExamStart(exam,options.profileId,options.passages||[]);if(readStudentToken()&&options.passages&&options.passages.length){const mountEl=document.getElementById('exam-passage-library');if(mountEl){let attemptedIds=new Set();try{const res=await api('/api/results?limit=100');const rows=Array.isArray(res?.results)?res.results:[];for(const r of rows){const pid=Number(r?.passage_id);if(Number.isSafeInteger(pid)&&pid>0&&(!options.profileId||Number(r?.profile_id)===Number(options.profileId)))attemptedIds.add(pid);}}catch(_){}try{const {mountPassageLibrary}=await import('./student.js?v=20270102-r26');mountPassageLibrary(mountEl,{profile:{...(options.profile||{}),id:options.profileId,exam_code:exam.code,exam_name:exam.name,exam_language:exam.language},passages:options.passages,attemptedIds});}catch(_){}}}
 }
 function bindExamStart(exam,profileId,passages=[]){
  const button=document.getElementById('start-profile');
@@ -143,17 +143,17 @@ async function render(){if(!app)return;const _meta={"/":["Typing Skill Zone — 
  if(route==="/forgot-password"){const {renderForgotPasswordPage,bindAuthPage}=await import("./auth.js");app.innerHTML=renderForgotPasswordPage()+footer();bindAuthPage("forgot");return;}
  if(route==="/reset-password"){const {renderResetPasswordPage,bindAuthPage}=await import("./auth.js");app.innerHTML=renderResetPasswordPage()+footer();bindAuthPage("reset");return;}
  if(route==="/exams"){app.innerHTML=cataloguePage();await loadCatalogue();return;}
- if(route==="/dashboard"){const {renderDashboard}=await import("./student.js?v=20270101-r25");await renderDashboard();return;}
- if(route==="/passages"){const {renderPassages}=await import("./student.js?v=20270101-r25");await renderPassages();return;}
- if(route==="/results"){const {renderResults}=await import("./results.js?v=20270101-r25");await renderResults();return;}
+ if(route==="/dashboard"){const {renderDashboard}=await import("./student.js?v=20270102-r26");await renderDashboard();return;}
+ if(route==="/passages"){const {renderPassages}=await import("./student.js?v=20270102-r26");await renderPassages();return;}
+ if(route==="/results"){const {renderResults}=await import("./results.js?v=20270102-r26");await renderResults();return;}
  const resultMatch=route.match(/^\/results\/(\d+)$/);
- if(resultMatch){const {renderResultDetail}=await import("./results.js?v=20270101-r25");await renderResultDetail(Number(resultMatch[1]));return;}
- if(route==="/analytics"){const {renderAnalytics}=await import("./results.js?v=20270101-r25");await renderAnalytics();return;}
+ if(resultMatch){const {renderResultDetail}=await import("./results.js?v=20270102-r26");await renderResultDetail(Number(resultMatch[1]));return;}
+ if(route==="/analytics"){const {renderAnalytics}=await import("./results.js?v=20270102-r26");await renderAnalytics();return;}
  if(route==="/profile"){const {renderProfile}=await import("./profile.js");await renderProfile();return;}
  if(route==="/admin"||route.startsWith("/admin/")){await ensureAdminStylesheet();const {renderAdmin}=await import("./admin.js");await renderAdmin(route);return;}
  if(route==="/practice"){location.replace(ROOT+"/exams");return;}
  const testMatch=route.match(/^\/test\/(\d+)\/(\d+)$/);
- if(testMatch){const {renderTest}=await import("./test.js?v=20270101-r25");await renderTest(Number(testMatch[1]),Number(testMatch[2]));return;}
+ if(testMatch){const {renderTest}=await import("./test.js?v=20270102-r26");await renderTest(Number(testMatch[1]),Number(testMatch[2]));return;}
  const match=route.match(/^\/exams\/([^/]+)$/);
  if(match){app.innerHTML="<div class=\"state-screen\">Loading examination profile…</div>";try{const data=await getExam(decodeURIComponent(match[1]));if(!data.exam)throw new Error("Examination profile not found.");await renderExamDetail(data.exam);}catch(e){app.innerHTML=nav("exams")+"<main class=\"container section\"><div class=\"notice\" data-kind=\"error\">"+esc(e?.message||"Something went wrong. Please try again.")+"</div><p><a class=\"button button-outline\" href=\""+ROOT+"/exams\">Back to examinations</a></p></main>"+footer();}return;}
  app.innerHTML=nav()+"<main class=\"container section\"><div class=\"notice\">This section is not yet part of the verified replacement experience. The existing live page remains available.</div><p><a class=\"button button-outline\" href=\""+(ROOT||'/')+"\">Return to new homepage</a></p></main>"+footer();
