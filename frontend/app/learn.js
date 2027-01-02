@@ -224,7 +224,7 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
 
           <div class="learn-stage" tabindex="0" data-stage aria-label="Typing lesson stage">
             <div class="learn-text" data-text>${renderChars()}</div>
-            <input class="learn-input" type="text" data-input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the displayed lesson text">
+            <textarea class="learn-input" data-input rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the displayed lesson text" placeholder="Click here and type the passage. Keep your eyes on the text above…"></textarea>
           </div>
 
           <div class="learn-controls">
