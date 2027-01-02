@@ -163,6 +163,8 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
     const hint = nextChar ? `${nextChar !== nextChar.toLowerCase() ? "Opposite-hand Shift + " : ""}${FINGERS[target] || "Standard finger"}` : "Lesson Complete";
     const rowsHtml = ROWS.map((row) => `<div class="learn-kb-row">${row.map((k) => {
       const cls = ["learn-key"];
+      const fingerClass = {"Left Pinky":"finger-left-pinky","Left Ring":"finger-left-ring","Left Middle":"finger-left-middle","Left Index":"finger-left-index","Right Index":"finger-right-index","Right Middle":"finger-right-middle","Right Ring":"finger-right-ring","Right Pinky":"finger-right-pinky","Thumb · Space":"finger-thumb"};
+      if (fingerClass[FINGERS[k]]) cls.push(fingerClass[FINGERS[k]]);
       if (k === " ") cls.push("learn-key--space");
       if (!finished && target === k) cls.push("learn-key--active");
       if (heatmap) {
@@ -181,7 +183,8 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
       <span class="learn-finger-pill">${esc(hint)}</span>
       <label class="learn-toggle"><input type="checkbox" data-heatmap ${heatmap ? "checked" : ""}> Heatmap mode</label>
     </div>
-    <div class="learn-keyboard" aria-label="On-screen QWERTY keyboard">${rowsHtml}</div>`;
+    <div class="learn-keyboard" aria-label="On-screen QWERTY keyboard">${rowsHtml}</div>
+    <div class="learn-finger-legend" aria-label="Finger colour guide"><span class="finger-left-pinky">Left pinky</span><span class="finger-left-ring">Left ring</span><span class="finger-left-middle">Left middle</span><span class="finger-left-index">Left index</span><span class="finger-right-index">Right index</span><span class="finger-right-middle">Right middle</span><span class="finger-right-ring">Right ring</span><span class="finger-right-pinky">Right pinky</span></div>`;
   };
 
   const renderWeakMatrix = () => {
