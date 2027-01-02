@@ -2,6 +2,11 @@ const PROG_KEY = "tsz_learn_progress_v1";
 const WEAK_KEY = "tsz_weak_keys_v1";
 
 const LESSONS = [
+  { id: "orientation", title: "Keyboard Orientation & Posture", keys: "F J · Home Position", desc: "Set up a relaxed, balanced posture and locate the raised F and J anchors.", lines: [
+    "Sit tall, relax your shoulders, and keep your wrists neutral.",
+    "Place the left index finger on F and the right index finger on J.",
+    "Keep your eyes on the screen and let your fingers return to home position."
+  ]},
   { id: "home-row", title: "Home Row", keys: "ASDF JKL;", desc: "Build muscle memory on anchor keys with index fingers on F and J.", lines: [
     "asdf jkl; asdf jkl; fjdk slaj fjdk slaj",
     "dad sad fad lad ask flask fall all hall",
@@ -26,6 +31,21 @@ const LESSONS = [
     "1234 5678 90 100% 2026 2027 45-60 = 15",
     "Call #42 at 9:30 AM; fee is 10% + 5%.",
     "Ref ID: TSZ-2027-0102 | Target: 35 WPM"
+  ]},
+  { id: "common-words", title: "Common Words & Rhythm", keys: "Everyday Words", desc: "Build smooth movement through frequently used words and letter combinations.", lines: [
+    "the and that with have from this people should",
+    "there their which would about after before",
+    "People should work together with focus and care."
+  ]},
+  { id: "punctuation", title: "Punctuation & Sentence Flow", keys: ", . ; : ? !", desc: "Practise punctuation, spacing and natural sentence rhythm.", lines: [
+    "Wait, read, think; then type with care.",
+    "The notice says: \"Practice daily, improve steadily.\"",
+    "Can accuracy, rhythm, and focus improve your result? Yes!"
+  ]},
+  { id: "accuracy-drills", title: "Accuracy Challenge", keys: "Mixed Keyboard", desc: "Reduce repeated errors before increasing your typing speed.", lines: [
+    "A clear plan, steady practice and careful review improve performance.",
+    "Candidates should read the passage accurately and maintain a consistent pace.",
+    "Small improvements made every day create lasting progress."
   ]},
   { id: "speed-drills", title: "Exam Speed Builders (35–50 WPM)", keys: "Mixed Drills", desc: "Sustained flow passages modeled on real government typing tests.", lines: [
     "Consistent daily practice trains your fingers to glide across the keyboard smoothly.",
@@ -77,18 +97,21 @@ function topWeakKeys(stats) {
 }
 
 function buildWeakDrill(stats) {
-  const weak = topWeakKeys(stats).map((x) => x.key);
-  const pool = weak.length ? weak : ["a","s","d","f","j","k","l",";"];
-  const pick = (i) => pool[i % pool.length];
-  const makeLine = (offset) => {
-    const words = [];
-    for (let i = 0; i < 8; i++) {
-      const a = pick(offset + i), b = pick(offset + i + 1), c = pick(offset + i + 2);
-      words.push((a === " " ? "f" : a) + (b === " " ? "j" : b) + (c === " " ? "a" : c) + (a === " " ? "s" : a));
-    }
-    return words.join(" ");
-  };
-  return [makeLine(0), makeLine(2), makeLine(4)];
+  const weak = topWeakKeys(stats).map((item) => item.key.toLowerCase());
+  const words = ["safe","fall","ask","glass","flag","half","shall","flash","skill","still","small","class","basic","focus","quick","quiet","write","right","learn","clear","daily","steady","hands","press","space","train","start","smart","practice","accurate","better","people","report","result","typing","strong","simple","calm","work","form","read","time","name","make","move","look","feel","good","great","letter","number","lesson","keyboard","candidate","success","improve","progress"];
+  if (!weak.length) return ["asdf jkl; fall ask; safe hands;","a small task asks all staff to stay calm","steady practice builds skill and confidence"];
+  const ranked = words.map((word) => ({ word, score: [...word].reduce((sum, ch) => sum + (weak.includes(ch) ? 1 : 0), 0) }))
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || a.word.length - b.word.length);
+  const selected = ranked.slice(0, 20).map((item) => item.word);
+  if (!selected.length) {
+    return [
+      "Use a calm, even rhythm; keep your eyes on the text.",
+      "Press each key gently, release it, and return to home position.",
+      "Practise spaces, commas, full stops, numbers, and symbols with care."
+    ];
+  }
+  return [selected.slice(0, 7).join(" "), selected.slice(7, 14).join(" "), selected.slice(14).join(" ") + ". Keep a steady rhythm and return each finger to its home position." ];
 }
 
 export async function renderLearnPage({ nav, footer, root = "" }) {
@@ -144,9 +167,11 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
   const renderKeyboard = () => {
     const nextChar = text[typed.length] || "";
     const target = normKey(nextChar);
-    const hint = nextChar ? (FINGERS[target] || (nextChar !== nextChar.toLowerCase() ? `Shift + ${FINGERS[target] || "Letter"}` : "Standard Finger")) : "Lesson Complete";
+    const hint = nextChar ? `${nextChar !== nextChar.toLowerCase() ? "Opposite-hand Shift + " : ""}${FINGERS[target] || "Standard finger"}` : "Lesson Complete";
     const rowsHtml = ROWS.map((row) => `<div class="learn-kb-row">${row.map((k) => {
       const cls = ["learn-key"];
+      const fingerClass = {"Left Pinky":"finger-left-pinky","Left Ring":"finger-left-ring","Left Middle":"finger-left-middle","Left Index":"finger-left-index","Right Index":"finger-right-index","Right Middle":"finger-right-middle","Right Ring":"finger-right-ring","Right Pinky":"finger-right-pinky","Thumb · Space":"finger-thumb"};
+      if (fingerClass[FINGERS[k]]) cls.push(fingerClass[FINGERS[k]]);
       if (k === " ") cls.push("learn-key--space");
       if (!finished && target === k) cls.push("learn-key--active");
       if (heatmap) {
@@ -161,11 +186,12 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
       return `<span class="${cls.join(" ")}" data-key="${esc(k)}">${label}</span>`;
     }).join("")}</div>`).join("");
     return `<div class="learn-kb-head">
-      <span>Next key: <strong>${nextChar === " " ? "SPACE" : esc(nextChar || "—")}</strong></span>
-      <span class="learn-finger-pill">${esc(hint)}</span>
+      <span>Next key: <strong data-next-key>${nextChar === " " ? "SPACE" : esc(nextChar || "—")}</strong></span>
+      <span class="learn-finger-pill" data-finger-hint>${esc(hint)}</span>
       <label class="learn-toggle"><input type="checkbox" data-heatmap ${heatmap ? "checked" : ""}> Heatmap mode</label>
     </div>
-    <div class="learn-keyboard" aria-label="On-screen QWERTY keyboard">${rowsHtml}</div>`;
+    <div class="learn-keyboard" aria-label="On-screen QWERTY keyboard">${rowsHtml}</div>
+    <div class="learn-finger-legend" aria-label="Finger colour guide"><span class="finger-left-pinky">Left pinky</span><span class="finger-left-ring">Left ring</span><span class="finger-left-middle">Left middle</span><span class="finger-left-index">Left index</span><span class="finger-right-index">Right index</span><span class="finger-right-middle">Right middle</span><span class="finger-right-ring">Right ring</span><span class="finger-right-pinky">Right pinky</span></div>`;
   };
 
   const renderWeakMatrix = () => {
@@ -228,7 +254,7 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
 
           <div class="learn-stage" tabindex="0" data-stage aria-label="Typing lesson stage">
             <div class="learn-text" data-text>${renderChars()}</div>
-            <input class="learn-input" type="text" data-input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the displayed lesson text">
+            <textarea class="learn-input" data-input rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the displayed lesson text" ${finished ? "disabled" : ""} placeholder="Click here and type the passage. Keep your eyes on the text above…"></textarea>
           </div>
 
           <div class="learn-controls">
@@ -248,6 +274,10 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
     const focusInput = () => { if (input && !finished) input.focus({ preventScroll: true }); };
 
     stage?.addEventListener("click", focusInput);
+    input?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") event.preventDefault();
+    });
+    input?.addEventListener("paste", (event) => event.preventDefault());
     app.querySelector("[data-heatmap]")?.addEventListener("change", (e) => {
       heatmap = Boolean(e.target.checked);
       const wrap = app.querySelector("[data-kb-wrap]");
@@ -322,7 +352,22 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
       if (eEl) eEl.textContent = String(s.errs);
 
       const kb = app.querySelector("[data-kb-wrap]");
-      if (kb) kb.innerHTML = renderKeyboard();
+      if (kb) {
+        const nextChar = text[typed.length] || "";
+        const nextKey = normKey(nextChar);
+        kb.querySelector(".learn-key--active")?.classList.remove("learn-key--active");
+        let keyNode = null;
+        for (const node of kb.querySelectorAll("[data-key]")) {
+          if (node.dataset.key === nextKey) { keyNode = node; break; }
+        }
+        if (keyNode && !finished) keyNode.classList.add("learn-key--active");
+        const nextLabel = kb.querySelector("[data-next-key]");
+        if (nextLabel) nextLabel.textContent = nextChar === " " ? "SPACE" : (nextChar || "—");
+        const fingerHint = kb.querySelector("[data-finger-hint]");
+        if (fingerHint) fingerHint.textContent = nextChar
+          ? (nextChar !== nextChar.toLowerCase() ? "Opposite-hand Shift + " : "") + (FINGERS[nextKey] || "Standard finger")
+          : "Lesson Complete";
+      }
 
       if (typed.length >= text.length) {
         finished = true;
