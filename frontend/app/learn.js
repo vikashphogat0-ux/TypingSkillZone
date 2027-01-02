@@ -104,7 +104,14 @@ function buildWeakDrill(stats) {
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score || a.word.length - b.word.length);
   const selected = ranked.slice(0, 20).map((item) => item.word);
-  return [selected.slice(0, 7).join(" "), selected.slice(7, 14).join(" "), selected.slice(14).join(" ") + ". Keep a steady rhythm and return each finger to its home position."];
+  if (!selected.length) {
+    return [
+      "Use a calm, even rhythm; keep your eyes on the text.",
+      "Press each key gently, release it, and return to home position.",
+      "Practise spaces, commas, full stops, numbers, and symbols with care."
+    ];
+  }
+  return [selected.slice(0, 7).join(" "), selected.slice(7, 14).join(" "), selected.slice(14).join(" ") + ". Keep a steady rhythm and return each finger to its home position." ];
 }
 
 export async function renderLearnPage({ nav, footer, root = "" }) {
@@ -349,7 +356,10 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
         const nextChar = text[typed.length] || "";
         const nextKey = normKey(nextChar);
         kb.querySelector(".learn-key--active")?.classList.remove("learn-key--active");
-        const keyNode = [...kb.querySelectorAll("[data-key]")].find((node) => node.dataset.key === nextKey);
+        let keyNode = null;
+        for (const node of kb.querySelectorAll("[data-key]")) {
+          if (node.dataset.key === nextKey) { keyNode = node; break; }
+        }
         if (keyNode && !finished) keyNode.classList.add("learn-key--active");
         const nextLabel = kb.querySelector("[data-next-key]");
         if (nextLabel) nextLabel.textContent = nextChar === " " ? "SPACE" : (nextChar || "—");
