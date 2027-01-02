@@ -1212,14 +1212,80 @@ app.get('/api/admin/students', authMiddleware, adminMiddleware, async (c) => {
   const rawLimit = Number(c.req.query('limit') || 100);
   const limit = Number.isSafeInteger(rawLimit) ? Math.min(Math.max(rawLimit, 1), 250) : 100;
   const rawSearch = String(c.req.query('q') || '').trim().toLowerCase().slice(0, 120);
+  const db = c.get('db');
+  await ensureSubscriptionTables(db);
   let query = 'SELECT u.id, u.name, u.email, u.role, u.status, u.created_at, u.updated_at, ' +
     '(SELECT COUNT(*) FROM student_profiles sp WHERE sp.user_id = u.id) AS profile_count, ' +
-    '(SELECT COUNT(*) FROM results r WHERE r.student_id = u.id) AS result_count FROM users u';
+    '(SELECT COUNT(*) FROM results r WHERE r.student_id = u.id) AS result_count, ' +
+    'us.plan_code AS subscription_plan_code, us.status AS subscription_status, ' +
+    'us.ends_at AS subscription_ends_at, us.razorpay_payment_id AS subscription_payment_id ' +
+    'FROM users u LEFT JOIN user_subscriptions us ON us.user_id = u.id';
   const values = [];
   if (rawSearch) { query += ' WHERE lower(u.name) LIKE ? OR lower(u.email) LIKE ?'; values.push('%' + rawSearch + '%', '%' + rawSearch + '%'); }
   query += ' ORDER BY u.created_at DESC LIMIT ?'; values.push(limit);
   const students = await c.get('db').prepare(query).bind(...values).all();
   return c.json({ success: true, students: students.results || [] });
+});
+
+app.get('/api/admin/students/:studentId/payments', authMiddleware, adminMiddleware, async (c) => {
+  const studentId = Number(c.req.param('studentId'));
+  if (!Number.isSafeInteger(studentId) || studentId <= 0) return c.json({ error: 'Invalid student ID.' }, 400);
+  const db = c.get('db');
+  await ensureSubscriptionTables(db);
+  const [subscription, orders] = await Promise.all([
+    db.prepare('SELECT user_id, plan_code, status, starts_at, ends_at, razorpay_payment_id, updated_at FROM user_subscriptions WHERE user_id = ? LIMIT 1').bind(studentId).first(),
+    db.prepare('SELECT id, user_id, plan_code, razorpay_order_id, razorpay_payment_id, amount_paise, currency, status, receipt, created_at, paid_at FROM payment_orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 50').bind(studentId).all(),
+  ]);
+  return c.json({ success: true, subscription: subscription || null, orders: orders.results || [] });
+});
+
+app.post('/api/admin/students/:studentId/subscription', authMiddleware, adminMiddleware, async (c) => {
+  const studentId = Number(c.req.param('studentId'));
+  if (!Number.isSafeInteger(studentId) || studentId <= 0) return c.json({ error: 'Invalid student ID.' }, 400);
+  let body = {};
+  try { body = await c.req.json(); } catch { body = {}; }
+  const planCode = String(body?.planCode || 'annual').trim().toLowerCase();
+  const plan = getPlanByCode(planCode);
+  if (!plan) return c.json({ error: 'Invalid plan code.' }, 400);
+  const hasDuration = body?.durationDays !== undefined && body?.durationDays !== null && String(body.durationDays).trim() !== '';
+  let durationDays = null;
+  if (hasDuration) {
+    durationDays = Number(body.durationDays);
+    if (!Number.isSafeInteger(durationDays) || durationDays < 1 || durationDays > 3650) {
+      return c.json({ error: 'durationDays must be an integer between 1 and 3650.' }, 400);
+    }
+  }
+  const cleanPaymentId = String(body?.paymentId || '').trim().slice(0, 120);
+  const db = c.get('db');
+  await ensureSubscriptionTables(db);
+  const user = await db.prepare('SELECT id FROM users WHERE id = ? LIMIT 1').bind(studentId).first();
+  if (!user) return c.json({ error: 'Student not found.' }, 404);
+  let subscription = null;
+  if (durationDays !== null) {
+    const now = Date.now();
+    const startsAt = new Date(now).toISOString();
+    const endsAt = new Date(now + durationDays * 86400000).toISOString();
+    const storedPaymentId = cleanPaymentId || 'admin_grant';
+    await db.prepare(
+      "INSERT INTO user_subscriptions (user_id, plan_code, status, starts_at, ends_at, razorpay_payment_id, updated_at) VALUES (?, ?, 'active', ?, ?, ?, datetime('now')) ON CONFLICT(user_id) DO UPDATE SET plan_code = excluded.plan_code, status = 'active', starts_at = excluded.starts_at, ends_at = excluded.ends_at, razorpay_payment_id = excluded.razorpay_payment_id, updated_at = datetime('now')"
+    ).bind(studentId, plan.code, startsAt, endsAt, storedPaymentId).run();
+    subscription = await db.prepare('SELECT user_id, plan_code, status, starts_at, ends_at, razorpay_payment_id, updated_at FROM user_subscriptions WHERE user_id = ? LIMIT 1').bind(studentId).first();
+  } else {
+    subscription = await activateSubscription(db, { userId: studentId, planCode: plan.code, razorpayPaymentId: cleanPaymentId || 'admin_grant' });
+  }
+  if (/^pay_/.test(cleanPaymentId)) {
+    await db.prepare("UPDATE payment_orders SET status = 'paid', paid_at = COALESCE(paid_at, datetime('now')) WHERE razorpay_payment_id = ?").bind(cleanPaymentId).run();
+  }
+  return c.json({ success: true, subscription });
+});
+
+app.delete('/api/admin/students/:studentId/subscription', authMiddleware, adminMiddleware, async (c) => {
+  const studentId = Number(c.req.param('studentId'));
+  if (!Number.isSafeInteger(studentId) || studentId <= 0) return c.json({ error: 'Invalid student ID.' }, 400);
+  const db = c.get('db');
+  await ensureSubscriptionTables(db);
+  await db.prepare('DELETE FROM user_subscriptions WHERE user_id = ?').bind(studentId).run();
+  return c.json({ success: true, revoked: true });
 });
 
 app.patch('/api/admin/students/:studentId', authMiddleware, adminMiddleware, zValidator('json', adminStudentStatusSchema), async (c) => {
