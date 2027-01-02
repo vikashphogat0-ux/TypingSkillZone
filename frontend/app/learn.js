@@ -1,0 +1,349 @@
+const PROG_KEY = "tsz_learn_progress_v1";
+const WEAK_KEY = "tsz_weak_keys_v1";
+
+const LESSONS = [
+  { id: "home-row", title: "Home Row", keys: "ASDF JKL;", desc: "Build muscle memory on anchor keys with index fingers on F and J.", lines: [
+    "asdf jkl; asdf jkl; fjdk slaj fjdk slaj",
+    "dad sad fad lad ask flask fall all hall",
+    "a glad lad had a small flask; ask dad"
+  ]},
+  { id: "top-row", title: "Top Row", keys: "QWERTY UIOP", desc: "Reach upward smoothly from the home row without lifting your wrists.", lines: [
+    "qwer tyui op qwer tyui op qwer uiop",
+    "type your quit trip pore wire true pure",
+    "write a quiet report with proper power"
+  ]},
+  { id: "bottom-row", title: "Bottom Row", keys: "ZXCV BNM,./", desc: "Control lower-row reaches with curled fingers and steady rhythm.", lines: [
+    "zxcv bnm, ./ zxcv bnm, ./ vmbc xzn,",
+    "zinc cave brave move name main back van",
+    "calm men can move a big box, then rest."
+  ]},
+  { id: "shift-caps", title: "Shift, Caps & Punctuation", keys: "A–Z : \" ' ? !", desc: "Use the opposite-hand Shift key for capitals and crisp punctuation.", lines: [
+    "Hello! Typing well builds real speed.",
+    "SSC, RRB, and Bank exams require focus.",
+    "Practice daily: \"Accuracy first, then WPM!\""
+  ]},
+  { id: "numbers", title: "Numbers & Basic Symbols", keys: "0–9 @ # % - =", desc: "Keep eyes on the screen while reaching the number row confidently.", lines: [
+    "1234 5678 90 100% 2026 2027 45-60 = 15",
+    "Call #42 at 9:30 AM; fee is 10% + 5%.",
+    "Ref ID: TSZ-2027-0102 | Target: 35 WPM"
+  ]},
+  { id: "speed-drills", title: "Exam Speed Builders (35–50 WPM)", keys: "Mixed Drills", desc: "Sustained flow passages modeled on real government typing tests.", lines: [
+    "Consistent daily practice trains your fingers to glide across the keyboard smoothly.",
+    "Focus on steady rhythm and minimal errors so your net speed climbs past forty WPM.",
+    "Stay calm under the timer, read one word ahead, and trust your touch typing habits."
+  ]}
+];
+
+const ROWS = [
+  ["`","1","2","3","4","5","6","7","8","9","0","-","="],
+  ["q","w","e","r","t","y","u","i","o","p","[","]","\\"],
+  ["a","s","d","f","g","h","j","k","l",";","'"],
+  ["z","x","c","v","b","n","m",",",".","/"],
+  [" "]
+];
+
+const FINGERS = {
+  "`":"Left Pinky","1":"Left Pinky","q":"Left Pinky","a":"Left Pinky","z":"Left Pinky",
+  "2":"Left Ring","w":"Left Ring","s":"Left Ring","x":"Left Ring",
+  "3":"Left Middle","e":"Left Middle","d":"Left Middle","c":"Left Middle",
+  "4":"Left Index","5":"Left Index","r":"Left Index","t":"Left Index","f":"Left Index","g":"Left Index","v":"Left Index","b":"Left Index",
+  "6":"Right Index","7":"Right Index","y":"Right Index","u":"Right Index","h":"Right Index","j":"Right Index","n":"Right Index","m":"Right Index",
+  "8":"Right Middle","i":"Right Middle","k":"Right Middle",",":"Right Middle",
+  "9":"Right Ring","o":"Right Ring","l":"Right Ring",".":"Right Ring",
+  "0":"Right Pinky","-":"Right Pinky","=":"Right Pinky","p":"Right Pinky","[":"Right Pinky","]":"Right Pinky","\\":"Right Pinky",";":"Right Pinky","'":"Right Pinky","/":"Right Pinky",
+  " ":"Thumb · Space"
+};
+
+const loadJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch { return {}; } };
+const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const starsFor = (acc, wpm) => acc >= 96 && wpm >= 30 ? 3 : acc >= 90 && wpm >= 20 ? 2 : acc >= 75 ? 1 : 0;
+const normKey = (ch) => (ch || "").toLowerCase();
+
+function keyAcc(stat) {
+  const h = stat?.h || 0, m = stat?.m || 0, t = h + m;
+  return t ? Math.round((h / t) * 100) : null;
+}
+
+function topWeakKeys(stats) {
+  return Object.entries(stats)
+    .map(([k, v]) => {
+      const h = v.h || 0, m = v.m || 0, t = h + m;
+      return { key: k, hits: h, misses: m, total: t, acc: t ? (h / t) * 100 : 100, missRate: t ? m / t : 0 };
+    })
+    .filter((x) => x.total > 0 && x.misses > 0)
+    .sort((a, b) => b.missRate - a.missRate || b.misses - a.misses)
+    .slice(0, 8);
+}
+
+function buildWeakDrill(stats) {
+  const weak = topWeakKeys(stats).map((x) => x.key);
+  const pool = weak.length ? weak : ["a","s","d","f","j","k","l",";"];
+  const pick = (i) => pool[i % pool.length];
+  const makeLine = (offset) => {
+    const words = [];
+    for (let i = 0; i < 8; i++) {
+      const a = pick(offset + i), b = pick(offset + i + 1), c = pick(offset + i + 2);
+      words.push((a === " " ? "f" : a) + (b === " " ? "j" : b) + (c === " " ? "a" : c) + (a === " " ? "s" : a));
+    }
+    return words.join(" ");
+  };
+  return [makeLine(0), makeLine(2), makeLine(4)];
+}
+
+export async function renderLearnPage({ nav, footer, root = "" }) {
+  const app = document.getElementById("app");
+  if (!app) return;
+  document.title = "Touch Typing Academy | TypingSkillZone";
+
+  let progress = loadJSON(PROG_KEY);
+  let weakStats = loadJSON(WEAK_KEY);
+  let activeLesson = LESSONS[0];
+  let isCustomDrill = false;
+  let heatmap = true;
+  let text = activeLesson.lines.join(" ");
+  let typed = "";
+  let startMs = 0;
+  let sessionKeys = {};
+  let finished = false;
+  let timerId = null;
+
+  const stopTimer = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
+
+  const calcStats = () => {
+    const errs = [...typed].reduce((n, ch, i) => n + (ch === text[i] ? 0 : 1), 0);
+    const total = typed.length;
+    const acc = total ? Math.max(0, Math.round(((total - errs) / total) * 100)) : 100;
+    const mins = startMs ? Math.max((Date.now() - startMs) / 60000, 1 / 60) : 0;
+    const wpm = mins ? Math.max(0, Math.round(((total - errs) / 5) / mins)) : 0;
+    return { errs, total, acc, wpm };
+  };
+
+  const mergeSession = () => {
+    for (const [k, v] of Object.entries(sessionKeys)) {
+      if (!weakStats[k]) weakStats[k] = { h: 0, m: 0 };
+      weakStats[k].h += v.h || 0;
+      weakStats[k].m += v.m || 0;
+    }
+    saveJSON(WEAK_KEY, weakStats);
+    sessionKeys = {};
+  };
+
+  const renderLessonCards = () => LESSONS.map((l) => {
+    const p = progress[l.id] || {};
+    const st = p.stars || 0;
+    const badge = "★".repeat(st) + "☆".repeat(3 - st);
+    return `<button type="button" class="learn-card${!isCustomDrill && activeLesson.id === l.id ? " is-active" : ""}" data-lesson="${l.id}">
+      <span class="learn-card-top"><strong>${esc(l.title)}</strong><span class="learn-stars" aria-label="${st} of 3 stars">${badge}</span></span>
+      <span class="learn-card-keys">${esc(l.keys)}</span>
+      <span class="learn-card-desc">${esc(l.desc)}</span>
+      <span class="learn-card-meta">${p.bestWpm ? `Best: ${p.bestWpm} WPM · ${p.bestAcc || 0}%` : "Not started · Free"}</span>
+    </button>`;
+  }).join("");
+
+  const renderKeyboard = () => {
+    const nextChar = text[typed.length] || "";
+    const target = normKey(nextChar);
+    const hint = nextChar ? (FINGERS[target] || (nextChar !== nextChar.toLowerCase() ? `Shift + ${FINGERS[target] || "Letter"}` : "Standard Finger")) : "Lesson Complete";
+    const rowsHtml = ROWS.map((row) => `<div class="learn-kb-row">${row.map((k) => {
+      const cls = ["learn-key"];
+      if (k === " ") cls.push("learn-key--space");
+      if (!finished && target === k) cls.push("learn-key--active");
+      if (heatmap) {
+        const a = keyAcc(weakStats[k]);
+        if (a !== null) {
+          if (a < 80) cls.push("learn-key--weak");
+          else if (a < 94) cls.push("learn-key--amber");
+          else cls.push("learn-key--strong");
+        }
+      }
+      const label = k === " " ? "SPACE" : k.toUpperCase();
+      return `<span class="${cls.join(" ")}" data-key="${esc(k)}">${label}</span>`;
+    }).join("")}</div>`).join("");
+    return `<div class="learn-kb-head">
+      <span>Next key: <strong>${nextChar === " " ? "SPACE" : esc(nextChar || "—")}</strong></span>
+      <span class="learn-finger-pill">${esc(hint)}</span>
+      <label class="learn-toggle"><input type="checkbox" data-heatmap ${heatmap ? "checked" : ""}> Heatmap mode</label>
+    </div>
+    <div class="learn-keyboard" aria-label="On-screen QWERTY keyboard">${rowsHtml}</div>`;
+  };
+
+  const renderWeakMatrix = () => {
+    const list = topWeakKeys(weakStats);
+    const pills = list.length ? list.map((item) => {
+      const cls = item.acc < 80 ? "is-weak" : item.acc < 94 ? "is-amber" : "is-strong";
+      const lbl = item.key === " " ? "SPACE" : item.key.toUpperCase();
+      return `<div class="weak-key-pill ${cls}"><strong>${esc(lbl)}</strong><span>${Math.round(item.acc)}%</span><small>${item.misses} miss${item.misses === 1 ? "" : "es"}</small></div>`;
+    }).join("") : `<p class="learn-empty">Complete a lesson to populate your Adaptive Weak-Key Practice Matrix.</p>`;
+    return `<section class="learn-panel" aria-labelledby="weak-title">
+      <div class="learn-panel-head">
+        <div><h2 id="weak-title">Adaptive Weak-Key Practice Matrix</h2><p>Keys ranked by your highest live miss rate from <code>tsz_weak_keys_v1</code>.</p></div>
+        <div class="learn-panel-actions">
+          <button type="button" class="button button-primary" data-drill-weak>Drill My Weak Keys</button>
+          <button type="button" class="button button-secondary" data-clear-stats>Clear Stats</button>
+        </div>
+      </div>
+      <div class="weak-keys-grid">${pills}</div>
+    </section>`;
+  };
+
+  const renderChars = () => [...text].map((ch, i) => {
+    const disp = ch === " " ? " " : esc(ch);
+    if (i < typed.length) return `<span class="${typed[i] === ch ? "learn-char--ok" : "learn-char--err"}">${disp}</span>`;
+    if (i === typed.length && !finished) return `<span class="learn-char--cur">${disp}</span>`;
+    return `<span>${disp}</span>`;
+  }).join("");
+
+  const draw = () => {
+    const { wpm, acc, errs } = calcStats();
+    const idx = LESSONS.findIndex((l) => l.id === activeLesson.id);
+    const nextLesson = LESSONS[(idx + 1) % LESSONS.length];
+    const doneStars = finished ? starsFor(acc, wpm) : 0;
+
+    app.innerHTML = `${nav("learn")}
+      <main class="learn-wrap container">
+        <div class="learn-banner">
+          <div>
+            <span class="learn-badge">Free Academy</span>
+            <h1>100% Free Forever — Start from zero and progress to exam-level typing</h1>
+            <p>Master touch typing with guided lessons, live finger hints, and a weak-key heatmap saved right in your browser.</p>
+          </div>
+          <a class="learn-banner-link" href="${root}/exams">Explore Exam Tests →</a>
+        </div>
+
+        <section class="learn-lesson-grid" aria-label="Touch typing lessons">${renderLessonCards()}</section>
+
+        <section class="learn-panel">
+          <div class="learn-panel-head">
+            <div>
+              <h2>${isCustomDrill ? "Custom Weak-Key Drill" : esc(activeLesson.title)}</h2>
+              <p>${isCustomDrill ? "3-line adaptive drill weighted toward your weakest keys." : esc(activeLesson.desc)}</p>
+            </div>
+            <div class="learn-stats">
+              <div class="learn-stat"><span>Net WPM</span><strong data-wpm>${wpm}</strong></div>
+              <div class="learn-stat"><span>Accuracy</span><strong data-acc>${acc}%</strong></div>
+              <div class="learn-stat"><span>Errors</span><strong data-err>${errs}</strong></div>
+            </div>
+          </div>
+
+          <div class="learn-stage" tabindex="0" data-stage aria-label="Typing lesson stage">
+            <div class="learn-text" data-text>${renderChars()}</div>
+            <input class="learn-input" type="text" data-input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the displayed lesson text">
+          </div>
+
+          <div class="learn-controls">
+            <button type="button" class="button button-secondary" data-restart>Restart</button>
+            ${finished ? `<span class="learn-done-badge">Complete! ${"★".repeat(doneStars)}${"☆".repeat(3 - doneStars)} · ${wpm} WPM · ${acc}%</span><button type="button" class="button button-primary" data-next="${nextLesson.id}">Next Lesson →</button>` : `<span class="learn-hint">Click the box and start typing to begin the timer.</span>`}
+          </div>
+
+          <div data-kb-wrap>${renderKeyboard()}</div>
+        </section>
+
+        <div data-weak-wrap>${renderWeakMatrix()}</div>
+      </main>
+    ${footer()}`;
+
+    const input = app.querySelector("[data-input]");
+    const stage = app.querySelector("[data-stage]");
+    const focusInput = () => { if (input && !finished) input.focus({ preventScroll: true }); };
+
+    stage?.addEventListener("click", focusInput);
+    app.querySelector("[data-heatmap]")?.addEventListener("change", (e) => {
+      heatmap = Boolean(e.target.checked);
+      const wrap = app.querySelector("[data-kb-wrap]");
+      if (wrap) wrap.innerHTML = renderKeyboard();
+      draw();
+    });
+
+    app.querySelectorAll("[data-lesson]").forEach((btn) => btn.addEventListener("click", () => {
+      const found = LESSONS.find((l) => l.id === btn.dataset.lesson);
+      if (!found) return;
+      stopTimer(); activeLesson = found; isCustomDrill = false;
+      text = activeLesson.lines.join(" "); typed = ""; startMs = 0; sessionKeys = {}; finished = false;
+      draw();
+      app.querySelector("[data-input]")?.focus({ preventScroll: true });
+    }));
+
+    app.querySelector("[data-restart]")?.addEventListener("click", () => {
+      stopTimer(); typed = ""; startMs = 0; sessionKeys = {}; finished = false;
+      draw();
+      app.querySelector("[data-input]")?.focus({ preventScroll: true });
+    });
+
+    app.querySelector("[data-next]")?.addEventListener("click", (e) => {
+      const nid = e.currentTarget.dataset.next;
+      const found = LESSONS.find((l) => l.id === nid) || LESSONS[0];
+      stopTimer(); activeLesson = found; isCustomDrill = false;
+      text = activeLesson.lines.join(" "); typed = ""; startMs = 0; sessionKeys = {}; finished = false;
+      draw();
+      app.querySelector("[data-input]")?.focus({ preventScroll: true });
+    });
+
+    app.querySelector("[data-drill-weak]")?.addEventListener("click", () => {
+      stopTimer(); isCustomDrill = true;
+      text = buildWeakDrill(weakStats).join(" "); typed = ""; startMs = 0; sessionKeys = {}; finished = false;
+      draw();
+      app.querySelector("[data-input]")?.focus({ preventScroll: true });
+    });
+
+    app.querySelector("[data-clear-stats]")?.addEventListener("click", () => {
+      stopTimer(); weakStats = {}; saveJSON(WEAK_KEY, weakStats); sessionKeys = {};
+      draw();
+    });
+
+    input?.addEventListener("input", () => {
+      if (finished) return;
+      const val = input.value;
+      if (!startMs && val.length > 0) {
+        startMs = Date.now();
+        timerId = setInterval(() => {
+          const s = calcStats();
+          const w = app.querySelector("[data-wpm]");
+          if (w) w.textContent = String(s.wpm);
+        }, 500);
+      }
+      if (val.length > typed.length) {
+        for (let i = typed.length; i < Math.min(val.length, text.length); i++) {
+          const exp = normKey(text[i]);
+          if (!sessionKeys[exp]) sessionKeys[exp] = { h: 0, m: 0 };
+          if (val[i] === text[i]) sessionKeys[exp].h += 1;
+          else sessionKeys[exp].m += 1;
+        }
+      }
+      typed = val.slice(0, text.length);
+      const textEl = app.querySelector("[data-text]");
+      if (textEl) textEl.innerHTML = renderChars();
+      const s = calcStats();
+      const wEl = app.querySelector("[data-wpm]");
+      const aEl = app.querySelector("[data-acc]");
+      const eEl = app.querySelector("[data-err]");
+      if (wEl) wEl.textContent = String(s.wpm);
+      if (aEl) aEl.textContent = `${s.acc}%`;
+      if (eEl) eEl.textContent = String(s.errs);
+
+      const kb = app.querySelector("[data-kb-wrap]");
+      if (kb) kb.innerHTML = renderKeyboard();
+
+      if (typed.length >= text.length) {
+        finished = true;
+        stopTimer();
+        mergeSession();
+        if (!isCustomDrill) {
+          const prev = progress[activeLesson.id] || {};
+          const st = starsFor(s.acc, s.wpm);
+          progress[activeLesson.id] = {
+            stars: Math.max(prev.stars || 0, st),
+            bestWpm: Math.max(prev.bestWpm || 0, s.wpm),
+            bestAcc: Math.max(prev.bestAcc || 0, s.acc)
+          };
+          saveJSON(PROG_KEY, progress);
+        }
+        draw();
+      }
+    });
+
+    if (input) input.value = typed;
+  };
+
+  draw();
+}
