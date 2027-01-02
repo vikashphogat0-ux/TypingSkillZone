@@ -2,6 +2,11 @@ const PROG_KEY = "tsz_learn_progress_v1";
 const WEAK_KEY = "tsz_weak_keys_v1";
 
 const LESSONS = [
+  { id: "orientation", title: "Keyboard Orientation & Posture", keys: "F J · Home Position", desc: "Set up a relaxed, balanced posture and locate the raised F and J anchors.", lines: [
+    "Sit tall, relax your shoulders, and keep your wrists neutral.",
+    "Place the left index finger on F and the right index finger on J.",
+    "Keep your eyes on the screen and let your fingers return to home position."
+  ]},
   { id: "home-row", title: "Home Row", keys: "ASDF JKL;", desc: "Build muscle memory on anchor keys with index fingers on F and J.", lines: [
     "asdf jkl; asdf jkl; fjdk slaj fjdk slaj",
     "dad sad fad lad ask flask fall all hall",
@@ -26,6 +31,21 @@ const LESSONS = [
     "1234 5678 90 100% 2026 2027 45-60 = 15",
     "Call #42 at 9:30 AM; fee is 10% + 5%.",
     "Ref ID: TSZ-2027-0102 | Target: 35 WPM"
+  ]},
+  { id: "common-words", title: "Common Words & Rhythm", keys: "Everyday Words", desc: "Build smooth movement through frequently used words and letter combinations.", lines: [
+    "the and that with have from this people should",
+    "there their which would about after before",
+    "People should work together with focus and care."
+  ]},
+  { id: "punctuation", title: "Punctuation & Sentence Flow", keys: ", . ; : ? !", desc: "Practise punctuation, spacing and natural sentence rhythm.", lines: [
+    "Wait, read, think; then type with care.",
+    "The notice says: \"Practice daily, improve steadily.\"",
+    "Can accuracy, rhythm, and focus improve your result? Yes!"
+  ]},
+  { id: "accuracy-drills", title: "Accuracy Challenge", keys: "Mixed Keyboard", desc: "Reduce repeated errors before increasing your typing speed.", lines: [
+    "A clear plan, steady practice and careful review improve performance.",
+    "Candidates should read the passage accurately and maintain a consistent pace.",
+    "Small improvements made every day create lasting progress."
   ]},
   { id: "speed-drills", title: "Exam Speed Builders (35–50 WPM)", keys: "Mixed Drills", desc: "Sustained flow passages modeled on real government typing tests.", lines: [
     "Consistent daily practice trains your fingers to glide across the keyboard smoothly.",
