@@ -252,5 +252,5 @@
 .stat-card{background:#f8fafc;border:1px solid var(--border,#e3e9f2);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
 .stat-card span{font-size:12px;font-weight:600;color:var(--ink-500,#5f6f86);text-transform:uppercase;letter-spacing:.03em}
 .stat-card strong{font-size:22px;font-weight:700;color:var(--ink-950,#101c35);line-height:1.15}
-.admin-workspace .button:not(.button-outline):not(.button-quiet):not(.button-danger),.admin-modal .button:not(.button-outline):not(.button-quiet):not(.button-danger){background:var(--blue-600,#1769ff);color:#fff;border-color:var(--blue-600,#1769ff)}
-.admin-workspace .button:not(.button-outline):not(.button-quiet):not(.button-danger):hover:not(:disabled),.admin-modal .button:not(.button-outline):not(.button-quiet):not(.button-danger):hover:not(:disabled){background:var(--blue-700,#0e56d9);border-color:var(--blue-700,#0e56d9)}
+.admin-workspace .button:not(.button-outline):not(.button-quiet):not(.button-danger),.passage-editor-overlay .button:not(.button-outline):not(.button-quiet):not(.button-danger){background:var(--blue-600,#1769ff);color:#fff;border-color:var(--blue-600,#1769ff)}
+.admin-workspace .button:not(.button-outline):not(.button-quiet):not(.button-danger):hover:not(:disabled),.passage-editor-overlay .button:not(.button-outline):not(.button-quiet):not(.button-danger):hover:not(:disabled){background:var(--blue-700,#0e56d9);border-color:var(--blue-700,#0e56d9)}
