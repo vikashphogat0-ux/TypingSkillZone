@@ -1,3 +1,4 @@
+import { createRazorpayOrder, verifyRazorpaySignature } from './razorpay.js';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { zValidator } from '@hono/zod-validator';
@@ -3648,5 +3649,49 @@ app.scheduled = async (controller, env) => {
   const db = createDb(env.DB);
   await publishDueScheduledPassages(db); try { if (new Date(controller?.scheduledTime || Date.now()).getUTCMinutes() % 10 === 0) { await runDailyAutoScheduler(db, { autoCron: true }); } } catch (error) { console.error("Daily auto scheduler failed:", error); }
 };
+app.post('/api/create-order', async (c) => {
+  try {
+    const body = await c.req.json();
+    const { amount, currency = 'INR', receipt } = body || {};
+    const order = await createRazorpayOrder(c.env, {
+      amount: Number(amount),
+      currency,
+      receipt,
+    });
+    return c.json({
+      success: true,
+      order_id: order.order_id,
+      amount: order.amount,
+      currency: order.currency,
+      key_id: order.key_id,
+    }, 200);
+  } catch (err) {
+    const status = [400, 401, 503].includes(err?.status) ? err.status : 500;
+    return c.json({ success: false, error: err?.message || 'Internal server error.' }, status);
+  }
+});
+
+app.post('/api/verify-payment', async (c) => {
+  try {
+    const body = await c.req.json();
+    const result = await verifyRazorpaySignature(c.env, body || {});
+    if (!result.valid) {
+      return c.json(
+        { success: false, verified: false, error: 'Payment signature verification failed.' },
+        400
+      );
+    }
+    return c.json({
+      success: true,
+      verified: true,
+      order_id: result.order_id,
+      payment_id: result.payment_id,
+    }, 200);
+  } catch (err) {
+    const status = [400, 401, 503].includes(err?.status) ? err.status : 500;
+    return c.json({ success: false, verified: false, error: err?.message || 'Internal server error.' }, status);
+  }
+});
+
 
 export default app;
