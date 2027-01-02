@@ -1,5 +1,5 @@
 import {api,getExams,getExam,readStudentToken} from "./api.js";
-import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js?v=20270102-r26";
+import {renderCategories,renderFamilyFilters,getGroup,escapeHtml} from "./catalogue.js?v=20270102-r27";
 
 const currentPath=typeof location!=="undefined"?location.pathname:"/rebuild";
 const ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
@@ -7,13 +7,13 @@ const app=typeof document!=="undefined"?document.getElementById("app"):null;
 const path=currentPath.replace(/\/$/,"")||ROOT||"/";
 const route=ROOT&&(path===ROOT||path.startsWith(ROOT+"/"))?path.slice(ROOT.length)||"/":path;
 const esc=escapeHtml;
-const nav=(active="")=>`<header class="site-header"><div class="container header-inner">
+const promoBar=()=>{try{if(localStorage.getItem('tsz_promo_dismissed')==='1')return'';}catch{}return`<div class="promo-bar" role="region" aria-label="Launch offer"><a class="promo-bar-link" href="${ROOT}/pricing">\u{1F389} Launch Offer: 7-Day Free Full Access Demo for Every New User + Up to 75% Off Annual Pass (\u20B950/mo) \u2192 View Offers</a><button class="promo-bar-close" type="button" aria-label="Dismiss announcement" data-promo-dismiss>\u00D7</button></div>`;};const nav=(active="")=>`${promoBar()}<header class="site-header"><div class="container header-inner">
  <a class="brand" href="${ROOT||'/'}" aria-label="TypingSkillZone home"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a>
  <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" data-menu-toggle>☰</button>
  <nav class="main-nav" data-main-nav aria-label="Main navigation">
   <a href="${ROOT||'/'}" ${active==="home"?'aria-current="page"':""}>Home</a><a href="${ROOT}/exams" ${active==="exams"?'aria-current="page"':""}>Examinations</a>
   <a href="${ROOT}/practice">Practice</a><a href="${ROOT}/passages">Passage library</a>
-  <a href="${ROOT}/about">About</a>
+  <a href="${ROOT}/pricing" ${active==="pricing"?'aria-current="page"':""}>Pricing</a><a href="${ROOT}/about">About</a>
  </nav>
  <div class="header-actions"><a class="button button-quiet" style="color:#fff" href="${ROOT}/login?redirect=${encodeURIComponent(ROOT + "/dashboard")}">Sign in</a><a class="button button-primary" href="${ROOT}/register">Create free account</a></div>
  </div></header>`;
@@ -110,7 +110,7 @@ async function renderExamDetail(exam){
   try{const ensured=await api('/api/student/profiles/ensure',{method:'POST',body:JSON.stringify({examId:Number(exam.id)})});const profileId=Number(ensured.profile?.id);if(!Number.isSafeInteger(profileId)||profileId<=0)throw new Error('The examination profile could not be prepared.');const data=await api('/api/practice/passages?profileId='+profileId);options={profileId,profile:data.profile||{},passages:data.passages||[]};}
   catch(error){options={error:error?.message||"Something went wrong. Please try again.",passages:[]};}
  }
- app.innerHTML=detailPage(exam,options);bindExamStart(exam,options.profileId,options.passages||[]);if(readStudentToken()&&options.passages&&options.passages.length){const mountEl=document.getElementById('exam-passage-library');if(mountEl){let attemptedIds=new Set();try{const res=await api('/api/results?limit=100');const rows=Array.isArray(res?.results)?res.results:[];for(const r of rows){const pid=Number(r?.passage_id);if(Number.isSafeInteger(pid)&&pid>0&&(!options.profileId||Number(r?.profile_id)===Number(options.profileId)))attemptedIds.add(pid);}}catch(_){}try{const {mountPassageLibrary}=await import('./student.js?v=20270102-r26');mountPassageLibrary(mountEl,{profile:{...(options.profile||{}),id:options.profileId,exam_code:exam.code,exam_name:exam.name,exam_language:exam.language},passages:options.passages,attemptedIds});}catch(_){}}}
+ app.innerHTML=detailPage(exam,options);bindExamStart(exam,options.profileId,options.passages||[]);if(readStudentToken()&&options.passages&&options.passages.length){const mountEl=document.getElementById('exam-passage-library');if(mountEl){let attemptedIds=new Set();try{const res=await api('/api/results?limit=100');const rows=Array.isArray(res?.results)?res.results:[];for(const r of rows){const pid=Number(r?.passage_id);if(Number.isSafeInteger(pid)&&pid>0&&(!options.profileId||Number(r?.profile_id)===Number(options.profileId)))attemptedIds.add(pid);}}catch(_){}try{const {mountPassageLibrary}=await import('./student.js?v=20270102-r27');mountPassageLibrary(mountEl,{profile:{...(options.profile||{}),id:options.profileId,exam_code:exam.code,exam_name:exam.name,exam_language:exam.language},passages:options.passages,attemptedIds});}catch(_){}}}
 }
 function bindExamStart(exam,profileId,passages=[]){
  const button=document.getElementById('start-profile');
@@ -142,18 +142,18 @@ async function render(){if(!app)return;const _meta={"/":["Typing Skill Zone — 
  if(route==="/register"){const {renderRegisterPage,bindAuthPage}=await import("./auth.js");app.innerHTML=renderRegisterPage()+footer();bindAuthPage("register");return;}
  if(route==="/forgot-password"){const {renderForgotPasswordPage,bindAuthPage}=await import("./auth.js");app.innerHTML=renderForgotPasswordPage()+footer();bindAuthPage("forgot");return;}
  if(route==="/reset-password"){const {renderResetPasswordPage,bindAuthPage}=await import("./auth.js");app.innerHTML=renderResetPasswordPage()+footer();bindAuthPage("reset");return;}
- if(route==="/exams"){app.innerHTML=cataloguePage();await loadCatalogue();return;}
- if(route==="/dashboard"){const {renderDashboard}=await import("./student.js?v=20270102-r26");await renderDashboard();return;}
- if(route==="/passages"){const {renderPassages}=await import("./student.js?v=20270102-r26");await renderPassages();return;}
- if(route==="/results"){const {renderResults}=await import("./results.js?v=20270102-r26");await renderResults();return;}
+ if(route==="/pricing"||route==="/subscription"){const {renderPricingPage}=await import("./pricing.js?v=20270102-r27");await renderPricingPage({nav,footer,root:ROOT});return;} if(route==="/exams"){app.innerHTML=cataloguePage();await loadCatalogue();return;}
+ if(route==="/dashboard"){const {renderDashboard}=await import("./student.js?v=20270102-r27");await renderDashboard();return;}
+ if(route==="/passages"){const {renderPassages}=await import("./student.js?v=20270102-r27");await renderPassages();return;}
+ if(route==="/results"){const {renderResults}=await import("./results.js?v=20270102-r27");await renderResults();return;}
  const resultMatch=route.match(/^\/results\/(\d+)$/);
- if(resultMatch){const {renderResultDetail}=await import("./results.js?v=20270102-r26");await renderResultDetail(Number(resultMatch[1]));return;}
- if(route==="/analytics"){const {renderAnalytics}=await import("./results.js?v=20270102-r26");await renderAnalytics();return;}
+ if(resultMatch){const {renderResultDetail}=await import("./results.js?v=20270102-r27");await renderResultDetail(Number(resultMatch[1]));return;}
+ if(route==="/analytics"){const {renderAnalytics}=await import("./results.js?v=20270102-r27");await renderAnalytics();return;}
  if(route==="/profile"){const {renderProfile}=await import("./profile.js");await renderProfile();return;}
  if(route==="/admin"||route.startsWith("/admin/")){await ensureAdminStylesheet();const {renderAdmin}=await import("./admin.js");await renderAdmin(route);return;}
  if(route==="/practice"){location.replace(ROOT+"/exams");return;}
  const testMatch=route.match(/^\/test\/(\d+)\/(\d+)$/);
- if(testMatch){const {renderTest}=await import("./test.js?v=20270102-r26");await renderTest(Number(testMatch[1]),Number(testMatch[2]));return;}
+ if(testMatch){const {renderTest}=await import("./test.js?v=20270102-r27");await renderTest(Number(testMatch[1]),Number(testMatch[2]));return;}
  const match=route.match(/^\/exams\/([^/]+)$/);
  if(match){app.innerHTML="<div class=\"state-screen\">Loading examination profile…</div>";try{const data=await getExam(decodeURIComponent(match[1]));if(!data.exam)throw new Error("Examination profile not found.");await renderExamDetail(data.exam);}catch(e){app.innerHTML=nav("exams")+"<main class=\"container section\"><div class=\"notice\" data-kind=\"error\">"+esc(e?.message||"Something went wrong. Please try again.")+"</div><p><a class=\"button button-outline\" href=\""+ROOT+"/exams\">Back to examinations</a></p></main>"+footer();}return;}
  app.innerHTML=nav()+"<main class=\"container section\"><div class=\"notice\">This section is not yet part of the verified replacement experience. The existing live page remains available.</div><p><a class=\"button button-outline\" href=\""+(ROOT||'/')+"\">Return to new homepage</a></p></main>"+footer();
@@ -163,6 +163,6 @@ async function loadHome(){const target=document.getElementById("home-categories"
 async function loadCatalogue(){const root=document.getElementById("catalogue-categories"),search=document.getElementById("exam-search"),count=document.getElementById("exam-count"),filters=document.getElementById("family-filters"),warning=document.getElementById("catalogue-warning");if(!root||!count||!filters)return;try{const data=await getExams();cachedProfiles=data.exams||[];const approvedFamilies=["AIIMS","AHC","CAPF","DELHI_POLICE","SSC","RRB_NTPC","UP_POLICE"];const unsupported=cachedProfiles.filter(p=>!approvedFamilies.some(prefix=>String(p.code||"").startsWith(prefix+"_")));const approved=cachedProfiles.filter(p=>p.status==="active"&&approvedFamilies.some(prefix=>String(p.code||"").startsWith(prefix+"_")));const state={q:"",family:"all"};filters.addEventListener("click",event=>{const btn=event.target instanceof Element?event.target.closest("[data-family-filter]"):null;if(!btn)return;state.family=btn.dataset.familyFilter;update();});function update(){const shown=approved.filter(p=>(!state.q||[p.name,p.code,p.language].join(" ").toLowerCase().includes(state.q))&&(state.family==="all"||String(p.code||"").startsWith(state.family+"_")));count.textContent=shown.length+" configured profile"+(shown.length===1?"":"s");root.innerHTML=renderCategories(shown,{base:ROOT,query:state.q,family:state.family});filters.innerHTML=renderFamilyFilters(cachedProfiles,state.family);}
  search.addEventListener("input",()=>{state.q=search.value.trim().toLowerCase();update();});update();if(unsupported.length){warning.hidden=false;warning.textContent=unsupported.length+" active record(s) are not part of the approved seven-family catalogue and are intentionally not displayed. Review them in the administrator profile reconciliation workflow.";}}
  catch(e){count.textContent="Catalogue unavailable";root.innerHTML='<div class="notice" data-kind="error">Could not load configured examinations. '+esc(e?.message||"Something went wrong. Please try again.")+'</div>';}}
-if(typeof document!=="undefined"){document.addEventListener("click",event=>{const toggle=event.target instanceof Element?event.target.closest("[data-menu-toggle]"):null;if(toggle){const nav=document.querySelector("[data-main-nav]");if(!nav)return;const open=!nav.classList.contains("is-open");nav.classList.toggle("is-open",open);toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Close navigation":"Open navigation");}});render().catch(err=>console.error("Failed to render route:",err));}
+if(typeof document!=="undefined"){document.addEventListener("click",event=>{const promoClose=event.target instanceof Element?event.target.closest("[data-promo-dismiss]"):null;if(promoClose){try{localStorage.setItem('tsz_promo_dismissed','1');}catch{}const bar=promoClose.closest(".promo-bar");if(bar)bar.remove();return;}const toggle=event.target instanceof Element?event.target.closest("[data-menu-toggle]"):null;if(toggle){const nav=document.querySelector("[data-main-nav]");if(!nav)return;const open=!nav.classList.contains("is-open");nav.classList.toggle("is-open",open);toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Close navigation":"Open navigation");}});render().catch(err=>console.error("Failed to render route:",err));}
 if(typeof document!=="undefined"){document.addEventListener("keydown",event=>{if(event.key!=="Escape")return;const nav=document.querySelector("[data-main-nav].is-open");if(!nav)return;nav.classList.remove("is-open");const toggle=document.querySelector("[data-menu-toggle]");if(toggle){toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open navigation");}});}
 if(typeof document!=="undefined"){document.addEventListener("toggle",event=>{const el=event.target;if(!(el instanceof HTMLDetailsElement)||!el.matches("details.category")||!el.open)return;const grid=el.closest(".category-grid");if(!grid)return;grid.querySelectorAll("details.category[open]").forEach(other=>{if(other!==el)other.open=false;});},true);}
