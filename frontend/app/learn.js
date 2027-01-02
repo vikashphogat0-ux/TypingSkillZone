@@ -132,6 +132,8 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
   let sessionKeys = {};
   let finished = false;
   let timerId = null;
+  let viewMode = "catalogue";
+  let catalogueScrollY = 0;
 
   const stopTimer = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
   const resetSession = () => { stopTimer(); typed = ""; startMs = 0; deadlineMs = 0; sessionKeys = {}; finished = false; text = activeLesson.lines.join(" "); };
@@ -230,51 +232,65 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
     const nextLesson = LESSONS[(idx + 1) % LESSONS.length];
     const doneStars = finished ? starsFor(acc, wpm) : 0;
     const remaining = startMs ? Math.max(0, (deadlineMs - Date.now()) / 1000) : sessionDuration * 60;
-
-    app.innerHTML = `${nav("learn")}
-      <main class="learn-wrap container">
-        <div class="learn-banner">
-          <div>
-            <span class="learn-badge">Academy 2.0 · Free learning</span>
-            <h1>Build effortless typing. One focused session at a time.</h1>
-            <p>Learn correct finger placement, train accuracy, and build exam-ready rhythm with guided lessons and focused 3- or 5-minute sessions.</p>
-          </div>
-          <a class="learn-banner-link" href="${root}/exams">Explore Exam Tests →</a>
+    const completedLessons = LESSONS.filter((lesson) => (progress[lesson.id]?.stars || 0) > 0).length;
+    const bestSpeed = Math.max(0, ...LESSONS.map((lesson) => progress[lesson.id]?.bestWpm || 0));
+    const catalogueMarkup = `
+      <div class="learn-banner">
+        <div>
+          <span class="learn-badge">Academy 2.0 · Free learning</span>
+          <h1>Build effortless typing. One focused session at a time.</h1>
+          <p>Follow a structured path from keyboard basics to exam-ready speed. Choose a lesson to open its own distraction-free practice room.</p>
         </div>
-
-        <section class="learn-lesson-grid" aria-label="Touch typing lessons">${renderLessonCards()}</section>
-
-        <section class="learn-panel">
-          <div class="learn-panel-head">
-            <div>
-              <h2>${isCustomDrill ? "Custom Weak-Key Drill" : esc(activeLesson.title)}</h2>
-              <p>${isCustomDrill ? "3-line adaptive drill weighted toward your weakest keys." : esc(activeLesson.desc)}</p>
-            </div>
-            <div class="learn-stats">
-              <div class="learn-stat"><span>Net WPM</span><strong data-wpm>${wpm}</strong></div>
-              <div class="learn-stat"><span>Accuracy</span><strong data-acc>${acc}%</strong></div>
-              <div class="learn-stat"><span>Errors</span><strong data-err>${errs}</strong></div>
-            </div>
+        <a class="learn-banner-link" href="${root}/exams">Explore Exam Tests →</a>
+      </div>
+      <section class="learn-overview" aria-label="Your learning overview">
+        <div><span>Lessons completed</span><strong>${completedLessons}<small> / ${LESSONS.length}</small></strong></div>
+        <div><span>Best recorded speed</span><strong>${bestSpeed}<small> WPM</small></strong></div>
+        <div><span>Practice duration</span><strong>3 <small>or</small> 5<small> min</small></strong></div>
+      </section>
+      <div class="learn-section-heading"><div><span class="learn-section-kicker">YOUR LEARNING PATH</span><h2>Choose your next lesson</h2><p>Open any lesson to see its guidance, practice and results in a dedicated workspace.</p></div><span class="learn-lesson-count">${LESSONS.length} guided lessons</span></div>
+      <section class="learn-lesson-grid" aria-label="Touch typing lessons">${renderLessonCards()}</section>
+      <div data-weak-wrap>${renderWeakMatrix()}</div>`;
+    const practiceMarkup = `
+      <div class="learn-practice-top">
+        <button type="button" class="learn-back-button" data-back-lessons><span aria-hidden="true">←</span> All lessons</button>
+        <span class="learn-breadcrumb">Touch Typing Academy <span>/</span> ${esc(activeLesson.title)}</span>
+      </div>
+      <section class="learn-lesson-hero">
+        <div class="learn-lesson-hero-copy">
+          <span class="learn-badge">LESSON ${String(idx + 1).padStart(2,"0")} OF ${LESSONS.length} · ${isCustomDrill ? "PERSONALISED DRILL" : "GUIDED PRACTICE"}</span>
+          <h1>${isCustomDrill ? "Your personalised weak-key drill" : esc(activeLesson.title)}</h1>
+          <p>${isCustomDrill ? "A focused exercise built around the keys that need more practice." : esc(activeLesson.desc)}</p>
+          <span class="learn-card-keys">${esc(activeLesson.keys)}</span>
+        </div>
+        <div class="learn-lesson-targets">
+          <div><strong>03:00</strong><span>Quick focus</span></div>
+          <div><strong>05:00</strong><span>Deep practice</span></div>
+          <p>Accuracy first. Build speed with relaxed, consistent movement.</p>
+        </div>
+      </section>
+      <section class="learn-panel learn-practice-panel">
+        <div class="learn-panel-head">
+          <div><span class="learn-section-kicker">PRACTICE SESSION</span><h2>${isCustomDrill ? "Adaptive weak-key practice" : "Your lesson workspace"}</h2><p>Choose a duration, then start typing. Your timer begins with your first keystroke.</p></div>
+          <div class="learn-stats">
+            <div class="learn-stat"><span>Net WPM</span><strong data-wpm>${wpm}</strong></div>
+            <div class="learn-stat"><span>Accuracy</span><strong data-acc>${acc}%</strong></div>
+            <div class="learn-stat"><span>Errors</span><strong data-err>${errs}</strong></div>
           </div>
-
-          <div class="learn-session-bar"><strong>Timed practice</strong><div class="learn-duration-switch" role="group" aria-label="Practice duration"><button type="button" data-duration="3" aria-pressed="${sessionDuration === 3}" class="${sessionDuration === 3 ? "is-selected" : ""}">3 minutes</button><button type="button" data-duration="5" aria-pressed="${sessionDuration === 5}" class="${sessionDuration === 5 ? "is-selected" : ""}">5 minutes</button></div><span class="learn-countdown" data-timer>${Math.floor(remaining / 60)}:${String(Math.ceil(remaining) % 60).padStart(2,"0")}</span></div>
-          <div class="learn-session-progress" role="progressbar" aria-label="Timed session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${startMs ? Math.min(100, Math.round((1 - remaining / (sessionDuration * 60)) * 100)) : 0}"><span data-session-progress style="width:${startMs ? Math.min(100, Math.round((1 - remaining / (sessionDuration * 60)) * 100)) : 0}%"></span></div>
-          <div class="learn-stage" tabindex="0" data-stage aria-label="Typing lesson stage">
-            <div class="learn-text" data-text>${renderChars()}</div>
-            <textarea class="learn-input" data-input rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the displayed lesson text" ${finished ? "disabled" : ""} placeholder="Click here and type the passage. Keep your eyes on the text above…"></textarea>
-          </div>
-
-          <div class="learn-controls">
-            <button type="button" class="button button-secondary" data-restart>Restart</button>
-            ${finished ? `<span class="learn-done-badge">Complete! ${"★".repeat(doneStars)}${"☆".repeat(3 - doneStars)} · ${wpm} WPM · ${acc}%</span><button type="button" class="button button-primary" data-next="${nextLesson.id}">Next Lesson →</button>` : `<span class="learn-hint">Click the box and start typing to begin the timer.</span>`}
-          </div>
-
-          <div data-kb-wrap>${renderKeyboard()}</div>
-        </section>
-
-        <div data-weak-wrap>${renderWeakMatrix()}</div>
-      </main>
-    ${footer()}`;
+        </div>
+        <div class="learn-session-bar"><strong>Session duration</strong><div class="learn-duration-switch" role="group" aria-label="Practice duration"><button type="button" data-duration="3" aria-pressed="${sessionDuration === 3}" class="${sessionDuration === 3 ? "is-selected" : ""}">3 minutes</button><button type="button" data-duration="5" aria-pressed="${sessionDuration === 5}" class="${sessionDuration === 5 ? "is-selected" : ""}">5 minutes</button></div><span class="learn-countdown" data-timer>${Math.floor(remaining / 60)}:${String(Math.ceil(remaining) % 60).padStart(2,"0")}</span></div>
+        <div class="learn-session-progress" role="progressbar" aria-label="Timed session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${startMs ? Math.min(100, Math.round((1 - remaining / (sessionDuration * 60)) * 100)) : 0}"><span data-session-progress style="width:${startMs ? Math.min(100, Math.round((1 - remaining / (sessionDuration * 60)) * 100)) : 0}%"></span></div>
+        <div class="learn-stage" tabindex="0" data-stage aria-label="Typing lesson stage">
+          <div class="learn-text" data-text>${renderChars()}</div>
+          <textarea class="learn-input" data-input rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the displayed lesson text" ${finished ? "disabled" : ""} placeholder="Click here and type the passage. Keep your eyes on the text above…"></textarea>
+        </div>
+        <div class="learn-controls">
+          <button type="button" class="button button-secondary" data-restart>Restart session</button>
+          ${finished ? `<span class="learn-done-badge">Complete! ${"★".repeat(doneStars)}${"☆".repeat(3 - doneStars)} · ${wpm} WPM · ${acc}%</span><button type="button" class="button button-primary" data-next="${nextLesson.id}">Next Lesson →</button>` : `<span class="learn-hint">Ready when you are · timer starts on your first keystroke</span>`}
+        </div>
+        <div class="learn-keyboard-section"><div class="learn-keyboard-title"><div><strong>Keyboard & finger guide</strong><span>Follow the highlighted key and use the suggested finger.</span></div></div><div data-kb-wrap>${renderKeyboard()}</div></div>
+      </section>`;
+    app.innerHTML = `${nav("learn")}<main class="learn-wrap container ${viewMode === "practice" ? "learn-wrap--practice" : "learn-wrap--catalogue"}">${viewMode === "catalogue" ? catalogueMarkup : practiceMarkup}</main>${footer()}`;
 
     const input = app.querySelector("[data-input]");
     const stage = app.querySelector("[data-stage]");
@@ -295,10 +311,12 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
     app.querySelectorAll("[data-lesson]").forEach((btn) => btn.addEventListener("click", () => {
       const found = LESSONS.find((l) => l.id === btn.dataset.lesson);
       if (!found) return;
-      activeLesson = found; isCustomDrill = false; resetSession();
-      draw();
+      catalogueScrollY = window.scrollY; activeLesson = found; isCustomDrill = false; viewMode = "practice"; resetSession();
+      draw(); window.scrollTo({ top: 0, behavior: "auto" });
       app.querySelector("[data-input]")?.focus({ preventScroll: true });
     }));
+
+    app.querySelector("[data-back-lessons]")?.addEventListener("click", () => { viewMode = "catalogue"; resetSession(); draw(); window.scrollTo({ top: catalogueScrollY, behavior: "auto" }); });
 
     app.querySelector("[data-restart]")?.addEventListener("click", () => {
       resetSession();
@@ -309,13 +327,13 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
     app.querySelector("[data-next]")?.addEventListener("click", (e) => {
       const nid = e.currentTarget.dataset.next;
       const found = LESSONS.find((l) => l.id === nid) || LESSONS[0];
-      activeLesson = found; isCustomDrill = false; resetSession();
+      activeLesson = found; isCustomDrill = false; viewMode = "practice"; resetSession();
       draw();
       app.querySelector("[data-input]")?.focus({ preventScroll: true });
     });
 
     app.querySelector("[data-drill-weak]")?.addEventListener("click", () => {
-      stopTimer(); isCustomDrill = true;
+      catalogueScrollY = window.scrollY; stopTimer(); isCustomDrill = true; viewMode = "practice";
       activeLesson = { ...activeLesson, lines: buildWeakDrill(weakStats) };
       resetSession();
       draw();

@@ -478,3 +478,57 @@ details.category[open] .category-card-cta:hover{background:#F1F5F9;}
 
 /* Touch Typing Academy 2.0 — compact timed practice workspace */
 .learn-wrap{max-width:1320px;padding:26px clamp(14px,2.5vw,32px) 64px}.learn-banner{min-height:190px;grid-template-columns:minmax(0,1fr) auto;gap:22px;margin-bottom:18px;padding:clamp(24px,3.5vw,42px);border-radius:20px}.learn-banner h1{font-size:clamp(28px,3.4vw,42px)}.learn-lesson-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:16px}.learn-card{min-height:126px;padding:13px 14px;gap:7px}.learn-card-top strong{font-size:13px}.learn-card-desc{font-size:11px}.learn-panel{padding:clamp(16px,2.4vw,26px);border-radius:17px}.learn-panel-head{align-items:center}.learn-panel-head h2{font-size:clamp(20px,2.2vw,26px)}.learn-stats{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,410px);margin:0;gap:7px}.learn-stat{padding:10px}.learn-stat strong{font-size:21px}.learn-session-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:11px 13px;border:1px solid #e4ebf5;border-radius:10px;background:#f8faff;color:#203653;font-size:12px}.learn-duration-switch{display:flex;gap:6px}.learn-duration-switch button{min-height:35px;padding:6px 12px;border:1px solid #dce5f2;border-radius:8px;background:#fff;color:#35506f;font-size:11px;font-weight:750;cursor:pointer}.learn-duration-switch button.is-selected{border-color:#286bd5;background:#edf4ff;color:#1d58b4}.learn-countdown{min-width:48px;color:#1c5bc1;font:800 18px/1 var(--font-display);font-variant-numeric:tabular-nums;text-align:right}.learn-session-progress{height:4px;margin:7px 1px 0;overflow:hidden;border-radius:99px;background:#edf1f7}.learn-session-progress span{display:block;height:100%;background:linear-gradient(90deg,#286bd5,#76a8ff);transition:width .25s linear}.learn-stage{margin-top:12px;padding:clamp(15px,2vw,23px)}.learn-text{min-height:115px;font-size:clamp(16px,1.8vw,20px);line-height:1.9}.learn-input{min-height:48px;margin-top:13px}.learn-controls{margin:12px 0 16px}.learn-keyboard{padding:10px;gap:5px}.learn-key{min-height:37px}@media(max-width:900px){.learn-panel-head{flex-direction:column;align-items:stretch}.learn-stats{width:100%;max-width:none}}@media(max-width:600px){.learn-wrap{padding:16px 10px 42px}.learn-banner{grid-template-columns:1fr;min-height:0;padding:22px 17px}.learn-banner h1{font-size:29px}.learn-lesson-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.learn-card{min-height:136px;padding:10px}.learn-card-top{display:block}.learn-card-top strong{font-size:11px}.learn-card-desc{font-size:9px}.learn-card-meta{font-size:8px}.learn-session-bar{flex-wrap:wrap}.learn-duration-switch{order:3;width:100%}.learn-duration-switch button{flex:1}.learn-countdown{margin-left:auto}.learn-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.learn-stat{padding:8px 6px}.learn-stat strong{font-size:18px}.learn-stage{padding:14px 11px}.learn-text{font-size:14px;line-height:1.9}.learn-keyboard{padding:7px 4px}.learn-key{min-height:31px;font-size:9px}.learn-key--space{min-width:0}}
+
+
+/* Academy 2.1 — dedicated lesson catalogue and focused practice room */
+.learn-wrap--catalogue{max-width:1280px;padding-top:28px}
+.learn-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 34px}
+.learn-overview>div{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;border:1px solid #e4eaf3;border-radius:14px;background:linear-gradient(145deg,#fff,#f8faff);box-shadow:0 4px 14px rgba(16,28,53,.035)}
+.learn-overview>div>span{color:#718096;font-size:12px;font-weight:650}
+.learn-overview strong{color:#172d50;font:800 23px/1 var(--font-display);font-variant-numeric:tabular-nums}
+.learn-overview strong small{color:#8190a5;font:650 11px/1 var(--font-ui)}
+.learn-section-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:0 0 14px}
+.learn-section-kicker{display:block;margin-bottom:6px;color:#286bd5;font-size:9px;font-weight:850;letter-spacing:.14em}
+.learn-section-heading h2{margin:0;color:#172a48;font:750 clamp(22px,2.6vw,29px)/1.15 var(--font-display);letter-spacing:-.035em}
+.learn-section-heading p{margin:6px 0 0;color:#718096;font-size:12px}
+.learn-lesson-count{flex:none;padding:7px 11px;border:1px solid #dce7f7;border-radius:99px;background:#f3f7ff;color:#42618d;font-size:10px;font-weight:750}
+.learn-lesson-grid{margin-bottom:26px}
+.learn-card{min-height:154px;cursor:pointer}
+.learn-card:after{align-self:flex-end;margin-top:auto;color:#286bd5;font-size:11px;font-weight:800;content:"Open lesson →"}
+.learn-card-meta{width:100%}
+.learn-wrap--catalogue [data-weak-wrap] .learn-panel{margin-top:0}
+.learn-practice-top{display:flex;align-items:center;gap:18px;margin:0 0 18px}
+.learn-back-button{display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:0 14px;border:1px solid #dce5f1;border-radius:10px;background:#fff;color:#29415f;font-size:12px;font-weight:750;cursor:pointer;box-shadow:0 2px 7px rgba(16,28,53,.035);transition:all .18s}
+.learn-back-button:hover{transform:translateX(-2px);border-color:#9bb9ec;background:#f7faff;color:#205dbd}
+.learn-back-button span{font-size:17px}
+.learn-breadcrumb{color:#8190a5;font-size:11px;font-weight:650}
+.learn-breadcrumb span{padding:0 7px;color:#c0cad8}
+.learn-lesson-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.36fr);align-items:center;gap:24px;margin-bottom:17px;padding:clamp(22px,3.5vw,36px);border:1px solid rgba(142,177,239,.22);border-radius:20px;background:radial-gradient(circle at 88% 10%,rgba(75,133,235,.25),transparent 35%),linear-gradient(120deg,#0d1b35,#18365f 70%,#214578);color:#fff;box-shadow:0 16px 38px rgba(16,28,53,.13)}
+.learn-lesson-hero .learn-badge{font-size:9px}
+.learn-lesson-hero h1{max-width:760px;margin:13px 0 8px;color:#fff;font:760 clamp(27px,3.2vw,38px)/1.1 var(--font-display);letter-spacing:-.04em}
+.learn-lesson-hero-copy>p{max-width:720px;margin:0 0 14px;color:#c6d4e8;font-size:13px;line-height:1.65}
+.learn-lesson-hero .learn-card-keys{border:1px solid rgba(190,213,255,.2);background:rgba(255,255,255,.1);color:#d8e6ff}
+.learn-lesson-targets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.learn-lesson-targets>div{display:flex;flex-direction:column;gap:5px;padding:13px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(255,255,255,.075)}
+.learn-lesson-targets strong{color:#fff;font:800 21px/1 var(--font-display);font-variant-numeric:tabular-nums}
+.learn-lesson-targets span{color:#c4d4ed;font-size:10px;font-weight:650}
+.learn-lesson-targets>p{grid-column:1/-1;margin:3px 0 0;color:#b9cbe5;font-size:10px;line-height:1.5}
+.learn-practice-panel{padding:clamp(18px,2.5vw,28px)}
+.learn-practice-panel .learn-panel-head{align-items:center}
+.learn-practice-panel .learn-panel-head>div:first-child{min-width:0}
+.learn-practice-panel .learn-panel-head h2{font-size:clamp(20px,2.2vw,25px)}
+.learn-practice-panel .learn-session-bar{margin-top:18px}
+.learn-keyboard-section{margin-top:22px;padding-top:18px;border-top:1px solid #edf1f7}
+.learn-keyboard-title{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}
+.learn-keyboard-title>div{display:grid;gap:3px}
+.learn-keyboard-title strong{color:#263b59;font-size:12px}
+.learn-keyboard-title span{color:#8290a4;font-size:10px}
+.learn-practice-panel .learn-stage{margin-top:12px}
+.learn-practice-panel .learn-text{min-height:132px}
+.learn-practice-panel .learn-input{min-height:54px}
+.learn-wrap--practice{max-width:1180px;padding-top:22px}
+.learn-wrap--practice .learn-keyboard{max-width:900px;margin-inline:auto}
+.learn-wrap--practice .learn-kb-head{max-width:900px;margin-inline:auto auto}
+.learn-wrap--practice .learn-finger-legend{max-width:900px;margin-inline:auto}
+@media(max-width:800px){.learn-lesson-hero{grid-template-columns:1fr}.learn-lesson-targets{grid-template-columns:repeat(2,minmax(0,1fr))}.learn-overview>div{align-items:flex-start;flex-direction:column;gap:8px}}
+@media(max-width:600px){.learn-wrap--catalogue{padding-top:16px}.learn-overview{gap:7px;margin-bottom:24px}.learn-overview>div{padding:11px 9px;border-radius:11px}.learn-overview>div>span{font-size:9px;line-height:1.35}.learn-overview strong{font-size:19px}.learn-overview strong small{font-size:9px}.learn-section-heading{align-items:flex-start;flex-direction:column;gap:8px}.learn-section-heading h2{font-size:23px}.learn-section-heading p{font-size:11px}.learn-lesson-count{font-size:9px}.learn-card{min-height:148px}.learn-card:after{font-size:9px}.learn-practice-top{align-items:flex-start;flex-direction:column;gap:8px;margin-bottom:13px}.learn-breadcrumb{font-size:10px}.learn-lesson-hero{gap:17px;margin-bottom:12px;padding:20px 16px;border-radius:16px}.learn-lesson-hero h1{font-size:27px}.learn-lesson-hero-copy>p{font-size:11px}.learn-lesson-targets>div{padding:10px}.learn-lesson-targets strong{font-size:19px}.learn-lesson-targets>p{font-size:9px}.learn-practice-panel{padding:15px 11px}.learn-practice-panel .learn-session-bar{margin-top:13px}.learn-practice-panel .learn-text{min-height:112px}.learn-keyboard-section{margin-top:17px;padding-top:14px}.learn-keyboard-title span{font-size:9px}.learn-wrap--practice{padding-top:14px}}
