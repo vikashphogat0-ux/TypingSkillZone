@@ -3,7 +3,7 @@ import {escapeHtml} from "./catalogue.js";
 const esc=escapeHtml;
 const currentPath=typeof location!=="undefined"?location.pathname:"/rebuild";
 const ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
-const NAVIGATION=[["home","/","⌂","Home"],["dashboard","/dashboard","▦","Dashboard"],["exams","/exams","▤","Examinations"],["passages","/passages","▥","Passage library"],["results","/results","▧","Results"],["analytics","/analytics","⌁","Analytics"],["profile","/profile","◉","Account"],["pricing","/pricing","\u2605","Pricing / Plans"]];
+const NAVIGATION=[["home","/","⌂","Home"],["learn","/learn","⌨","Learn typing"],["dashboard","/dashboard","▦","Dashboard"],["exams","/exams","▤","Examinations"],["passages","/passages","▥","Passage library"],["results","/results","▧","Results"],["analytics","/analytics","⌁","Analytics"],["profile","/profile","◉","Account"],["pricing","/pricing","\u2605","Pricing / Plans"]];
 function readStoredStudentName(){
  try{return localStorage.getItem("tsz_user_name")||localStorage.getItem("tsz_user_email")||"";}catch{return "";}
 }
