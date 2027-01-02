@@ -122,6 +122,8 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
   let progress = loadJSON(PROG_KEY);
   let weakStats = loadJSON(WEAK_KEY);
   let activeLesson = LESSONS[0];
+  let sessionDuration = 3;
+  let deadlineMs = 0;
   let isCustomDrill = false;
   let heatmap = true;
   let text = activeLesson.lines.join(" ");
@@ -132,6 +134,8 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
   let timerId = null;
 
   const stopTimer = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
+  const resetSession = () => { stopTimer(); typed = ""; startMs = 0; deadlineMs = 0; sessionKeys = {}; finished = false; text = activeLesson.lines.join(" "); };
+  const completeSession = () => { if (finished) return; finished = true; stopTimer(); mergeSession(); if (!isCustomDrill) { const s = calcStats(); const prev = progress[activeLesson.id] || {}; const st = starsFor(s.acc, s.wpm); progress[activeLesson.id] = { stars: Math.max(prev.stars || 0, st), bestWpm: Math.max(prev.bestWpm || 0, s.wpm), bestAcc: Math.max(prev.bestAcc || 0, s.acc) }; saveJSON(PROG_KEY, progress); } };
 
   const calcStats = () => {
     const errs = [...typed].reduce((n, ch, i) => n + (ch === text[i] ? 0 : 1), 0);
@@ -225,14 +229,15 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
     const idx = LESSONS.findIndex((l) => l.id === activeLesson.id);
     const nextLesson = LESSONS[(idx + 1) % LESSONS.length];
     const doneStars = finished ? starsFor(acc, wpm) : 0;
+    const remaining = startMs ? Math.max(0, (deadlineMs - Date.now()) / 1000) : sessionDuration * 60;
 
     app.innerHTML = `${nav("learn")}
       <main class="learn-wrap container">
         <div class="learn-banner">
           <div>
-            <span class="learn-badge">Free Academy</span>
-            <h1>100% Free Forever — Start from zero and progress to exam-level typing</h1>
-            <p>Master touch typing with guided lessons, live finger hints, and a weak-key heatmap saved right in your browser.</p>
+            <span class="learn-badge">Academy 2.0 · Free learning</span>
+            <h1>Build effortless typing. One focused session at a time.</h1>
+            <p>Learn correct finger placement, train accuracy, and build exam-ready rhythm with guided lessons and focused 3- or 5-minute sessions.</p>
           </div>
           <a class="learn-banner-link" href="${root}/exams">Explore Exam Tests →</a>
         </div>
@@ -252,6 +257,8 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
             </div>
           </div>
 
+          <div class="learn-session-bar"><strong>Timed practice</strong><div class="learn-duration-switch" role="group" aria-label="Practice duration"><button type="button" data-duration="3" aria-pressed="${sessionDuration === 3}" class="${sessionDuration === 3 ? "is-selected" : ""}">3 minutes</button><button type="button" data-duration="5" aria-pressed="${sessionDuration === 5}" class="${sessionDuration === 5 ? "is-selected" : ""}">5 minutes</button></div><span class="learn-countdown" data-timer>${Math.floor(remaining / 60)}:${String(Math.ceil(remaining) % 60).padStart(2,"0")}</span></div>
+          <div class="learn-session-progress" role="progressbar" aria-label="Timed session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${startMs ? Math.min(100, Math.round((1 - remaining / (sessionDuration * 60)) * 100)) : 0}"><span data-session-progress style="width:${startMs ? Math.min(100, Math.round((1 - remaining / (sessionDuration * 60)) * 100)) : 0}%"></span></div>
           <div class="learn-stage" tabindex="0" data-stage aria-label="Typing lesson stage">
             <div class="learn-text" data-text>${renderChars()}</div>
             <textarea class="learn-input" data-input rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the displayed lesson text" ${finished ? "disabled" : ""} placeholder="Click here and type the passage. Keep your eyes on the text above…"></textarea>
@@ -288,14 +295,13 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
     app.querySelectorAll("[data-lesson]").forEach((btn) => btn.addEventListener("click", () => {
       const found = LESSONS.find((l) => l.id === btn.dataset.lesson);
       if (!found) return;
-      stopTimer(); activeLesson = found; isCustomDrill = false;
-      text = activeLesson.lines.join(" "); typed = ""; startMs = 0; sessionKeys = {}; finished = false;
+      activeLesson = found; isCustomDrill = false; resetSession();
       draw();
       app.querySelector("[data-input]")?.focus({ preventScroll: true });
     }));
 
     app.querySelector("[data-restart]")?.addEventListener("click", () => {
-      stopTimer(); typed = ""; startMs = 0; sessionKeys = {}; finished = false;
+      resetSession();
       draw();
       app.querySelector("[data-input]")?.focus({ preventScroll: true });
     });
@@ -303,21 +309,23 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
     app.querySelector("[data-next]")?.addEventListener("click", (e) => {
       const nid = e.currentTarget.dataset.next;
       const found = LESSONS.find((l) => l.id === nid) || LESSONS[0];
-      stopTimer(); activeLesson = found; isCustomDrill = false;
-      text = activeLesson.lines.join(" "); typed = ""; startMs = 0; sessionKeys = {}; finished = false;
+      activeLesson = found; isCustomDrill = false; resetSession();
       draw();
       app.querySelector("[data-input]")?.focus({ preventScroll: true });
     });
 
     app.querySelector("[data-drill-weak]")?.addEventListener("click", () => {
       stopTimer(); isCustomDrill = true;
-      text = buildWeakDrill(weakStats).join(" "); typed = ""; startMs = 0; sessionKeys = {}; finished = false;
+      activeLesson = { ...activeLesson, lines: buildWeakDrill(weakStats) };
+      resetSession();
       draw();
       app.querySelector("[data-input]")?.focus({ preventScroll: true });
     });
 
+    app.querySelectorAll("[data-duration]").forEach((btn) => btn.addEventListener("click", () => { const value = Number(btn.dataset.duration); if (![3,5].includes(value) || value === sessionDuration) return; sessionDuration = value; resetSession(); draw(); }));
+
     app.querySelector("[data-clear-stats]")?.addEventListener("click", () => {
-      stopTimer(); weakStats = {}; saveJSON(WEAK_KEY, weakStats); sessionKeys = {};
+      weakStats = {}; saveJSON(WEAK_KEY, weakStats); resetSession();
       draw();
     });
 
@@ -326,11 +334,8 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
       const val = input.value;
       if (!startMs && val.length > 0) {
         startMs = Date.now();
-        timerId = setInterval(() => {
-          const s = calcStats();
-          const w = app.querySelector("[data-wpm]");
-          if (w) w.textContent = String(s.wpm);
-        }, 500);
+        deadlineMs = startMs + sessionDuration * 60000;
+        timerId = setInterval(() => { const s = calcStats(); const left = Math.max(0, (deadlineMs - Date.now()) / 1000); const w = app.querySelector("[data-wpm]"); const a = app.querySelector("[data-acc]"); const e = app.querySelector("[data-err]"); const t = app.querySelector("[data-timer]"); const bar = app.querySelector("[data-session-progress]"); if (w) w.textContent = String(s.wpm); if (a) a.textContent = s.acc + "%"; if (e) e.textContent = String(s.errs); if (t) t.textContent = Math.floor(Math.ceil(left) / 60) + ":" + String(Math.ceil(left) % 60).padStart(2,"0"); if (bar) bar.style.width = Math.min(100, Math.round((1 - left / (sessionDuration * 60)) * 100)) + "%"; if (left <= 0) { completeSession(); draw(); } }, 250);
       }
       if (val.length > typed.length) {
         for (let i = typed.length; i < Math.min(val.length, text.length); i++) {
@@ -340,7 +345,8 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
           else sessionKeys[exp].m += 1;
         }
       }
-      typed = val.slice(0, text.length);
+      if (val.length >= text.length) { const seed = activeLesson.lines.join(" "); while (text.length <= val.length) text += " " + seed; }
+      typed = val;
       const textEl = app.querySelector("[data-text]");
       if (textEl) textEl.innerHTML = renderChars();
       const s = calcStats();
@@ -369,22 +375,7 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
           : "Lesson Complete";
       }
 
-      if (typed.length >= text.length) {
-        finished = true;
-        stopTimer();
-        mergeSession();
-        if (!isCustomDrill) {
-          const prev = progress[activeLesson.id] || {};
-          const st = starsFor(s.acc, s.wpm);
-          progress[activeLesson.id] = {
-            stars: Math.max(prev.stars || 0, st),
-            bestWpm: Math.max(prev.bestWpm || 0, s.wpm),
-            bestAcc: Math.max(prev.bestAcc || 0, s.acc)
-          };
-          saveJSON(PROG_KEY, progress);
-        }
-        draw();
-      }
+      if (typed.length >= text.length) { completeSession(); draw(); }
     });
 
     if (input) input.value = typed;
