@@ -38,6 +38,8 @@ export async function openRazorpayCheckout({
   amount,
   currency = 'INR',
   receipt,
+  planCode,
+  authToken,
   name = 'TypingSkillZone',
   description = 'Practice Plan',
   prefill = {},
@@ -48,10 +50,20 @@ export async function openRazorpayCheckout({
   try {
     await loadRazorpayScript();
 
+    const headers = { 'Content-Type': 'application/json' };
+    if (authToken) {
+      headers.Authorization = `Bearer ${authToken}`;
+    }
+
+    const orderPayload = { amount, currency, receipt };
+    if (planCode) {
+      orderPayload.planCode = planCode;
+    }
+
     const orderRes = await fetch('/api/create-order', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount, currency, receipt }),
+      headers,
+      body: JSON.stringify(orderPayload),
     });
 
     const order = await orderRes.json().catch(() => ({}));
@@ -76,14 +88,19 @@ export async function openRazorpayCheckout({
       },
       handler: async (response) => {
         try {
+          const verifyPayload = {
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_signature: response.razorpay_signature,
+          };
+          if (planCode) {
+            verifyPayload.planCode = planCode;
+          }
+
           const verifyRes = await fetch('/api/verify-payment', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_signature: response.razorpay_signature,
-            }),
+            headers,
+            body: JSON.stringify(verifyPayload),
           });
           const data = await verifyRes.json().catch(() => ({}));
           if (verifyRes.ok && data.verified) {
