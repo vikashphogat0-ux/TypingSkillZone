@@ -8,7 +8,7 @@ const path=currentPath.replace(/\/$/,"")||ROOT||"/";
 const route=ROOT&&(path===ROOT||path.startsWith(ROOT+"/"))?path.slice(ROOT.length)||"/":path;
 const esc=escapeHtml;
 const promoBar=()=>{try{if(localStorage.getItem('tsz_promo_dismissed')==='1')return'';}catch{}return`<div class="promo-bar" role="region" aria-label="Launch offer"><a class="promo-bar-link" href="${ROOT}/pricing">\u{1F389} Launch Offer: 7-Day Free Full Access Demo for Every New User + Up to 75% Off Annual Pass (\u20B950/mo) \u2192 View Offers</a><button class="promo-bar-close" type="button" aria-label="Dismiss announcement" data-promo-dismiss>\u00D7</button></div>`;};const nav=(active="")=>`${promoBar()}<header class="site-header"><div class="container header-inner">
- <a class="brand" href="${ROOT||'/'}" aria-label="TypingSkillZone home"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a>
+ <a class="brand" href="${ROOT||'/'}" aria-label="TypingSkillZone home"><img class="brand-logo" src="/icons/brand/Typing_Skill_Zone_Profile_Logo_800x800.jpg" alt="TypingSkillZone" width="36" height="36"><span class="brand-name">TypingSkill<span>Zone</span></span></a>
  <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" data-menu-toggle>☰</button>
  <nav class="main-nav" data-main-nav aria-label="Main navigation">
   <a href="${ROOT||'/'}" ${active==="home"?'aria-current="page"':""}>Home</a><a href="${ROOT}/exams" ${active==="exams"?'aria-current="page"':""}>Examinations</a>
@@ -18,10 +18,10 @@ const promoBar=()=>{try{if(localStorage.getItem('tsz_promo_dismissed')==='1')ret
  <div class="header-actions" data-header-actions><a class="button button-quiet" style="color:#fff" href="${ROOT}/login?redirect=${encodeURIComponent(ROOT + "/dashboard")}">Sign in</a><a class="button button-primary" href="${ROOT}/register">Create free account</a></div>
  </div></header>`;
 const footer=()=>`<footer class="site-footer"><div class="container"><div class="footer-main">
- <div class="footer-brand"><a class="brand" href="${ROOT||'/'}"><span class="brand-symbol">TS</span><span class="brand-name">TypingSkill<span>Zone</span></span></a><p>Focused, exam-specific typing practice for government recruitment examinations. Practise with clear rules, structured passages and meaningful result review.</p></div>
+ <div class="footer-brand"><a class="brand" href="${ROOT||'/'}"><img class="brand-logo" src="/icons/brand/Typing_Skill_Zone_Profile_Logo_800x800.jpg" alt="TypingSkillZone" width="36" height="36"><span class="brand-name">TypingSkill<span>Zone</span></span></a><p>Focused, exam-specific typing practice for government recruitment examinations. Practise with clear rules, structured passages and meaningful result review.</p></div>
  <div class="footer-group"><h3>Platform</h3><a href="${ROOT||'/'}">Home</a><a href="${ROOT}/exams">Examinations</a><a href="${ROOT}/practice">Timed practice</a><a href="${ROOT}/passages">Passage library</a></div>
  <div class="footer-group"><h3>Account</h3><a href="${ROOT}/login">Student sign in</a><a href="${ROOT}/register">Create account</a><a href="${ROOT}/admin/login">Administrator sign in</a></div>
- <div class="footer-group"><h3>Information</h3><a href="${ROOT}/about">About</a><a href="${ROOT}/contact">Contact</a><a href="${ROOT}/privacy">Privacy</a><a href="${ROOT}/terms">Terms</a></div>
+ <div class="footer-group"><h3>Information</h3><a href="${ROOT}/about">About</a><a href="${ROOT}/contact">Contact</a><a href="${ROOT}/privacy">Privacy</a><a href="${ROOT}/terms">Terms</a></div><div class="footer-group"><h3>Community</h3><a href="https://www.youtube.com/@typingskillzone" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://t.me/typingskillzone" target="_blank" rel="noopener noreferrer">Telegram</a></div>
  </div><div class="footer-bottom"><span>© ${new Date().getFullYear()} TypingSkillZone</span><span>Independent examination practice platform</span></div></div></footer>`;
 const preview=()=>`<div class="hero-preview" aria-label="Illustration of a timed typing session"><div class="preview-window">
  <div class="preview-top"><span class="preview-dots"><i></i><i></i><i></i></span><span>EXAM SIMULATION PREVIEW</span><span style="color:#147A4A">READY</span></div>
