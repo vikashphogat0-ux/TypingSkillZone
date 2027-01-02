@@ -77,18 +77,14 @@ function topWeakKeys(stats) {
 }
 
 function buildWeakDrill(stats) {
-  const weak = topWeakKeys(stats).map((x) => x.key);
-  const pool = weak.length ? weak : ["a","s","d","f","j","k","l",";"];
-  const pick = (i) => pool[i % pool.length];
-  const makeLine = (offset) => {
-    const words = [];
-    for (let i = 0; i < 8; i++) {
-      const a = pick(offset + i), b = pick(offset + i + 1), c = pick(offset + i + 2);
-      words.push((a === " " ? "f" : a) + (b === " " ? "j" : b) + (c === " " ? "a" : c) + (a === " " ? "s" : a));
-    }
-    return words.join(" ");
-  };
-  return [makeLine(0), makeLine(2), makeLine(4)];
+  const weak = topWeakKeys(stats).map((item) => item.key.toLowerCase());
+  const words = ["safe","fall","ask","glass","flag","half","shall","flash","skill","still","small","class","basic","focus","quick","quiet","write","right","learn","clear","daily","steady","hands","press","space","train","start","smart","practice","accurate","better","people","report","result","typing","strong","simple","calm","work","form","read","time","name","make","move","look","feel","good","great","letter","number","lesson","keyboard","candidate","success","improve","progress"];
+  if (!weak.length) return ["asdf jkl; fall ask; safe hands;","a small task asks all staff to stay calm","steady practice builds skill and confidence"];
+  const ranked = words.map((word) => ({ word, score: [...word].reduce((sum, ch) => sum + (weak.includes(ch) ? 1 : 0), 0) }))
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || a.word.length - b.word.length);
+  const selected = ranked.slice(0, 20).map((item) => item.word);
+  return [selected.slice(0, 7).join(" "), selected.slice(7, 14).join(" "), selected.slice(14).join(" ") + ". Keep a steady rhythm and return each finger to its home position."];
 }
 
 export async function renderLearnPage({ nav, footer, root = "" }) {
@@ -144,7 +140,7 @@ export async function renderLearnPage({ nav, footer, root = "" }) {
   const renderKeyboard = () => {
     const nextChar = text[typed.length] || "";
     const target = normKey(nextChar);
-    const hint = nextChar ? (FINGERS[target] || (nextChar !== nextChar.toLowerCase() ? `Shift + ${FINGERS[target] || "Letter"}` : "Standard Finger")) : "Lesson Complete";
+    const hint = nextChar ? `${nextChar !== nextChar.toLowerCase() ? "Opposite-hand Shift + " : ""}${FINGERS[target] || "Standard finger"}` : "Lesson Complete";
     const rowsHtml = ROWS.map((row) => `<div class="learn-kb-row">${row.map((k) => {
       const cls = ["learn-key"];
       if (k === " ") cls.push("learn-key--space");
