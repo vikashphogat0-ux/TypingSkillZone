@@ -51,7 +51,7 @@ test("administrator styles load only when the administrator workspace is entered
  const html=read("../frontend/index.html");
  const main=read("../frontend/app/main.js");
  assert.doesNotMatch(html,/\/frontend\/styles\/admin\.css/);
- assert.match(main,/link\.href='\/frontend\/styles\/admin\.css'/);
+ assert.match(main,/link\.href='\/frontend\/styles\/admin\.css(?:\?v=[^"']+)?'/);
  assert.match(main,/await ensureAdminStylesheet\(\);const \{renderAdmin\}=await import\("\.\/admin\.js(?:\?v=[^"]+)?"\)/);
 });
 
