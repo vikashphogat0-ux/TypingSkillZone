@@ -125,7 +125,7 @@ function ensureAdminStylesheet(){
  adminStylesheetPromise=new Promise((resolve,reject)=>{
   const link=document.createElement('link');
   link.rel='stylesheet';
-  link.href='/frontend/styles/admin.css';
+  link.href='/frontend/styles/admin.css?v=20270102-r27';
   link.dataset.adminStylesheet='true';
   link.onload=resolve;
   link.onerror=()=>{link.remove();adminStylesheetPromise=null;reject(new Error('Administrator workspace styles could not be loaded.'));};
