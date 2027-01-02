@@ -1,10 +1,11 @@
+import { TRIAL_DAYS, FREE_DAILY_PASSAGE_LIMIT, listPublicPlans, getPlanByCode, ensureSubscriptionTables, getUserEntitlement, activateSubscription } from './plans.js';
 import { createRazorpayOrder, verifyRazorpaySignature } from './razorpay.js';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { createDb } from './db.js';
-import { authMiddleware, adminMiddleware, studentMiddleware, signJWT } from './middleware/auth.js';
+import { authMiddleware, adminMiddleware, studentMiddleware, signJWT , verifyJWT} from './middleware/auth.js';
 import { getLoginRateLimitKey, isLoginRateLimited, recordFailedLogin } from './middleware/auth-rate-limit.js';
 import { analyzeTyping, evaluateTyping, countKeystrokes } from './typing-evaluator.js';
 import { isCompleteRetypePass } from './retype-policy.js';
@@ -3649,49 +3650,9 @@ app.scheduled = async (controller, env) => {
   const db = createDb(env.DB);
   await publishDueScheduledPassages(db); try { if (new Date(controller?.scheduledTime || Date.now()).getUTCMinutes() % 10 === 0) { await runDailyAutoScheduler(db, { autoCron: true }); } } catch (error) { console.error("Daily auto scheduler failed:", error); }
 };
-app.post('/api/create-order', async (c) => {
-  try {
-    const body = await c.req.json();
-    const { amount, currency = 'INR', receipt } = body || {};
-    const order = await createRazorpayOrder(c.env, {
-      amount: Number(amount),
-      currency,
-      receipt,
-    });
-    return c.json({
-      success: true,
-      order_id: order.order_id,
-      amount: order.amount,
-      currency: order.currency,
-      key_id: order.key_id,
-    }, 200);
-  } catch (err) {
-    const status = [400, 401, 503].includes(err?.status) ? err.status : 500;
-    return c.json({ success: false, error: err?.message || 'Internal server error.' }, status);
-  }
-});
-
-app.post('/api/verify-payment', async (c) => {
-  try {
-    const body = await c.req.json();
-    const result = await verifyRazorpaySignature(c.env, body || {});
-    if (!result.valid) {
-      return c.json(
-        { success: false, verified: false, error: 'Payment signature verification failed.' },
-        400
-      );
-    }
-    return c.json({
-      success: true,
-      verified: true,
-      order_id: result.order_id,
-      payment_id: result.payment_id,
-    }, 200);
-  } catch (err) {
-    const status = [400, 401, 503].includes(err?.status) ? err.status : 500;
-    return c.json({ success: false, verified: false, error: err?.message || 'Internal server error.' }, status);
-  }
-});
-
-
+async function getOptionalUserId(c) { try { const h = c.req.header('Authorization') || ''; const m = /^Bearer\s+([^\s]+)$/i.exec(h); if (!m || !c.env?.JWT_SECRET) return null; const p = await verifyJWT(m[1], c.env.JWT_SECRET); return p && Number.isSafeInteger(p.userId) && p.userId > 0 ? p.userId : null; } catch { return null; } }
+app.get('/api/plans', (c) => { c.header('Cache-Control', 'public, max-age=300'); return c.json({ success: true, trialDays: TRIAL_DAYS, freeDailyPassageLimit: FREE_DAILY_PASSAGE_LIMIT, plans: listPublicPlans() }); });
+app.get('/api/student/subscription', authMiddleware, async (c) => { try { const db = c.get('db'); const u = c.get('user') || {}; const userId = u.userId ?? u.id; let userRow = u.created_at ? { id: userId, created_at: u.created_at } : null; if (!userRow && db && userId != null) { userRow = await db.prepare('SELECT id, created_at FROM users WHERE id = ? LIMIT 1').bind(userId).first(); } const subscription = await getUserEntitlement(db, userRow || { id: userId }); return c.json({ success: true, subscription }); } catch (err) { return c.json({ success: false, error: err?.message || 'Internal server error.' }, 500); } });
+app.post('/api/create-order', async (c) => { try { const body = await c.req.json(); const { amount, currency = 'INR', receipt, planCode } = body || {}; let plan = null; let orderAmount; if (planCode !== undefined && planCode !== null && String(planCode).trim() !== '') { plan = getPlanByCode(planCode); if (!plan) return c.json({ success: false, error: 'Invalid plan code.' }, 400); orderAmount = plan.amountPaise; } else { orderAmount = Number(amount); if (!Number.isSafeInteger(orderAmount) || orderAmount < 100) return c.json({ success: false, error: 'Invalid amount. Must be an integer >= 100 paise.' }, 400); } const order = await createRazorpayOrder(c.env, { amount: orderAmount, currency, receipt }); try { const db = c.get('db'); if (db) { await ensureSubscriptionTables(db); const userId = await getOptionalUserId(c); await db.prepare('INSERT OR IGNORE INTO payment_orders (user_id, plan_code, razorpay_order_id, amount_paise, currency, status, receipt) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(userId, plan ? plan.code : null, order.order_id, order.amount, order.currency || currency, 'created', receipt || null).run(); } } catch (dbErr) { console.warn('Could not persist payment_orders record:', dbErr?.message || 'unknown error'); } return c.json({ success: true, order_id: order.order_id, amount: order.amount, currency: order.currency, key_id: order.key_id, planCode: plan ? plan.code : null }, 200); } catch (err) { const status = [400, 401, 503].includes(err?.status) ? err.status : 500; return c.json({ success: false, error: err?.message || 'Internal server error.' }, status); } });
+app.post('/api/verify-payment', async (c) => { try { const body = await c.req.json(); const result = await verifyRazorpaySignature(c.env, body || {}); if (!result.valid) { return c.json({ success: false, verified: false, error: 'Payment signature verification failed.' }, 400); } let subscription = null; try { const db = c.get('db'); if (db) { await ensureSubscriptionTables(db); const order = await db.prepare('SELECT user_id, plan_code FROM payment_orders WHERE razorpay_order_id = ? LIMIT 1').bind(result.order_id).first(); await db.prepare("UPDATE payment_orders SET status = 'paid', razorpay_payment_id = ?, paid_at = datetime('now') WHERE razorpay_order_id = ?").bind(result.payment_id, result.order_id).run(); const authUserId = await getOptionalUserId(c); const userId = order?.user_id ?? authUserId; const resolvedPlanCode = order?.plan_code || (body?.planCode ? String(body.planCode).trim().toLowerCase() : null); if (userId != null && resolvedPlanCode && getPlanByCode(resolvedPlanCode)) { subscription = await activateSubscription(db, { userId, planCode: resolvedPlanCode, razorpayPaymentId: result.payment_id }); } } } catch (dbErr) { console.warn('Could not update payment_orders or activate subscription:', dbErr?.message || 'unknown error'); } return c.json({ success: true, verified: true, order_id: result.order_id, payment_id: result.payment_id, subscription }, 200); } catch (err) { const status = [400, 401, 503].includes(err?.status) ? err.status : 500; return c.json({ success: false, verified: false, error: err?.message || 'Internal server error.' }, status); } });
 export default app;

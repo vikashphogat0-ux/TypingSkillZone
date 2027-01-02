@@ -3,13 +3,13 @@ import {escapeHtml} from "./catalogue.js";
 const esc=escapeHtml;
 const currentPath=typeof location!=="undefined"?location.pathname:"/rebuild";
 const ROOT=currentPath.startsWith("/rebuild")?"/rebuild":"";
-const NAVIGATION=[["dashboard","/dashboard","▦","Dashboard"],["exams","/exams","▤","Examinations"],["passages","/passages","▥","Passage library"],["results","/results","▧","Results"],["analytics","/analytics","⌁","Analytics"],["profile","/profile","◉","Account"]];
+const NAVIGATION=[["dashboard","/dashboard","▦","Dashboard"],["exams","/exams","▤","Examinations"],["passages","/passages","▥","Passage library"],["results","/results","▧","Results"],["analytics","/analytics","⌁","Analytics"],["profile","/profile","◉","Account"],["pricing","/pricing","\u2605","Pricing / Plans"]];
 function activeNavigationKey(){
  const path=ROOT&&currentPath.startsWith(ROOT)?currentPath.slice(ROOT.length)||"/":currentPath;
  if(path.startsWith("/results"))return "results";
  if(path.startsWith("/analytics"))return "analytics";
  if(path.startsWith("/passages"))return "passages";
- if(path.startsWith("/profile"))return "profile";
+ if(path.startsWith("/pricing")||path.startsWith("/subscription"))return "pricing"; if(path.startsWith("/profile"))return "profile";
  if(path.startsWith("/exams"))return "exams";
  return path==="/dashboard"?"dashboard":"";
 }
